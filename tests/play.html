@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf8><link rel=stylesheet href="../css/fonts.css"><body style="margin:0;background:#000;overflow:hidden"><canvas id=c style="width:100vw;height:100vh;display:block"></canvas><script type=module>
+import { View } from '../js/gfx/view.js'; import { Sim, newGame } from '../js/sim/sim.js'; import { Bot } from './bot.mjs'; import { TOWERS } from '../js/data/towers.js';
+const q = new URLSearchParams(location.search), cv = document.getElementById('c'), v = window.v = new View(cv, { hi: +(q.get('hi') || 1) });
+await document.fonts.load('900 40px "Londrina Solid"').catch(() => 0);
+const S = newGame({ map: q.get('m') || 'wiese', diff: q.get('diff') || 'leicht', seed: +(q.get('seed') || 5), players: q.get('p2') ? [{ name: 'A' }, { name: 'B' }] : [{ name: 'A' }] }), sim = window.sim = new Sim(S);
+v.stage.size(innerWidth, innerHeight, +(q.get('d') || 1)); const t0 = performance.now(); v.setMap(S.map); v.stage.fit([0, 0, 0, 0]); console.log('Welt', Math.round(performance.now() - t0));
+if (q.get('all')) { S.pl[0].gold = 1e7; S.lives = S.maxLives = 1e6; const ks = q.get('all') === '1' ? Object.keys(TOWERS).filter(k => !TOWERS[k].hidden) : q.get('all').split(','); const a = +(q.get('a') || 0), b = +(q.get('b') || 0); for (const k of ks) { let ok = 0; for (let i = 0; i < 5000 && !ok; i++) { const x = 40 + Math.random() * 1200, y = 60 + Math.random() * 630; if (sim.canPlace(k, x, y)) { sim.step([{ k: 'place', p: 0, t: k, x, y }]); ok = 1; const t = S.tw[S.tw.length - 1]; for (let j = 0; j < a; j++) sim.step([{ k: 'up', p: 0, id: t.id, path: 0 }]); for (let j = 0; j < b; j++) sim.step([{ k: 'up', p: 0, id: t.id, path: 1 }]); } } } S.round = +(q.get('r') || 12); S.auto = 1; }
+const bot = q.get('bot') ? new Bot(sim, 0, 3, {}) : null, bot2 = q.get('bot') && q.get('p2') ? new Bot(sim, 1, 4, {}) : null, skip = +(q.get('skip') || 0);
+for (let i = 0; i < skip; i++) { sim.step(bot && S.tick % 15 === 0 ? [...bot.act(), ...(bot2 ? bot2.act() : [])] : null); sim.ev.length = 0; }
+if (q.get('ab')) { const t = S.tw.find(t => sim.st.get(t.id).ab); window.fireAb = () => sim.step([{ k: 'abil', p: 0, id: t.id }]); }
+let acc = 0, last = performance.now(), fr = 0, tsum = 0, tmax = 0; const sp = +(q.get('sp') || 1); window.paused = 0;
+function tick(dt) { if (window.paused) return; acc += dt * 30 * sp; while (acc >= 1) { acc -= 1; sim.step(bot && S.tick % 15 === 0 ? [...bot.act(), ...(bot2 ? bot2.act() : [])] : null); for (const e of sim.ev) v.event(sim, e); sim.ev.length = 0; } const t = performance.now(); v.draw(sim, acc, dt, sp); const d = performance.now() - t; tsum += d; tmax = Math.max(tmax, d); fr++; }
+window.adv = (sec, dt = 1 / 30, quiet = 0) => { const n = Math.round(sec / dt); for (let i = 0; i < n; i++) { v.skip = quiet || i < n - 1; tick(dt); } return [S.round, S.en.length, S.sh.length, v.fx.length, v.part.length, v.hero.map.size, v.fxa.map.size, (tsum / fr).toFixed(1), tmax.toFixed(0)]; };
+if (!q.get('man')) { const loop = n => { tick(Math.min(0.1, (n - last) / 1000)); last = n; requestAnimationFrame(loop); }; requestAnimationFrame(loop); } window.ready = 1;
+</script>

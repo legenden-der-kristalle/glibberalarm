@@ -4,17 +4,31 @@ import { Pen, canvas, addGrain, PAPER } from '../art/ink.js';
 
 /** Zeichnet fn in eine Leinwand w×h (Kunst-Einheiten) bei Maßstab s und legt einen Papierrand an */
 export function cutout(w, h, ox, oy, s, fn, seed = 1, border = 2.6, o = {}) {
-  const W = Math.ceil(w * s), H = Math.ceil(h * s), a = canvas(W, H), x = a.getContext('2d');
+  const W = Math.ceil(w * s), H = Math.ceil(h * s), rd = o.read ? { willReadFrequently: true } : undefined, a = canvas(W, H), x = a.getContext('2d', rd);
   x.setTransform(s, 0, 0, s, ox * s, oy * s);
   fn(new Pen(x, seed, o));
   x.setTransform(1, 0, 0, 1, 0, 0);
   if (o.grain !== 0) addGrain(x, W, H, o.grain || 0.7);
   if (!border) return a;
-  const m = canvas(W, H), y = m.getContext('2d'), b = border * s;
+  const m = canvas(W, H), y = m.getContext('2d', rd), b = border * s;
   for (let i = 0; i < 14; i++) y.drawImage(a, Math.cos(i / 14 * 6.283) * b, Math.sin(i / 14 * 6.283) * b);
   y.globalCompositeOperation = 'source-in'; y.fillStyle = o.border || PAPER; y.fillRect(0, 0, W, H);
   y.globalCompositeOperation = 'source-over'; y.drawImage(a, 0, 0);
   return m;
+}
+
+/** Zeichnet fn auf eine große Fläche, schneidet den leeren Rand weg und passt das Ergebnis in ein Fach sw×sh ein.
+ *  Ergebnis: {cv, w, h} Größe in Kunst-Einheiten, {ox, oy} Ursprung als Anteil (von links / von unten) */
+export function piece(fn, box, s, sw, sh, seed, border, o) {
+  const [w, h, X, Y] = box, a = cutout(w, h, X, Y, s, fn, seed, border, { ...o, read: 1 }), W = a.width, H = a.height, d = a.getContext('2d').getImageData(0, 0, W, H).data;
+  let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (let y = 0; y < H; y++) for (let x = 0, i = y * W * 4 + 3; x < W; x++, i += 4) if (d[i] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 1; }
+  x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W, x1 + 2); y1 = Math.min(H, y1 + 2);
+  const bw = x1 - x0, bh = y1 - y0, P = 2, k = Math.min(1, (sw - P * 2) / bw, (sh - P * 2) / bh), cw = Math.ceil(bw * k), ch = Math.ceil(bh * k), cv = canvas(cw + P * 2, ch + P * 2);
+  cv.getContext('2d').drawImage(a, x0, y0, bw, bh, P, P, cw, ch);
+  const e = P / k; // durchsichtiger Rand zählt mit
+  return { cv, w: (bw + e * 2) / s, h: (bh + e * 2) / s, ox: (X * s - x0 + e) / (bw + e * 2), oy: 1 - (Y * s - y0 + e) / (bh + e * 2) };
 }
 
 export class Atlas {
@@ -33,32 +47,33 @@ export class Atlas {
     const p = renderer.properties.get(this.tex); p.__webglTexture = t; p.__webglInit = true; p.__version = this.tex.version;
     this.gl = gl; this.glt = t; this.dirty = false; renderer.resetState();
   }
-  /** Liefert [u,v,w,h] in 0..1; make() zeichnet das Bild, falls es noch fehlt */
+  has(key) { return this.map.has(key); }
+  /** Liefert {uv, w, h, ox, oy}; make() zeichnet das Bild, falls es noch fehlt. Ohne make: nur nachsehen. */
   get(key, make) {
     let e = this.map.get(key);
-    if (e) { e.t = this.tick; return e.uv; }
+    if (e) { e.t = this.tick; return e; }
+    if (!make) return null;
     let i = this.used.indexOf(null);
     if (i < 0) { // am längsten nicht benutztes Bild ersetzen
       let o = null; for (const [k, v] of this.map) if (!v.keep && (!o || v.t < o[1].t)) o = [k, v];
-      if (!o) return [0, 0, 0, 0];
       i = o[1].i; this.map.delete(o[0]);
     }
     const x = (i % this.cols) * this.sw, y = Math.floor(i / this.cols) * this.sh;
-    const src = make(), cv = canvas(this.sw, this.sh); cv.getContext('2d').drawImage(src, 0, 0, Math.min(src.width, this.sw), Math.min(src.height, this.sh));
+    const p = make(), src = p.cv, cv = canvas(this.sw, this.sh); cv.getContext('2d').drawImage(src, 0, 0);
     const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glt);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
     this.dirty = true;
-    e = { i, t: this.tick, uv: [x / this.w, y / this.h, Math.min(src.width, this.sw) / this.w, Math.min(src.height, this.sh) / this.h] };
+    e = { i, t: this.tick, uv: [x / this.w, y / this.h, Math.min(src.width, this.sw) / this.w, Math.min(src.height, this.sh) / this.h], w: p.w, h: p.h, ox: p.ox, oy: p.oy };
     this.map.set(key, e); this.used[i] = key;
-    return e.uv;
+    return e;
   }
   flush() { this.tick++; if (!this.dirty) return; this.dirty = false; const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glt); gl.generateMipmap(gl.TEXTURE_2D); this.r.resetState(); }
 }
 
 const VS = `
 attribute vec3 iPos; attribute vec2 iSize; attribute vec4 iUv; attribute vec4 iMisc; attribute vec4 iCol; attribute vec2 iOrg;
-uniform vec3 uUp; uniform float uBias; varying vec2 vUv; varying vec4 vCol; varying float vA;
+uniform vec3 uUp; uniform float uBias; uniform float uFlat; varying vec2 vUv; varying vec4 vCol; varying float vA;
 void main(){
   vec2 q = position.xy - iOrg; // 0..1, Ursprung im Aufsteller
   vec2 p = vec2(q.x * iSize.x, q.y * iSize.y);
@@ -66,8 +81,7 @@ void main(){
   p.x *= iMisc.x;
   vec3 w = iPos + vec3(1.,0.,0.) * p.x + uUp * p.y;
   vec4 cp = projectionMatrix * viewMatrix * vec4(w, 1.);
-  vec4 b = projectionMatrix * viewMatrix * vec4(iPos + vec3(0., 4., 2. + iMisc.w), 1.);
-  cp.z = (b.z / b.w - uBias) * cp.w;
+  if (uFlat < .5) { vec4 b = projectionMatrix * viewMatrix * vec4(iPos + vec3(0., 4., 2.), 1.); cp.z = (b.z / b.w - uBias) * cp.w; }
   gl_Position = cp;
   vUv = vec2(iUv.x + position.x * iUv.z, iUv.y + (1. - position.y) * iUv.w); vCol = iCol; vA = iMisc.z;
 }`;
@@ -104,8 +118,9 @@ export class Sprites {
     const at = (n, k) => { const a = new T.InstancedBufferAttribute(new Float32Array(max * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a; };
     this.pos = at('iPos', 3); this.size = at('iSize', 2); this.uv = at('iUv', 4); this.misc = at('iMisc', 4); this.col = at('iCol', 4); this.org = at('iOrg', 2);
     g.instanceCount = 0;
-    const u = this.u = { map: { value: atlas.tex }, uUp: { value: new T.Vector3(0, 1, 0) }, uBias: { value: o.bias || 0 }, uBlend: { value: o.blend ? 1 : 0 }, uSh: { value: o.sh || new T.Vector3(0.62, 0, -0.22) } };
+    const u = this.u = { map: { value: atlas.tex }, uUp: { value: new T.Vector3(0, 1, 0) }, uBias: { value: o.bias || 0 }, uBlend: { value: o.blend ? 1 : 0 }, uSh: { value: o.sh || new T.Vector3(0.62, 0, -0.22) }, uFlat: { value: o.flat ? 1 : 0 } };
     const m = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: u, transparent: !!o.blend, side: T.DoubleSide, depthWrite: !o.blend, depthTest: o.depthTest !== false });
+    if (o.flat) { u.uUp.value.set(0, 0, -1); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; }
     if (!o.blend) m.alphaToCoverage = true;
     this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order || 10; scene.add(this.mesh);
     if (o.shadow) {
@@ -114,6 +129,8 @@ export class Sprites {
     }
   }
   begin() { this.n = 0; }
+  /** e = Atlaseintrag; Skalierung sx/sy in Welt je Kunst-Einheit; ox/oy aus dem Bild */
+  put(e, x, y, z, sx, sy, turn, rot, alpha, g, r, gr, b, ta) { this.add(e.uv, x, y, z, e.w * sx, e.h * sy, e.ox, e.oy, turn, rot, alpha, g, r, gr, b, ta); }
   /** x,y,z Weltposition des Ursprungs; w,h Größe; ox,oy Ursprung im Bild (0..1); turn -1..1 (gewendet); g Höhe über Boden */
   add(uv, x, y, z, w, h, ox, oy, turn = 1, rot = 0, alpha = 1, g = 0, r = 0, gr = 0, b = 0, ta = 0) {
     const i = this.n; if (i >= this.max) return; this.n++;

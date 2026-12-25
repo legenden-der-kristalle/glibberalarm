@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#9cc37a"><script type=module>
+import { HERO } from '../js/art/heroes.js'; import { frame, idleN, ATK } from '../js/art/pose.js'; import { drawBack, drawFront } from '../js/art/fusion-art.js'; import { cutout } from '../js/gfx/atlas.js';
+const q = new URLSearchParams(location.search), ks = (q.get('k') || Object.keys(HERO).join()).split(','), a = +(q.get('a') || 0), b = +(q.get('b') || 0), S = +(q.get('s') || 1);
+const F = q.get('f') ? q.get('f').split(',') : ['i0', 'i2', 'i4', 'b', ...Array.from({ length: ATK }, (_, i) => 'a' + i)];
+const c = document.createElement('canvas'); c.width = F.length * 150 * S; c.height = ks.length * 158 * S; document.body.append(c); const x = c.getContext('2d'); let t = performance.now(), n = 0;
+ks.forEach((kk, j) => F.forEach((f, i) => { const [k, e] = kk.split('+'); const [p, act] = frame(k, f); x.drawImage(cutout(150, 158, 66, 146, S, g => { g.pose = p; if (e) drawBack(g, k, e); HERO[k](g, a, b, act); if (e) drawFront(g, k, e); }, 3), i * 150 * S, j * 158 * S); n++; }));
+console.log(n, 'Bilder', ((performance.now() - t) / n).toFixed(1), 'ms je Bild');
+</script>

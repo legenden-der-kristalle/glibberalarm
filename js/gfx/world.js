@@ -43,10 +43,10 @@ class Field {
     return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + this.w] * (1 - u) + a[k + this.w + 1] * u) * v;
   }
   /** Schnittkanten (Marching Squares): ruft seg(x0,y0,x1,y1,nx,ny) */
-  contour(a, seg) {
+  contour(a, seg, lv = 0) {
     const C = this.C, w = this.w;
     for (let j = 0; j < this.h - 1; j++) for (let i = 0; i < w - 1; i++) {
-      const v = [a[j * w + i], a[j * w + i + 1], a[(j + 1) * w + i + 1], a[(j + 1) * w + i]], P = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], pts = [];
+      const v = [a[j * w + i] - lv, a[j * w + i + 1] - lv, a[(j + 1) * w + i + 1] - lv, a[(j + 1) * w + i] - lv], P = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], pts = [];
       for (let e = 0; e < 4; e++) { const p = v[e], q = v[(e + 1) % 4]; if ((p < 0) !== (q < 0)) { const t = p / (p - q); pts.push([(P[e][0] + (P[(e + 1) % 4][0] - P[e][0]) * t) * C - MARGIN, (P[e][1] + (P[(e + 1) % 4][1] - P[e][1]) * t) * C - MARGIN]); } }
       for (let e = 0; e + 1 < pts.length; e += 2) { let gx = (v[1] + v[2]) - (v[0] + v[3]), gy = (v[3] + v[2]) - (v[0] + v[1]); const l = Math.hypot(gx, gy) || 1; seg(pts[e][0], pts[e][1], pts[e + 1][0], pts[e + 1][1], -gx / l, -gy / l); }
     }
@@ -149,8 +149,8 @@ export function buildWorld(key, o = {}) {
   const gt = own(tex(paintGround(key, th, F, r))); const gm = new T.MeshLambertMaterial({ map: gt, alphaTest: 0.5 }); gm.alphaToCoverage = true; gm.shadowSide = T.DoubleSide; mesh(flat(0), gm, { cast: 1 });
   // Schnittkanten der Pappe
   const wp = [], wn = [], wc = [], wi = []; const c0 = new T.Color(PAPER), c1 = new T.Color('#cdb48a'), ci = new T.Color(INK);
-  const wall = (x0, y0, x1, y1, nx, ny) => { const b = wp.length / 3; for (const [X, Y] of [[x0, y0], [x1, y1]]) for (const [h, c] of [[0.1, ci], [-1.5, ci], [-1.5, c0], [-DEEP * 0.55, c0], [-DEEP * 0.55, c1], [-DEEP - 0.5, c1]]) { wp.push(X - W / 2, h, Y - H / 2); wn.push(nx, 0, ny); { const L = 0.66 + 0.34 * Math.max(0, nx * -0.6 + ny * 0.7); wc.push(c.r * L, c.g * L, c.b * L * 1.04); } } for (let k = 0; k < 6; k += 2) wi.push(b + k, b + k + 1, b + 6 + k, b + 6 + k, b + k + 1, b + 7 + k); };
-  F.contour(F.path, wall); F.contour(F.water, wall);
+  const wall = (x0, y0, x1, y1, nx, ny) => { const b = wp.length / 3; for (const [X, Y] of [[x0, y0], [x1, y1]]) for (const [h, c] of [[-0.15, ci], [-1.3, ci], [-1.3, c0], [-DEEP * 0.55, c0], [-DEEP * 0.55, c1], [-DEEP - 0.5, c1]]) { wp.push(X - W / 2, h, Y - H / 2); wn.push(nx, 0, ny); { const L = 0.66 + 0.34 * Math.max(0, nx * -0.6 + ny * 0.7); wc.push(c.r * L, c.g * L, c.b * L * 1.04); } } for (let k = 0; k < 6; k += 2) wi.push(b + k, b + k + 1, b + 6 + k, b + 6 + k, b + k + 1, b + 7 + k); };
+  F.contour(F.path, wall, 0.9); F.contour(F.water, wall, 0.9);
   const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3)); wg.setAttribute('normal', new T.BufferAttribute(new Float32Array(wn), 3)); wg.setAttribute('color', new T.BufferAttribute(new Float32Array(wc), 3)); wg.setIndex(wi); mesh(wg, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), { receive: false });
 
   // Wasser / Lava

@@ -1,5 +1,6 @@
 import { ell, INK } from './ink.js';
-import { star, flame, nut, bee, rock } from './heroes.js';
+import { star, bee } from './heroes.js';
+import { HEADJ, BODYP } from './pose.js';
 // Verkleidungen fürs Verschmelzen: jede Essenz bringt ein Teil hinter und eines vor der Figur mit.
 // Ankerpunkte je Träger: h = Oberkopf [x,y,Größe], e = Augenhöhe [x,y,Größe], b = Rücken [x,y,Größe], n = Hals/Brust [x,y,Größe]
 export const ANCHOR = {
@@ -22,7 +23,8 @@ export const ANCHOR = {
   schaf: { h: [-22, -88, 0.8], e: [-17, -71, 0.6], b: [0, -30, 1], n: [2, -46, 0.7] },
   pilz: { h: [2, -99, 1.1], e: [3, -28, 1], b: [2, -50, 1.2], n: [2, -14, 0.9] },
 };
-const T = (g, an, fn) => { const c = g.c; c.save(); c.translate(an[0], an[1]); c.scale(an[2], an[2]); fn(); c.restore(); };
+for (const k in ANCHOR) { const A = ANCHOR[k]; for (const n of ['h', 'hb', 'e', 'b', 'n']) if (A[n]) { A[n].j = n !== 'b' && n !== 'n' ? HEADJ[k] : null; A[n].p = BODYP[k] || [0, 0]; } }
+const T = (g, an, fn) => { const c = g.c; g.o('body', an.p[0], an.p[1]); if (an.j) g.o(...an.j); c.save(); c.translate(an[0], an[1]); c.scale(an[2], an[2]); fn(); c.restore(); };
 
 const BACK = {
   igel: (g, A) => T(g, A.b, () => { const p = []; for (let i = 0; i < 22; i++) { const a = Math.PI * (0.92 + i / 21 * 1.16), r = i % 2 ? 58 : 42; p.push([Math.cos(a) * r, Math.sin(a) * r * 0.98 + 6, 1]); } g.shape(p, { fill: '#6d4630', shade: '#4a2b26', s: [5, -8], w: 3 }); }),

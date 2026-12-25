@@ -46,7 +46,7 @@ export function toonMaterial() {
   return m;
 }
 export function hullMaterial(w = 1.5) {
-  return new T.ShaderMaterial({ side: T.BackSide, uniforms: { uT: TIME, w: { value: w } }, vertexShader: 'attribute vec3 hn; attribute float sw; uniform float uT; uniform float w; void main(){ vec3 transformed = position + hn * w; transformed.x += sw * sin(uT * 1.3 + position.x * .02 + position.z * .03) * position.y * .035; transformed.z += sw * cos(uT * 1.1 + position.x * .03) * position.y * .014; gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(.169,.114,.227,1.); }' });
+  return new T.ShaderMaterial({ side: T.BackSide, uniforms: { uT: TIME, w: { value: w } }, vertexShader: 'attribute vec3 hn; attribute float sw; uniform float uT; uniform float w; void main(){ vec3 transformed = position + hn * w; transformed.x += sw * sin(uT * 1.3 + position.x * .02 + position.z * .03) * position.y * .035; transformed.z += sw * cos(uT * 1.1 + position.x * .03) * position.y * .014; vec4 q = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n q = instanceMatrix * q;\n#endif\n gl_Position = projectionMatrix * modelViewMatrix * q; }', fragmentShader: 'void main(){ gl_FragColor = vec4(.169,.114,.227,1.); }' });
 }
 
 // ---------- Grundformen ----------

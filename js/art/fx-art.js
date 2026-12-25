@@ -1,0 +1,131 @@
+// Geschosse und Bild-für-Bild gezeichnete Effekte. Maßstab: 1 Einheit = 1 Spielfeld-Einheit, Mitte bei (0,0), Flugrichtung nach rechts.
+import { ell, INK, PAPER, rand } from './ink.js';
+import { star, flame, nut, bee, sheep } from './heroes.js';
+const { cos, sin, PI } = Math, P2 = PI * 2;
+/** gezackter oder lappiger Kranz */
+const burst = (n, R, r, jit, seed, sharp, sq = 1, off = 0) => {
+  const q = rand(seed), p = [], st = P2 / n;
+  for (let i = 0; i < n; i++) {
+    const a = off + i * st, K = R * (1 + (q() - 0.5) * jit), k = r * (1 + (q() - 0.5) * jit * 0.6), at = (t, l) => p.push(sharp ? [cos(a + t * st) * l, sin(a + t * st) * l * sq, 1] : [cos(a + t * st) * l, sin(a + t * st) * l * sq]);
+    if (sharp) { at(0, K); at(0.5, k); } else { const b = K - r > R * 0.3 ? 0.13 : 0.2; at(-b, K * 0.97); at(b, K * 0.97); at(0.5, k); } // runde Lappen statt Spitzen
+  }
+  return p;
+};
+const hole = (g, r, sq = 1, n = 12, seed = 1) => { const c = g.c, q = rand(seed), d = []; for (let i = 0; i < n; i++) { const a = i / n * P2, k = r * (0.88 + q() * 0.24); d.push([cos(a) * k, sin(a) * k * sq]); } c.save(); c.globalCompositeOperation = 'destination-out'; g.shape(d, { fill: '#000', line: 0, off: 0, wob: 0 }); c.restore(); g.shape(d, { w: 2.2, wob: 0 }); };
+const blob = (g, x, y, r, col, sh, w = 1.8) => g.shape(ell(x, y, r, r * 0.94, 0, 9), { fill: col, shade: sh, s: [-r * 0.28, -r * 0.3], w });
+
+/** mehrere Kreise zu einer gemeinsamen Wolke verschmelzen: [x,y,r] */
+const cloud = (g, l, f, sh, w) => { for (const [x, y, r] of l) g.shape(ell(x, y, r + w * 0.62, r * 0.93 + w * 0.7, 0, 10), { fill: INK, line: 0, off: 0 }); for (const [x, y, r] of l) g.shape(ell(x, y, r, r * 0.92, 0, 10), { fill: f, line: 0 }); for (const [x, y, r] of l) g.shape(ell(x + r * 0.05, y + r * 0.08, r * 0.86, r * 0.76, 0, 10), { fill: f, shade: sh, s: [-r * 0.26, -r * 0.34], line: 0 }); };
+
+// ---------- Geschosse ----------
+export const SHOT = {
+  dorn: { n: 1, w: 34, h: 10, d: g => { g.shape([[-15, -3.4, 1], [-13, 0, 1], [-15, 3.4, 1], [4, 3, 1], [16, 0, 1], [4, -3, 1]], { fill: '#6d4630', shade: '#3e241f', s: [0, -2], w: 2 }); g.stroke([[-10, -0.6], [4, -0.8]], 1.6, '#d9a066', 0.4, 0.2); } },
+  splitter: { n: 2, w: 18, h: 16, d: (g, f) => { g.c.rotate(f * 1.2); g.shape([[-7, -3], [-1, -6, 1], [7, -1, 1], [2, 5], [-5, 4]], { fill: '#c98a4e', shade: '#7d4a28', s: [-2, -2], w: 1.9 }); } },
+  honig: { n: 3, w: 36, h: 24, d: (g, f) => { const k = [0, 2, -2][f]; g.shape([[13, -1], [7, -9], [-3, -9 + k * 0.5], [-10, -4], [-17, -2 + k, 1], [-10, 3], [-3, 8 - k * 0.5], [7, 8]], { fill: '#f5b52e', shade: '#c97f14', s: [-3, -4], w: 2.3 }); g.stroke([[1, -5], [7, -4]], 2.6, '#ffe89a', 0.6, 0.3); g.shape(ell(-19, 3 - k, 2.4, 2.2, 0, 7), { fill: '#f5b52e', w: 1.4 }); } },
+  gas: { n: 3, w: 40, h: 34, d: (g, f) => { g.c.rotate(f * 0.5); g.shape(burst(6, 16, 11, 0.25, 5 + f), { fill: '#b98fe0', shade: '#8d5cc0', s: [-4, -4], w: 2 }); g.stroke([[-4, -4], [2, -7], [6, -2], [1, 2]], 1.8, '#6b3fa0', 0.3, 0.3); } },
+  nuss: { n: 4, w: 34, h: 38, d: (g, f) => { g.c.rotate(f * PI / 2); nut(g, 0, 3, 10); } },
+  feder: { n: 1, w: 40, h: 14, d: g => { g.shape([[-18, 0, 1], [-14, -5], [2, -5.5], [18, 0, 1], [2, 5], [-14, 5]], { fill: '#fff6e4', shade: '#d6bfa0', s: [0, -3], w: 2 }); g.stroke([[-18, 0], [14, 0]], 1.7, '#7c4632', 1, 0.3); for (const x of [-8, -1, 6]) g.stroke([[x, 0], [x - 4, -4]], 1.1, '#a9713f', 0.6, 0.3); } },
+  schnee: { n: 2, w: 28, h: 26, d: (g, f) => { g.c.rotate(f * 1.6); blob(g, 0, 0, 10, '#eef8ff', '#a6c9ec', 2.3); g.stroke([[-3, -5], [2, -6]], 2, '#fff', 0.6, 0.6); g.stroke([[-2, 3], [3, 5]], 1.5, '#8db4dc', 0.4, 0.4); } },
+  biene: { n: 2, w: 34, h: 30, d: (g, f) => { if (f) g.c.scale(1, 0.92); bee(g, -1, 4, f ? 1.02 : 1.08); } },
+  magie: { n: 3, w: 46, h: 30, d: (g, f) => { const k = [0, 3, -3][f]; g.shape([[4, -8], [-10, -7 + k], [-22, -4 - k, 1], [-13, -1], [-21, 5 + k, 1], [-8, 7], [4, 8]], { fill: '#8e7cf0', shade: '#5a45c0', s: [0, -4], w: 1.9 }); g.c.save(); g.c.translate(7, 0); g.c.rotate(f * 0.42); star(g, 0, 0, 13, '#ffe27a'); g.c.restore(); } },
+  feuerball: { n: 3, w: 48, h: 30, d: (g, f) => { const k = [0, 4, -4][f]; g.shape([[13, 0], [8, -11], [-4, -12], [-12, -7], [-23, -9 + k, 1], [-15, -2], [-25, 3 - k, 1], [-13, 5], [-18, 11 + k * 0.4, 1], [-3, 12], [8, 10]], { fill: '#f0532d', w: 2.3 }); g.shape([[10, 0], [5, -7], [-5, -6], [-14, -1 + k * 0.4, 1], [-5, 6], [5, 7]], { fill: '#ffb02e', line: 0 }); g.shape(ell(4, 0, 4.4, 4), { fill: '#fff3b0', line: 0 }); } },
+  flamme: { n: 4, w: 34, h: 32, d: (g, f) => { const r = [8, 11, 12, 9][f]; g.shape(burst(5, r + 4, r - 2, 0.35, 11 + f, 0, 0.9), { fill: f > 2 ? '#d9483b' : '#f0732d', w: 1.9 }); if (f < 3) g.shape(burst(5, r - 1, r * 0.4, 0.3, 21 + f), { fill: '#ffd34d', line: 0 }); } },
+  nagel: { n: 1, w: 28, h: 12, d: g => { g.shape([[-11, -2, 1], [7, -2, 1], [13, 0, 1], [7, 2, 1], [-11, 2, 1]], { fill: '#cfd8e2', shade: '#8a93a6', s: [0, -1.6], w: 1.8 }); g.shape([[-14, -4.6, 1], [-11, -4.6, 1], [-11, 4.6, 1], [-14, 4.6, 1]], { fill: '#8a93a6', w: 1.7 }); } },
+  daune: { n: 2, w: 28, h: 20, d: (g, f) => { g.c.rotate(f ? 0.25 : -0.2); g.shape([[-11, 3, 1], [-6, -4], [3, -7], [11, -4, 1], [7, 1], [-2, 5]], { fill: '#fff8e6', shade: '#ffd97a', s: [0, -3], w: 1.9 }); g.stroke([[-13, 5], [6, -3]], 1.4, '#d99a1e', 0.8, 0.2); } },
+  ei: { n: 1, w: 24, h: 28, d: g => { g.shape(ell(0, 0, 8, 10.5, 0.15), { fill: '#fff6e4', shade: '#d6c2a0', s: [-3, -3], w: 2.2, in: q => { q.dot(-2, -3, 2, '#e08a5a'); q.dot(3, 4, 1.7, '#e08a5a'); q.dot(-3, 5, 1.2, '#e08a5a'); } }); } },
+  ball: { n: 3, w: 46, h: 38, d: (g, f) => { g.c.rotate(f * 2.1); g.shape(burst(7, 16, 13, 0.2, 31), { fill: '#8bd05a', shade: '#4c9238', s: [-5, -5], w: 2.6 }); blob(g, -5, -3, 5, '#ff7fc8', '#c93a8c', 1.4); blob(g, 6, 3, 5.4, '#4aa3ff', '#1f62c9', 1.4); blob(g, 2, -8, 3.6, '#ffdf3a', '#c98f0c', 1.4); g.dot(-6, 7, 2, '#fff'); g.dot(-6, 7, 1); } },
+  licht: { n: 2, w: 46, h: 18, d: (g, f) => { g.shape([[-20, 0, 1], [-4, f ? -6 : -5, 1], [20, 0, 1], [-4, f ? 6 : 5, 1]], { fill: '#d8f8ff', shade: '#6fd0ee', s: [0, -3], w: 2 }); g.stroke([[-12, 0], [12, 0]], 2, '#fff', 0.2, 0.2); } },
+  stinki: { n: 4, w: 30, h: 34, d: (g, f) => { g.c.rotate(f * PI / 2); g.shape([[-4, -8, 1], [4, -8, 1], [4, -3], [9, 3], [6, 11], [-6, 11], [-9, 3], [-4, -3]], { fill: '#9ccc3a', shade: '#5f8f24', s: [-3, -3], w: 2.2 }); g.shape([[-4.5, -13, 1], [4.5, -13, 1], [4.5, -8, 1], [-4.5, -8, 1]], { fill: '#a8703c', w: 1.8 }); g.dot(-3, 4, 1.8, '#e6f7a8'); } },
+  schaf: { n: 3, w: 62, h: 56, d: (g, f) => { const s = [[1, 1], [1.06, 0.93], [0.94, 1.08]][f]; g.c.rotate([0, 0.16, -0.18][f]); g.c.scale(s[0], s[1]); sheep(g, -3, 2, 0.88, 0); } },
+  schafs: { n: 3, w: 62, h: 56, d: (g, f) => { g.c.rotate([0, 0.16, -0.18][f]); sheep(g, -3, 2, 0.88, 1, 1); } },
+};
+
+// ---------- Platzer: jede Glibbersorte spritzt in ihrer Farbe ----------
+export const SPLAT_N = 6;
+export function splat(g, f, col, dk, seed) {
+  const q = rand(seed * 31 + f), hi = '#ffffffcc';
+  if (f === 0) { g.shape(burst(9, 25, 19, 0.22, seed), { fill: col, shade: dk, s: [-6, -6], w: 3 }); g.shape(burst(7, 12, 7, 0.3, seed + 3), { fill: '#fffdf0', line: 0 }); return; }
+  if (f === 1) { g.shape(burst(10, 39, 20, 0.42, seed), { fill: col, shade: dk, s: [-7, -6], w: 3 }); g.shape(burst(9, 20, 9, 0.4, seed + 3, 1), { fill: '#fffdf0', line: 0 }); return; }
+  if (f === 2) { g.shape(burst(10, 50, 27, 0.45, seed), { fill: col, shade: dk, s: [-6, -6], w: 2.8 }); hole(g, 21, 1, 11, seed); g.stroke([[-34, -16], [-25, -25]], 3, hi, 0.5, 0.2); return; }
+  const R = [0, 0, 0, 51, 59, 63][f], z = [0, 0, 0, 8.6, 5.6, 2.8][f], n = f === 3 ? 10 : 9;
+  for (let i = 0; i < n; i++) { const a = i / n * P2 + 0.3 * q(), r = R * (0.78 + q() * 0.28), x = cos(a) * r, y = sin(a) * r + (f - 2) * 2.5, s = z * (0.6 + q() * 0.7), t = f === 3 ? 1.7 : 1.15, c = cos(a), e = sin(a); g.shape([[1.0 * t, 0], [0.62 * t, 0.62], [-0.3, 0.62], [-1.1, 0.24], [-1.3 * t, 0], [-1.1, -0.24], [-0.3, -0.62], [0.62 * t, -0.62]].map(([u, v]) => [x + (u * c - v * e) * s, y + (u * e + v * c) * s]), { fill: col, shade: f < 5 ? dk : 0, s: [-s * 0.3, -s * 0.3], w: 2.2 - (f - 3) * 0.4 }); }
+}
+export function puddle(g, v, col, dk) { const q = rand(v * 7 + 3), p = burst(7, 21, 15, 0.5, v * 5 + 2, 0, 0.72); g.shape(p, { fill: col, shade: dk, s: [-3, -4], w: 1.8 }); g.stroke([[-9, -5], [-2, -8]], 2.6, '#ffffffbb', 0.5, 0.2); for (let i = 0; i < 3; i++) { const a = q() * P2; g.shape(ell(cos(a) * 25, sin(a) * 17, 2.6, 2, 0, 7), { fill: col, w: 1.3 }); } }
+export const drop = (g, col, dk) => g.shape([[8, 0], [5, -4.6], [-1, -4.8], [-6, -2.4], [-10, 0, 1], [-6, 2.4], [-1, 4.8], [5, 4.6]], { fill: col, shade: dk, s: [-1, -2.4], w: 1.9 });
+
+// ---------- Explosionen ----------
+// [Kern, Zacken, Rand, Rauch, Rauchschatten, spitz?]
+export const BOOM = {
+  nuss: ['#fffbe0', '#ffd34d', '#f0732d', '#f3dcc0', '#c9a489', 1], honig: ['#fff6c0', '#ffd873', '#f5b52e', '#f5b52e', '#c97f14', 0], frost: ['#ffffff', '#d8f3ff', '#6fb9ee', '#eaf6ff', '#a6c9ec', 1], feuer: ['#fff3b0', '#ffb02e', '#e8432a', '#7a5a68', '#4d3a4c', 1], gas: ['#efffb8', '#c9e65a', '#8fb52e', '#b7d64a', '#7f9f2c', 0], lila: ['#f7e8ff', '#d9b3f7', '#9a63d6', '#cfa7ee', '#9a6fc4', 0],
+  stich: ['#ffffff', '#ffe27a', '#ff6a3a', '#ffd0a0', '#e08a5a', 1], wolle: ['#ffffff', '#fff3d6', '#e8d2b4', '#fff8e8', '#d8c6b0', 0], ei: ['#fffdf0', '#ffd34d', '#fff6e4', '#fff6e4', '#e0cfa8', 0], licht: ['#ffffff', '#e6fbff', '#7fd8f0', '#d8f8ff', '#8fd8ee', 1], glibber: ['#f7ffd8', '#b8ec7a', '#5cbf45', '#8bd05a', '#4c9238', 0],
+};
+export const BOOM_N = 7;
+export function boom(g, f, k, seed = 4) {
+  const [c, m, o, s, sd, sh] = BOOM[k];
+  if (f === 0) { g.shape(burst(8, 22, 14, 0.2, seed, sh), { fill: c, w: 3 }); return; }
+  if (f === 1) { g.shape(burst(11, 48, 24, 0.35, seed, sh), { fill: o, w: 3.4 }); g.shape(burst(11, 34, 18, 0.3, seed, sh), { fill: m, line: 0 }); g.shape(burst(9, 20, 12, 0.2, seed, sh), { fill: c, line: 0 }); return; }
+  if (f === 2) { g.shape(burst(12, 60, 37, 0.32, seed, sh), { fill: o, w: 3.6 }); g.shape(burst(12, 46, 27, 0.3, seed, sh), { fill: m, line: 0 }); g.shape(burst(8, 27, 15, 0.3, seed, sh), { fill: c, line: 0 }); return; }
+  const q = rand(seed + 9), n = 9, R = [0, 0, 0, 43, 50, 55, 59][f], z = [0, 0, 0, 19, 14.5, 9.5, 4.6][f];
+  if (f === 3) { g.shape(burst(10, 46, 34, 0.25, seed), { fill: m, w: 2.8 }); }
+  const l1 = [], l2 = []; for (let i = 0; i < n; i++) { const a = i / n * P2 + q() * 0.4, r = R * (0.82 + q() * 0.25), zz = z * (0.7 + q() * 0.55); (f === 3 && i % 3 === 0 ? l2 : l1).push([cos(a) * r, sin(a) * r - (f - 3) * 3, zz]); }
+  cloud(g, l1, s, sd, 2.6 - (f - 3) * 0.35); if (l2.length) cloud(g, l2, o, m, 2.6);
+  if (f === 3) hole(g, 25, 1, 10, seed);
+}
+
+// ---------- kleine Bildfolgen ----------
+export const FX = {
+  hit: { n: 4, s: 64, d: (g, f) => { const R = [13, 26, 30, 0][f]; if (f < 2) { g.shape(burst(8, R, R * 0.42, 0.3, 3, 1), { fill: '#fffdf0', w: 2.6 }); if (f) g.shape(burst(8, R * 0.55, R * 0.26, 0.2, 3, 1), { fill: '#ffd34d', line: 0 }); } else for (let i = 0; i < 8; i++) { const a = i * PI / 4 + 0.2, r0 = f === 2 ? 17 : 26, r1 = f === 2 ? 30 : 31; g.stroke([[cos(a) * r0, sin(a) * r0], [cos(a) * r1, sin(a) * r1]], f === 2 ? 4 : 2.6, INK, 0.7, 0.1); } } },
+  pling: { n: 4, s: 64, d: (g, f) => { const r = [10, 19, 25, 28][f]; if (f < 3) g.shape(burst(4, r, r * 0.28, 0.05, 2, 1, 1, f * 0.12), { fill: '#e9f4ff', shade: '#9fb7d6', s: [-2, -2], w: 2.4 }); else for (let i = 0; i < 4; i++) { const a = i * PI / 2; g.stroke([[cos(a) * 20, sin(a) * 20], [cos(a) * 28, sin(a) * 28]], 2.6, INK, 0.7, 0.1); } } },
+  staub: { n: 6, s: 64, d: (g, f) => { const q = rand(8), z = [6, 9, 8.6, 6.6, 4.2, 2][f], R = [6, 14, 20, 25, 28, 30][f], l = []; for (let i = 0; i < 6; i++) { const a = PI + (i + 0.5) / 6 * PI, m = i === 0 || i === 5 ? 1.15 : 0.85; l.push([cos(a) * R, 6 + sin(a) * R * 0.34 - f * 0.8, z * m * (0.8 + q() * 0.3)]); } cloud(g, l, '#f4e4c4', '#d2b88e', 2 - f * 0.18); } },
+  rauch: { n: 5, s: 44, d: (g, f) => { const r = [6, 9, 11, 9, 5][f]; g.shape(burst(5, r + 3, r, 0.3, 12 + f), { fill: '#f3e6d2', shade: '#c4ae98', s: [-r * 0.3, -r * 0.35], w: 2 }); if (f > 1) hole(g, r * (f === 2 ? 0.3 : 0.5), 1, 8, f); } },
+  muendung: { n: 3, s: 64, d: (g, f) => { const L = [18, 27, 15][f]; g.shape([[-14, 0], [-8, -6 - f], [L * 0.3, -9, 1], [L * 0.2, -4], [L, -5, 1], [L * 0.6, 0], [L * 0.9, 6, 1], [L * 0.2, 4], [L * 0.25, 9, 1], [-8, 6 + f]], { fill: f === 2 ? '#f7a13c' : '#ffd34d', w: 2.6 }); if (f < 2) g.shape([[-9, 0], [-4, -4], [L * 0.45, 0, 1], [-4, 4]], { fill: '#fffdf0', line: 0 }); } },
+  schwung: { n: 4, s: 96, d: (g, f) => { const A = [[-2.1, -1.2, 0.5], [-1.9, 0.2, 1], [-0.9, 0.9, 0.85], [0.1, 1.1, 0.4]][f], p = [], u = []; for (let i = 0; i <= 10; i++) { const t = i / 10, a = A[0] + (A[1] - A[0]) * t, w = sin(t * PI) * 11 * A[2] + 0.6; p.push([cos(a) * (38 + w * 0.3), sin(a) * (38 + w * 0.3)]); u.unshift([cos(a) * (38 - w), sin(a) * (38 - w)]); } g.shape([...p, ...u], { fill: '#fffdf0', shade: '#d9cfe6', s: [3, 3], w: 2.2 }); } },
+  funkel: { n: 4, s: 36, d: (g, f) => star(g, 0, 0, [5, 11, 8, 4][f], ['#fffdf0', '#ffe27a', '#ffd34d', '#ffd34d'][f], 4) },
+  frost: { n: 4, s: 44, d: (g, f) => { const r = [7, 13, 13, 10][f]; for (let i = 0; i < 3; i++) { const a = i * PI / 3 + f * 0.12; g.stroke([[cos(a) * -r, sin(a) * -r], [cos(a) * r, sin(a) * r]], 5.2, INK, 0.7, 0.7); } for (let i = 0; i < 3; i++) { const a = i * PI / 3 + f * 0.12; g.stroke([[cos(a) * -r, sin(a) * -r], [cos(a) * r, sin(a) * r]], 2.4, f > 2 ? '#a6d6f7' : '#ffffff', 0.7, 0.7); } } },
+  gift: { n: 4, s: 40, d: (g, f) => { const r = [5, 8, 9, 6][f]; g.shape(ell(0, 0, r, r), { fill: f < 3 ? '#b7d64a' : '#dcef9a', shade: '#7f9f2c', s: [-r * 0.3, -r * 0.35], w: 2 }); g.dot(-r * 0.35, -r * 0.35, r * 0.2, '#fff'); if (f === 3) for (let i = 0; i < 6; i++) g.stroke([[cos(i * 1.047) * 9, sin(i * 1.047) * 9], [cos(i * 1.047) * 13, sin(i * 1.047) * 13]], 2, INK, 0.7, 0.1); } },
+  flammchen: { n: 4, s: 44, d: (g, f) => { g.c.scale([0.8, 1, 0.94, 0.7][f], [0.8, 1.08, 0.9, 0.62][f]); g.c.translate(0, 9); g.c.transform(1, 0, [0, 0.16, -0.18, 0.1][f], 1, 0, 0); flame(g, 0, 0, 11); } },
+  poof: { n: 6, s: 90, d: (g, f) => { const q = rand(15), R = [6, 18, 27, 33, 36, 38][f], z = [15, 15, 12.5, 9, 5.6, 2.6][f], l = []; for (let i = 0; i < 8; i++) { const a = i / 8 * P2 + 0.2; l.push([cos(a) * R, sin(a) * R * 0.85, z * (0.75 + q() * 0.4)]); } if (f < 2) l.push([0, 0, z]); cloud(g, l, PAPER, '#dcc79f', 2.6 - f * 0.25); } },
+};
+
+// ---------- einzelne Teilchen ----------
+export const BIT = {
+  feder1: g => g.shape([[-8, 2, 1], [-3, -4], [5, -4], [9, 0, 1], [2, 4]], { fill: '#fff6e4', shade: '#d6bfa0', s: [0, -2], w: 1.6 }),
+  erde: g => g.shape([[-6, 1, 1], [-3, -5, 1], [4, -4, 1], [6, 2, 1], [0, 5, 1]], { fill: '#8a5a3a', shade: '#5b3526', s: [-2, -2], w: 1.7 }),
+  blatt: g => { g.shape([[-9, 0, 1], [-2, -5], [6, -4], [10, 0, 1], [3, 4], [-4, 4]], { fill: '#6da544', shade: '#3f7a2c', s: [0, -2], w: 1.7 }); g.stroke([[-9, 0], [7, 0]], 1.1, '#2f5a22'); },
+  span: g => g.shape([[-8, -2, 1], [7, -3, 1], [8, 2, 1], [-7, 3, 1]], { fill: '#e6c08e', shade: '#a9713f', s: [0, -2], w: 1.6 }),
+  schale: g => g.shape([[-7, 2], [-4, -5], [4, -5], [7, 1, 1], [2, 0], [-2, 4]], { fill: '#b87a45', shade: '#7d4a28', s: [-1, -2], w: 1.7 }),
+  eis: g => g.shape([[-3, -9, 1], [3, -7, 1], [5, 5, 1], [0, 9, 1], [-5, 4, 1]], { fill: '#d8f3ff', shade: '#8fc3ee', s: [-2, 0], w: 1.8 }),
+  wolle: g => g.shape(burst(6, 7.5, 5.4, 0.2, 3), { fill: '#fff8e8', shade: '#d8c6b0', s: [-2, -2], w: 1.7 }),
+  note1: g => { g.stroke([[4, 7], [4, -10]], 3, INK, 1, 1); g.stroke([[4, -10], [11, -6], [10, -1]], 3, INK, 1, 0.4); g.shape(ell(-0.5, 8, 5.6, 4.2, -0.4), { fill: '#d9483b', w: 2 }); },
+  note2: g => { g.stroke([[-5, 7], [-5, -9], [9, -11], [9, 5]], 3, INK, 1, 1); g.stroke([[-5, -8], [9, -10]], 4, INK, 1, 1); g.shape(ell(-8.5, 8, 5, 3.9, -0.4), { fill: '#3f7fae', w: 2 }); g.shape(ell(5.5, 6, 5, 3.9, -0.4), { fill: '#3f7fae', w: 2 }); },
+  muenze: g => { g.shape(ell(0, 0, 9, 9), { fill: '#ffcf4a', shade: '#d08f1c', s: [-3, -3], w: 2.4 }); g.stroke([[-3, -4], [3, -4], [3, 0], [-3, 1], [-3, 5], [4, 5]], 0.1); g.shape([[0, -5, 1], [4, 0, 1], [0, 5, 1], [-4, 0, 1]], { fill: '#fff3b0', w: 1.4 }); },
+  muenze2: g => g.shape(ell(0, 0, 3.6, 9), { fill: '#f2b632', shade: '#b87a12', s: [-1, -2], w: 2.2 }),
+  kruemel: g => g.shape([[-4, 2], [-2, -4], [4, -3], [4, 3]], { fill: '#e9b872', shade: '#b9803e', s: [-1, -1], w: 1.5 }),
+  sahne: g => g.shape(burst(5, 7, 5, 0.2, 9), { fill: '#fff3e0', shade: '#f7a3bc', s: [-2, -2], w: 1.7 }),
+  spirale: g => { const p = []; for (let i = 0; i < 26; i++) { const t = i * 0.5, r = 1 + i * 0.52; p.push([cos(t) * r, sin(t) * r]); } g.stroke(p, 5, INK, 0.5, 0.6); g.stroke(p, 2.6, '#ffe9a8', 0.5, 0.6); },
+  herz: g => g.shape([[0, 9, 1], [-9, -1], [-6, -8], [0, -4, 1], [6, -8], [9, -1]], { fill: '#e0445a', shade: '#a12d44', s: [-2, -2], w: 2.1 }),
+  sterne: g => star(g, 0, 0, 9, '#ffd34d'),
+  tropfen: g => g.shape([[0, -10, 1], [5, 0], [4, 6], [0, 8], [-4, 6], [-5, 0]], { fill: '#f5b52e', shade: '#c97f14', s: [-2, 0], w: 1.8 }),
+  wasser: g => g.shape([[0, -9, 1], [5, 0], [4, 5], [0, 7], [-4, 5], [-5, 0]], { fill: '#8fdbe4', shade: '#3f9fc4', s: [-2, 0], w: 1.8 }),
+  spore: g => { g.shape(ell(0, 0, 5, 5), { fill: '#d9b3f7', w: 1.6 }); g.dot(-1.4, -1.4, 1.3, '#fff'); },
+  pfeil: g => g.shape([[-9, 2, 1], [0, -9, 1], [9, 2, 1], [4, 2, 1], [4, 9, 1], [-4, 9, 1], [-4, 2, 1]], { fill: '#8bd05a', shade: '#4c9238', s: [-2, 0], w: 2 }),
+  eisblock: g => { g.shape([[-21, -17, 1], [-15, -24, 1], [12, -25, 1], [22, -18, 1], [24, 14, 1], [17, 23, 1], [-14, 24, 1], [-24, 17, 1]], { fill: '#bfe6fbb0', shade: '#7fb8e8b0', s: [-5, -5], w: 2.6 }); g.stroke([[-13, -15], [-8, 2]], 4, '#ffffffdd', 0.5, 0.2); g.stroke([[-5, -17], [-3, -9]], 3, '#ffffffdd', 0.5, 0.2); g.stroke([[10, 12], [16, 6]], 3, '#ffffffcc', 0.5, 0.2); },
+  zuckerguss: g => { g.shape([[-20, 2], [-20, -9], [-9, -18], [4, -19], [16, -13], [21, -2], [20, 6], [15, 9], [12, 2], [7, 1], [5, 13], [0, 14], [-2, 2], [-8, 2], [-11, 9], [-16, 9]], { fill: '#f5b52ed8', hi: '#ffdf7c', h: [2, 3], w: 2.2 }); },
+  kruste: g => { g.shape([[-20, 6, 1], [-22, -7], [-12, -19], [2, -22], [15, -17], [22, -5], [20, 7, 1], [12, 3, 1], [5, 8, 1], [-3, 3, 1], [-11, 8, 1]], { fill: '#d9a35f', shade: '#a06a34', s: [-4, -5], w: 2.6 }); for (const [x, y] of [[-12, -6], [-3, -13], [8, -8], [14, -2], [0, -2]]) g.dot(x, y, 2, '#8a5428'); },
+  laub: g => { for (const [x, y, r, c] of [[-15, -5, -0.9, '#5a9a3c'], [14, -7, 0.8, '#4c8a34'], [-7, -14, -0.4, '#6da544'], [7, -15, 0.4, '#5a9a3c'], [0, -9, 0, '#7fb850']]) { g.c.save(); g.c.translate(x, y); g.c.rotate(r); g.shape([[0, 7, 1], [-6, 0], [-4, -8], [0, -13, 1], [4, -8], [6, 0]], { fill: c, shade: '#2f5a22', s: [-2, 0], w: 1.9 }); g.stroke([[0, 6], [0, -8]], 1.2, '#2f5a22'); g.c.restore(); } },
+  plus: g => g.shape([[-3, -9, 1], [3, -9, 1], [3, -3, 1], [9, -3, 1], [9, 3, 1], [3, 3, 1], [3, 9, 1], [-3, 9, 1], [-3, 3, 1], [-9, 3, 1], [-9, -3, 1], [-3, -3, 1]], { fill: '#ff8fb0', shade: '#d04a78', s: [-2, -2], w: 2 }),
+  leim: g => g.shape(burst(6, 13, 9, 0.3, 14, 0, 0.8), { fill: '#fff3e0', shade: '#f7a3bc', s: [-3, -3], w: 2.2 }),
+};
+/** flach auf dem Boden liegende Bilder */
+export const DECAL = {
+  ring: g => { const c = g.c; c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.arc(0, 0, 56, 0, 7); c.stroke(); c.lineWidth = 5; c.strokeStyle = '#fffdf0'; c.stroke(); },
+  welle: g => { g.shape(burst(18, 62, 54, 0.1, 6), { fill: '#fffdf0', w: 3 }); hole(g, 46, 1, 26, 3); },
+  honig: g => { g.shape(burst(8, 58, 42, 0.35, 4, 0, 0.92), { fill: '#f5b52e', shade: '#d18a18', s: [-4, -6], w: 2.8 }); g.stroke([[-26, -16], [-8, -24]], 7, '#ffe89a', 0.5, 0.2); g.stroke([[10, 8], [22, 4]], 5, '#ffe89a', 0.5, 0.2); },
+  russ: g => { g.c.globalAlpha = 0.5; g.shape(burst(13, 52, 26, 0.5, 8, 1), { fill: INK, line: 0 }); g.c.globalAlpha = 1; },
+  eisfleck: g => { g.shape(burst(9, 58, 36, 0.4, 5, 1), { fill: '#cfeaff', shade: '#9cc9ef', s: [-4, -4], w: 2.4 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; g.stroke([[0, 0], [cos(a) * 32, sin(a) * 32]], 2.2, '#fff', 0.7, 0.1); } },
+  gift: g => { g.shape(burst(9, 58, 42, 0.3, 15), { fill: '#a9cc4a', shade: '#7f9f2c', s: [-4, -5], w: 2.4 }); for (const [x, y, r] of [[-20, -10, 6], [14, -18, 4], [18, 14, 7], [-10, 20, 4]]) g.shape(ell(x, y, r, r), { fill: '#dcef9a', w: 1.8 }); },
+  loch: g => { g.shape(burst(8, 34, 28, 0.2, 9), { fill: '#6b4030', w: 2.4 }); g.shape(burst(8, 24, 19, 0.2, 9), { fill: '#3a2028', line: 0 }); },
+};
+DECAL.mond = g => { g.shape(ell(0, 0, 58, 58, 0, 18), { fill: '#fff6cf', shade: '#e6c98a', s: [-9, -9], w: 4 }); for (const [x, y, r] of [[-22, -16, 11], [16, 14, 15], [22, -24, 7], [-14, 26, 8]]) g.shape(ell(x, y, r, r * 0.9), { fill: '#e6c98a', shade: '#c9a765', s: [3, 3], w: 2 }); };
+/** Comicwörter für besonders kräftige Treffer */
+export const WORDS = ['BUMM', 'ZACK', 'PLOPP', 'MÄÄH', 'KNACK', 'PLATSCH', 'KRACH'];

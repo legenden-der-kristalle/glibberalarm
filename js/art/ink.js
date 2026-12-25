@@ -37,6 +37,14 @@ export class Pen {
     this.c = ctx; this.r = rand(seed * 9973 + 17); this.w = o.w || 2.6; this.ink = o.ink || INK;
     this.off = o.off === undefined ? 0.9 : o.off; this.wob = o.wob === undefined ? 0.35 : o.wob; this.step = o.step || 2.2;
   }
+  // ---------- Gelenke: Figuren sind Hampelmänner aus Pappe ----------
+  /** Körperteil n mit Drehpunkt x,y beginnen; die Haltung steht in this.pose[n] = {r,x,y,sx,sy} */
+  o(n, x, y) { const c = this.c, k = this.pose && this.pose[n]; c.save(); if (k) { c.translate(x + (k.x || 0), y + (k.y || 0)); if (k.r) c.rotate(k.r); if (k.sx || k.sy) c.scale(k.sx || 1, k.sy || 1); c.translate(-x, -y); } }
+  q() { this.c.restore(); }
+  /** Zwischenbild: ausholen (W) – Ruhe (R) – Schlag (S), gesteuert über pose.arm von -1 bis 1 (darüber hinaus = Überschwung) */
+  m(W, R, S, k = this.v('arm')) { const B = k < 0 ? W : S, t = Math.abs(k); return typeof R === 'number' ? R + (B - R) * t : typeof R[0] === 'number' ? R.map((v, i) => i < 2 ? v + (B[i] - v) * t : v) : R.map((p, i) => [p[0] + (B[i][0] - p[0]) * t, p[1] + (B[i][1] - p[1]) * t, p[2]]); }
+  /** Zahlenwert aus der Haltung */
+  v(n, d = 0) { const k = this.pose && this.pose[n]; return k === undefined || k === null ? d : k; }
   /** Punkte leicht verwackeln, damit nichts wie mit dem Lineal gezogen aussieht */
   hand(pts, amp) { const a = amp === undefined ? this.wob : amp; return pts.map(p => [p[0] + (this.r() - 0.5) * 2 * a, p[1] + (this.r() - 0.5) * 2 * a, p[2]]); }
   trace(d) { const c = this.c; c.moveTo(d[0][0], d[0][1]); for (let i = 1; i < d.length; i++) c.lineTo(d[i][0], d[i][1]); c.closePath(); }
@@ -98,6 +106,9 @@ export class Pen {
   dot(x, y, r, col = this.ink) { const c = this.c; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); }
   /** Auge: Augapfel mit Pupille; look = Blickrichtung, lid = Lid von oben (0..1), low = Lid von unten */
   eye(x, y, r, o = {}) {
+    const bl = this.v('blink'), mo = this.v('mood'); // mood: -1 zusammengekniffen, 1 weit aufgerissen
+    if (bl) { this.stroke([[x - r, y - r * 0.1], [x, y + r * 0.55], [x + r, y - r * 0.1]], this.w * 1.05, this.ink, 0.5, 0.5); return; }
+    if (mo > 0) { r *= 1 + 0.14 * mo; o = { ...o, lid: o.lid ? o.lid * (1 - mo * 0.7) : 0, p: (o.p || 0.52) * (1 - 0.2 * mo) }; } else if (mo < 0) o = { ...o, lid: Math.min(0.55, (o.lid || 0) + 0.3 * -mo), lidCol: o.lidCol || '#00000055' };
     const c = this.c, ry = r * (o.ry || 1.12);
     c.save(); c.beginPath(); c.ellipse(x, y, r, ry, o.rot || 0, 0, 7); c.fillStyle = o.white || '#fffdf4'; c.fill(); c.clip();
     const lx = (o.look ? o.look[0] : 0.25) * r, ly = (o.look ? o.look[1] : 0.1) * r;

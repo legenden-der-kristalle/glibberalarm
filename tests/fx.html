@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#9cc37a"><script type=module>
+import { SHOT, splat, SPLAT_N, puddle, drop, BOOM, BOOM_N, boom, FX, BIT, DECAL } from '../js/art/fx-art.js'; import { ENEMIES } from '../js/data/enemies.js'; import { cutout } from '../js/gfx/atlas.js'; import { GLIB } from '../js/art/glibber.js';
+const q = new URLSearchParams(location.search), W = +(q.get('w') || 1600); const c = document.createElement('canvas'); c.width = W; c.height = 1100; document.body.append(c); const x = c.getContext('2d'); let X = 0, Y = 0, rh = 0;
+const put = (w, h, fn, b = 0) => { if (X + w > W) { X = 0; Y += rh; rh = 0; } x.drawImage(cutout(w, h, w / 2, h / 2, 1, fn, 3, b), X, Y); X += w; rh = Math.max(rh, h); }, nl = () => { X = 0; Y += rh; rh = 0; };
+if (q.get('p') === '2') { for (const e of ENEMIES) for (const p of [null, { blink: 1 }, { mood: -1 }]) put(100, 100, g => { g.pose = p; g.c.scale(.8, .8); GLIB[e.key](g); }, 2.4); }
+else { for (const k in SHOT) for (let f = 0; f < SHOT[k].n; f++) put(SHOT[k].w + 6, SHOT[k].h + 6, g => SHOT[k].d(g, f), 1.5); nl();
+for (const i of [0, 2, 3]) for (let f = 0; f < SPLAT_N; f++) put(130, 130, g => splat(g, f, ENEMIES[i].col, ENEMIES[i].dark, i + 1)); nl();
+for (const k of ['nuss', 'honig', 'frost', 'gas']) for (let f = 0; f < BOOM_N; f++) put(134, 134, g => boom(g, f, k)); nl();
+for (const k in FX) for (let f = 0; f < FX[k].n; f++) put(FX[k].s, FX[k].s, g => FX[k].d(g, f)); nl();
+for (const k in BIT) put(32, 32, g => BIT[k](g)); for (let v = 0; v < 3; v++) put(60, 44, g => puddle(g, v, '#4aa3ff', '#1f62c9')); put(30, 20, g => drop(g, '#4aa3ff', '#1f62c9')); for (const k in DECAL) put(130, 130, g => DECAL[k](g)); }
+</script>
