@@ -49,7 +49,7 @@ export class Room {
   put(p, v) { return this.net.set(this.path + '/' + p, v).catch(e => this.fail(e)); }
   up(o) { return this.net.up(this.path, o).catch(e => this.fail(e)); }
   fail(e) { if (!this.closed) console.warn('Raum:', e && (e.code || e.message)); }
-  self() { const p = store.p; return { n: (p.name || (this.me ? 'Gast' : 'Gastgeber')).slice(0, 14), pk: JSON.stringify(p.perks), r: rankOf(p.xp), m: MAP_ORDER.filter(hasMap).join(), on: true, rdy: 0 }; }
+  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(p.perks), r: rankOf(p.xp), m: MAP_ORDER.filter(hasMap).join(), on: true, rdy: 0 }; }
 
   static async create(app, net) {
     const old = remembered(); if (old && old.me === 0) await timeout(net.del('rooms/' + old.code), 3000).catch(() => {}); // eigenen alten Raum aufräumen
@@ -88,7 +88,7 @@ export class Room {
     if (d && d.e === v.e && !(this.wait && v.w === this.w)) return; if (!d && this.wait && v.w !== this.w && v.n) return; let S; try { S = JSON.parse(v.s); } catch (e) { return; } this.wait = 0; const g = new GuestDriver(this, v.e, v.n, v.q), l = (this.early || []).filter(t => t.e === v.e).sort((a, b) => a.q - b.q); this.early = []; if (this.app.ses && this.ses) { this.drv = g; this.ses.swap(new Sim(S), g); } else this.begin(S, g); for (const t of l) g.turn(t); this.sendAck();
   }
   // ---------- laufend ----------
-  get mateName() { const p = this.p[1 - this.me]; return (p && p.n) || 'Dein Mitspieler'; }
+  get mateName() { const p = this.p[1 - this.me]; return (p && p.n) || 'Dein Gegenüber'; }
   frame() {
     const s = this.ses, d = this.drv, t = now(); if (!s || !d || this.closed) return; const S = s.sim.S, o = this.p[1 - this.me]; if (s.over) { if (this.away) { this.away = false; s.away(false); } this.awayT = 0; if (this.me === 1 && t - this.ackT > 1000) this.sendAck(); return; } if (this.me === 1 && t - this.ackT > 1000) this.sendAck();
     const silent = this.me === 0 ? t - this.ackAt > 6000 : t - d.last > 6000, lag = this.me === 0 && !S.paused && (d.n - this.ackN) / (TPS * S.speed) > 6, away = !this.up_ || !o || o.on === false || silent || lag;
