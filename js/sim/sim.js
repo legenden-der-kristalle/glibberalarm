@@ -9,7 +9,7 @@ import { buildPath, pathAt, STEP } from './path.js';
 import { rnd, dsin, dcos, TAU, hashStr } from './math.js';
 
 export const TPS = 30;
-export const COOP_SHARE = 0.55;
+export const COOP_SHARE = 0.52;
 const GC = 80, GW = 17, GH = 10; // Suchgitter
 const tmp = { x: 0, y: 0 };
 const round5 = v => Math.max(0, Math.round(v / 5) * 5);
@@ -22,7 +22,7 @@ export function newGame({ map, diff, seed, players }) {
   return {
     v: 1, map, diff, seed, rng: seed | 0, tick: 0, time: 0, coop: coop ? 1 : 0,
     lives, maxLives: lives, round: 1, phase: 'build', speed: 1, paused: 0, auto: 0, free: 0, wait: 0,
-    pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.62) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, fus: 0, built: 0, abil: 0, gave: 0 })),
+    pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.66) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, fus: 0, built: 0, abil: 0, gave: 0 })),
     nid: 1, spn: 0, grp: [], en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0,
   };
 }
@@ -352,7 +352,7 @@ export class Sim {
     const S = this.S, r = S.round, coop = S.coop && this.active() > 1;
     S.pl.forEach((p, i) => {
       if (p.gone) return;
-      const b = 100 + r + (p.pk.bonus || 0) * 12;
+      const b = Math.round((100 + r) * (coop ? 0.78 : 1)) + (p.pk.bonus || 0) * 12;
       p.gold += b;
       this.emit('bonus', i, b);
     });

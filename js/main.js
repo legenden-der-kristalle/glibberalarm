@@ -57,12 +57,19 @@ let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout
 addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true); addEventListener('beforeinstallprompt', e => { e.preventDefault(); app.ip = e; });
 document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
 
+// Offline-Speicher: Eine neue Fassung wird erst auf Wunsch im Menü geladen, nie mitten im Spiel
+async function offline() {
+  try {
+    const had = !!navigator.serviceWorker.controller, r = await navigator.serviceWorker.register('sw.js'), neu = w => { if (!w || !had) return; app.update = () => { w.postMessage('weiter'); }; if (!app.ses && !(app.net && !app.net.closed)) scr.updateHint(app); };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !app.ses) location.reload(); }); const wach = w => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') neu(w); }); }; if (r.waiting) neu(r.waiting); wach(r.installing); r.addEventListener('updatefound', () => wach(r.installing)); if (had) r.update().catch(() => {}); setInterval(() => r.update().catch(() => {}), 36e5);
+  } catch (e) { /* ohne Offline-Speicher geht es auch */ }
+}
 async function boot() {
   store.load(); const s = store.p.set; audio.vol(s.sound, s.music); const F = document.fonts; await Promise.all([F.load('900 40px "Londrina Solid"', 'Aä1'), F.load('400 20px "Londrina Solid"', 'A'), F.load('600 20px Grandstander', 'Aä1')]).catch(() => {});
   frames(); try { app.makeView(); } catch (e) { $('laden').remove(); dialog('Keine 3D-Grafik', h('p', 'Dieses Gerät oder dieser Browser stellt gerade kein WebGL 2 bereit. Bitte aktualisiere den Browser oder schließe andere Programme und lade die Seite neu.'), [btn('gelb', 'Neu laden', () => location.reload())], { fest: 1 }); console.error(e); return; }
   app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } requestAnimationFrame(t => { last = t; loop(t); }); app.ready = 1;
   const r = q.get('raum'); if (r) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]raum=[^&]*/, '').replace(/^&/, '?')); app.online(r.toUpperCase().slice(0, 4)); }
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || q.has('sw'))) offline();
 }
 boot();
 export { app, SoloDriver };

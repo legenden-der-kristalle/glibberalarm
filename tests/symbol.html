@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf8><link rel=stylesheet href="../css/fonts.css"><body style="margin:0;background:#888"><script type=module>
+import { heroURL, glibURL } from '../js/ui/icons.js';
+const load = u => new Promise(f => { const i = new Image(); i.onload = () => f(i); i.src = u; });
+// App-Symbol: erschrockener Glibber mit Kirsche auf Sonnenstrahlen, im Druckstil des Spiels
+window.icon = async (n, mask) => {
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), s = n / 512; g.scale(s, s); if (!mask) { g.beginPath(); g.roundRect(8, 8, 496, 496, 108); g.clip(); }
+  g.fillStyle = '#ffc93f'; g.fillRect(0, 0, 512, 512); g.save(); g.translate(256, 300); for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.fillStyle = '#f7ae2b'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-52, -520); g.lineTo(52, -520); g.fill(); } g.restore();
+  g.fillStyle = '#e8574b'; g.beginPath(); g.moveTo(0, 408); g.bezierCurveTo(120, 392, 250, 418, 512, 398); g.lineTo(512, 512); g.lineTo(0, 512); g.fill(); g.strokeStyle = '#2b1d3a'; g.lineWidth = 11; g.beginPath(); g.moveTo(-10, 408); g.bezierCurveTo(120, 392, 250, 418, 522, 398); g.stroke();
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) { g.fillStyle = '#fbf0d8'; g.fillRect(i * 58 - 4, 422 + j * 46, 58, 46); }
+  const im = await load(await window.gl), k = mask ? 0.78 : 0.94, w = 430 * k, h = w * im.height / im.width; g.drawImage(im, 256 - w / 2, 456 - h - (mask ? 34 : 14), w, h); if (!mask) { g.strokeStyle = '#2b1d3a'; g.lineWidth = 16; g.beginPath(); g.roundRect(8, 8, 496, 496, 108); g.stroke(); } return c.toDataURL('image/png');
+};
+document.fonts.ready.then(() => { window.gl = Promise.resolve(glibURL(11, 2.6)); window.ready = 1; });
+</script>

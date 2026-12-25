@@ -25,10 +25,13 @@ export function title(app) {
   const free = MAP_ORDER.some(() => p.acorns >= Math.min(...Object.keys(PERKS).filter(k => (p.perks[k] || 0) < PERKS[k].max).map(k => PERKS[k].cost[p.perks[k] || 0]).concat(99)));
   const open = [btn('holz', [ico('house'), 'Baumhaus'], () => perks(app)), btn('rot', [ico('book'), 'Waldbuch'], () => book(app)), btn('lila', [ico('cup'), 'Erfolge'], () => awards(app)), btn('grau', ico('gear'), () => settings(app), { 'aria-label': 'Einstellungen', title: 'Einstellungen' })];
   if (free && p.spent + p.acorns > 1) open[0].append(ico('star'));
-  return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns()),
+  setTimeout(() => updateHint(app), 0); return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns()),
     h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
     h('.row.wrap.mitte', sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde ${sv.S.round}`)], () => app.resume(sv.S, sv.me || 0)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', 'duo', 'Zu zweit', () => app.online())), h('.row.wrap.mitte', open)));
 }
+
+/** Hinweis auf eine neue Fassung, nur im Titelbild */
+export function updateHint(app) { const t = document.querySelector('.titel .oben'); if (t && app.update && !t.querySelector('.neu')) { const b = btn('gruen', 'Neue Fassung laden', () => { b.disabled = true; app.update(); }); b.classList.add('mini', 'neu'); t.children[1].style.cssText = 'text-align:center'; t.children[1].append(b); } }
 
 // ---------- Kartenwahl ----------
 export function maps(app, o = {}) {

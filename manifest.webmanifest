@@ -1,0 +1,23 @@
+{
+  "name": "Glibberalarm",
+  "short_name": "Glibberalarm",
+  "description": "Rettet den Kuchen! Handgezeichnete Turmverteidigung für eine oder zwei Personen.",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#4a3346",
+  "theme_color": "#4a3346",
+  "categories": ["games"],
+  "icons": [
+    { "src": "img/symbol-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/symbol-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/symbol-rand-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "img/vorschau.webp", "sizes": "1200x630", "type": "image/webp", "form_factor": "wide" }
+  ]
+}

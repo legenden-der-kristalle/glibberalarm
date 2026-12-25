@@ -1,0 +1,12 @@
+{
+  "name": "glibberalarm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Turmverteidigung für eine oder zwei Personen, ohne Bauschritt",
+  "scripts": {
+    "bauen": "node werkzeug/bauen.mjs",
+    "test": "node werkzeug/bauen.mjs --pruefen && node tests/smoke.mjs && node tests/determinism.mjs",
+    "start": "python3 -m http.server 8123"
+  }
+}
