@@ -8,7 +8,7 @@ const walk = d => readdirSync(join(root, d)).flatMap(f => { const p = join(d, f)
 const hash = l => { const h = createHash('sha256'); for (const f of l) { h.update(relative('.', f)); h.update(readFileSync(join(root, f))); } return h.digest('hex').slice(0, 8); };
 const sim = [...walk('js/sim'), ...walk('js/data')].sort(), num = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 const out = {};
-out['js/version.js'] = `// Erzeugt von werkzeug/bauen.mjs. Beide Spieler brauchen dieselbe Fassung, sonst rechnen sie verschieden.\nexport const VERSION = '${num}-${hash(sim)}';\n`;
+out['js/version.js'] = `// Erzeugt von werkzeug/bauen.mjs. Beide brauchen dieselbe Fassung, sonst rechnen die Geräte verschieden.\nexport const VERSION = '${num}-${hash(sim)}';\n`;
 const old = readFileSync(join(root, 'js/version.js'), 'utf8'); if (!check) writeFileSync(join(root, 'js/version.js'), out['js/version.js']);
 const files = ['index.html', 'manifest.webmanifest', ...walk('css'), ...walk('js'), ...walk('fonts').filter(f => f.endsWith('.woff2')), ...walk('img').filter(f => !f.includes('vorschau')), ...walk('vendor').filter(f => f.endsWith('.js'))].sort();
 out['sw.js'] = `// Erzeugt von werkzeug/bauen.mjs. Hält das ganze Spiel offline bereit; neue Fassungen warten, bis die Seite neu geladen wird.

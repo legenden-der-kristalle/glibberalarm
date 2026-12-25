@@ -27,7 +27,7 @@ export function title(app) {
   if (free && p.spent + p.acorns > 1) open[0].append(ico('star'));
   setTimeout(() => updateHint(app), 0); return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns()),
     h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
-    h('.row.wrap.mitte', sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde ${sv.S.round}`)], () => app.resume(sv.S, sv.me || 0)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', 'duo', 'Zu zweit', () => app.online())), h('.row.wrap.mitte', open)));
+    h('.row.wrap.mitte', sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde ${sv.S.round}`)], () => app.resume(sv.S, sv.me || 0, sv.cp)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', 'duo', 'Zu zweit', () => app.online())), h('.row.wrap.mitte', open)));
 }
 
 /** Hinweis auf eine neue Fassung, nur im Titelbild */

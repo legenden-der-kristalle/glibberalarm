@@ -54,7 +54,7 @@ export const audio = {
   /** erst nach einer Berührung erlaubt der Browser Ton */
   unlock() {
     if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'interactive' }); } catch (e) { return; } out = ctx.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(ctx.destination); bus = ctx.createGain(); bus.connect(out); mus = ctx.createGain(); mus.connect(out); this.vol(vs, vm); const ks = Object.keys(SFX); const go = () => { if (ks.length && ctx) { render(ks.shift()); setTimeout(go, 12); } }; setTimeout(go, 60); }
-    if (ctx.state === 'suspended' && !off) ctx.resume().catch(() => {}); if (want) this.music(want);
+    if (ctx.state !== 'running' && !off) ctx.resume().catch(() => {}); if (want) this.music(want);
   },
   vol(s, m) { vs = s; vm = m; if (!ctx) return; bus.gain.setTargetAtTime(s * s * 1.1, ctx.currentTime, 0.03); mus.gain.setTargetAtTime(m * m * 0.62, ctx.currentTime, 0.1); if (m > 0 && want) this.music(want); if (m <= 0) this.halt(); },
   play(k, v = 1, pan = 0) {

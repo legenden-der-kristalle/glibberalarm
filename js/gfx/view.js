@@ -323,7 +323,7 @@ export class View {
       // Umdrehen wie ein Blatt Pappe
       v.turn += (v.dir - v.turn) * min(1, g * 16); let turn = v.turn; if (abs(turn) < 0.12) turn = 0.12 * v.dir;
       // Federung
-      v.vs += (-v.sq * 260 - v.vs * 15) * g; v.sq = clamp(v.sq + v.vs * g, -0.35, 0.6); if (g > 0.05) { v.vs *= 0.5; }
+      for (let r = min(g, 0.25); r > 0; r -= 1 / 60) { const d = min(r, 1 / 60); v.vs += (-v.sq * 260 - v.vs * 15) * d; v.sq = clamp(v.sq + v.vs * d, -0.35, 0.6); } // kleine Schritte, damit es auch bei wenigen Bildern nicht überschwingt
       // Ablauf: ausholen, Schlag, Überschwung, Nachfedern
       let f; const K = v.k * 1000;
       if (stun) { v.at = -1; f = 'i0'; }

@@ -36,7 +36,7 @@ export const store = {
 export const needXP = r => Math.round(150 * Math.pow(r - 1, 1.9)); // gesamte Erfahrung für Rang r
 export function rankOf(xp) { let r = 1; while (r < 999 && xp >= needXP(r + 1)) r++; return r; }
 export const rankBar = xp => { const r = rankOf(xp), a = needXP(r), b = needXP(r + 1); return { r, have: Math.floor(xp - a), need: b - a, f: (xp - a) / (b - a) }; };
-const TITLE = [[1, 'Krümelwache'], [3, 'Waldläufer'], [5, 'Tortenwache'], [8, 'Glibberjäger'], [12, 'Lichtungsheld'], [16, 'Kuchenritter'], [20, 'Waldmarschall'], [26, 'Glibberschreck'], [34, 'Waldlegende'], [45, 'Hüter der Torte']];
+const TITLE = [[1, 'Krümelwache'], [3, 'Flinke Pfote'], [5, 'Tortenwache'], [8, 'Glibberschreck'], [12, 'Lichtungswacht'], [16, 'Kuchengarde'], [20, 'Waldkrone'], [26, 'Glibberalbtraum'], [34, 'Waldlegende'], [45, 'Ewige Tortenwacht']];
 export const rankTitle = r => { let t = TITLE[0][1]; for (const [k, n] of TITLE) if (r >= k) t = n; return t; };
 export const roundXP = (round, diff, pk) => Math.round((20 + 4 * Math.min(round, 120)) * DIFFS[diff].xp * (1 + 0.1 * ((pk && pk.xp) || 0)));
 /** schreibt Erfahrung gut und liefert, was dadurch neu freigeschaltet wurde */
@@ -56,9 +56,9 @@ const medals = (p, d) => MAP_ORDER.filter(m => p.medals[m + '.' + d]).length;
 export const ACH = [
   ['erst', 'Aller Anfang', 'Überstehe 5 Runden.', 1, 5, p => p.st.rounds, 'h:igel'],
   ['pop1', 'Glibberplatzer', 'Bringe 1.000 Glibber zum Platzen.', 1, 1e3, p => p.st.pops, 'g:0'],
-  ['pop2', 'Saubermacher', 'Bringe 25.000 Glibber zum Platzen.', 2, 25e3, p => p.st.pops, 'g:2'],
+  ['pop2', 'Blitzsauber', 'Bringe 25.000 Glibber zum Platzen.', 2, 25e3, p => p.st.pops, 'g:2'],
   ['pop3', 'Großreinigung', 'Bringe 250.000 Glibber zum Platzen.', 4, 25e4, p => p.st.pops, 'g:9'],
-  ['pop4', 'Glibbermillionär', 'Bringe 1.000.000 Glibber zum Platzen.', 8, 1e6, p => p.st.pops, 'g:10'],
+  ['pop4', 'Eine glatte Million', 'Bringe 1.000.000 Glibber zum Platzen.', 8, 1e6, p => p.st.pops, 'g:10'],
   ['win1', 'Kuchen gerettet', 'Gewinne ein Spiel.', 2, 1, p => p.st.wins, 'i:cake'],
   ['win10', 'Zuverlässige Wache', 'Gewinne 10 Spiele.', 4, 10, p => p.st.wins, 'i:cup'],
   ['r100', 'Hundert voll', 'Überstehe Runde 100.', 6, 100, p => p.st.maxRound, 'i:star'],
@@ -68,16 +68,16 @@ export const ACH = [
   ['go', 'Goldsammlung', 'Gold auf allen Karten.', 14, 8, p => medals(p, 'schwer'), 'i:gold'],
   ['kr', 'Kristallklar', 'Eine Kristallmedaille: Albtraum geschafft.', 10, 1, p => medals(p, 'albtraum'), 'i:kristall'],
   ['fu1', 'Erste Mischung', 'Verschmelze zwei Türme.', 1, 1, p => p.st.fuse, 'i:fuse'],
-  ['fu2', 'Kesselmeister', 'Entdecke 25 verschiedene Mischungen.', 4, 25, p => cnt(p.fus), 'f:baer.hase'],
+  ['fu2', 'Der Kessel brodelt', 'Entdecke 25 verschiedene Mischungen.', 4, 25, p => cnt(p.fus), 'f:baer.hase'],
   ['fu3', 'Verrückte Wissenschaft', 'Entdecke 100 verschiedene Mischungen.', 10, 100, p => cnt(p.fus), 'f:ente.hase'],
   ['fu4', 'Kombi-Buch komplett', 'Entdecke alle 306 Mischungen.', 40, 306, p => cnt(p.fus), 'f:hase.hirsch'],
   ['fup', 'Geteilte Zutaten', 'Verschmelze mit einem Turm der anderen Person.', 3, 1, p => p.st.fuseP, 'i:duo'],
-  ['bau', 'Baumeister', 'Stelle 250 Türme auf.', 2, 250, p => sum(p.st.built), 'h:biber'],
+  ['bau', 'Fleißig gebaut', 'Stelle 250 Türme auf.', 2, 250, p => sum(p.st.built), 'h:biber'],
   ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 4, 18, p => cnt(p.st.built), 'h:eule'],
   ['max', 'Ausgereizt', 'Baue 20 Türme bis zur höchsten Stufe aus.', 4, 20, p => p.st.max, 'h:fuchs'],
   ['fae', 'Großes Kino', 'Setze 100 Fähigkeiten ein.', 3, 100, p => p.st.abil, 'i:bolt'],
-  ['bos', 'Bosskiller', 'Besiege 50 Bosse.', 3, 50, p => sum(p.st.boss), 'g:11'],
-  ['dra', 'Drachentöter', 'Besiege den Glibberdrachen.', 3, 1, p => p.st.boss.D || 0, 'g:15'],
+  ['bos', 'Bosse weggeputzt', 'Besiege 50 Bosse.', 3, 50, p => sum(p.st.boss), 'g:11'],
+  ['dra', 'Drache gezähmt', 'Besiege den Glibberdrachen.', 3, 1, p => p.st.boss.D || 0, 'g:15'],
   ['kon', 'Schachmatt', 'Besiege König Wabbel.', 8, 1, p => p.st.boss.K || 0, 'g:16'],
   ['sau', 'Kein Krümel verloren', 'Überstehe 50 Runden ohne Verlust.', 2, 50, p => p.st.clean, 'i:ok'],
   ['duo', 'Zu zweit ist schöner', 'Spiele ein Spiel zu zweit.', 2, 1, p => p.st.coop, 'i:duo'],

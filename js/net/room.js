@@ -66,7 +66,7 @@ export class Room {
   listen() {
     const n = this.net, on = (p, f) => this.off.push(n.on(this.path + '/' + p, f)), o = 1 - this.me;
     this.off.push(n.link(c => { this.up_ = c; if (c && !this.closed) { const mine = `${this.path}/p/${this.me}/on`; Promise.resolve(n.gone(mine, false)).catch(() => {}); n.set(mine, true).catch(() => {}); } }));
-    on('p/0', v => { this.p[0] = v; if (!v && this.me) this.lost(); this.changed(); }); on('p/1', v => { if (v && !v.n) v = null; this.p[1] = v; if (!v && this.me === 0 && this.ses) { this.lost(); n.del(this.path).catch(() => {}); return; } this.changed(); if (this.me === 0) this.maybe(); }); on('set', v => { if (v) this.set = v; this.changed(); }); on('st', v => { this.st = v; if (v === null) return this.lost(); this.changed(); });
+    on('p/0', v => { this.p[0] = v; if (!v && this.me) this.lost(); this.changed(); }); on('p/1', v => { if (v && !v.n) v = null; this.p[1] = v; if (!v && this.me === 0 && this.ses) { this.lost(); n.del(this.path).catch(() => {}); return; } this.changed(); if (this.me === 0) this.maybe(); }); on('set', v => { if (v) this.set = v; this.changed(); }); on('st', v => { this.st = v; if (v === null) return this.lost(); if (v === 'lobby' && this.me && this.ses && this.ses.over) this.ses.roomBack(); this.changed(); });
     if (this.me === 0) { this.off.push(n.onAdd(this.path + '/cmds', (v, k) => { n.del(`${this.path}/cmds/${k}`).catch(() => {}); if (!this.drv || !this.ses) return; try { const c = JSON.parse(v); if (c && typeof c.k === 'string') { c.p = 1; this.drv.send(c); } } catch (e) { /* kaputter Befehl */ } })); on('ack', v => this.acked(v)); } else { on('snap', v => this.snapped(v)); this.off.push(n.onAdd(this.path + '/turns', v => { try { const t = JSON.parse(v); if (this.drv && this.drv.e === t.e) this.drv.turn(t); else (this.early = this.early || []).push(t); if (this.early && this.early.length > 400) this.early.shift(); } catch (e) { /* kaputtes Paket */ } })); }
     void o;
   }
@@ -87,6 +87,8 @@ export class Room {
     if (!v || this.closed) return; this.snapE = v.e; const d = this.drv; if (this.rejoin) { this.rejoin = false; this.want(); return; } // Wiedereinstieg: erst einen aktuellen Stand anfordern
     if (d && d.e === v.e && !(this.wait && v.w === this.w)) return; if (!d && this.wait && v.w !== this.w && v.n) return; let S; try { S = JSON.parse(v.s); } catch (e) { return; } this.wait = 0; const g = new GuestDriver(this, v.e, v.n, v.q), l = (this.early || []).filter(t => t.e === v.e).sort((a, b) => a.q - b.q); this.early = []; if (this.app.ses && this.ses) { this.drv = g; this.ses.swap(new Sim(S), g); } else this.begin(S, g); for (const t of l) g.turn(t); this.sendAck();
   }
+  /** Gast sitzt schon im Raum, das Gegenüber spielt aber noch (Freispiel): wieder einsteigen */
+  again() { this.wait = 0; this.want(); }
   // ---------- laufend ----------
   get mateName() { const p = this.p[1 - this.me]; return (p && p.n) || 'Dein Gegenüber'; }
   frame() {

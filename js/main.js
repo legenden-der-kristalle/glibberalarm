@@ -20,7 +20,7 @@ const app = window.glibberalarm = {
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = 1; }); cv.addEventListener('webglcontextrestored', () => this.rebuild()); this.resize();
   },
   /** nach verlorenem Grafikkontext alles neu aufbauen, das Spiel läuft danach weiter */
-  rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); this.ses = new Session(this, o); if (s.link) { s.link.ses = this.ses; } } else { this.makeView(); this.startDemo(); } },
+  rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link, cp: s.cp }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); this.ses = new Session(this, o); if (s.link) { s.link.ses = this.ses; } } else { this.makeView(); this.startDemo(); } },
   resize() {
     const w = innerWidth, hh = innerHeight, s = store.p.set.q; if (!this.view || !w || !hh) return; let d = Math.min(devicePixelRatio || 1, 2); const lim = s === 'spar' ? 0.9e6 : s === 'hoch' ? 5e6 : 2.8e6; d = Math.min(d, Math.sqrt(lim / (w * hh))) * (s === 'auto' ? this.scale : 1);
     this.view.stage.pad = [4, 4, 4, 4]; this.view.stage.size(w, hh, Math.max(0.5, d)); if (this.ses) this.ses.layout(); else this.view.stage.fit([-w * 0.03, -hh * 0.05, -w * 0.03, -hh * 0.09]);
@@ -32,7 +32,7 @@ const app = window.glibberalarm = {
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
   begin(o) { this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
   start(map, diff) { const p = store.p; this.last = [map, diff]; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: { ...p.perks } }] }); S.auto = p.set.auto ? 1 : 0; this.begin({ S, tut: !p.tut && p.st.games <= 2 }); },
-  resume(S, me = 0) { this.last = [S.map, S.diff]; this.begin({ S, me }); },
+  resume(S, me = 0, cp = null) { this.last = [S.map, S.diff]; this.begin({ S, me, cp }); },
   restart() { this.start(...this.last); },
   quitGame() { if (this.ses && !this.ses.over) this.ses.keep(); this.home(); },
   async toLobby() { const r = this.net; if (!r) return this.home(); this.leaveSes(); r.lobby(); this.startDemo(); audio.music('menue'); const m = await import('./net/lobby.js'); m.roomPage(this, r); },

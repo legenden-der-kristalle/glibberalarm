@@ -1,2 +1,2 @@
-// Erzeugt von werkzeug/bauen.mjs. Beide Spieler brauchen dieselbe Fassung, sonst rechnen sie verschieden.
-export const VERSION = '1.0.0-dfd746b3';
+// Erzeugt von werkzeug/bauen.mjs. Beide brauchen dieselbe Fassung, sonst rechnen die Geräte verschieden.
+export const VERSION = '1.0.0-e9f66c8e';

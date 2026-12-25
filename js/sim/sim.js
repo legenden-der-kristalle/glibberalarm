@@ -1,10 +1,11 @@
 // Der Spielkern. Läuft auf beiden Geräten identisch: gleicher Startzustand + gleiche Befehle = gleiches Ergebnis.
 // Alles Veränderliche liegt in S (reines JSON), damit Speichern, Wiederverbinden und Abgleich einfach bleiben.
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, GI, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
-import { TOWERS, ABILITIES } from '../data/towers.js';
+import { TOWERS, BUYABLE, ABILITIES } from '../data/towers.js';
 import { ESS, essLevel, FUSE_COST } from '../data/fusion.js';
 import { roundDef, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
+import { PERKS } from '../data/perks.js';
 import { buildPath, pathAt, STEP } from './path.js';
 import { rnd, dsin, dcos, TAU, hashStr } from './math.js';
 
@@ -14,7 +15,11 @@ const GC = 80, GW = 17, GH = 10; // Suchgitter
 const tmp = { x: 0, y: 0 };
 const round5 = v => Math.max(0, Math.round(v / 5) * 5);
 
+/** nur bekannte Verbesserungen in erlaubter Höhe übernehmen (kommen beim Koop über das Netz) */
+const okPerks = pk => { const o = {}; for (const k in PERKS) { const n = Math.min(PERKS[k].max, Math.max(0, Math.floor(+(pk && pk[k])) || 0)); if (n) o[k] = n; } return o; };
+
 export function newGame({ map, diff, seed, players }) {
+  players = players.map(p => ({ name: String(p.name || '').slice(0, 14), pk: okPerks(p.pk) }));
   const D = DIFFS[diff];
   const coop = players.length > 1;
   let lives = D.lives;
@@ -188,8 +193,8 @@ export class Sim {
     const over = S.phase === 'won' || S.phase === 'lost';
     switch (c.k) {
       case 'place': {
-        const T = TOWERS[c.t]; if (!T || T.hidden || over) return;
-        const x = Math.round(+c.x), y = Math.round(+c.y), cost = this.cost(p, T.cost, x, y);
+        const T = BUYABLE.includes(c.t) && TOWERS[c.t]; if (!T || over) return;
+        const x = Math.round(+c.x), y = Math.round(+c.y); if (!Number.isFinite(x + y)) return; const cost = this.cost(p, T.cost, x, y);
         if (P.gold < cost) return this.emit('deny', p, 'Nicht genug Gold');
         if (!this.canPlace(c.t, x, y)) return this.emit('deny', p, 'Hier ist kein Platz');
         P.gold -= cost; P.built++;
@@ -270,7 +275,7 @@ export class Sim {
         this.emit('gift', p, amt);
         break;
       }
-      case 'ping': this.emit('ping', p, +c.x || 0, +c.y || 0); break;
+      case 'ping': this.emit('ping', p, Math.max(0, Math.min(W, +c.x || 0)), Math.max(0, Math.min(H, +c.y || 0))); break;
       case 'emo': this.emit('emo', p, c.i | 0); break;
       case 'leave': { // Mitspieler ist weg: Türme und Gold gehen an den anderen
         const o = S.pl[1 - p]; if (!o || o.gone) return;
