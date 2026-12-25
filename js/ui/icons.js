@@ -106,13 +106,13 @@ export function panel(o) {
 const BTN = { gelb: ['#ffc93f', '#e0931f', '#ffe797'], gruen: ['#7ccc52', '#4c9636', '#b9ec8e'], rot: ['#ea5f63', '#b43a4d', '#ffa3a0'], blau: ['#52aee0', '#2d7ab4', '#a5dcf7'], lila: ['#a583dc', '#7350ae', '#d4bdf8'], grau: ['#cbbfae', '#a19280', '#e8dfd0'], holz: ['#b97b48', '#875230', '#dba671'] };
 /** legt alle Rahmenbilder als CSS-Variablen ab */
 export function frames() {
-  const set = (n, c) => document.documentElement.style.setProperty('--' + n, `url(${c.toDataURL('image/png')})`);
-  set('f-papier', panel({ fill: '#fbf0d8', shade: '#ead6ac', r: 22, drop: 6, seed: 4, m: 10, sh: 7 }));
-  set('f-karte', panel({ fill: '#fffaf0', shade: '#ecdcb8', r: 16, seed: 9, m: 7, line: 4, sh: 6 }));
-  set('f-karteg', panel({ fill: '#ffe9a6', shade: '#ecc45c', r: 16, seed: 9, m: 7, line: 4, sh: 6 }));
-  set('f-kartex', panel({ fill: '#d9cdb8', shade: '#bfb097', r: 16, seed: 11, m: 7, line: 4, sh: 6 }));
-  set('f-dunkel', panel({ fill: '#3b2a4c', shade: '#2b1d3a', r: 18, seed: 5, m: 7, line: 4, sh: 5, grain: 0.35 }));
-  set('f-feld', panel({ fill: '#f1e2c0', shade: '#dcc79b', r: 12, seed: 6, m: 6, line: 3.4, sh: -6, amp: 0.8 }));
-  set('f-tafel', panel({ fill: '#c98a52', shade: '#8d5833', hi: '#e6b27a', r: 18, seed: 13, m: 8, line: 5, sh: 10, drop: 5 }));
-  for (const k in BTN) { const [f, s, h] = BTN[k]; set('b-' + k, panel({ fill: f, shade: s, hi: h, r: 24, seed: 21, m: 9, line: 5, sh: 13, drop: 5 })); }
+  const st = document.documentElement.style, set = (n, o) => { st.setProperty('--' + n, `url(${panel(o).toDataURL('image/png')})`); st.setProperty('--c-' + n, o.fill); };
+  set('f-papier', { fill: '#fbf0d8', shade: '#ead6ac', r: 22, drop: 6, seed: 4, m: 10, sh: 7 });
+  set('f-karte', { fill: '#fffaf0', shade: '#ecdcb8', r: 16, seed: 9, m: 7, line: 4, sh: 6 });
+  set('f-karteg', { fill: '#ffe9a6', shade: '#ecc45c', r: 16, seed: 9, m: 7, line: 4, sh: 6 });
+  set('f-kartex', { fill: '#d9cdb8', shade: '#bfb097', r: 16, seed: 11, m: 7, line: 4, sh: 6 });
+  set('f-dunkel', { fill: '#3b2a4c', shade: '#2b1d3a', r: 18, seed: 5, m: 7, line: 4, sh: 5, grain: 0.35 });
+  set('f-feld', { fill: '#f1e2c0', shade: '#dcc79b', r: 12, seed: 6, m: 6, line: 3.4, sh: -6, amp: 0.8 });
+  set('f-tafel', { fill: '#c98a52', shade: '#8d5833', hi: '#e6b27a', r: 18, seed: 13, m: 8, line: 5, sh: 10, drop: 5 });
+  for (const k in BTN) { const [f, s, h] = BTN[k]; set('b-' + k, { fill: f, shade: s, hi: h, r: 24, seed: 21, m: 9, line: 5, sh: 13, drop: 5 }); }
 }
