@@ -17,6 +17,9 @@ const blob = (g, x, y, r, col, sh, w = 1.8) => g.shape(ell(x, y, r, r * 0.94, 0,
 /** mehrere Kreise zu einer gemeinsamen Wolke verschmelzen: [x,y,r] */
 const cloud = (g, l, f, sh, w) => { for (const [x, y, r] of l) g.shape(ell(x, y, r + w * 0.62, r * 0.93 + w * 0.7, 0, 10), { fill: INK, line: 0, off: 0 }); for (const [x, y, r] of l) g.shape(ell(x, y, r, r * 0.92, 0, 10), { fill: f, line: 0 }); for (const [x, y, r] of l) g.shape(ell(x + r * 0.05, y + r * 0.08, r * 0.86, r * 0.76, 0, 10), { fill: f, shade: sh, s: [-r * 0.26, -r * 0.34], line: 0 }); };
 
+/** Stinkwolke: quillt auf, reißt auf, löst sich in Kringel auf */
+const dunst = (g, f, c, d) => { const q = rand(23), n = 7, l = [], z = [8, 14, 17, 16, 12, 7, 3.4][f], R = [3, 11, 17, 21, 26, 30, 33][f]; for (let i = 0; i < n; i++) { const a = i / n * P2 + f * 0.14, m = 0.7 + q() * 0.55; l.push([cos(a) * R, sin(a) * R * 0.72 - f * 1.4, z * m]); } if (f < 4) l.push([0, -f * 1.4, z * 1.1]); cloud(g, l, c, d, 2.7 - f * 0.26); if (f > 1 && f < 5) { const k = f * 0.5; g.stroke([[-9 + k, 4 - f], [-3, -5 - f], [5, 0 - f], [1, 5 - f]], 2.2, d, 0.3, 0.3); } };
+
 // ---------- Geschosse ----------
 export const SHOT = {
   dorn: { n: 1, w: 34, h: 10, d: g => { g.shape([[-15, -3.4, 1], [-13, 0, 1], [-15, 3.4, 1], [4, 3, 1], [16, 0, 1], [4, -3, 1]], { fill: '#6d4630', shade: '#3e241f', s: [0, -2], w: 2 }); g.stroke([[-10, -0.6], [4, -0.8]], 1.6, '#d9a066', 0.4, 0.2); } },
@@ -84,6 +87,8 @@ export const FX = {
   frost: { n: 4, s: 44, d: (g, f) => { const r = [7, 13, 13, 10][f]; for (let i = 0; i < 3; i++) { const a = i * PI / 3 + f * 0.12; g.stroke([[cos(a) * -r, sin(a) * -r], [cos(a) * r, sin(a) * r]], 5.2, INK, 0.7, 0.7); } for (let i = 0; i < 3; i++) { const a = i * PI / 3 + f * 0.12; g.stroke([[cos(a) * -r, sin(a) * -r], [cos(a) * r, sin(a) * r]], 2.4, f > 2 ? '#a6d6f7' : '#ffffff', 0.7, 0.7); } } },
   gift: { n: 4, s: 40, d: (g, f) => { const r = [5, 8, 9, 6][f]; g.shape(ell(0, 0, r, r), { fill: f < 3 ? '#b7d64a' : '#dcef9a', shade: '#7f9f2c', s: [-r * 0.3, -r * 0.35], w: 2 }); g.dot(-r * 0.35, -r * 0.35, r * 0.2, '#fff'); if (f === 3) for (let i = 0; i < 6; i++) g.stroke([[cos(i * 1.047) * 9, sin(i * 1.047) * 9], [cos(i * 1.047) * 13, sin(i * 1.047) * 13]], 2, INK, 0.7, 0.1); } },
   flammchen: { n: 4, s: 44, d: (g, f) => { g.c.scale([0.8, 1, 0.94, 0.7][f], [0.8, 1.08, 0.9, 0.62][f]); g.c.translate(0, 9); g.c.transform(1, 0, [0, 0.16, -0.18, 0.1][f], 1, 0, 0); flame(g, 0, 0, 11); } },
+  dunst: { n: 7, s: 92, d: (g, f) => dunst(g, f, '#b993ea', '#8a5cc9') },
+  dunstg: { n: 7, s: 92, d: (g, f) => dunst(g, f, '#b9cf4e', '#87a02c') },
   poof: { n: 6, s: 90, d: (g, f) => { const q = rand(15), R = [6, 18, 27, 33, 36, 38][f], z = [15, 15, 12.5, 9, 5.6, 2.6][f], l = []; for (let i = 0; i < 8; i++) { const a = i / 8 * P2 + 0.2; l.push([cos(a) * R, sin(a) * R * 0.85, z * (0.75 + q() * 0.4)]); } if (f < 2) l.push([0, 0, z]); cloud(g, l, PAPER, '#dcc79f', 2.6 - f * 0.25); } },
 };
 

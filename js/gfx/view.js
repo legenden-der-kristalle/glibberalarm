@@ -25,14 +25,14 @@ const LOB = { nuss: 74, honig: 46, schnee: 40, stinki: 60, ball: 44, feuerball: 
 const SPIN = { nuss: 14, splitter: 16, schnee: 10, stinki: 12, ball: 9, gas: 8 };
 const BOOMS = { nuss: 'nuss', gnuss: 'nuss', honig: 'honig', schnee: 'frost', frost: 'frost', feuerball: 'feuer', flamme: 'feuer', stinki: 'gas', gas: 'lila', schaf: 'wolle', ei: 'ei', ball: 'glibber', stich: 'stich', mine: 'nuss', licht: 'licht', magie: 'licht', sporen: 'lila' };
 // Austrittshöhe und Abstand der Waffe je Figur (Kunst-Einheiten)
-const MUZ = { igel: [48, 20], baer: [54, 66], stinktier: [48, 34], hoernchen: [40, 60], eule: [50, 56], hase: [44, 40], biber: [44, 34], fuchs: [68, 66], waschbaer: [58, 34], hirsch: [24, 110], hamster: [22, 38], krake: [14, 110], schaf: [18, 86], pilz: [6, 60], mini: [52, 42], ente: [10, 0], phoenix: [20, 0], bienen: [10, 40], maulwurf: [20, 20], dachs: [0, 44] };
+const MUZ = { igel: [48, 20], baer: [54, 66], stinktier: [48, 34], hoernchen: [40, 60], eule: [50, 56], hase: [44, 40], biber: [44, 34], fuchs: [68, 66], waschbaer: [58, 34], hirsch: [24, 110], hamster: [22, 38], krake: [14, 110], schaf: [18, 86], pilz: [16, 34], mini: [52, 42], ente: [10, 0], phoenix: [20, 0], bienen: [10, 40], maulwurf: [20, 20], dachs: [0, 44] };
 
 /** Farbige, sich verjüngende Bänder: Blitze, Lichtstrahlen, Flugspuren */
 class Ribbons {
-  constructor(scene, n = 6000) {
+  constructor(scene, n = 6000, flat = 0) {
     this.n = n; this.c = 0; const g = this.g = new T.BufferGeometry(); this.p = new T.BufferAttribute(new Float32Array(n * 3), 3); this.col = new T.BufferAttribute(new Float32Array(n * 4), 4); this.p.setUsage(T.DynamicDrawUsage); this.col.setUsage(T.DynamicDrawUsage);
     g.setAttribute('position', this.p); g.setAttribute('color', this.col);
-    this.m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide, vertexShader: 'attribute vec4 color; varying vec4 c; void main(){ c = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: 'varying vec4 c; void main(){ gl_FragColor = c; }' })); this.m.frustumCulled = false; this.m.renderOrder = 28; scene.add(this.m);
+    this.m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthTest: !!flat, depthWrite: false, side: T.DoubleSide, vertexShader: 'attribute vec4 color; varying vec4 c; void main(){ c = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: 'varying vec4 c; void main(){ gl_FragColor = c; }' })); this.m.frustumCulled = false; this.m.renderOrder = flat ? 4 : 28; scene.add(this.m);
   }
   begin() { this.c = 0; }
   /** pts: [x,h,y] in Weltkoordinaten; wf(t) = halbe Breite */
@@ -44,6 +44,12 @@ class Ribbons {
       if (i) { if (this.c + 6 > this.n) return; for (const v of [[px, py, pz], [qx, qy, qz], [ax, ay, az], [ax, ay, az], [qx, qy, qz], [bx, by, bz]]) { this.p.setXYZ(this.c, v[0], v[1], v[2]); this.col.setXYZW(this.c++, r, g, b, a); } }
       px = ax; py = ay; pz = az; qx = bx; qy = by; qz = bz;
     }
+  }
+  /** gewellter Reif auf dem Boden: Mitte, Radius, halbe Breite, Farbe */
+  hoop(x, h, y, R, w, wav, ph, r, g, b, a) {
+    const n = R > 90 ? 72 : 44; if (this.c + n * 6 > this.n) return; let ax, ay, bx, by;
+    for (let i = 0; i <= n; i++) { const t = i / n * P2, k = 1 + wav * sin(t * 9 + ph) + wav * 0.6 * sin(t * 4 - ph), q = w * (0.72 + 0.28 * sin(t * 3 + ph)), c = cos(t), s = sin(t), cx = x + c * (R * k + q), cy = y + s * (R * k + q), dx = x + c * max(0, R * k - q), dy = y + s * max(0, R * k - q);
+      if (i) for (const v of [[ax, ay], [bx, by], [cx, cy], [cx, cy], [bx, by], [dx, dy]]) { this.p.setXYZ(this.c, v[0], h, v[1]); this.col.setXYZW(this.c++, r, g, b, a); } ax = cx; ay = cy; bx = dx; by = dy; }
   }
   end() { this.g.setDrawRange(0, this.c); this.m.visible = this.c > 0; this.p.clearUpdateRanges(); this.col.clearUpdateRanges(); this.p.addUpdateRange(0, this.c * 3); this.col.addUpdateRange(0, this.c * 4); this.p.needsUpdate = this.col.needsUpdate = true; }
 }
@@ -87,7 +93,7 @@ export class View {
     this.over = new Sprites(sc, this.fxa, 2400, { blend: 1, order: 20, bias: 0.0008 });
     this.top = new Sprites(sc, this.fxa, 1600, { blend: 1, order: 30, depthTest: false });
     this.air = new Sprites(sc, this.hero, 60, { shadow: 1, sh, order: 24, depthTest: false });
-    this.rib = new Ribbons(sc); this.ring = new RangeRing(sc); this.ring2 = new RangeRing(sc);
+    this.rib = new Ribbons(sc); this.grd = new Ribbons(sc, 14000, 1); this.ring = new RangeRing(sc); this.ring2 = new RangeRing(sc);
     const tm = this.tm = toonMaterial(), hm = this.hm = hullMaterial(1.3);
     { const b = new Build(3); b.add(cyl(17, 21, 9, 18), mat(0, 4.5, 0), '#7a4a2e', { top: '#a06a3e' }); b.add(cyl(16.2, 16.2, 0.8, 18), mat(0, 9.2, 0), '#d8ab72', { hull: 0.2 }); for (const [r, c] of [[12, '#c08f58'], [7, '#c08f58']]) { const g = new T.RingGeometry(r - 0.7, r + 0.7, 20); g.rotateX(-PI / 2); b.add(g, mat(0, 9.75, 0), c, { hull: 0 }); } for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; b.add(cone(4.4, 10, 5), mat(cos(a) * 20, 1.6, sin(a) * 20, sin(a) * 0.9, 0, -cos(a) * 0.9), '#6d4128', { hull: 0.8 }); } this.stump = new Inst(sc, b, 160, tm, hm, { cast: 1 }); }
     { const b = new Build(3); const g = new T.TorusGeometry(18.6, 2, 6, 26); g.rotateX(PI / 2); b.add(g, mat(0, 6.6, 0), '#ffffff', { hull: 0.7 }); this.band = new Inst(sc, b, 160, tm, hm, { col: 1 }); }
@@ -136,10 +142,10 @@ export class View {
 
   // ---------- Effekt-Bausteine ----------
   later(t, fn) { this.lat.push([this.now + t, fn]); }
-  anim(set, x, y, h, s, o = {}) { if (this.fx.length > 260) return; this.fx.push({ set, x, y, h, s, n: set[0] === '#' ? SPLAT_N : set[0] === '*' ? BOOM_N : FX[set].n, t: -(o.d || 0), fps: o.fps || 18, rot: o.rot || 0, fl: o.fl || 1, top: o.top, vh: o.vh || 0, k: o.k || 0 }); }
+  anim(set, x, y, h, s, o = {}) { if (this.fx.length > 260) return; this.fx.push({ set, x, y, h, s, n: set[0] === '#' ? SPLAT_N : set[0] === '*' ? BOOM_N : FX[set].n, t: -(o.d || 0), fps: o.fps || 18, rot: o.rot || 0, fl: o.fl || 1, top: o.top, vh: o.vh || 0, k: o.k || 0, vx: o.vx || 0, vy: o.vy || 0 }); }
   bit(k, x, y, h, o = {}) { if (this.part.length > (this.q.particles ? 620 : 200)) return; this.part.push({ k, x, y, h, vx: o.vx || 0, vy: o.vy || 0, vh: o.vh || 0, g: o.g === undefined ? 420 : o.g, r: o.r === undefined ? rnd() * P2 : o.r, vr: o.vr === undefined ? (rnd() - 0.5) * 14 : o.vr, s: o.s || 0.6, t: 0, l: o.l || 0.7, an: o.an || 0, dec: o.dec, drag: o.drag || 0, sway: o.sway || 0, top: o.top, along: o.along, gs: o.gs || 0 }); }
   spray(k, x, y, h, n, sp, up, o = {}) { if (!this.q.particles) n = Math.ceil(n * 0.4); for (let i = 0; i < n; i++) { const a = o.dir === undefined ? rnd() * P2 : o.dir + (rnd() - 0.5) * (o.arc || 1), v = sp * (0.4 + rnd() * 0.8); this.bit(typeof k === 'string' ? k : k[floor(rnd() * k.length)], x, y, h, { ...o, vx: cos(a) * v, vy: sin(a) * v, vh: up * (0.5 + rnd() * 0.7), s: (o.s || 0.6) * (0.75 + rnd() * 0.5), l: (o.l || 0.7) * (0.8 + rnd() * 0.4) }); } }
-  decal(k, x, y, s, l, o = {}) { if (this.pud.length > 380) this.pud.shift(); this.pud.push({ k, x, y, s, t: -(o.d || 0), l, r: o.r === undefined ? rnd() * P2 : o.r, gr: o.gr || 0, a: o.a || 1, u: o.u || 0, sq: 1 }); }
+  decal(k, x, y, s, l, o = {}) { if (this.pud.length > 380) this.pud.shift(); this.pud.push({ k, x, y, s, t: -(o.d || 0), l, r: o.r === undefined ? rnd() * P2 : o.r, gr: o.gr || 0, a: o.a || 1, u: o.u || 0, c: o.c }); }
   text(s, x, y, h, col = '#ffd34d', k = 0.5, l = 0.9) { if (this.txt.length > 40) this.txt.shift(); this.txt.push({ s: '' + s, x, y, h, col, k, t: 0, l }); }
   word(s, x, y, k = 0.8) { if (this.q.words && !this.txt.some(t => t.big && t.t < 0.5 && hypot(t.x - x, t.y - y) < 160)) this.txt.push({ s, x, y, h: 60, col: '#fffdf0', k, t: 0, l: 0.75, big: 1, r: (rnd() - 0.5) * 0.4 }); }
   shake(v) { if (this.q.shake) this.stage.shake = min(26, max(this.stage.shake, v)); }
@@ -164,7 +170,7 @@ export class View {
       case 'sell': F.anim('poof', e[1], e[2], 26, 1); for (let i = 0; i < 9; i++) F.bit(i % 2 ? 'muenze' : 'muenze2', e[1], e[2], 20, { vx: (rnd() - 0.5) * 160, vy: (rnd() - 0.5) * 90, vh: 180 + rnd() * 120, s: 0.75, l: 0.8 }); F.text('+' + e[4], e[1], e[2], 60, '#ffd34d', 0.7, 1.1); F.dirty = 1; break;
       case 'fuse': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); F.ghosts.push({ hero: e[3], x: e[4], y: e[5], x1: t.x, y1: t.y, h1: 20, t: 0, l: 0.5, spin: 1, arc: 90 }); F.anim('poof', e[4], e[5], 14, 0.8); F.later(0.5, () => { v.sq += 0.8; v.fl = 0.6; F.decal('welle', t.x, t.y, 0.3, 0.6, { gr: 3.4, u: 1, r: 0 }); F.anim('*licht', t.x, t.y, 34, 1.25, { fps: 15 }); F.spray(['sterne', 'herz', 'sterne'], t.x, t.y, 34, 22, 190, 260, { s: 0.9, l: 1 }); F.shake(6); F.word('SCHWUPP', t.x, t.y, 0.75); }); F.dirty = 1; } break; }
       case 'abil': F.abilityFx(sim, e[1], e[2], e[3], e[5]); break;
-      case 'gold': F.text('+' + floor(e[3]), e[1], e[2], 66, '#ffd34d', 0.52); F.bit('muenze', e[1], e[2], 54, { vh: 150, vx: (rnd() - 0.5) * 40, s: 0.65, l: 0.6 }); { const v = F.near(e[1], e[2]); if (v) v.sq += 0.22; } break;
+      case 'gold': F.text('+' + floor(e[3]), e[1], e[2], 88, '#ffd34d', 0.52); F.bit('muenze', e[1], e[2], 70, { vh: 150, vx: (rnd() - 0.5) * 40, s: 0.65, l: 0.6 }); { const v = F.near(e[1], e[2]); if (v) v.sq += 0.22; } break;
       case 'leak': F.cake = 1; F.shake(min(14, 3 + e[1] * 0.4)); F.spray(['kruemel', 'sahne', 'kruemel'], e[2], e[3], 26, min(16, 5 + e[1]), 130, 210, { s: 0.9 }); F.text('-' + e[1], e[2], e[3], 84, '#ff6a6a', 0.85, 1.1); break;
       case 'drop': F.ghosts.push({ shot: 'nuss', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 620, h1: 20, t: 0, l: 0.24, s: 4.2, fall: 1 }); F.hold = F.now + 0.24; break;
       case 'mini': F.anim('staub', e[1], e[2], 6, 0.9); F.spray('span', e[1], e[2], 10, 5, 80, 140, { s: 0.6 }); F.dirty = 1; break;
@@ -195,7 +201,7 @@ export class View {
       case 'dorn': F.anim('muendung', mx, my, mh, 0.42, { rot: sr, fl: v.dir, fps: 26 }); if (!few) F.spray('blatt', t.x, t.y, 10, 2, 60, 90, { dir: an + PI, s: 0.5, l: 0.4 }); break;
       case 'nagel': F.anim('muendung', mx, my, mh, 0.72, { rot: sr, fl: v.dir, fps: 26 }); F.bit('span', mx - v.dir * 24, my, mh, { vx: -v.dir * 60, vh: 130, s: 0.5, l: 0.45 }); break;
       case 'honig': F.spray('tropfen', mx, my, mh, few ? 1 : 4, 90, 90, { dir: an, arc: 1.4, s: 0.65, l: 0.5 }); break;
-      case 'nuss': F.anim('rauch', mx, my, mh, 0.9, {}); F.spray('schale', t.x, t.y, 60, 2, 60, 90, { s: 0.5, l: 0.5 }); break;
+      case 'nuss': F.anim('rauch', t.x + v.dir * 14, t.y, mh + 40, 0.55, {}); F.spray('schale', t.x, t.y, 60, 2, 60, 90, { s: 0.5, l: 0.5 }); break;
       case 'feder': F.spray('feder1', mx, my, mh, few ? 1 : 3, 70, 60, { s: 0.8, g: 130, l: 0.8, drag: 2 }); break;
       case 'schnee': F.anim('frost', mx, my, mh, 0.9, {}); F.spray('eis', mx, my, mh, few ? 0 : 3, 80, 80, { dir: an, s: 0.5, l: 0.4 }); break;
       case 'magie': F.anim('funkel', mx, my, mh, 1.9, { fps: 22, top: 1 }); F.spray('sterne', mx, my, mh, few ? 1 : 3, 70, 80, { s: 0.45, l: 0.45 }); break;
@@ -208,15 +214,18 @@ export class View {
       case 'daune': case 'licht': { if (spr === 'licht') F.anim('funkel', mx, my, mh, 1.6, { top: 1 }); else F.spray('feder1', v.x, v.y, v.h, 3, 60, 20, { s: 0.7, g: 90, l: 0.8, drag: 2 }); break; }
       case 'ball': F.spray('#0', mx, my, mh, 4, 90, 80, { dir: an, s: 0.7 }); break;
       case 'spuck': F.anim('muendung', mx, my, mh, 1.1, { rot: sr, fl: v.dir, fps: 20 }); F.spray(['#0', '#1', '#2'], mx, my, mh, 7, 130, 110, { dir: an, s: 0.8 }); v.vs += 3; break;
-      case 'jongl': F.anim('funkel', v.x, v.y, 96, 1.7, { top: 1, fps: 20 }); break;
+      case 'jongl': F.anim('funkel', v.x, v.y, 150, 1.3, { top: 1, fps: 20 }); break;
     }
     if (t.t === 'dachs') { F.decal('ring', t.x, t.y, 0.3, 0.45, { gr: 3.2, u: 1, r: 0 }); }
   }
   warmed(n) { return this.budget > -40; }
   nova(sim, x, y, r, spr, id) {
-    const F = this, k = r / 56, t = sim.byT.get(id);
-    if (spr === 'frost') { F.decal('eisfleck', x, y, k * 0.96, 0.75, { gr: 0.001, u: 2 }); F.decal('welle', x, y, 0.2, 0.42, { gr: k * 2.1, u: 1, r: 0 }); for (let i = 0; i < 10; i++) { const a = i / 10 * P2 + rnd() * 0.4, q = r * (0.45 + rnd() * 0.5); F.anim('frost', x + cos(a) * q, y + sin(a) * q, 16 + rnd() * 20, 1 + rnd() * 0.5, { d: q / r * 0.12, fps: 12 }); } F.spray('eis', x, y, 20, 8, 190, 150, { s: 0.7, l: 0.6 }); }
-    else if (spr === 'gas' || spr === 'sporen') { const c = spr === 'gas' ? (t && t.a >= 3 ? '*gas' : '*lila') : '*lila'; F.anim('schwung', x, y, 30, 1, { fl: 1, fps: 20 }); for (let i = 0; i < 7; i++) { const a = i / 7 * P2 + F.now, q = r * 0.62; F.anim(c, x + cos(a) * q, y + sin(a) * q, 18, 0.4 + rnd() * 0.16, { d: 0.02 + rnd() * 0.08, fps: 16, k: 3 }); } F.decal('gift', x, y, 0.3, 0.5, { gr: k * 1.7, a: 0.55, u: 1 }); if (spr === 'sporen') F.spray('spore', x, y, 40, 12, 110, 120, { g: 90, s: 0.8, l: 1, drag: 1 }); }
+    const F = this, k = r / 56, t = sim.byT.get(id), v = F.tv.get(id);
+    if (spr === 'frost') { F.decal('eisfleck', x, y, k * 0.96, 0.6, { gr: 0.001, u: 2, a: 0.92 }); F.decal('welle', x, y, 0.2, 0.42, { gr: k * 2.1, u: 1, r: 0 }); for (let i = 0; i < 10; i++) { const a = i / 10 * P2 + rnd() * 0.4, q = r * (0.45 + rnd() * 0.5); F.anim('frost', x + cos(a) * q, y + sin(a) * q, 16 + rnd() * 20, 1 + rnd() * 0.5, { d: q / r * 0.12, fps: 12 }); } F.spray('eis', x, y, 20, 8, 190, 150, { s: 0.7, l: 0.6 }); }
+    else if (spr === 'gas' || spr === 'sporen') { // Wolken quellen von der Figur nach außen
+      const gr = spr === 'gas' && t && t.a >= 3, c = gr ? 'dunstg' : 'dunst', n = min(12, 6 + floor(k * 2)); if (spr === 'gas') F.anim('schwung', x, y, 30, 0.8, { fl: v ? v.dir : 1, fps: 20 });
+      for (let i = 0; i < n; i++) { const a = i / n * P2 + F.now * 3, q = r * (0.3 + 0.12 * (i % 2)); F.anim(c, x + cos(a) * q, y + sin(a) * q, 14 + rnd() * 10, (0.62 + rnd() * 0.3) * min(1.3, k * 0.75), { d: rnd() * 0.06, fps: 12 + rnd() * 3, vx: cos(a) * r * 1.7, vy: sin(a) * r * 1.7, vh: 10 }); }
+      F.decal('ring', x, y, 0.3, 0.5, { gr: k * 0.8, u: 1, r: 0, c: gr ? [0.72, 0.82, 0.3] : [0.73, 0.58, 0.92] }); if (spr === 'sporen') F.spray('spore', x, y, 40, 10, 110, 120, { g: 90, s: 0.7, l: 1, drag: 1 }); }
     else if (spr === 'aurora') { for (let i = 0; i < 3; i++) F.decal(i % 2 ? 'ring' : 'welle', x, y, 0.2, 0.55, { gr: k * 2, u: 1, d: i * 0.09, r: 0 }); for (let i = 0; i < 9; i++) { const a = i / 9 * P2, q = r * 0.7; F.anim('*licht', x + cos(a) * q, y + sin(a) * q, 24, 0.36, { d: 0.05, fps: 18 }); } F.spray('sterne', x, y, 50, 10, 180, 180, { s: 0.7 }); }
     else { F.decal('welle', x, y, 0.2, 0.45, { gr: k * 2, u: 1, r: 0 }); F.anim(BOOMS[spr] ? '*' + BOOMS[spr] : 'poof', x, y, 20, 0.7); }
   }
@@ -253,7 +262,7 @@ export class View {
     const F = this, E = ENEMIES[i], h = F.hgt(x, y) + 14, n = F.fx.length, s = 0.2 + E.r * 0.026;
     if (E.boss) return; if (n > 90 && rnd() < 0.6) return;
     F.anim('#' + i, x, y, h, s * (0.9 + rnd() * 0.25), { fps: 22, rot: rnd() * 6 });
-    if (n < 90) { F.spray('#' + i, x, y, h, n > 45 ? 2 : 5, 105, 170, { s: 0.8, l: 0.6, dec: i }); if (rnd() < 0.5) F.decal('#' + i + '.' + (rnd() < 0.5 ? 0 : 1), x + (rnd() - 0.5) * 14, y + (rnd() - 0.5) * 10, 0.55 + rnd() * 0.3, 3 + rnd() * 2, {}); }
+    if (n < 90) { F.spray('#' + i, x, y, h, n > 45 ? 2 : 4, 100, 170, { s: 0.62, l: 0.55, dec: i }); if (rnd() < 0.5) F.decal('#' + i + '.' + (rnd() < 0.5 ? 0 : 1), x + (rnd() - 0.5) * 14, y + (rnd() - 0.5) * 10, 0.55 + rnd() * 0.3, 3 + rnd() * 2, {}); }
     if (i >= 7 && rnd() < 0.05) F.word(rnd() < 0.5 ? 'PLOPP' : 'ZACK', x, y, 0.55);
   }
   /** läuft in Wellen über den ganzen Weg */
@@ -264,14 +273,14 @@ export class View {
     switch (k) {
       case 'sturm': for (const t of sim.S.tw) if (t.t === 'igel') { F.anim('*licht', t.x, t.y, 30, 0.7); F.spray('sterne', t.x, t.y, 30, 6, 120, 160, { s: 0.7 }); } break;
       case 'honigflut': F.sweep(m, x, y, 11, 900, (X, Y) => { F.decal('honig', X, Y, 0.62 + rnd() * 0.25, 8, { u: 2 }); F.anim('*honig', X, Y, 10, 0.45); }); break;
-      case 'stinkbombe': F.sweep(m, x, y, 14, 800, (X, Y) => { F.anim('*gas', X, Y, 16, 0.75, { fps: 11 }); F.decal('gift', X, Y, 0.6, 5, { u: 2, a: 0.7 }); }); break;
+      case 'stinkbombe': F.sweep(m, x, y, 14, 800, (X, Y) => { F.anim('dunstg', X, Y, 16, 1.1 + rnd() * 0.5, { fps: 8 }); F.decal('gift', X, Y, 0.6, 5, { u: 2, a: 0.7 }); }); break;
       case 'beute': for (let i = 0; i < 42; i++) F.later(i * 0.018, () => F.bit(i % 3 ? 'muenze' : 'muenze2', x, y, 40, { vx: (rnd() - 0.5) * 260, vy: (rnd() - 0.5) * 160, vh: 330 + rnd() * 190, s: 0.95, l: 1.5 })); break;
       case 'winter': F.sweep(m, x, y, 13, 1100, (X, Y) => { F.decal('eisfleck', X, Y, 0.7, 5.2, { u: 2 }); F.anim('frost', X, Y, 26, 1.4, { fps: 10 }); }); F.snow = F.now + 5; break;
       case 'flut': F.shake(14); mapPaths(m).forEach(p => { const n = p.xs.length; for (let i = n - 6; i > 6; i -= 9) F.later((n - i) / n * 0.8, () => { F.anim('*frost', p.xs[i], p.ys[i], 14, 0.62, { fps: 15 }); F.spray('wasser', p.xs[i], p.ys[i], 12, 4, 120, 230, { s: 1 }); }); }); break;
       case 'phoenix': F.anim('*feuer', x, y, 40, 1.5, { fps: 13 }); for (let i = 0; i < 14; i++) F.anim('flammchen', x + (rnd() - 0.5) * 90, y + (rnd() - 0.5) * 60, 10 + rnd() * 80, 1.4, { d: rnd() * 0.4, fps: 10 }); break;
       case 'turbo': case 'wirbel': for (const t of sim.S.tw) if (k === 'wirbel' || hypot(t.x - x, t.y - y) < 260) { F.spray(k === 'wirbel' ? ['note1', 'note2'] : 'pfeil', t.x, t.y, 50, 5, 70, 150, { s: 0.95, g: 60, l: 1.1, vr: 1, r: 0 }); } break;
       case 'teppich': for (let i = 0; i < 46; i++) { const ps = mapPaths(m), p = ps[i % ps.length], q = floor(rnd() * p.xs.length), X = p.xs[q], Y = p.ys[q]; F.later(i * 0.022, () => { F.ghosts.push({ shot: 'ei', x: X, y: Y, x1: X, y1: Y, h0: 460, h1: 8, t: 0, l: 0.3, s: 1.5, fall: 1 }); F.later(0.3, () => { F.anim('*ei', X, Y, 12, 0.95, {}); F.decal('honig', X, Y, 0.55, 3, { u: 2 }); }); }); } break;
-      case 'ruelps': F.word('RÜLPS', x, y, 1.6); F.shake(18); for (let i = 0; i < 4; i++) F.decal(i % 2 ? 'ring' : 'gift', x, y, 0.4, 0.9, { gr: 11, u: 1, d: i * 0.1, a: 0.7, r: 0 }); for (let i = 0; i < 18; i++) { const a = rnd() * P2, q = 60 + rnd() * 240; F.anim('*gas', x + cos(a) * q, y + sin(a) * q, 20, 0.7, { d: q / 700, fps: 13 }); } break;
+      case 'ruelps': F.word('RÜLPS', x, y, 1.6); F.shake(18); for (let i = 0; i < 4; i++) F.decal(i % 2 ? 'ring' : 'welle', x, y, 0.4, 0.9, { gr: 9, u: 1, d: i * 0.1, r: 0, c: [0.75, 0.84, 0.36] }); for (let i = 0; i < 26; i++) { const a = rnd() * P2, q = 40 + rnd() * 200; F.anim('dunstg', x + cos(a) * q, y + sin(a) * q, 20, 1 + rnd() * 0.5, { d: q / 700, fps: 10, vx: cos(a) * 160, vy: sin(a) * 160 }); } break;
       case 'verkehrt': F.sweep(m, x, y, 16, 900, (X, Y) => F.bit('spirale', X, Y, 24, { vh: 26, g: 0, vr: -10, s: 1.6, l: 1.4 })); break;
       case 'mond': F.dim = 1.6; F.ghosts.push({ moon: 1, x: x, y: y, x1: x, y1: y, h0: 300, h1: 330, t: 0, l: 1.5, s: 1 }); F.sweep(m, x, y, 12, 700, (X, Y) => F.anim('*lila', X, Y, 18, 0.6, { d: 0.35, fps: 13 })); F.shake(10); break;
       case 'finale': F.spray(['sterne', 'herz', 'note1'], x, y, 60, 26, 220, 330, { s: 1, l: 1.2 }); break;
@@ -288,9 +297,9 @@ export class View {
     F.par[0] += (F.parT[0] - F.par[0]) * min(1, dt * 3); F.par[1] += (F.parT[1] - F.par[1]) * min(1, dt * 3); st.sway[0] = F.q.sway ? F.par[0] * 0.035 : 0; st.sway[1] = F.q.sway ? F.par[1] * 0.02 : 0;
     F.dim = max(0, F.dim - g); const dm = 1 - min(1, F.dim * 3) * 0.55; st.amb.intensity = F.amb0 * dm; st.sun.intensity = F.sun0 * dm;
     if (F.world.setCake(S.maxLives > 1 ? S.lives / S.maxLives : S.lives > 0 ? 1 : 0)) F.dirty = 1;
-    for (const b of [F.dec, F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air, F.stump, F.band, F.pad, F.leaf, F.berry, F.trap, F.logs, F.rib]) b.begin();
+    for (const b of [F.dec, F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air, F.stump, F.band, F.pad, F.leaf, F.berry, F.trap, F.logs, F.rib, F.grd]) b.begin();
     F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a); F.fxDraw(g, sp); F.placeDraw(sim);
-    for (const b of [F.dec, F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air, F.stump, F.band, F.pad, F.leaf, F.berry, F.trap, F.logs, F.rib]) b.end();
+    for (const b of [F.dec, F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air, F.stump, F.band, F.pad, F.leaf, F.berry, F.trap, F.logs, F.rib, F.grd]) b.end();
     if (F.warm.length && F.budget > 0) { const t = performance.now(); while (F.warm.length && performance.now() - t < 5) { F.budget = 9; F.warm.shift()(); } }
     F.hero.flush(); F.fxa.flush(); F.boss.flush();
     st.place(); for (const b of [F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air]) b.u.uUp.value.copy(st.up);
@@ -308,7 +317,7 @@ export class View {
       let x = t.x, y = t.y, h = F.hgt(t.x, t.y), rot = 0, fly = !!s.air;
       if (fly) { airPos(t, s, T0, out); const o2 = { x: 0, y: 0 }; airPos(t, s, T0 + 2, o2); x = out.x; y = out.y; const vx = o2.x - x, vy = o2.y - y; if (abs(vx) > 0.4) v.dir = vx > 0 ? 1 : -1; rot = -vy * 0.045 * v.dir; h = 74 + sin(F.now * 3 + v.ph) * 4; }
       else if (any && v.at < 0) { v.lk = (v.lk || rnd() * 0.2) - g; if (v.lk <= 0) { // schon vor dem Schuss zum nächsten Ziel drehen
-        v.lk = 0.16; const R = (s.atk[0] && s.atk[0].rng || s.range) + 14, R2 = R * R; let b = null, bs = -1e12; for (const e of S.en) { const dx = e.x - x, dy = e.y - y, q = dx * dx + dy * dy; if (q > R2 || ((e.f & CAMO) && !s.camo)) continue; const sc = t.tm === 1 ? -e.d : t.tm === 2 ? -q : e.d - sim.paths[e.p].len; if (sc > bs) { bs = sc; b = e; } } if (b && abs(b.x - x) > 9) v.dir = b.x > x ? 1 : -1; } }
+        v.lk = 0.16; const R = (s.atk[0] && s.atk[0].rng || s.range) + 14, R2 = R * R; let b = null, bs = -1e12; for (const e of S.en) { const dx = e.x - x, dy = e.y - y, q = dx * dx + dy * dy; if (q > R2 || ((e.f & CAMO) && !s.camo)) continue; const sc = t.tm === 1 ? -e.d : t.tm === 2 ? -q : e.d - sim.paths[e.p].len; if (sc > bs) { bs = sc; b = e; } } v.tg = b ? 1 : 0; if (b && abs(b.x - x) > 9) v.dir = b.x > x ? 1 : -1; } }
       v.x = x; v.y = y; v.h = h; v.air = fly ? 1 : 0;
       // Umdrehen wie ein Blatt Pappe
       v.turn += (v.dir - v.turn) * min(1, g * 16); let turn = v.turn; if (abs(turn) < 0.12) turn = 0.12 * v.dir;
@@ -320,7 +329,7 @@ export class View {
       else if (v.at >= 0) { v.at += g; let ms = v.at * 1000 / v.k, i = WIND; while (i < ATK && ms > ATK_MS[i]) { ms -= ATK_MS[i]; i++; } if (i >= ATK) { v.at = -1; } else f = 'a' + i; }
       if (!f) {
         const atk = s.atk[v.idx || 0], vv = (S.wir > S.time ? 1.8 : 1) * (t.bf > S.time ? t.bm : 1), rem = atk ? ((t.cd[v.idx || 0] || 0) / vv - a) / TPS : 9;
-        if (any && atk && rem > 0 && rem < PRE * v.k && F.now - v.lf < v.iv * 1.6 + 0.2) f = rem * 1000 > ATK_MS[1] * v.k ? 'a0' : 'a1';
+        if (any && (v.tg || fly) && atk && rem > 0 && rem < PRE * v.k && F.now - v.lf < v.iv * 1.6 + 0.2) f = rem * 1000 > ATK_MS[1] * v.k ? 'a0' : 'a1';
         else { v.bl -= g; if (v.bl < 0) { f = 'b'; if (v.bl < -0.13) v.bl = 2 + rnd() * 5; } else { const n = idleN(t.t), rate = fly ? 13 : n > 6 ? 8 : 6.4; f = 'i' + floor((F.bob * rate * (buff ? 1.8 : 1) + v.ph * 3) % n); } }
       }
       v.f = f; const e = F.heroBest(t.t, t.a, t.b, t.es, f), born = clamp((F.now - v.born) / 0.42, 0, 1), up = born < 1 ? backOut(born) : 1, q = v.sq, mini = t.t === 'mini' ? 0.62 : 1, sc = HS * mini * (1 + min(8, t.a + t.b) * 0.012);
@@ -381,10 +390,10 @@ export class View {
         v = { x0: q.ox, y0: q.oy, h0: mh, dist, tr: 0, ph: rnd() * 9, frag, seen: 0, px: x, py: y, rr: 0 }; if (!frag && !q.roll && tv && !tv.air) { v.mx = F.muzzle(t, tv); } F.sv.set(q.id, v);
       }
       v.seen = mark; const gz = F.hgt(x, y);
-      if (q.roll) { F.rollDraw(q, v, x, y, a, g, gz); continue; }
+      if (q.roll) { F.rollDraw(sim, q, v, x, y, a, g, gz); continue; }
       const D = SHOT[q.spr] || SHOT.dorn, l = hypot(x - v.x0, y - v.y0), u = clamp(l / v.dist, 0, 1), lob = v.frag ? 0 : (LOB[q.spr] || 0) * min(1, v.dist / 150), h = lerp(v.h0, gz + 16, u) + lob * 4 * u * (1 - u);
       // Start an der Waffe, dann weich auf die echte Flugbahn
-      let X = x, Y = y; if (v.mx) { const w = max(0, 1 - l / 46); X = lerp(x, v.mx[0], w * 0.8); Y = lerp(y, v.mx[1], w * 0.8); }
+      let X = x, Y = y; if (v.mx) { const w = 1 - clamp(l / min(v.dist, 150), 0, 1); X = x + (v.mx[0] - v.x0) * w; Y = y + (v.mx[1] - v.y0) * w; }
       const f = SPIN[q.spr] ? floor(F.now * SPIN[q.spr] + v.ph) : floor(F.now * 14 + v.ph), im = F.shotImg(q.spr, f), rot = SPIN[q.spr] ? 0 : atan2(-q.vy * 0.8 + (lob ? lob * 4 * (1 - 2 * u) / v.dist * 6 : 0), abs(q.vx)), fl = q.vx < 0 ? -1 : 1, sz = q.spr === 'ball' ? 1.15 : q.r > 11 ? 1.2 : 1;
       F.shots.put(im, X - W / 2, h, Y - H / 2 + 1, sz, sz, fl, rot * 1, 1, h - gz);
       // Flugspuren
@@ -405,12 +414,12 @@ export class View {
     }
     if (F.sv.size > S.sh.length) for (const [k, v] of F.sv) if (v.seen !== mark) { F.sv.delete(k); if (v.spr && !few && !LOB[v.spr] && F.fx.length < 90) { F.anim('hit', v.px, v.py, v.hh, 0.42, { fps: 22 }); if (v.spr === 'nagel' || v.spr === 'dorn') F.bit('span', v.px, v.py, v.hh, { vx: (rnd() - 0.5) * 120, vy: (rnd() - 0.5) * 90, vh: 120, s: 0.45, l: 0.4 }); } }
   }
-  rollDraw(q, v, x, y, a, g, gz) {
+  rollDraw(sim, q, v, x, y, a, g, gz) {
     const F = this; let X = x, Y = y, h = gz + 10, sheep = q.roll === 2;
     if (q.fly > 0) { const u = clamp(1 - (q.fly - a) / 9, 0, 1); X = lerp(q.sx, q.x, u); Y = lerp(q.sy, q.y, u); h = lerp(sheep ? 70 : 44, gz + 10, u) + 4 * u * (1 - u) * (sheep ? 90 : 46); v.rr += g * 14; }
     else if (!sheep) v.rr += hypot(X - v.px, Y - v.py) / 10;
     if (sheep) { const c = q.fly > 0 ? 0 : clamp((q.hp + q.v * a) / 62, 0, 1), up = q.fly > 0 ? 0 : 4 * c * (1 - c) * 44, ld = q.fly > 0 ? 0 : max(0, 1 - up / 14) * 0.22; const f = q.fly > 0 ? floor(F.now * 10) : up > 26 ? 2 : up < 8 ? 1 : 0, im = F.shotImg(q.fx && q.fx.stun ? 'schafs' : 'schaf', f), d = X - v.px; if (abs(d) > 0.2) v.fl = d > 0 ? 1 : -1; F.shots.put(im, X - W / 2, h + up + 8, Y - H / 2, 0.86 * (1 + ld), 0.86 * (1 - ld), v.fl || 1, q.fly > 0 ? F.now * 9 : 0, 1, h + up + 8 - gz); if (ld > 0.17 && !v.la) { v.la = 1; F.anim('staub', X, Y + 5, gz + 5, 0.9, { fps: 16 }); } else if (up > 20) v.la = 0; }
-    else { const dx = X - v.px, dy = Y - v.py; if (hypot(dx, dy) > 0.3 && q.fly <= 0) v.an = atan2(dy, dx); const an = v.an === undefined ? 0 : v.an; this.qt.setFromEuler(this.eu.set(0, -an, 0)); const q2 = new T.Quaternion().setFromAxisAngle(this.v2.set(0, 0, 1), -v.rr); this.qt.multiply(q2); F.logs.add(this.m4.compose(this.v1.set(X - W / 2, h, Y - H / 2), this.qt, this.v2.set(1, 1, 1))); if (q.fly <= 0 && rnd() < g * 9) F.anim('staub', X - cos(an) * 12, Y - sin(an) * 12 + 4, gz + 3, 0.5, { fps: 15 }); if (q.fx && q.fx.fire) for (let i = 0; i < 3; i++) { const o = F.fxImg('flammchen', (floor(F.bob * 11) + i) % 4); if (o) F.over.put(o, X - W / 2 - sin(an) * (i - 1) * 15, h + 16, Y - H / 2 + cos(an) * (i - 1) * 15 + 6, 0.95, 0.95, 1, 0, 1, 0); } }
+    else { const dx = X - v.px, dy = Y - v.py; if (hypot(dx, dy) > 0.3 && q.fly <= 0) v.an = atan2(dy, dx); if (v.an === undefined) { const o1 = {}, o2 = {}, P = sim.paths[q.p]; pathAt(P, q.d, o1); pathAt(P, q.d - 6, o2); v.an = atan2(o2.y - o1.y, o2.x - o1.x); } const an = v.an; this.qt.setFromEuler(this.eu.set(0, -an, 0)); const q2 = new T.Quaternion().setFromAxisAngle(this.v2.set(0, 0, 1), -v.rr); this.qt.multiply(q2); F.logs.add(this.m4.compose(this.v1.set(X - W / 2, h, Y - H / 2), this.qt, this.v2.set(1, 1, 1))); if (q.fly <= 0 && rnd() < g * 9) F.anim('staub', X - cos(an) * 12, Y - sin(an) * 12 + 4, gz + 3, 0.5, { fps: 15 }); if (q.fx && q.fx.fire) for (let i = 0; i < 3; i++) { const o = F.fxImg('flammchen', (floor(F.bob * 11) + i) % 4); if (o) F.over.put(o, X - W / 2 - sin(an) * (i - 1) * 15, h + 16, Y - H / 2 + cos(an) * (i - 1) * 15 + 6, 0.95, 0.95, 1, 0, 1, 0); } }
     v.px = X; v.py = Y; v.spr = 0;
   }
   trapsDraw(sim, a) {
@@ -421,10 +430,10 @@ export class View {
   fxDraw(g, sp) {
     const F = this, W2 = W / 2, H2 = H / 2;
     // Bodenbilder. u: 1 = Schockwelle (wächst, verblasst), 2 = Lache (ploppt auf, trocknet), 3 = Ruß
-    for (const d of F.pud) { d.t += g; if (d.t < 0) continue; const o = F.decImg(d.k); if (!o) continue; const u = d.t / d.l; if (u >= 1) { d.x0 = 1; continue; } let s = d.s, al = d.a; if (d.u === 1) { s = d.s + d.gr * ease(u); al *= 1 - u * u; } else { const p = min(1, d.t / 0.16); s *= p < 1 ? backOut(p) : 1; al *= u > 0.7 ? (1 - u) / 0.3 : 1; } F.dec.put(o, d.x - W2, F.hgt(d.x, d.y) + 0.9, d.y - H2, s, s, 1, d.r, al, 0); }
+    for (const d of F.pud) { d.t += g; if (d.t < 0) continue; if (d.u === 1 && (d.k === 'welle' || d.k === 'ring')) { const u = d.t / d.l; if (u >= 1) { d.x0 = 1; continue; } const R = (d.s + d.gr * ease(u)) * 60, w = (d.k === 'ring' ? 2.6 : 6.5) * (1 - u * u) * min(1.8, 0.6 + d.gr * 0.24), h = F.hgt(d.x, d.y) + 1.3; F.grd.hoop(d.x - W2, h, d.y - H2, R, w + 2.2, d.k === 'ring' ? 0 : 0.03, d.r + d.x, IR, IG, IB, 0.9 * (1 - u * u)); F.grd.hoop(d.x - W2, h + 0.2, d.y - H2, R, w, d.k === 'ring' ? 0 : 0.03, d.r + d.x, d.c ? d.c[0] : 1, d.c ? d.c[1] : 0.99, d.c ? d.c[2] : 0.94, 1 - u * u * u); continue; } const o = F.decImg(d.k); if (!o) continue; const u = d.t / d.l; if (u >= 1) { d.x0 = 1; continue; } let s = d.s, al = d.a; if (d.u === 1) { s = d.s + d.gr * ease(u); al *= 1 - u * u; } else { const p = min(1, d.t / 0.16); s *= p < 1 ? backOut(p) : 1; al *= u > 0.7 ? (1 - u) / 0.3 : 1; } F.dec.put(o, d.x - W2, F.hgt(d.x, d.y) + 0.9, d.y - H2, s, s, 1, d.r, al, 0); }
     if (F.pud.some(d => d.x0)) F.pud = F.pud.filter(d => !d.x0);
     // Bildfolgen
-    let dead = 0; for (const p of F.fx) { p.t += g; if (p.t < 0) continue; const f = floor(p.t * p.fps); if (f >= p.n) { p.x0 = dead = 1; continue; } p.h += p.vh * g; const o = F.fxImg(p.set, f); if (o) (p.top ? F.top : F.over).put(o, p.x - W2, p.h, p.y - H2 + 3, p.s, p.s, p.fl, p.rot, 1, 0); }
+    let dead = 0; for (const p of F.fx) { p.t += g; if (p.t < 0) continue; const f = floor(p.t * p.fps) + p.k; if (p.vx || p.vy) { p.x += p.vx * g; p.y += p.vy * g; const q = Math.pow(0.03, g); p.vx *= q; p.vy *= q; } if (f >= p.n) { p.x0 = dead = 1; continue; } p.h += p.vh * g; const o = F.fxImg(p.set, f); if (o) (p.top ? F.top : F.over).put(o, p.x - W2, p.h, p.y - H2 + 3, p.s, p.s, p.fl, p.rot, 1, 0); }
     if (dead) F.fx = F.fx.filter(p => !p.x0);
     // Teilchen mit Schwerkraft; Glibbertropfen hinterlassen kleine Pfützen
     dead = 0; for (const p of F.part) { p.t += g; if (p.t >= p.l) { p.x0 = dead = 1; continue; } if (p.drag) { const q = Math.pow(0.5, g * p.drag * 2); p.vx *= q; p.vy *= q; p.vh *= q; } p.vh -= p.g * g; p.x += p.vx * g; p.y += p.vy * g; p.h += p.vh * g; p.r += p.vr * g; if (p.sway) p.x += sin(p.t * 9) * 0.5;
