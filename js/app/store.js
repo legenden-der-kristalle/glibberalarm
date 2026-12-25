@@ -23,6 +23,10 @@ export const store = {
   reset() { const s = this.p.set, n = this.p.name; this.p = fresh(); this.p.set = s; this.p.name = n; this.save(); this.dropGame(); },
   saveGame(o) { try { localStorage.setItem(SAVE, JSON.stringify(o)); } catch (e) { /* Speicher voll: Spiel läuft trotzdem weiter */ } },
   loadGame() { try { const r = localStorage.getItem(SAVE); if (!r) return null; const o = JSON.parse(r); return o && o.S && o.S.v === 1 && MAPS[o.S.map] && DIFFS[o.S.diff] ? o : null; } catch (e) { return null; } },
+  // Koop: der Gastgeber sichert den Stand, um nach einem Neuladen weiterzumachen
+  saveCoop(o) { try { localStorage.setItem(SAVE + '.koop', JSON.stringify(o)); } catch (e) { /* Speicher voll */ } },
+  loadCoop() { try { const o = JSON.parse(localStorage.getItem(SAVE + '.koop')); return o && o.S && o.S.v === 1 ? o : null; } catch (e) { return null; } },
+  dropCoop() { try { localStorage.removeItem(SAVE + '.koop'); } catch (e) { /* egal */ } },
   dropGame() { try { localStorage.removeItem(SAVE); } catch (e) { /* egal */ } },
   export() { return btoa(unescape(encodeURIComponent(JSON.stringify(this.p)))); },
   import(t) { try { const d = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!d || d.v !== 1 || !d.st) return false; this.p = merge(fresh(), d); this.fix(); this.save(); return true; } catch (e) { return false; } },

@@ -78,8 +78,10 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px;
 .medgross { width: 128px; height: 128px; animation: plopp .5s cubic-bezier(.3, 1.9, .6, 1); }
 .code { font: 900 62px/1 "Londrina Solid"; letter-spacing: .16em; text-align: center; color: var(--red); text-shadow: 0 3px 0 var(--ink), 2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink); padding-left: .16em; }
 
+
+.fz { width: 104px; height: 100px; }
 @media (max-height: 520px) and (orientation: landscape) {
-  .pm { display: grid; grid-template-columns: 1fr 1fr; } .dlg { max-width: 660px; }
+  .fz { width: 76px; height: 72px; } .pm { display: grid; grid-template-columns: 1fr 1fr; } .dlg { max-width: 660px; }
   :root { --shop: 142px; } body { font-size: 14.5px; } h1 { font-size: 30px; } h2 { font-size: 25px; }
   .btn { font-size: 20px; min-height: 46px; } .btn.gross { font-size: 26px; min-height: 54px; padding-bottom: 7px; } .btn.rund { min-width: 44px; min-height: 44px; border-width: 8px; } .btn.rund .ico { width: 26px; height: 26px; }
   .pill { font-size: 18px; border-width: 7px; } .pill .ico { width: 23px; height: 23px; } .scr { gap: 6px; padding-top: calc(8px + var(--t)); padding-bottom: calc(8px + var(--b)); }
@@ -96,6 +98,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px;
 }
 @media (orientation: portrait) { .ware { height: auto; } }
 @media (prefers-reduced-motion: reduce) { .titel .logo, #go.puls { animation: none; } }
-.fz { width: 104px; height: 100px; } .titel .oben .pill { font-size: 25px; } noscript { position: fixed; inset: 40% 10%; color: #fff; }
+ .titel .oben .pill { font-size: 25px; } noscript { position: fixed; inset: 40% 10%; color: #fff; }
 .btn .fig { width: 30px; height: 30px; }
 .btn > *, .fae > *, .ausb > *, .paar > *, .ware > * { pointer-events: none; }
+img.mini { width: 150px; aspect-ratio: 16/9; object-fit: cover; border: 3px solid var(--ink); border-radius: 9px; }
+#pausiert { position: absolute; left: 50%; top: 38%; transform: translateX(calc(-50% - var(--shop) / 2)); z-index: 9; animation: none; pointer-events: auto; }

@@ -27,13 +27,13 @@ export function title(app) {
   if (free && p.spent + p.acorns > 1) open[0].append(ico('star'));
   return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns()),
     h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
-    h('.row.wrap.mitte', sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde ${sv.S.round}`)], () => app.resume(sv.S)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', 'duo', 'Zu zweit', () => app.online())), h('.row.wrap.mitte', open)));
+    h('.row.wrap.mitte', sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde ${sv.S.round}`)], () => app.resume(sv.S, sv.me || 0)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', 'duo', 'Zu zweit', () => app.online())), h('.row.wrap.mitte', open)));
 }
 
 // ---------- Kartenwahl ----------
 export function maps(app, o = {}) {
   const pick = o.pick || (k => diff(app, k)); return show(h('.scr.seite', head(o.title || 'Wohin geht es?', o.back || (() => app.home()), acorns()), h('.roll', h('.karten', MAP_ORDER.map(k => {
-    const M = MAPS[k], ok = o.all || hasMap(k), b = store.p.best[k]; return h('button.card.karte' + (ok ? '' : '.aus.zu'), { onclick: () => { audio.play(ok ? 'klick' : 'nein'); if (ok) pick(k); }, 'aria-label': M.name }, mapPic(k), medals(k), ok ? null : h('.schloss', ico('lock'), 'Ab Rang ' + M.rank), h('.row.wrap', { style: 'margin-top:5px;justify-content:space-between;gap:2px 8px' }, h('h3', { style: 'margin:0' }, M.name), h('span.stufe.s' + LV[M.level], M.level)), h('.klein.leise', b ? `Beste Runde: ${b}` : M.desc));
+    const M = MAPS[k], ok = o.has ? o.has(k) : hasMap(k), b = store.p.best[k]; return h('button.card.karte' + (ok ? '' : '.aus.zu'), { onclick: () => { audio.play(ok ? 'klick' : 'nein'); if (ok) pick(k); }, 'aria-label': M.name }, mapPic(k), medals(k), ok ? null : h('.schloss', ico('lock'), 'Ab Rang ' + M.rank), h('.row.wrap', { style: 'margin-top:5px;justify-content:space-between;gap:2px 8px' }, h('h3', { style: 'margin:0' }, M.name), h('span.stufe.s' + LV[M.level], M.level)), h('.klein.leise', b ? `Beste Runde: ${b}` : M.desc));
   })))));
 }
 export function diff(app, k, o = {}) {

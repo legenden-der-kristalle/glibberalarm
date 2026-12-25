@@ -20,7 +20,7 @@ const app = window.glibberalarm = {
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = 1; }); cv.addEventListener('webglcontextrestored', () => this.rebuild()); this.resize();
   },
   /** nach verlorenem Grafikkontext alles neu aufbauen, das Spiel läuft danach weiter */
-  rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); this.ses = new Session(this, o); if (s.link) s.link.ses = this.ses; } else { this.makeView(); this.startDemo(); } },
+  rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); this.ses = new Session(this, o); if (s.link) { s.link.ses = this.ses; } } else { this.makeView(); this.startDemo(); } },
   resize() {
     const w = innerWidth, hh = innerHeight, s = store.p.set.q; if (!this.view || !w || !hh) return; let d = Math.min(devicePixelRatio || 1, 2); const lim = s === 'spar' ? 0.9e6 : s === 'hoch' ? 5e6 : 2.8e6; d = Math.min(d, Math.sqrt(lim / (w * hh))) * (s === 'auto' ? this.scale : 1);
     this.view.stage.pad = [4, 4, 4, 4]; this.view.stage.size(w, hh, Math.max(0.5, d)); if (this.ses) this.ses.layout(); else this.view.stage.fit([-w * 0.03, -hh * 0.05, -w * 0.03, -hh * 0.09]);
@@ -32,9 +32,10 @@ const app = window.glibberalarm = {
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
   begin(o) { this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
   start(map, diff) { const p = store.p; this.last = [map, diff]; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: { ...p.perks } }] }); this.begin({ S, tut: !p.tut && p.st.games <= 2 }); },
-  resume(S) { this.last = [S.map, S.diff]; this.begin({ S }); },
+  resume(S, me = 0) { this.last = [S.map, S.diff]; this.begin({ S, me }); },
   restart() { this.start(...this.last); },
   quitGame() { if (this.ses && !this.ses.over) this.ses.keep(); this.home(); },
+  async toLobby() { const r = this.net; if (!r) return this.home(); this.leaveSes(); r.lobby(); this.startDemo(); audio.music('menue'); const m = await import('./net/lobby.js'); m.roomPage(this, r); },
   leaveGame() { if (this.net) this.net.leave(); this.home(); },
   async online(code) { const m = await import('./net/lobby.js'); m.lobby(this, code); },
   settings() { return scr.settings(this); }, book() { return scr.book(this, 'anl', { over: 1 }); },
@@ -46,11 +47,11 @@ const app = window.glibberalarm = {
 let last = 0, slow = 0, fast = 0, sec = 0;
 function loop(now) {
   requestAnimationFrame(loop); const fps = app.ses ? app.ses.fps : 30, dt = (now - last) / 1000; if (dt < 1 / fps - 0.004 || app.lost) return; last = now; const d = Math.min(dt, 0.25);
-  if (app.ses) app.ses.frame(d); else if (app.demo) app.demo.frame(Math.min(d, 0.1)); if (app.net) app.net.frame(d);
+  if (app.ses) app.ses.frame(d); else if (app.demo) app.demo.frame(Math.min(d, 0.1)); if (app.net) app.net.frame();
   if (document.visibilityState === 'visible' && app.ses) { sec += d; if (sec > 5) { store.p.st.time += sec; sec = 0; } }
   if (store.p.set.q === 'auto' && app.ses && fps === 60) { if (dt > 1 / 42) { slow += dt; fast = 0; } else { fast += dt; slow = Math.max(0, slow - dt * 0.5); } if (slow > 2.5 && app.scale > 0.6) { app.scale *= 0.85; slow = 0; app.resize(); } } // auf schwachen Geräten etwas gröber rechnen statt ruckeln
 }
-document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); } if (!(app.net && app.net.live)) audio.sleep(!v); last = performance.now(); });
+document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); } audio.sleep(!v); last = performance.now(); });
 addEventListener('pagehide', () => { if (app.ses) app.ses.hidden(); store.save(); });
 let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => app.resize(), 60); }); addEventListener('orientationchange', () => setTimeout(() => app.resize(), 250));
 addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true); addEventListener('beforeinstallprompt', e => { e.preventDefault(); app.ip = e; });
@@ -60,7 +61,7 @@ async function boot() {
   store.load(); const s = store.p.set; audio.vol(s.sound, s.music); const F = document.fonts; await Promise.all([F.load('900 40px "Londrina Solid"', 'Aä1'), F.load('400 20px "Londrina Solid"', 'A'), F.load('600 20px Grandstander', 'Aä1')]).catch(() => {});
   frames(); try { app.makeView(); } catch (e) { $('laden').remove(); dialog('Keine 3D-Grafik', h('p', 'Dieses Gerät oder dieser Browser stellt gerade kein WebGL 2 bereit. Bitte aktualisiere den Browser oder schließe andere Programme und lade die Seite neu.'), [btn('gelb', 'Neu laden', () => location.reload())], { fest: 1 }); console.error(e); return; }
   app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } requestAnimationFrame(t => { last = t; loop(t); }); app.ready = 1;
-  const r = q.get('raum'); if (r) app.online(r.toUpperCase());
+  const r = q.get('raum'); if (r) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]raum=[^&]*/, '').replace(/^&/, '?')); app.online(r.toUpperCase().slice(0, 4)); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 boot();
