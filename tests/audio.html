@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf8><body><script type=module>
+import { audio, compose, SFX_KEYS } from '../js/app/audio.js';
+const info = a => { let m = 0, s = 0, n = 0; for (const v of a) { m = Math.max(m, Math.abs(v)); s += v * v; if (!Number.isFinite(v)) n++; } return [m.toFixed(2), Math.sqrt(s / a.length).toFixed(3), n]; };
+for (const k of ['menue', 'spiel', 'boss']) { const t = performance.now(), b = await compose(k); console.log(k, (b.getChannelData(0).length / 24000).toFixed(1) + 's', info(b.getChannelData(0)).join(' '), Math.round(performance.now() - t) + 'ms'); }
+window.ok = 1;
+</script>

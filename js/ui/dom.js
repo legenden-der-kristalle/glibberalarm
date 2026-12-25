@@ -1,0 +1,33 @@
+// Kleine Helfer für die Oberfläche
+import { icoURL, heroURL, glibURL, bitURL } from './icons.js';
+import { audio } from '../app/audio.js';
+/** h('div.klasse#id', {onclick, ...}, Kinder...) */
+export function h(sel, at, ...ch) {
+  const m = sel.split(/(?=[.#])/), el = document.createElement(/^[.#]/.test(m[0]) ? 'div' : m[0]);
+  for (const p of m) if (p[0] === '.') el.classList.add(p.slice(1)); else if (p[0] === '#') el.id = p.slice(1);
+  if (at && (typeof at !== 'object' || at.nodeType || Array.isArray(at))) { ch.unshift(at); at = null; }
+  for (const k in at) { const v = at[k]; if (v === null || v === undefined || v === false) continue; if (k === 'style') el.style.cssText = v; else if (k.startsWith('on')) el[k] = v; else if (k in el && k !== 'list' && k !== 'role') el[k] = v; else el.setAttribute(k, v === true ? '' : v); }
+  add(el, ch); if (el.tagName === 'BUTTON' && !el.hasAttribute('type')) el.type = 'button'; return el;
+}
+const add = (el, c) => { for (const x of c) if (Array.isArray(x)) add(el, x); else if (x !== null && x !== undefined && x !== false) el.append(x.nodeType ? x : document.createTextNode(x)); };
+export const clear = el => { el.replaceChildren(); return el; };
+const img = (u, c, alt = '') => { const i = new Image(); i.src = u; i.alt = alt; i.className = c; i.draggable = false; return i; };
+export const ico = (k, c = '') => img(icoURL(k), 'ico ' + c);
+export const hero = (k, a = 0, b = 0, es = null, c = '') => img(heroURL(k, a, b, es), 'fig ' + c);
+export const glib = (i, c = '') => img(glibURL(i), 'fig ' + c);
+export const pic = (s, c = '') => { const [t, k] = s.split(':'); if (t === 'h') return hero(k, 0, 0, null, c); if (t === 'g') return glib(+k, c); if (t === 'b') return img(bitURL(k), 'fig ' + c); if (t === 'f') { const [x, y] = k.split('.'); return hero(x, 2, 2, y, c); } return ico(k, c); };
+export const num = n => Math.floor(n).toLocaleString('de-DE');
+export const short = n => (n < 1e4 ? num(n) : n < 1e6 ? (n / 1e3).toLocaleString('de-DE', { maximumFractionDigits: n < 1e5 ? 1 : 0 }) + ' Tsd.' : (n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Mio.');
+/** Knopf mit Ton. art = Farbe */
+export const btn = (art, inner, fn, at = {}) => h('button.btn.' + art, { ...at, onclick: e => { if (e.currentTarget.disabled) return; audio.play(at.ton || 'klick'); fn(e); } }, inner);
+export const wait = ms => new Promise(f => setTimeout(f, ms));
+/** Dialog über allem. Liefert das Element; close() schließt */
+let stack = [];
+export function dialog(title, body, buttons = [], o = {}) {
+  const box = h('.dlg', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'Hinweis' }, title && h('h2', title), h('.dlg-in', body), buttons.length ? h('.row.dlg-b', buttons) : null), bg = h('.dlg-bg' + (o.cls ? '.' + o.cls : ''), box);
+  bg.onclick = e => { if (e.target === bg && !o.fest) bg.close(); }; bg.fest = o.fest; bg.close = () => { if (!bg.isConnected) return; stack = stack.filter(x => x !== bg); bg.remove(); if (o.zu) o.zu(); }; document.getElementById('ui').append(bg); stack.push(bg); return bg;
+}
+export const layer = el => { stack.push(el); el.close = () => { stack = stack.filter(x => x !== el); el.remove(); }; return el; };
+export const topDialog = () => stack[stack.length - 1];
+export const closeDialogs = () => { for (const d of [...stack]) d.close(); };
+export const ask = (t, txt, ja, nein = 'Abbrechen', art = 'rot') => new Promise(f => { let r = false; const d = dialog(t, h('p', txt), [btn('grau', nein, () => d.close()), btn(art, ja, () => { r = true; d.close(); })], { zu: () => f(r) }); });

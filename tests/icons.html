@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><link rel=stylesheet href="../css/fonts.css"><style>body{background:#cdb58a;font:16px Grandstander;margin:12px}img{width:60px;height:60px;margin:3px}.p{display:inline-block;margin:8px;border:16px solid transparent;padding:4px 14px;min-width:60px}</style><body><script type=module>
+import {ICO,icoURL,heroURL,glibURL,bitURL,logoURL,frames} from '../js/ui/icons.js';
+await document.fonts.load('900 40px "Londrina Solid"','A');await document.fonts.load('600 20px Grandstander','A');
+const b=document.body,im=(s,w)=>{const i=new Image();i.src=s;if(w)i.style.width=w,i.style.height='auto';b.append(i)};im(logoURL(),'700px');b.append(document.createElement('br'));for(const k in ICO)im(icoURL(k));frames();b.append(document.createElement('br'));
+for(const f of ['f-papier','f-karte','f-karteg','f-kartex','f-dunkel','f-feld','f-tafel','b-gelb','b-gruen','b-rot','b-blau','b-lila','b-grau','b-holz']){const d=document.createElement('div');d.className='p';d.textContent=f;d.style.borderImage=`var(--${f}) 32 fill / 16px / 0 round`;b.append(d)}b.append(document.createElement('br'));
+im(heroURL('igel'));im(heroURL('fuchs',2,4));im(heroURL('ente',0,3,'hase'));for(const i of [0,5,9,11,16])im(glibURL(i));im(bitURL('honig'));
+</script>

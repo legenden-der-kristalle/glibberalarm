@@ -1,0 +1,110 @@
+// Spielstand auf diesem Gerät: Rang, Goldeicheln, Baumhaus, Medaillen, Erfolge, Statistik, laufendes Spiel.
+// Alles hier wird ausschließlich erspielt. Es gibt nichts zu kaufen.
+import { PERKS } from '../data/perks.js';
+import { TOWERS, BUYABLE } from '../data/towers.js';
+import { MAPS, MAP_ORDER } from '../data/maps.js';
+import { DIFFS } from '../data/rounds.js';
+import { ENEMIES } from '../data/enemies.js';
+
+const KEY = 'glibberalarm.v1', SAVE = 'glibberalarm.spiel';
+const fresh = () => ({
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, medals: {}, best: {}, seen: {}, fus: {}, ach: {}, tut: 0,
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, rx: 0, stuns: 0 },
+  set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, words: 1, sway: 1, auto: 0, hold: 0 },
+});
+const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
+
+export const store = {
+  p: fresh(), ok: true,
+  load() { try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 1) this.p = merge(fresh(), d); } } catch (e) { this.ok = false; } this.fix(); return this.p; },
+  save() { try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } },
+  /** Werte prüfen, damit ein beschädigter Spielstand nichts kaputt macht */
+  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); },
+  reset() { const s = this.p.set, n = this.p.name; this.p = fresh(); this.p.set = s; this.p.name = n; this.save(); this.dropGame(); },
+  saveGame(o) { try { localStorage.setItem(SAVE, JSON.stringify(o)); } catch (e) { /* Speicher voll: Spiel läuft trotzdem weiter */ } },
+  loadGame() { try { const r = localStorage.getItem(SAVE); if (!r) return null; const o = JSON.parse(r); return o && o.S && o.S.v === 1 && MAPS[o.S.map] && DIFFS[o.S.diff] ? o : null; } catch (e) { return null; } },
+  dropGame() { try { localStorage.removeItem(SAVE); } catch (e) { /* egal */ } },
+  export() { return btoa(unescape(encodeURIComponent(JSON.stringify(this.p)))); },
+  import(t) { try { const d = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!d || d.v !== 1 || !d.st) return false; this.p = merge(fresh(), d); this.fix(); this.save(); return true; } catch (e) { return false; } },
+};
+
+// ---------- Rang ----------
+export const needXP = r => Math.round(150 * Math.pow(r - 1, 1.9)); // gesamte Erfahrung für Rang r
+export function rankOf(xp) { let r = 1; while (r < 999 && xp >= needXP(r + 1)) r++; return r; }
+export const rankBar = xp => { const r = rankOf(xp), a = needXP(r), b = needXP(r + 1); return { r, have: Math.floor(xp - a), need: b - a, f: (xp - a) / (b - a) }; };
+const TITLE = [[1, 'Krümelwache'], [3, 'Waldläufer'], [5, 'Tortenwache'], [8, 'Glibberjäger'], [12, 'Lichtungsheld'], [16, 'Kuchenritter'], [20, 'Waldmarschall'], [26, 'Glibberschreck'], [34, 'Waldlegende'], [45, 'Hüter der Torte']];
+export const rankTitle = r => { let t = TITLE[0][1]; for (const [k, n] of TITLE) if (r >= k) t = n; return t; };
+export const roundXP = (round, diff, pk) => Math.round((20 + 4 * Math.min(round, 120)) * DIFFS[diff].xp * (1 + 0.1 * ((pk && pk.xp) || 0)));
+/** schreibt Erfahrung gut und liefert, was dadurch neu freigeschaltet wurde */
+export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const b = rankOf(p.xp), out = []; for (let r = a + 1; r <= b; r++) { p.acorns++; out.push({ r, t: BUYABLE.filter(k => TOWERS[k].rank === r), m: MAP_ORDER.filter(k => MAPS[k].rank === r) }); } return out; }
+export const hasTower = k => rankOf(store.p.xp) >= TOWERS[k].rank;
+export const hasMap = k => rankOf(store.p.xp) >= MAPS[k].rank;
+export const DORD = Object.keys(DIFFS), MEDAL = { leicht: 'bronze', mittel: 'silber', schwer: 'gold', albtraum: 'kristall' };
+/** Medaille eintragen; liefert die Belohnung in Goldeicheln */
+export function win(map, diff, coop) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : 1; p.acorns += n; return { n, first }; }
+export const buyPerk = k => { const p = store.p, l = p.perks[k] || 0, P = PERKS[k]; if (l >= P.max || p.acorns < P.cost[l]) return false; p.acorns -= P.cost[l]; p.spent += P.cost[l]; p.perks[k] = l + 1; store.save(); return true; };
+export const refund = () => { const p = store.p; p.acorns += p.spent; p.spent = 0; p.perks = {}; store.save(); };
+
+// ---------- Erfolge ----------
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0), cnt = o => Object.keys(o).filter(k => o[k]).length;
+const medals = (p, d) => MAP_ORDER.filter(m => p.medals[m + '.' + d]).length;
+// [Schlüssel, Name, Text, Goldeicheln, Ziel, Fortschritt(p), Bild]
+export const ACH = [
+  ['erst', 'Aller Anfang', 'Überstehe 5 Runden.', 1, 5, p => p.st.rounds, 'h:igel'],
+  ['pop1', 'Glibberplatzer', 'Bringe 1.000 Glibber zum Platzen.', 1, 1e3, p => p.st.pops, 'g:0'],
+  ['pop2', 'Saubermacher', 'Bringe 25.000 Glibber zum Platzen.', 2, 25e3, p => p.st.pops, 'g:2'],
+  ['pop3', 'Großreinigung', 'Bringe 250.000 Glibber zum Platzen.', 4, 25e4, p => p.st.pops, 'g:9'],
+  ['pop4', 'Glibbermillionär', 'Bringe 1.000.000 Glibber zum Platzen.', 8, 1e6, p => p.st.pops, 'g:10'],
+  ['win1', 'Kuchen gerettet', 'Gewinne ein Spiel.', 2, 1, p => p.st.wins, 'i:cake'],
+  ['win10', 'Zuverlässige Wache', 'Gewinne 10 Spiele.', 4, 10, p => p.st.wins, 'i:cup'],
+  ['r100', 'Hundert voll', 'Überstehe Runde 100.', 6, 100, p => p.st.maxRound, 'i:star'],
+  ['r120', 'Kein Ende in Sicht', 'Überstehe im Freispiel Runde 120.', 10, 120, p => p.st.maxRound, 'g:16'],
+  ['br', 'Bronzesammlung', 'Bronze auf allen Karten.', 4, 8, p => medals(p, 'leicht'), 'i:bronze'],
+  ['si', 'Silbersammlung', 'Silber auf allen Karten.', 8, 8, p => medals(p, 'mittel'), 'i:silber'],
+  ['go', 'Goldsammlung', 'Gold auf allen Karten.', 14, 8, p => medals(p, 'schwer'), 'i:gold'],
+  ['kr', 'Kristallklar', 'Eine Kristallmedaille: Albtraum geschafft.', 10, 1, p => medals(p, 'albtraum'), 'i:kristall'],
+  ['fu1', 'Erste Mischung', 'Verschmelze zwei Türme.', 1, 1, p => p.st.fuse, 'i:fuse'],
+  ['fu2', 'Kesselmeister', 'Entdecke 25 verschiedene Mischungen.', 4, 25, p => cnt(p.fus), 'f:baer.hase'],
+  ['fu3', 'Verrückte Wissenschaft', 'Entdecke 100 verschiedene Mischungen.', 10, 100, p => cnt(p.fus), 'f:ente.hase'],
+  ['fu4', 'Kombi-Buch komplett', 'Entdecke alle 306 Mischungen.', 40, 306, p => cnt(p.fus), 'f:hase.hirsch'],
+  ['fup', 'Geteilte Zutaten', 'Verschmelze mit einem Turm deines Mitspielers.', 3, 1, p => p.st.fuseP, 'i:duo'],
+  ['bau', 'Baumeister', 'Stelle 250 Türme auf.', 2, 250, p => sum(p.st.built), 'h:biber'],
+  ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 4, 18, p => cnt(p.st.built), 'h:eule'],
+  ['max', 'Ausgereizt', 'Baue 20 Türme bis zur höchsten Stufe aus.', 4, 20, p => p.st.max, 'h:fuchs'],
+  ['fae', 'Großes Kino', 'Setze 100 Fähigkeiten ein.', 3, 100, p => p.st.abil, 'i:bolt'],
+  ['bos', 'Bosskiller', 'Besiege 50 Bosse.', 3, 50, p => sum(p.st.boss), 'g:11'],
+  ['dra', 'Drachentöter', 'Besiege den Glibberdrachen.', 3, 1, p => p.st.boss.D || 0, 'g:15'],
+  ['kon', 'Schachmatt', 'Besiege König Wabbel.', 8, 1, p => p.st.boss.K || 0, 'g:16'],
+  ['sau', 'Kein Krümel verloren', 'Überstehe 50 Runden ohne Verlust.', 2, 50, p => p.st.clean, 'i:ok'],
+  ['duo', 'Zu zweit ist schöner', 'Spiele ein Spiel zu zweit.', 2, 1, p => p.st.coop, 'i:duo'],
+  ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zu zweit.', 6, 5, p => p.st.coopWins, 'i:e_herz'],
+  ['ges', 'Großzügig', 'Verschenke 5.000 Gold.', 2, 5e3, p => p.st.gift, 'i:gift'],
+  ['rea', 'Chemielehre', 'Löse 200 Reaktionen aus.', 3, 200, p => p.st.rx, 'b:tropfen'],
+  ['bmh', 'Ausgebaut', 'Kaufe 15 Verbesserungen im Baumhaus.', 3, 15, p => sum(p.perks), 'i:house'],
+];
+/** prüft alle Erfolge und liefert die neu geschafften */
+export function checkAch() { const p = store.p, out = []; for (const a of ACH) if (!p.ach[a[0]] && a[5](p) >= a[4]) { p.ach[a[0]] = Date.now(); p.acorns += a[3]; out.push(a); } return out; }
+
+/** Ereignisse der Simulation in die Statistik übernehmen. me = eigener Platz */
+export class Tally {
+  constructor(sim, me) { this.sim = sim; this.me = me; this.leak = 0; this.pops = 0; this.by = {}; for (const t of sim.S.tw) if (t.p === me) this.by[t.id] = t.pops; }
+  event(e) {
+    const st = store.p.st, sim = this.sim;
+    switch (e[0]) {
+      case 'pop': st.pops++; this.pops++; { const k = ENEMIES[e[3]].key; st.kinds[k] = (st.kinds[k] || 0) + 1; } break;
+      case 'bossDead': { const k = ENEMIES[e[1]].key; st.boss[k] = (st.boss[k] || 0) + 1; break; }
+      case 'place': if (e[2] === this.me) { const t = sim.byT.get(e[1]); if (t) st.built[t.t] = (st.built[t.t] || 0) + 1; } break;
+      case 'up': if (e[2] === this.me) { st.ups++; const t = sim.byT.get(e[1]); if (t && (e[3] ? t.b : t.a) === 4) st.max++; } break;
+      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { store.p.fus[t.t + '+' + e[3]] = 1; if (e[2] === this.me) st.fuse++; if (e[6]) st.fuseP++; } break; }
+      case 'abil': if (e[4] === this.me) st.abil++; break;
+      case 'rx': st.rx++; break;
+      case 'leak': this.leak += e[1]; st.leaks += e[1]; break;
+      case 'gift': if (e[1] === this.me) st.gift += e[2]; break;
+      case 'sell': if (e[3] === this.me) st.sold++; break;
+      case 'stun': st.stuns++; break;
+      case 'roundEnd': st.rounds++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } this.flush(); break;
+    }
+  }
+  /** Abschüsse je Turmart nachtragen */
+  flush() { const st = store.p.st; for (const t of this.sim.S.tw) if (t.p === this.me) { const d = t.pops - (this.by[t.id] || 0); if (d > 0) st.tpops[t.t] = (st.tpops[t.t] || 0) + d; this.by[t.id] = t.pops; } }
+}

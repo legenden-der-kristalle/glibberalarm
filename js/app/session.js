@@ -1,0 +1,284 @@
+// Ein laufendes Spiel: Bedienung, Anzeige, Ton und Fortschritt. Der Takt kommt vom Treiber (allein, Gastgeber oder Gast).
+import { h, clear, ico, hero, glib, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
+import { Sim, TPS, AIR_MODES } from '../sim/sim.js';
+import { TOWERS, BUYABLE, ABILITIES, TARGET_MODES } from '../data/towers.js';
+import { ESS, essLevel, fusionName } from '../data/fusion.js';
+import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
+import { roundDef, DIFFS } from '../data/rounds.js';
+import { MAPS, W, H } from '../data/maps.js';
+import { store, Tally, roundXP, addXP, hasTower, win, checkAch, MEDAL } from './store.js';
+import { audio } from './audio.js';
+import { PCOL } from '../gfx/view.js';
+
+const { max, min, hypot, floor } = Math, STEP_MAX = 8;
+const EMO = ['e_gut', 'e_herz', 'e_hilfe', 'e_haha', 'e_wow', 'e_warte'], EMON = ['Gut!', 'Danke!', 'Hilfe!', 'Haha', 'Wow!', 'Warte!'];
+const SHOT_SND = { dorn: 'wurf', splitter: 'wurf', riese: 'wurf', bohrer: 'wurf', honig: 'honig', nuss: 'wurf', feder: 'feder', schnee: 'schnee', magie: 'magie', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', biene: 'summ', stamm: 'stamm', mammut: 'stamm', schaf: 'maeh', schafs: 'maeh', dornen: 'graben', feuerstein: 'graben', nagel: 'tacker', daune: 'wurf', ball: 'schluck', spuck: 'honig', licht: 'magie', jongl: 'wurf' };
+const BOOM_SND = { honig: 'honig', schnee: 'schnee', frost: 'schnee', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', stinki: 'dunst', magie: 'magie', licht: 'magie', spuck: 'platsch', ball: 'platsch', ei: 'plopp' };
+export const flagIcons = f => [f & CAMO ? ico('camo') : null, f & REGEN ? ico('regen') : null, f & CRUST ? ico('crust') : null];
+
+/** Takt für das Einzelspiel */
+export class SoloDriver {
+  constructor() { this.q = []; this.acc = 0; }
+  send(c) { this.q.push(c); }
+  advance(dt, ses) {
+    const S = ses.sim.S; if (S.paused) { if (this.q.length) ses.step(this.q.splice(0)); return; }
+    this.acc = min(this.acc + dt * TPS * S.speed, STEP_MAX); let n = 0; const t = performance.now();
+    while (this.acc >= 1 && !S.paused) { this.acc--; ses.step(this.q.length ? this.q.splice(0) : null); if (++n > 1 && performance.now() - t > 24) { this.acc = min(this.acc, 1); break; } }
+  }
+  get frac() { return min(1, this.acc); }
+  close() { /* nichts offen */ }
+}
+
+export class Session {
+  constructor(app, o) {
+    this.app = app; this.view = app.view; this.cv = app.cv; this.me = o.me || 0; this.drv = o.drv || new SoloDriver(); this.link = o.link || null;
+    this.sim = new Sim(o.S); this.tally = new Tally(this.sim, this.me); this.sel = 0; this.pl = null; this.fus = 0; this.t = 0; this.hud = 0; this.cp = null; this.over = 0; this.tut = o.tut ? 1 : 0; this.pingM = 0; this.cutT = 0; this.msgs = []; this.sellT = 0; this.nw = 0; this.xp = 0;
+    this.view.setMap(o.S.map); this.view.dim = 0; for (const t of o.S.tw) this.view.towerView(t);
+    this.build(); this.bind(); this.layout(); if (!this.link && !o.S.paused) this.keep(); this.music(); if (o.S.phase === 'won' || o.S.phase === 'lost') this.over = 1; if (o.S.paused && !this.link) this.cmd({ k: 'pause', v: 0 });
+  }
+  get S() { return this.sim.S; }
+  get mine() { return this.S.pl[this.me]; }
+  get mate() { return this.S.pl[1 - this.me]; }
+  get duo() { return !!(this.mate && !this.mate.gone); }
+  cmd(c) { this.drv.send({ ...c, p: this.me }); }
+  music() { const S = this.S, b = S.phase === 'run' && (roundDef(S.round).some(g => ENEMIES[g.t].boss === 2) || S.round >= 60); audio.music(b ? 'boss' : 'spiel'); }
+
+  // ---------- Takt ----------
+  step(cmds) { this.sim.step(cmds); const ev = this.sim.ev; for (let i = 0; i < ev.length; i++) { this.view.event(this.sim, ev[i]); this.event(ev[i]); } ev.length = 0; }
+  frame(dt) {
+    this.t += dt; this.drv.advance(dt, this); const S = this.S; const p = this.pl; if (p && p.show) { p.ok = this.sim.canPlace(p.t, p.x, p.y) && this.mine.gold >= this.price(p.t, p.x, p.y); this.view.place = p; } else this.view.place = null;
+    this.view.sel = this.sel; this.view.draw(this.sim, this.drv.frac, dt, S.paused || S.phase === 'lost' ? 0 : S.speed);
+    if ((this.hud -= dt) <= 0) { this.hud = 0.12; this.refresh(); }
+    for (const e of this.emos || []) { const [x, y] = this.view.stage.project(e.x, e.y, 100); e.el.style.left = x - 36 + 'px'; e.el.style.top = y - 60 + 'px'; }
+  }
+  /** gewünschte Bilder pro Sekunde: im Bau und in der Pause spart das Spiel Strom */
+  get fps() { const S = this.S; if (this.pl || this.t < this.busy) return 60; if (S.paused) return 15; return S.phase === 'run' ? (store.p.set.q === 'spar' ? 30 : 60) : 30; }
+  price(k, x, y) { return this.sim.cost(this.me, TOWERS[k].cost, x, y); }
+  keep() { this.cp = this.sim.serialize(); if (!this.link && this.cp.length < 3e6) store.saveGame({ S: this.S, t: Date.now() }); }
+
+  // ---------- Ereignisse: Ton, Anzeige, Fortschritt ----------
+  event(e) {
+    const S = this.S, me = this.me, pan = x => x / W * 2 - 1; this.tally.event(e);
+    switch (e[0]) {
+      case 'shoot': { const k = SHOT_SND[e[2]]; if (k) { const t = this.sim.byT.get(e[1]); audio.play(k, 0.8, t ? pan(t.x) : 0); } break; }
+      case 'nova': audio.play(e[4] === 'frost' ? 'schnee' : e[4] === 'aurora' ? 'magie' : 'dunst', 0.9, pan(e[1])); break;
+      case 'beam': audio.play(e[1] === 'blitz' ? 'blitz' : e[1] === 'hypno' ? 'hypno' : e[1] === 'feder' ? 'feder' : 'magie', 0.9); break;
+      case 'boom': audio.play(BOOM_SND[e[4]] || 'bumm', min(1.2, 0.5 + e[3] / 130), pan(e[1])); break;
+      case 'pop': audio.play('plopp', 1, pan(e[1])); break;
+      case 'imm': audio.play('pling', 0.8, pan(e[1])); break;
+      case 'suck': case 'gulp': audio.play('schluck', 0.8, pan(e[1])); break;
+      case 'egg': audio.play('wurf', 0.6); break;
+      case 'rx': audio.play(['feuer', 'schnee', 'bumm', 'blitz'][e[1]], 0.9, pan(e[2])); break;
+      case 'place': audio.play('setzen'); if (e[2] === me) { if (this.tut === 1) this.tutor(2); this.busy = this.t + 1; if (e[3] && this.last !== e[1]) { this.last = e[1]; } } break;
+      case 'up': audio.play('ausbau', e[2] === me ? 1 : 0.5); if (this.tut === 3 && e[2] === me) this.tutor(4); break;
+      case 'sell': audio.play('muenzen'); break;
+      case 'fuse': { audio.play('kessel'); const t = this.sim.byT.get(e[1]); if (t && (e[2] === me || e[6])) this.mel([hero(t.t, t.a, t.b, t.es), h('div', h('h3', fusionName(t.t, t.es)), h('p', ESS[t.es].t + ': ' + ESS[t.es].d))], 5200); break; }
+      case 'abil': audio.play(e[1] === 'nuss' ? 'zauber' : e[1] === 'ruelps' ? 'bruellen' : e[1] === 'beute' ? 'muenzen' : 'zauber'); this.cut(e[1], e[5]); break;
+      case 'deny': if (e[1] === me) this.deny(e[2]); break;
+      case 'gold': audio.play('muenze', 0.7); break;
+      case 'leak': audio.play('mampf', 1); { const c = this.el.cake; c.classList.remove('weg'); void c.offsetWidth; c.classList.add('weg'); } break;
+      case 'boss': audio.play('bruellen', 0.9); this.wave(ENEMIES[e[1]].name, 'Achtung, Boss!'); break;
+      case 'roar': audio.play('bruellen'); break;
+      case 'bossDead': audio.play('bossweg'); break;
+      case 'stun': audio.play('platsch', 1.1, pan(e[2])); break;
+      case 'drop': break;
+      case 'round': this.wave('Runde ' + e[1], S.free ? 'Freispiel' : 'von ' + DIFFS[S.diff].end); audio.play('start'); this.music(); this.fresh(e[1]); if (this.tut === 2) this.tutor(0, 1); this.keepAwake(1); break;
+      case 'bonus': if (e[1] === me) this.bonus = e[2]; break;
+      case 'roundEnd': this.endRound(e[1]); break;
+      case 'won': this.finish(1); break;
+      case 'lost': this.finish(0); break;
+      case 'pause': if (this.duo && e[1] !== me) this.mel([ico(e[2] ? 'pause' : 'play'), h('p', `${this.name(e[1])} ${e[2] ? 'macht eine Pause.' : 'spielt weiter.'}`)], 2200); break;
+      case 'gift': audio.play('geschenk'); this.mel([ico('gift'), h('p', e[1] === me ? `Du verschenkst ${num(e[2])} Gold.` : `${this.name(e[1])} schenkt dir ${num(e[2])} Gold!`)], 2800); break;
+      case 'ping': audio.play('ruf'); break;
+      case 'emo': this.emote(e[1], e[2]); break;
+      case 'ask': if (e[1] !== me) this.asked(); else this.mel([ico('duo'), h('p', `${this.name(1 - me)} wird gefragt …`)], 2500); break;
+      case 'askNo': this.closeAsk(); if (e[1] !== me) this.mel([ico('x'), h('p', `${this.name(e[1])} möchte den Turm behalten.`)], 2800); break;
+      case 'askEnd': this.closeAsk(); break;
+      case 'leave': this.mel([ico('solo'), h('p', e[1] === me ? 'Du hast das Spiel verlassen.' : 'Du spielst allein weiter. Alle Türme gehören jetzt dir.')], 4200); this.sel = 0; this.paintShop(); this.duoBar(); break;
+      case 'poof': if (e[3] === 'stamm') audio.play('stamm', 0.6); break;
+      case 'mini': audio.play('tacker'); break;
+    }
+  }
+  name(p) { return p === this.me && !this.duo ? 'Du' : (this.S.pl[p] && this.S.pl[p].name) || 'Mitspieler'; }
+  endRound(r) {
+    const S = this.S, d = roundXP(r, S.diff, store.p.perks); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); for (const a of checkAch()) this.achieved(a); store.save(); this.music();
+    if (!this.link) { setTimeout(() => { if (!this.dead && this.S.phase === 'build') this.keep(); }, 60); }
+    if (this.bonus) { this.mel([ico('coin'), h('p', `Runde ${r} geschafft: +${num(this.bonus)} Gold`)], 1900, 'r'); this.bonus = 0; }
+    if (this.tut === 0 && this.tutN === 1) { this.tutN = 2; this.tutor(3); } else if (this.tut === 4 && r >= 4 && new Set(S.tw.map(t => t.t)).size > 1) this.tutor(5);
+    this.keepAwake(S.auto);
+  }
+  rankUp(u) { audio.play('neu'); this.mel([h('span.zahl', { style: 'font:900 30px Londrina Solid' }, u.r), h('div', h('h3', 'Neuer Rang!'), h('p', [u.t.length ? `Neu im Laden: ${u.t.map(k => TOWERS[k].name).join(', ')}. ` : '', u.m.length ? `Neue Karte: ${u.m.map(k => MAPS[k].name).join(', ')}. ` : '', 'Dazu 1 Goldeichel.'])), ...u.t.map(k => hero(k))], 5200); if (u.t.length) this.paintShop(); }
+  achieved(a) { audio.play('neu'); this.mel([ico('cup'), h('div', h('h3', a[1]), h('p', `${a[2]} +${a[3]} ${a[3] === 1 ? 'Goldeichel' : 'Goldeicheln'}`))], 4600); }
+  /** neue Glibberarten beim ersten Auftauchen vorstellen */
+  fresh(r) { const s = store.p.seen; for (const g of roundDef(r)) { const E = ENEMIES[g.t]; if (!s[E.key]) { s[E.key] = 1; if (g.t > 0) this.mel([glib(g.t), h('div', h('h3', 'Neu: ' + E.name), h('p', E.desc))], 6200); } for (const [f, k, n, d] of [[CAMO, 'camo', 'Getarnte Glibber', 'Nur Türme mit Tarnblick können sie sehen.'], [REGEN, 'regen', 'Sprudel-Glibber', 'Sie wachsen nach, wenn man sie zu lange laufen lässt.'], [CRUST, 'crust', 'Verkrustete Glibber', 'Halten doppelt so viel aus.']]) if (g.f & f && !s['f' + f]) { s['f' + f] = 1; this.mel([ico(k), h('div', h('h3', n), h('p', d))], 6200); } } }
+
+  // ---------- Aufbau der Anzeige ----------
+  build() {
+    const S = this.S, E = this.el = {}, r = this.root = h('.scr.spiel', { style: 'padding:0;pointer-events:none;animation:none' });
+    E.lives = h('span'); E.gold = h('span'); E.round = h('span'); E.cake = h('.pill', { title: 'Kuchen' }, ico('cake'), E.lives);
+    E.hl = h('.hud#hl', E.cake, h('.pill', { title: 'Gold' }, ico('coin'), E.gold), h('.pill', { title: 'Runde' }, ico('clock'), E.round));
+    E.speed = btn('gelb', ico('fast1'), () => this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }), { title: 'Tempo', 'aria-label': 'Tempo ändern' }); E.auto = btn('grau', 'Auto', () => this.cmd({ k: 'auto', v: this.S.auto ? 0 : 1 }), { title: 'Runden automatisch starten' }); E.auto.classList.add('mini'); E.pause = btn('blau', ico('pause'), () => this.pauseMenu(), { title: 'Pause', 'aria-label': 'Pause' }); for (const b of [E.speed, E.pause]) b.classList.add('rund');
+    E.hr = h('.hud#hr', E.auto, E.speed, E.pause);
+    E.waren = h('.roll'); E.shop = h('#shop', E.waren); E.go = btn('gruen', '', () => this.start(), { id: 'go', ton: 'klick' });
+    E.vor = h('#vor'); E.abil = h('#abil'); E.hin = h('#hin', { 'aria-live': 'polite' }); E.duo = h('#duo'); r.append(E.hl, E.hr, E.duo, E.vor, E.abil, E.shop, E.go, E.hin); for (const x of r.children) if (!['hin', 'abil', 'hl', 'hr'].includes(x.id)) x.style.pointerEvents = 'auto';
+    document.getElementById('ui').append(r); this.paintShop(); this.duoBar(); this.refresh(1); if (this.tut) this.tutor(1);
+  }
+  paintShop() {
+    const E = this.el; clear(E.waren); this.ware = {}; for (const k of BUYABLE) { const T = TOWERS[k], ok = hasTower(k), pr = h('span'); const b = h('button.ware' + (ok ? '' : '.zu'), { title: ok ? `${T.name}: ${T.desc}` : `Ab Rang ${T.rank}`, 'aria-label': ok ? T.name : 'Gesperrt bis Rang ' + T.rank }, hero(k), ok ? h('.preis', ico('coin'), pr) : h('.ab', 'Rang ' + T.rank)); this.ware[k] = { b, pr, ok, c: -1 }; if (ok) this.dragFrom(b, k); else b.onclick = () => { audio.play('nein'); this.deny(`${T.name} gibt es ab Rang ${T.rank}.`); }; E.waren.append(b); } this.hud = 0;
+  }
+  layout() {
+    const w = innerWidth, hh = innerHeight, sh = this.el.shop.getBoundingClientRect(), port = hh > w; this.port = port; const cs = getComputedStyle(document.documentElement), px = v => parseFloat(cs.getPropertyValue(v)) || 0; void px;
+    this.view.stage.fit(port ? [2, 98, 2, hh - sh.top + 44] : [6, 4, w - sh.left + 4, 6]);
+  }
+  bind() {
+    const cv = this.cv; let d = null; this.off = [];
+    const on = (t, k, f, o) => { t.addEventListener(k, f, o); this.off.push(() => t.removeEventListener(k, f, o)); };
+    on(cv, 'pointerdown', e => {
+      if (d || e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* alte Browser */ } d = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), mv: 0 };
+      if (this.pl) { this.pl.lift = 0; this.ghost(e.clientX, e.clientY); }
+    });
+    on(cv, 'pointermove', e => {
+      if (e.pointerType === 'mouse') { this.view.parT[0] = e.clientX / innerWidth * 2 - 1; this.view.parT[1] = e.clientY / innerHeight * 2 - 1; }
+      if (d && d.id === e.pointerId && hypot(e.clientX - d.x, e.clientY - d.y) > 9) d.mv = 1;
+      if (this.pl && !this.pl.drag && (e.pointerType === 'mouse' || (d && d.id === e.pointerId))) { this.pl.lift = e.pointerType === 'mouse' ? 0 : d && d.mv ? 58 : 0; this.ghost(e.clientX, e.clientY); }
+    });
+    on(cv, 'pointerup', e => {
+      if (!d || d.id !== e.pointerId) return; const q = d; d = null; if (this.pl) { this.drop(e.shiftKey); return; } if (q.mv) return; const [x, y] = this.view.stage.pick(e.clientX, e.clientY, 4);
+      if (this.pingM) { this.pingM = 0; this.duoBar(); if (x > 0 && y > 0 && x < W && y < H) this.cmd({ k: 'ping', x: Math.round(x), y: Math.round(y) }); return; }
+      const id = this.view.towerAt(this.sim, e.clientX, e.clientY, e.pointerType !== 'mouse'); audio.play('klick', 0.6); this.select(id === this.sel ? 0 : id);
+    });
+    on(cv, 'pointercancel', e => { if (d && d.id === e.pointerId) { d = null; if (this.pl && !this.pl.drag) this.pl.show = 0; } }); on(cv, 'contextmenu', e => { e.preventDefault(); if (this.pl) this.unplace(); else this.select(0); });
+    on(window, 'keydown', e => this.key(e)); on(this.root, 'pointerdown', () => { this.hold = 1; }, true); for (const k of ['pointerup', 'pointercancel']) on(window, k, () => { this.hold = 0; }, true); // während eines Fingerdrucks nichts unter dem Finger austauschen
+  }
+  key(e) {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key; if (topDialog()) { if (k === 'Escape' && !topDialog().fest) topDialog().close(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (k === ' ') { e.preventDefault(); if (this.S.phase === 'build') this.start(); else this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }); } else if (k === 'Escape') { if (this.pl) this.unplace(); else if (this.sel) this.select(0); else this.pauseMenu(); } else if (k === 'p') this.pauseMenu();
+    else if (/^[1-9]$/.test(k)) { const l = BUYABLE.filter(hasTower)[+k - 1]; if (l) this.pick(l); } else if (this.sel && (k === 'q' || k === 'w')) this.upgrade(k === 'w' ? 1 : 0); else if (this.sel && (k === 'Delete' || k === 'x')) this.sell(); else if (this.sel && k === 'Tab') { e.preventDefault(); this.target(1); } else if (this.sel && k === 'f') this.fuseList(); else if (k === 'a') this.useAb(0);
+  }
+  /** Turm aus dem Laden: antippen und Platz wählen, oder direkt aufs Feld ziehen */
+  dragFrom(b, k) {
+    let d = null; const out = e => { const r = this.el.shop.getBoundingClientRect(); return this.port ? e.clientY < r.top - 6 : e.clientX < r.left - 6; };
+    b.addEventListener('pointerdown', e => { if (e.button > 0) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY, on: 0 }; try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } });
+    b.addEventListener('pointermove', e => { if (!d || d.id !== e.pointerId) return; if (!d.on && hypot(e.clientX - d.x, e.clientY - d.y) > 12 && (out(e) || (Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y)) !== this.port)) { if (!this.can(k)) { d = null; return; } d.on = 1; this.pick(k, 1); } if (d && d.on) { this.pl.lift = e.pointerType === 'mouse' ? 0 : 58; if (out(e)) this.ghost(e.clientX, e.clientY); else this.pl.show = 0; } });
+    b.addEventListener('pointerup', e => { if (!d || d.id !== e.pointerId) return; const q = d; d = null; if (!q.on) { this.pl && this.pl.t === k ? this.unplace() : this.pick(k); return; } if (this.pl && this.pl.show && out(e)) { this.pl.drag = 0; this.drop(0, 1); } else this.unplace(); });
+    b.addEventListener('pointercancel', () => { if (d && d.on) this.unplace(); d = null; }); b.addEventListener('keydown', e => { if (e.key === 'Enter') this.pick(k); });
+  }
+  can(k) { if (this.mine.gold >= this.price(k)) return true; if (this.sim.offAt && this.S.tw.some(t => t.t === 'dachs') && this.mine.gold >= this.price(k) * 0.75) return true; this.deny('Dafür reicht das Gold noch nicht.'); return false; }
+  pick(k, drag = 0) {
+    if (this.over || !this.can(k)) return; audio.play('klick'); this.select(0); const T = TOWERS[k]; this.pl = { t: k, x: W / 2, y: H / 2, r: T.base().range, ok: false, show: 0, lift: 0, drag }; for (const j in this.ware) this.ware[j].b.classList.toggle('wahl', j === k);
+    if (this.setz) this.setz.remove(); this.setz = drag ? null : h('#setz', { style: 'pointer-events:auto' }, h('div', h('h3', T.name), h('p', T.desc)), btn('rot', ico('x'), () => this.unplace(), { 'aria-label': 'Abbrechen' })); if (this.setz) this.root.append(this.setz); this.el.vor.style.display = drag ? '' : 'none';
+  }
+  ghost(px, py) { const p = this.pl; if (!p) return; const [x, y] = this.view.stage.pick(px, py - (p.lift || 0), 6), r = TOWERS[p.t].r; p.x = Math.round(min(W - r, max(r, x))); p.y = Math.round(min(H - r, max(r + 4, y))); p.show = x > -60 && x < W + 60 && y > -60 && y < H + 60 ? 1 : 0; }
+  drop(multi, drag) {
+    const p = this.pl; if (!p || !p.show) return; if (!this.sim.canPlace(p.t, p.x, p.y)) { this.deny('Hier ist kein Platz.'); if (drag) this.unplace(); return; }
+    if (this.mine.gold < this.price(p.t, p.x, p.y)) { this.deny('Dafür reicht das Gold nicht.'); this.unplace(); return; }
+    this.cmd({ k: 'place', t: p.t, x: p.x, y: p.y }); if (!multi) this.unplace(); else p.show = 0;
+  }
+  unplace() { this.pl = null; if (this.setz) this.setz.remove(); this.setz = null; this.el.vor.style.display = ''; for (const j in this.ware) this.ware[j].b.classList.remove('wahl'); }
+  deny(t) { audio.play('nein'); if (this.dn) this.dn.remove(); const m = this.dn = h('.mel.rotm', t); this.el.hin.prepend(m); clearTimeout(this.dnT); this.dnT = setTimeout(() => m.remove(), 1500); }
+  mel(ch, ms = 3000, key) {
+    const m = h('.mel', ch); if (key) { for (const x of this.msgs) if (x.key === key) x.m.remove(); this.msgs = this.msgs.filter(x => x.key !== key); } while (this.msgs.length > 2) this.msgs.shift().m.remove();
+    const o = { m, key }; this.msgs.push(o); this.el.hin.append(m); setTimeout(() => { m.classList.add('weg'); setTimeout(() => m.remove(), 320); this.msgs = this.msgs.filter(x => x !== o); }, ms); m.style.pointerEvents = 'auto'; m.onclick = () => m.remove();
+  }
+  wave(t, s) { const o = document.getElementById('welle'); if (o) o.remove(); const w = h('#welle', t, s && h('small', s)); this.root.append(w); setTimeout(() => w.remove(), 1750); }
+  cut(k, id) { const t = this.sim.byT.get(id); if (!t || this.t < this.cutT) return; this.cutT = this.t + 1.2; this.busy = this.t + 1.2; const c = h('.schnitt', { style: `--c:${TOWERS[t.t].col}` }, hero(t.t, t.a, t.b, t.es), h('b', ABILITIES[k].name)); this.root.append(c); setTimeout(() => c.remove(), 1080); }
+
+  // ---------- laufend aktualisieren ----------
+  refresh(all) {
+    const S = this.S, P = this.mine, E = this.el, set = (el, v) => { if (el.__v !== v) { el.__v = v; el.textContent = v; } };
+    set(E.lives, num(S.lives)); set(E.gold, num(P.gold)); set(E.round, S.free || S.round > DIFFS[S.diff].end ? num(S.round) : `${S.round}/${DIFFS[S.diff].end}`);
+    for (const k in this.ware) { const w = this.ware[k]; if (!w.ok) continue; const c = this.price(k); if (c !== w.c) { w.c = c; w.pr.textContent = num(c); } const arm = P.gold < c; if (w.arm !== arm) { w.arm = arm; w.b.classList.toggle('arm', arm); } }
+    if (this.sp !== S.speed) { this.sp = S.speed; clear(E.speed).append(ico('fast' + S.speed)); } if (this.au !== S.auto) { this.au = S.auto; E.auto.classList.toggle('an', !!S.auto); E.auto.setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
+    const g = S.phase + S.round + P.ready + (this.mate ? this.mate.ready + '' + this.mate.gone : '') + S.auto + S.paused; if (g !== this.gs && !this.hold) { this.gs = g; this.goBtn(); this.preview(); if (this.duo) this.duoBar(); }
+    if (this.duoG && this.mate) set(this.duoG, num(this.mate.gold));
+    this.abil(); if (this.sel && !this.sim.byT.has(this.sel)) this.select(0); if (this.sel) this.panel(all); if (S.paused !== this.pz) { this.pz = S.paused; if (!S.paused && this.pm) { this.pm.close(); } }
+  }
+  goBtn() {
+    const S = this.S, b = clear(this.el.go), P = this.mine; b.classList.remove('puls'); b.disabled = false;
+    if (S.phase === 'run') { b.append(h('span', 'Runde ' + S.round, h('small', 'läuft'))); b.disabled = true; } else if (S.phase === 'build') { if (this.duo && P.ready) { b.append(h('span', 'Warte', h('small', 'auf ' + this.name(1 - this.me)))); } else { b.append(ico('play'), h('span', 'Los!', this.duo && this.mate.ready ? h('small', this.name(1 - this.me) + ' ist bereit') : null)); b.classList.add('puls'); } } else { b.append(h('span', S.phase === 'won' ? 'Geschafft' : 'Vorbei')); b.disabled = !this.over; if (this.over) b.disabled = false; }
+  }
+  start() { const S = this.S; if (S.phase === 'won' || S.phase === 'lost') { if (this.endD) this.endD(); return; } if (S.phase !== 'build') return; if (!this.link) this.keep(); this.cmd({ k: 'ready', v: this.duo && this.mine.ready ? 0 : 1 }); }
+  preview() {
+    const S = this.S, v = clear(this.el.vor); if (S.phase !== 'build') { v.hidden = true; v.style.visibility = 'hidden'; return; } v.style.visibility = ''; v.hidden = false; const m = new Map(); for (const g of roundDef(S.round)) { const k = g.t + '.' + g.f; m.set(k, (m.get(k) || 0) + g.n); }
+    v.append(h('span.klein', 'Gleich:')); for (const [k, n] of [...m].slice(0, 7)) { const [t, f] = k.split('.').map(Number); v.append(h('.g', { title: ENEMIES[t].name }, h('.z', flagIcons(f)), glib(t, ENEMIES[t].boss ? 'boss' : ''), h('span', '×' + n))); } if (m.size > 7) v.append('…');
+  }
+  abil() {
+    const S = this.S, l = new Map(); for (const t of S.tw) if (t.p === this.me && !TOWERS[t.t].hidden) { const s = this.sim.st.get(t.id); if (!s || !s.ab) continue; const o = l.get(s.ab) || { n: 0, min: 1e9, t, k: s.ab }; const r = max(0, t.ab - S.time, t.sn - S.time); if (r <= 0) o.n++; if (r < o.min) { o.min = r; o.t = t; } l.set(s.ab, o); }
+    const sig = [...l.keys()].join(); if (sig !== this.abs) { this.abs = sig; clear(this.el.abil); this.ab = {}; for (const o of l.values()) { const cd = h('.cd'), rest = h('.rest'), anz = h('.anz'), b = h('button.fae', { title: ABILITIES[o.k].name + ': ' + ABILITIES[o.k].d, 'aria-label': ABILITIES[o.k].name, onclick: () => this.fire(o.k) }, hero(o.t.t, o.t.a, o.t.b, o.t.es), cd, rest, anz, h('b', ABILITIES[o.k].name)); this.ab[o.k] = { b, cd, rest, anz }; this.el.abil.append(b); } } this.abL = l;
+    for (const [k, o] of l) { const q = this.ab[k], r = o.n ? 0 : o.min, f = r / ABILITIES[k].cd, ready = o.n > 0 && S.phase === 'run'; const s = Math.ceil(r / TPS); if (q.s !== s) { q.s = s; q.rest.textContent = s || ''; q.cd.style.background = r ? `conic-gradient(rgba(43,29,58,.62) ${f * 360}deg, transparent 0)` : ''; } q.b.classList.toggle('leer', !ready); q.anz.style.display = o.n > 1 ? '' : 'none'; if (q.n !== o.n) { q.n = o.n; q.anz.textContent = o.n; } }
+  }
+  fire(k) { const S = this.S; if (S.phase !== 'run') return this.deny('Fähigkeiten gehen nur in einer Runde.'); const t = S.tw.find(t => t.p === this.me && (this.sim.st.get(t.id) || {}).ab === k && t.ab <= S.time && t.sn <= S.time); if (t) this.cmd({ k: 'abil', id: t.id }); else audio.play('nein'); }
+  useAb() { for (const [k, o] of this.abL || []) if (o.n) return this.fire(k); }
+
+  // ---------- Turmtafel ----------
+  select(id) { this.sel = id; this.fus = 0; this.psig = ''; this.sellT = 0; if (this.pan) { this.pan.remove(); this.pan = null; } if (id) this.panel(); const v = id && this.view.tv.get(id); if (v) v.sq += 0.25; this.busy = this.t + 0.5; }
+  tname(t) { return t.es ? fusionName(t.t, t.es) : TOWERS[t.t].name; }
+  panel() {
+    const S = this.S, t = this.sim.byT.get(this.sel); if (!t) return; const T = TOWERS[t.t], own = t.p === this.me, s = this.sim.st.get(t.id), gold = this.mine.gold, st = [0, 1].map(p => { const l = p ? T.B : T.A, i = p ? t.b : t.a, can = this.sim.canUp(t, p), c = can ? this.sim.upCost(t, p) : 0; return { l, i, can, c, arm: gold < c }; });
+    const cands = this.fus ? S.tw.filter(u => this.sim.canFuse(t, u)).map(u => u.id + ':' + essLevel(u.a, u.b, u.p !== this.me) + (gold >= this.sim.fuseCost(this.me, essLevel(u.a, u.b, u.p !== this.me)) ? 1 : 0)).join() : '';
+    const sig = [t.id, t.a, t.b, t.es, t.tm, st[0].arm, st[1].arm, st[0].c, st[1].c, this.fus, cands, this.sellT > this.t, own, s && s.supported, S.ask ? 1 : 0].join('|');
+    if (this.popEl) { const v = short(t.pops); if (this.popEl.__v !== v) { this.popEl.__v = v; this.popEl.textContent = v; } } if (this.pan && (sig === this.psig || this.hold)) return; const oldTop = this.pan && this.psig.split('|')[9] === '' + this.fus ? (this.pan.querySelector('.inh') || {}).scrollTop : 0; this.psig = sig;
+    const p = h(`#panel.${this.view.stage.project(t.x, t.y)[0] > (innerWidth - 150) / 2 ? 'links' : 'rechts'}`, { style: 'pointer-events:auto' + (this.pan ? ';animation:none' : '') }); this.popEl = h('span', short(t.pops));
+    const kop = h('.kop', hero(t.t, t.a, t.b, t.es), h('.grow', h('h3', this.tname(t)), h('.row.klein', { style: 'gap:4px' }, h('span', 'Geplatzt:'), this.popEl), S.pl.length > 1 && !own ? h('.klein.leise', 'gehört ' + this.name(t.p)) : null)), zu = btn('grau', ico('x'), () => this.select(0), { 'aria-label': 'Schließen' }); zu.classList.add('rund', 'zu'); p.append(kop, zu);
+    if (this.fus) p.append(this.fuseBody(t));
+    else if (!own) p.append(h('.inh', h('p.klein', T.desc), t.es ? h('p.klein', h('b', ESS[t.es].t + ': '), ESS[t.es].d) : null));
+    else {
+      const tm = s.air === 1 ? AIR_MODES : s.air ? null : TARGET_MODES, hasT = tm && s.atk.some(a => ['shot', 'hit', 'suck', 'jongl'].includes(a.k)) || s.air === 1; const pf = (d, w) => { const b = btn('blau', d > 0 ? '›' : '‹', () => this.target(d), { 'aria-label': w }); return b; };
+      const inh = h('.inh'); if (hasT) inh.append(h('.ziel', pf(-1, 'voriges Ziel'), h('span', s.air === 1 ? tm[t.tm] : 'Ziel: ' + tm[t.tm]), pf(1, 'nächstes Ziel')));
+      st.forEach((u, k) => { const U = u.l[u.i], pips = h('.stf', [0, 1, 2, 3].map(i => h('i' + (i < u.i ? '.an' : '')))); inh.append(h('button.ausb' + (k ? '.b' : '') + (u.can && u.arm ? '.arm' : ''), { disabled: !u.can, onclick: () => this.upgrade(k) }, h('.pf', ico(k ? 'berry' : 'leaf'), pips), h('b', u.can ? U.n : u.i >= 4 ? 'Voll ausgebaut' : 'Weg versperrt'), u.can ? h('.geld', ico('coin'), num(u.c)) : h('span'), h('p', u.can ? U.d : u.i >= 4 ? u.l[3].n + ' ist erreicht.' : 'Nur ein Weg geht über Stufe 2 hinaus.'))); });
+      if (t.es) inh.append(h('p.klein', { style: 'margin:6px 2px 2px' }, h('b', ESS[t.es].t + ' '), ESS[t.es].d));
+      const val = this.sim.sellValue(t), sb = btn(this.sellT > this.t ? 'rot' : 'grau', this.sellT > this.t ? ['Sicher?'] : [ico('sell'), num(val)], () => this.sell(), { title: 'Verkaufen' }), fb = btn('lila', [ico('fuse'), 'Mischen'], () => this.fuseList(), { disabled: !!t.es, title: 'Mit einem anderen Turm verschmelzen' }); sb.classList.add('mini', 'grow'); fb.classList.add('mini', 'grow'); p.append(inh, h('.row', { style: 'margin-top:4px;gap:4px' }, sb, fb));
+    }
+    if (this.pan) this.pan.replaceWith(p); else this.root.append(p); this.pan = p; if (oldTop) { const i = p.querySelector('.inh'); if (i) i.scrollTop = oldTop; }
+  }
+  upgrade(k) { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me || !this.sim.canUp(t, k)) return; if (this.mine.gold < this.sim.upCost(t, k)) return this.deny('Dafür reicht das Gold noch nicht.'); this.cmd({ k: 'up', id: t.id, path: k }); this.busy = this.t + 1; }
+  target(d) { const t = this.sim.byT.get(this.sel); if (t && t.p === this.me) { this.cmd({ k: 'tgt', id: t.id, m: (t.tm + d + 4) % 4 }); this.hud = 0.04; } }
+  sell() { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me) return; if (this.sellT > this.t) { this.cmd({ k: 'sell', id: t.id }); this.select(0); } else { this.sellT = this.t + 2.2; this.panel(); } }
+  fuseList() { const t = this.sim.byT.get(this.sel); if (!t || t.es || t.p !== this.me) return; this.fus = this.fus ? 0 : 1; this.panel(); }
+  fuseBody(t) {
+    const S = this.S, l = S.tw.filter(u => this.sim.canFuse(t, u) && !(this.S.pl[u.p] || {}).gone), b = h('.inh'); b.append(h('p.klein', l.length ? `${TOWERS[t.t].short} nimmt die Kraft eines anderen Turms auf. Der andere Turm verschwindet dabei.` : 'Zum Mischen brauchst du einen zweiten Turm einer anderen Art, der noch nicht gemischt ist.'));
+    l.sort((x, y) => (x.p !== this.me) - (y.p !== this.me) || (y.a + y.b) - (x.a + x.b)); for (const u of l) { const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv), known = store.p.fus[t.t + '+' + u.t]; b.append(h('button.paar' + (this.mine.gold < c ? '.arm' : ''), { onclick: () => { audio.play('klick'); this.fuseAsk(t.id, u.id); }, onpointerenter: () => this.mark(u.id) }, hero(u.t, u.a, u.b), h('.grow', h('h3', { style: 'font-size:17px' }, fusionName(t.t, u.t), known ? '' : ' (neu)'), h('p', `Stufe ${lv}: ${ESS[u.t].t}${fr ? `, Turm von ${this.name(u.p)}` : ''}`)), h('.geld', num(c)))); }
+    b.append(h('.row', { style: 'margin-top:6px' }, (() => { const z = btn('grau', [ico('back'), 'Zurück'], () => { this.fus = 0; this.panel(); }); z.classList.add('mini'); return z; })())); return b;
+  }
+  mark(id) { const v = this.view.tv.get(id); if (v) { v.fl = 0.6; v.sq += 0.2; } }
+  fuseAsk(a, b) {
+    const t = this.sim.byT.get(a), u = this.sim.byT.get(b); if (!t || !u) return; const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv); this.mark(b);
+    const d = dialog(fusionName(t.t, u.t), [h('.row.mitte', hero(t.t, t.a, t.b, null, 'fz'), h('h1', '+'), hero(u.t, u.a, u.b, null, 'fz'), h('h1', '='), hero(t.t, t.a, t.b, u.t, 'fz')), h('p', h('b', `${ESS[u.t].t}, Stufe ${lv}. `), ESS[u.t].d), h('p.klein', fr ? `${this.name(u.p)} bekommt den Verkaufswert des Turms. Türme deines Mitspielers wirken eine Stufe stärker.` : `${TOWERS[u.t].name} verschwindet vom Feld. Je weiter er ausgebaut ist, desto stärker die Mischung.`)], [btn('grau', 'Abbrechen', () => d.close()), btn('lila', [ico('coin'), num(c), fr ? ' Fragen' : ' Mischen'], () => { d.close(); if (this.mine.gold < c) return this.deny('Dafür reicht das Gold noch nicht.'); this.fus = 0; this.cmd(fr ? { k: 'fuseAsk', a, b } : { k: 'fuse', a, b }); this.psig = ''; }, { disabled: this.mine.gold < c })]);
+  }
+
+  // ---------- zu zweit ----------
+  duoBar() {
+    const E = clear(this.el.duo); this.duoG = null; if (!this.duo) { E.hidden = true; return; } E.hidden = false; const o = 1 - this.me, m = this.mate; this.duoG = h('span', num(m.gold));
+    const b = btn('grau', [h('i.punkt', { style: '--pc:' + PCOL[o] }), m.name || 'Mitspieler', ico('coin'), this.duoG, m.ready && this.S.phase === 'build' ? ico('ok') : null], () => { this.duoOpen = !this.duoOpen; this.duoBar(); }, { 'aria-expanded': this.duoOpen ? 'true' : 'false' }); E.append(b);
+    if (this.duoOpen) { const g = (n, t) => btn('gelb', [ico('gift'), t], () => { const v = min(n, floor(this.mine.gold)); if (v > 0) this.cmd({ k: 'gift', g: v }); }); E.append(h('.row', { style: 'gap:3px' }, g(100, '100'), g(500, '500'), g(floor(this.mine.gold / 2), 'Hälfte')), h('.row', { style: 'gap:2px' }, EMO.map((k, i) => { const x = btn('blau', ico(k), () => this.cmd({ k: 'emo', i }), { 'aria-label': EMON[i], title: EMON[i] }); return x; })), h('.row', btn(this.pingM ? 'gelb' : 'gruen', [ico('ping'), this.pingM ? 'Stelle antippen' : 'Stelle zeigen'], () => { this.pingM = this.pingM ? 0 : 1; this.unplace(); this.duoBar(); }))); }
+  }
+  emote(p, i) { const el = h('.emo', ico(EMO[i] || EMO[0])); audio.play('ruf', 0.8); const l = this.S.tw.filter(t => t.p === p), t = l[l.length - 1], o = { el, x: t ? t.x : p ? W - 120 : 120, y: t ? t.y : 90 }; this.root.append(el); (this.emos = this.emos || []).push(o); el.style.borderImageSource = p === this.me ? 'var(--f-karteg)' : 'var(--f-papier)'; setTimeout(() => { el.remove(); this.emos = this.emos.filter(x => x !== o); }, 2400); }
+  asked() {
+    const q = this.S.ask, a = q && this.sim.byT.get(q.a), b = q && this.sim.byT.get(q.b); if (!a || !b) return; audio.play('ruf'); this.closeAsk(); const v = this.sim.sellValue(b), ans = ok => { this.cmd({ k: 'fuseAns', ok }); this.closeAsk(); };
+    this.askD = dialog(`${this.name(q.p)} möchte mischen`, [h('.row.mitte', hero(a.t, a.a, a.b, null, 'fz'), h('h1', '+'), hero(b.t, b.a, b.b, null, 'fz'), h('h1', '='), hero(a.t, a.a, a.b, b.t, 'fz')), h('p', `Dein Turm „${TOWERS[b.t].name}“ geht in „${fusionName(a.t, b.t)}“ auf. Du bekommst ${num(v)} Gold.`)], [btn('grau', 'Lieber nicht', () => ans(0)), btn('gruen', 'Einverstanden', () => ans(1))], { fest: 1 });
+  }
+  closeAsk() { if (this.askD) { this.askD.close(); this.askD = null; } }
+
+  // ---------- Pause, Ende ----------
+  pauseMenu() {
+    if (this.over && this.endD) return this.endD(); if (this.pm) return; this.unplace(); this.cmd({ k: 'pause', v: 1 }); const S = this.S, M = MAPS[S.map];
+    const d = this.pm = dialog('Pause', [h('p.mitte', `${M.name} · ${DIFFS[S.diff].name} · Runde ${S.round}`), h('.col.pm', btn('gruen', [ico('play'), 'Weiter'], () => d.close()), btn('blau', [ico('gear'), 'Einstellungen'], () => this.app.settings()), btn('lila', [ico('book'), 'Waldbuch'], () => this.app.book()), this.link ? btn('rot', [ico('back'), 'Spiel verlassen'], async () => { if (await ask('Spiel verlassen?', 'Dein Mitspieler kann allein weiterspielen. Alle Türme bleiben stehen.', 'Verlassen')) { d.stay = 1; d.close(); this.app.leaveGame(); } }) : btn('gelb', [ico('save'), 'Speichern und beenden'], () => { d.stay = 1; d.close(); this.app.quitGame(); }), this.link ? null : btn('rot', 'Neu starten', async () => { if (await ask('Neu starten?', 'Der aktuelle Stand geht verloren.', 'Neu starten')) { d.stay = 1; d.close(); this.app.restart(); } }))], [], { zu: () => { this.pm = null; if (!d.stay && !this.dead && this.S.paused) this.cmd({ k: 'pause', v: 0 }); } });
+  }
+  finish(won) {
+    const S = this.S, D = DIFFS[S.diff], st = store.p.st; this.over = 1; this.unplace(); this.select(0); this.keepAwake(0); store.dropGame(); audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won) { rw = win(S.map, S.diff, coop); st.wins++; if (coop) st.coopWins++; } for (const a of checkAch()) this.achieved(a); store.save(); const r = won ? S.round - 1 : S.round, pops = S.pl.map((p, i) => S.tw.filter(t => t.p === i).reduce((n, t) => n + t.pops, 0)), best = [...S.tw].sort((a, b) => b.pops - a.pops)[0];
+    this.endD = () => {
+      if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); };
+      const body = [won ? h('.row.mitte', h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal })) : h('.row.mitte', glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross')), h('p.mitte', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), won && rw ? h('.row.mitte', h('.pill', ico('acorn'), '+' + rw.n), rw.first ? h('span', `Neue Medaille: ${D.medal}`) : null) : null, h('.row.mitte.wrap.klein', h('span', `Erfahrung: +${num(this.xp)}`), ...S.pl.map((p, i) => h('span', `${S.pl.length > 1 ? p.name || 'Spieler' : 'Geplatzt'}: ${short(pops[i])}`)), best ? h('span', `Bester Turm: ${this.tname(best)}`) : null)];
+      const bs = []; if (won) bs.push(btn('gruen', [ico('play'), 'Freispiel'], go(() => { this.over = 0; this.cmd({ k: 'free' }); this.gs = ''; }))); else if (!this.link && S.diff !== 'albtraum' && this.cp) bs.push(btn('gruen', 'Runde wiederholen', go(() => this.app.resume(JSON.parse(this.cp)))));
+      if (!this.link) bs.push(btn('gelb', 'Neues Spiel', go(() => this.app.restart()))); bs.push(btn('grau', this.link ? 'Beenden' : 'Zum Menü', go(() => (this.link ? this.app.leaveGame() : this.app.quitGame())))); this.ed = dialog(won ? 'Gewonnen!' : 'Alles weggeglibbert!', body, bs, { fest: 1 });
+    }; setTimeout(() => { if (!this.dead) this.endD(); }, won ? 1500 : 1900); this.gs = '';
+  }
+  // ---------- Einführung ----------
+  tutor(n, nx = 0) {
+    this.tut = n; if (nx) this.tutN = nx; if (this.tu) this.tu.remove(); this.tu = null; if (!n) return; const T = [0, 'Hallo, ich bin Pieks! Die Glibber wollen unseren Kuchen. Zieh mich aus dem Laden auf die Wiese, am besten an eine Kurve.', 'Hier stehe ich gut. Drück auf „Los!“, dann kommen die ersten Glibber.', 'Für jeden geplatzten Glibber gibt es Gold. Tippe mich an und baue mich aus. Grün und Rot sind zwei verschiedene Wege.', 'Prima! Stell nach und nach andere Tiere dazu. Jedes kann etwas Eigenes.', 'Geheimtipp: Tippe einen Turm an und wähle „Mischen“. Zwei verschiedene Türme werden zu einer neuen, wilden Mischung!'][n];
+    const zu = btn('gelb', n < 4 ? 'Überspringen' : 'Alles klar', () => { if (n >= 5 || n < 4) { store.p.tut = 1; store.save(); this.tut = 0; this.tutN = 0; } if (this.tu) this.tu.remove(); this.tu = null; }); zu.classList.add('mini'); this.tu = h('#tutor', { style: 'pointer-events:auto' }, hero('igel'), h('.pap', T, h('.row', { style: 'justify-content:flex-end' }, zu))); this.root.append(this.tu); if (n === 4) setTimeout(() => { if (this.tut === 4 && this.tu) { this.tu.remove(); this.tu = null; } }, 6000); if (n === 5) { store.p.tut = 1; store.save(); }
+  }
+  async keepAwake(on) { try { if (on && !this.wl && navigator.wakeLock && document.visibilityState === 'visible') { this.wl = await navigator.wakeLock.request('screen'); this.wl.onrelease = () => { this.wl = null; }; if (this.dead) this.keepAwake(0); } else if (!on && this.wl) { const w = this.wl; this.wl = null; await w.release(); } } catch (e) { /* nicht erlaubt: kein Problem */ } }
+  hidden() { if (this.link || this.over) return; if (this.S.phase === 'run' && !this.S.paused) { this.pauseMenu(); this.drv.advance(0, this); } this.keep(); }
+  end() { this.dead = 1; this.tally.flush(); store.save(); this.keepAwake(0); closeDialogs(); this.drv.close(); for (const f of this.off) f(); this.root.remove(); this.view.place = null; this.view.sel = 0; this.view.parT = [0, 0]; }
+}
