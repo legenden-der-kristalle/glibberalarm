@@ -271,14 +271,15 @@ export class View {
     const F = this, m = sim.S.map, v = F.near(x, y); if (v) { v.sq += 0.7; v.fl = 0.5; }
     F.decal('welle', x, y, 0.3, 0.7, { gr: 5, u: 1, r: 0 }); F.shake(6);
     switch (k) {
-      case 'sturm': for (const t of sim.S.tw) if (t.t === 'igel') { F.anim('*licht', t.x, t.y, 30, 0.7); F.spray('sterne', t.x, t.y, 30, 6, 120, 160, { s: 0.7 }); } break;
+      case 'sturm': F.word('PIEKS', x, y, 1.5); for (const t of sim.S.tw) if (t.t === 'igel') F.later(min(0.5, hypot(t.x - x, t.y - y) / 1100), () => { F.anim('*licht', t.x, t.y, 34, 1.05); F.spray('blatt', t.x, t.y, 34, 12, 190, 190, { s: 0.9 }); F.spray('sterne', t.x, t.y, 34, 8, 150, 200, { s: 0.8 }); F.decal('welle', t.x, t.y, 0.4, 0.5, { gr: 4, u: 1, r: 0 }); F.towerView(t).sq += 0.5; }); break;
       case 'honigflut': F.sweep(m, x, y, 11, 900, (X, Y) => { F.decal('honig', X, Y, 0.62 + rnd() * 0.25, 8, { u: 2 }); F.anim('*honig', X, Y, 10, 0.45); }); break;
       case 'stinkbombe': F.sweep(m, x, y, 14, 800, (X, Y) => { F.anim('dunstg', X, Y, 16, 1.1 + rnd() * 0.5, { fps: 8 }); F.decal('gift', X, Y, 0.6, 5, { u: 2, a: 0.7 }); }); break;
       case 'beute': for (let i = 0; i < 42; i++) F.later(i * 0.018, () => F.bit(i % 3 ? 'muenze' : 'muenze2', x, y, 40, { vx: (rnd() - 0.5) * 260, vy: (rnd() - 0.5) * 160, vh: 330 + rnd() * 190, s: 0.95, l: 1.5 })); break;
       case 'winter': F.sweep(m, x, y, 13, 1100, (X, Y) => { F.decal('eisfleck', X, Y, 0.7, 5.2, { u: 2 }); F.anim('frost', X, Y, 26, 1.4, { fps: 10 }); }); F.snow = F.now + 5; break;
       case 'flut': F.shake(14); mapPaths(m).forEach(p => { const n = p.xs.length; for (let i = n - 6; i > 6; i -= 9) F.later((n - i) / n * 0.8, () => { F.anim('*frost', p.xs[i], p.ys[i], 14, 0.62, { fps: 15 }); F.spray('wasser', p.xs[i], p.ys[i], 12, 4, 120, 230, { s: 1 }); }); }); break;
       case 'phoenix': F.anim('*feuer', x, y, 40, 1.5, { fps: 13 }); for (let i = 0; i < 14; i++) F.anim('flammchen', x + (rnd() - 0.5) * 90, y + (rnd() - 0.5) * 60, 10 + rnd() * 80, 1.4, { d: rnd() * 0.4, fps: 10 }); break;
-      case 'turbo': case 'wirbel': for (const t of sim.S.tw) if (k === 'wirbel' || hypot(t.x - x, t.y - y) < 260) { F.spray(k === 'wirbel' ? ['note1', 'note2'] : 'pfeil', t.x, t.y, 50, 5, 70, 150, { s: 0.95, g: 60, l: 1.1, vr: 1, r: 0 }); } break;
+      case 'turbo': case 'wirbel': { const all = k === 'wirbel'; if (all) { F.word('TRUMM', x - 70, y + 10, 1.4); F.later(0.22, () => F.word('TRUMM', x + 70, y - 20, 1.4)); F.later(0.44, () => F.word('TRUMM', x, y - 60, 1.7)); } else F.word('WRUMM', x, y, 1.6); for (let i = 0; i < (all ? 5 : 2); i++) F.later(i * 0.2, () => { F.decal('welle', x, y, 0.5, 0.7, { gr: all ? 9 : 5, u: 1, r: 0 }); F.shake(5); }); // die Druckwelle läuft von Turm zu Turm
+        for (const t of sim.S.tw) { const d = hypot(t.x - x, t.y - y); if (all || d < 260) F.later(d / 800, () => { F.anim('*licht', t.x, t.y, 34, 0.85); F.spray(all ? ['note1', 'note2'] : 'pfeil', t.x, t.y, 44, 9, 110, 190, { s: 1.15, g: 90, l: 1.2, vr: 1, r: 0 }); F.towerView(t).sq += 0.55; }); } break; }
       case 'teppich': for (let i = 0; i < 46; i++) { const ps = mapPaths(m), p = ps[i % ps.length], q = floor(rnd() * p.xs.length), X = p.xs[q], Y = p.ys[q]; F.later(i * 0.022, () => { F.ghosts.push({ shot: 'ei', x: X, y: Y, x1: X, y1: Y, h0: 460, h1: 8, t: 0, l: 0.3, s: 1.5, fall: 1 }); F.later(0.3, () => { F.anim('*ei', X, Y, 12, 0.95, {}); F.decal('honig', X, Y, 0.55, 3, { u: 2 }); }); }); } break;
       case 'ruelps': F.word('RÜLPS', x, y, 1.6); F.shake(18); for (let i = 0; i < 4; i++) F.decal(i % 2 ? 'ring' : 'welle', x, y, 0.4, 0.9, { gr: 9, u: 1, d: i * 0.1, r: 0, c: [0.75, 0.84, 0.36] }); for (let i = 0; i < 26; i++) { const a = rnd() * P2, q = 40 + rnd() * 200; F.anim('dunstg', x + cos(a) * q, y + sin(a) * q, 20, 1 + rnd() * 0.5, { d: q / 700, fps: 10, vx: cos(a) * 160, vy: sin(a) * 160 }); } break;
       case 'verkehrt': F.sweep(m, x, y, 16, 900, (X, Y) => F.bit('spirale', X, Y, 24, { vh: 26, g: 0, vr: -10, s: 1.6, l: 1.4 })); break;
@@ -337,6 +338,7 @@ export class View {
       const hh = fly ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : 9.4), al = F.sel && F.sel !== t.id && 0 ? 0.6 : 1;
       (fly ? F.air : F.heroes).put(e, x - W / 2, hh, y - H / 2 + (base ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up), sc * (1 - q) * up, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, fly ? h : hh - h, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
       if (stun) { const l = F.bitImg('leim'); if (l) { F.over.put(l, x - W / 2, hh + 46, y - H / 2 + 2, 1.7, 1.7, 1, 0.3, 1, 0); F.over.put(l, x - W / 2 - 14, hh + 16, y - H / 2 + 2, 1.25, 1.25, 1, 2, 1, 0); } }
+      if (buff && !stun && !fly && (v.bp = (v.bp || 0) - g) < 0) { v.bp = 0.42; F.decal('welle', t.x, t.y, 0.22, 0.4, { gr: 1.2, u: 1, r: 0 }); } // im Takt pulsierender Boden
       if (buff && !stun && rnd() < g * 3) F.bit(rnd() < 0.5 ? 'note1' : 'note2', x + (rnd() - 0.5) * 40, y, hh + 50, { vh: 50, g: 0, vr: 0, r: (rnd() - 0.5) * 0.6, s: 0.75, l: 0.9, sway: 1 });
       if (base) {
         const st = born < 1 ? min(1, born * 3) : 1;
