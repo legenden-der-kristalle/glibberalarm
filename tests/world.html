@@ -1,0 +1,5 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#000;overflow:hidden"><canvas id=c style="width:100vw;height:100vh;display:block"></canvas><script type=module>
+import { Stage } from '../js/gfx/stage.js'; import { buildWorld } from '../js/gfx/world.js';
+const q = new URLSearchParams(location.search), s = new Stage(document.getElementById('c')); s.size(innerWidth, innerHeight, +(q.get('d') || 1));
+const t = performance.now(), w = buildWorld(q.get('m') || 'wiese'); s.scene.add(w.group); s.mood(w.th.dark); if (q.get('cake')) w.setCake(+q.get('cake')); s.shadows(); if (q.get('z')) { s.zoom = +q.get('z'); s.cx = +(q.get('x') || 0); s.cz = +(q.get('y') || 0); } s.render(); console.log(q.get('m'), 'bau', Math.round(performance.now() - t), 'ms', JSON.stringify(s.r.info.render)); document.title = 'ok';
+</script>

@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#9fcf6d"><canvas id=c></canvas><script type=module>
+import { Pen, addGrain } from '../js/art/ink.js'; import { HERO } from '../js/art/heroes.js'; import { GLIB } from '../js/art/glibber.js'; import { drawBack, drawFront } from '../js/art/fusion-art.js';
+const q = new URLSearchParams(location.search), Z = +(q.get('z') || 2), W = innerWidth, H = innerHeight, c = document.getElementById('c'); c.width = W; c.height = H; const x = c.getContext('2d');
+const only = q.get('o') ? q.get('o').split(',') : null, mode = q.get('m') || 'h'; let px = 0, py = 0, cw = 140 * Z, ch = 165 * Z;
+const put = (fn, dy, label) => { x.save(); x.translate(px + cw / 2, py + dy); x.scale(Z, Z); fn(); x.restore(); x.fillStyle = '#2b1d3a'; x.font = '12px sans-serif'; x.fillText(label, px + 6, py + 14); px += cw; if (px + cw > W + 2) { px = 0; py += ch; } };
+const tiers = q.get('t') ? q.get('t').split(',').map(s => s.split('').map(Number)) : [[0, 0, 0]];
+if (mode === 'h') for (const k of only || Object.keys(HERO)) for (const [a, b, ac] of tiers) put(() => HERO[k](new Pen(x, k.length * 7 + 3), a, b, ac | 0), 145 * Z, k + ' ' + a + '/' + b);
+else if (mode === 'f') { const ks = Object.keys(HERO).filter(k => k !== 'mini' && k !== 'phoenix'); const cs = only || ks; cw = 150 * Z; ch = 185 * Z; for (const k of cs) for (const e of (q.get('e') ? q.get('e').split(',') : ks)) if (e !== k) put(() => { const g = new Pen(x, 5); drawBack(g, k, e); HERO[k](g, 2, 1, 0); drawFront(g, k, e); }, 155 * Z, k + '+' + e); }
+else { cw = 130 * Z; ch = 125 * Z; for (const k of only || Object.keys(GLIB)) put(() => GLIB[k](new Pen(x, 5)), 72 * Z, k); }
+addGrain(x, W, H, 1); document.title = 'ok';
+</script>

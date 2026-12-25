@@ -1,0 +1,137 @@
+import { EI, ENEMIES, CAMO, REGEN, CRUST } from './enemies.js';
+
+// Kurzschrift: <Typ><Anzahl><Flags>/<Abstand in Ticks>[+Startversatz]
+// Flags: * getarnt, ~ sprudelnd (wächst nach), # doppelte Kruste
+const TABLE = `
+w16/24
+w28/18
+w18/16 b6/26+180
+w12/14 b18/20+90
+b30/16
+w20/8 k7/30+60
+b22/14 k10/24+120
+w24/7 b16/12+120 k14/18+220
+k30/15
+b40/9 k18/14+200
+k22/12 z6/34+90
+z14/24 b30/9+60
+k36/9 z10/26+150
+w60/4 z16/18+120
+z26/15 k20/10+200
+h8/36 z18/15+90
+k18~/16 z16/16+200
+h18/22 k40/7+60
+z40/9 h10/20+220
+W1/1+60 h10/24+200
+k30*/12 h12/20+90
+l6/40 h20/16+60
+h36/11 z30~/9+180
+c7/36 l5/40+120 z40/7+60
+h30~/12 l8/28+120
+a4/70 h28/14+60
+c12/28 l10/28+160 k30/8+60
+z24*/12 h26/13+200
+a9/36 l12/20+90 c12/20+240
+W2/220+30 l10/24+90 h24/11+260
+h30*/12 c14/20+160
+m5/60 l22/13+60 z60/5+160
+a14/24 h50~/7+90
+m12/30 c26/12+80
+l34/9 c34/9+180 h30*/9+60
+m18/22 a16/20+120
+r4/80 h90/5+60
+m24/17 l30*/11+140
+r9/42 c40/8+100 a14/22+200
+P1/1+60 m12/22+260
+r14/28 h90*/5+80
+m36/12 l50~/8+100
+r18~/24 a26/14+140
+o3/110 r12/30+120 m24*/15+200
+W5/60 r18/22+120
+o6/64 m46/10+80
+r30*/16 c70/6+120
+o9/44 r24~/18+100
+a50/8 m50/9+90 r16/24+200
+P3/170+30 o8/44+200
+o14/32 r30/14+60
+r40~/14 l60*/8+120
+W9/34 o14/30+150
+o20/24 m70*/7+90
+r30/15+30 G1/1+500
+P3/150 o14/28+120
+o28~/19 r40*/13+140
+W12/28 P2/200+100
+G2/200+40 o28/18+120
+T1/1+60 o24/20+200
+o40/14 r70/8+80
+P7/80 m120*/4+120
+G4/110 o36~/14+140
+o56#/12 r60~/9+90
+P10/56 G3/120+160
+T2/300 o44/12+90
+r150*/4 o50/11+120
+P14/40 o50~/11+100
+G9/50 o60*/10+90
+T4/170 P8/70+160
+o110/7 G6/70+100
+P20/30 r160~/4+90
+T5/140 G9/50+120
+o120#/6 P14/40+100
+G18/28 P16/36+110
+T8/100 o110*/6+90
+P32/20 G14/34+100
+T9/90 o150~#/5+110
+G30/18 T6/120+90
+D1/1+60 P20/36+260
+T13/64 G22/22+120
+o220*#/4 P32/20+100
+D2/360 T8/80+180
+G48/12 T12/64+90
+P64#/11 o200/4+120
+D3/260 G30/18+140
+T24/38 P50/13+90
+D4/200 o260*#/3+90
+G70#/9 T18/46+120
+D6/140 T16/50+160
+T34#/28 G60/10+100
+D8/110 P80#/9+90
+G110#/6 D5/140+120
+T50#/20 D6/120+140
+D12/80 G80#/8+100
+P160#/5 D10/90+120
+D16/60 T40#/24+120
+G160#/5 D12/80+100
+D22#/50 T50#/20+160
+K1/1+90 D8/170+200 G40#/18+400`.trim().split('\n');
+
+function parse(line) {
+  return line.trim().split(/\s+/).map(tok => {
+    const m = /^([a-zA-Z])(\d+)([*~#]*)\/(\d+)(?:\+(\d+))?$/.exec(tok);
+    if (!m) throw new Error('Rundenfehler: ' + tok);
+    const f = (m[3].includes('*') ? CAMO : 0) | (m[3].includes('~') ? REGEN : 0) | (m[3].includes('#') ? CRUST : 0);
+    return { t: EI[m[1]], f, n: +m[2], gap: +m[4], at: +(m[5] || 0) };
+  });
+}
+export const ROUNDS = TABLE.map(parse);
+
+/** Freispiel nach Runde 100: wächst gleichmäßig weiter */
+export function roundDef(r) {
+  if (r <= ROUNDS.length) return ROUNDS[r - 1];
+  const x = r - ROUNDS.length, k = 1 + x * 0.35;
+  const c = n => Math.max(1, Math.floor(n * k));
+  if (r % 10 === 0) return [{ t: EI.K, f: 0, n: 1 + Math.floor(x / 10), gap: 240, at: 60 }, { t: EI.D, f: CRUST, n: c(10), gap: 60, at: 200 }];
+  switch (r % 4) {
+    case 0: return [{ t: EI.D, f: CRUST, n: c(12), gap: 60, at: 30 }, { t: EI.G, f: CRUST, n: c(60), gap: 9, at: 90 }];
+    case 1: return [{ t: EI.G, f: CRUST | REGEN, n: c(110), gap: 6, at: 30 }, { t: EI.T, f: CRUST, n: c(24), gap: 34, at: 90 }];
+    case 2: return [{ t: EI.T, f: CRUST, n: c(44), gap: 20, at: 30 }, { t: EI.D, f: 0, n: c(8), gap: 80, at: 90 }];
+    default: return [{ t: EI.P, f: CRUST, n: c(130), gap: 5, at: 30 }, { t: EI.D, f: CRUST, n: c(9), gap: 80, at: 90 }];
+  }
+}
+export function roundTotal(r) { return roundDef(r).reduce((s, g) => s + g.n * ENEMIES[g.t].total, 0); }
+
+export const DIFFS = {
+  leicht: { name: 'Leicht', lives: 200, gold: 650, cost: 0.85, speed: 0.92, end: 40, xp: 1, medal: 'Bronze', col: '#7ed957', acorns: 3, d: '40 Runden · 200 Leben · günstige Türme' },
+  mittel: { name: 'Mittel', lives: 150, gold: 650, cost: 1, speed: 1, end: 60, xp: 1.2, medal: 'Silber', col: '#ffc83d', acorns: 5, d: '60 Runden · 150 Leben' },
+  schwer: { name: 'Schwer', lives: 100, gold: 650, cost: 1.08, speed: 1.08, end: 80, xp: 1.4, medal: 'Gold', col: '#ff7a3d', acorns: 8, d: '80 Runden · 100 Leben · teurere Türme, schnellere Glibber' },
+  albtraum: { name: 'Albtraum', lives: 1, gold: 650, cost: 1.12, speed: 1.12, end: 100, xp: 1.8, medal: 'Kristall', col: '#c04dff', acorns: 14, d: '100 Runden · nur 1 Leben · am Ende wartet König Wabbel' },
+};
