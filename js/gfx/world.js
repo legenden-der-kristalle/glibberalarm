@@ -7,6 +7,7 @@ import { THEMES } from './themen.js';
 import { paintGround, paintPath } from './boden.js';
 import { paintSky, paintBack, paintCloth } from './kulisse.js';
 import { face } from './deko.js';
+import './deko2.js';
 import { hashStr } from '../sim/math.js';
 import { Build, PROPS, toonMaterial, hullMaterial, mat, cake, TIME } from './props.js';
 
@@ -58,7 +59,7 @@ void main(){ float v = n(p) + .5*n(p*1.9+40.); vec3 c = a; c = mix(c, mix(a,b,.4
 const WATER_VS = 'varying vec2 p; varying float vD; void main(){ p = position.xz; vD = 0.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }';
 
 /** kleine Teile fürs Umland: n = Name aus props.js oder deko.js */
-const KLEIN = { shroomS: ['shroom', 0.8], pumpkinS: ['pumpkin', 0.62], firS: ['fir', 1], caneS: ['cane', 0.9], rock: ['rock', 0.42], crystal: ['crystal', 0.62], parasol: ['parasol', 1.35], fence: ['fence', 1.05], busch: ['busch', 1.15], huhn: ['huhn', 1.1], sonnenblume: ['sonnenblume', 1.35], ballonS: ['ballonS', 1.2], fahne: ['fahne', 1.1], schneemann: ['schneemann', 1.25], sandburg: ['sandburg', 1.2], cupcake: ['cupcake', 1.15], laterneS: ['laterneS', 1.2], koralleS: ['koralleS', 1.25], wolkeS: ['wolkeS', 1.35] };
+const KLEIN = { shroomS: ['shroom', 0.8], pumpkinS: ['pumpkin', 0.62], firS: ['fir', 1], caneS: ['cane', 0.9], rock: ['rock', 0.42], crystal: ['crystal', 0.62], parasol: ['parasol', 1.35], fence: ['fence', 1.05], busch: ['busch', 1.15], huhn: ['huhn', 1.1], sonnenblume: ['sonnenblume', 1.35], ballonS: ['ballonS', 1.2], fahne: ['fahne', 1.1], schneemann: ['schneemann', 1.25], sandburg: ['sandburg', 1.2], cupcake: ['cupcake', 1.15], laterneS: ['laterneS', 1.2], koralleS: ['koralleS', 1.25], wolkeS: ['wolkeS', 1.35], tulpeS: ['tulpeS', 1.3], klotzS: ['klotzS', 1.15], autoS: ['autoS', 1.15], kaktusS: ['kaktusS', 1.2], fassS: ['fassS', 1.05], bambusS: ['bambusS', 1.3], farnS: ['farnS', 1.15], eiS: ['eiS', 1.05], zuckerS: ['zuckerS', 0.95], beereS: ['beereS', 1.05], stiftS: ['stiftS', 1.25], papierS: ['papierS', 1.2], schildS: ['schildS', 1.2], geschenkS: ['geschenkS', 1.1], geistS: ['geistS', 1.25], kerzeS: ['kerzeS', 1.05], vogelS: ['vogelS', 1.05], topfS: ['topfS', 1.1], radS: ['radS', 1.25], schraubeS: ['schraubeS', 1.1], alienS: ['alienS', 1.1], kolbenS: ['kolbenS', 1.2], tropfenS: ['tropfenS', 1.05] };
 const ROT = { leaf: [['#e0504a', '#ff8a76'], ['#e88a3a', '#ffc46a'], ['#d8587c', '#ff9fb8']] };
 
 export function buildWorld(key, o = {}) {
@@ -114,7 +115,7 @@ export function buildWorld(key, o = {}) {
     if (t === 'pumpkin') { PR.pumpkin(B, x - 4, y, z, R * 0.82); if (big) face(B, x - 4, y + R * 0.44, z, R * 0.84, { wange: '#ffd06a' }); PR.pumpkin(B, x + R * 0.76, y - 4, z + R * 0.4, R * 0.4); }
     else if (t === 'shroom') { PR.shroom(B, x, y, z, s * 1.05, th); if (big) face(B, x, y + s * 0.86, z + s * 0.03, s * 0.64, { k: 0.86 }); PR.shroom(B, x + R * 0.74, y - 4, z + R * 0.4, s * 0.44, th); }
     else if (t === 'tree' || t === 'blueten') { PR[t](B, x, y, z, s * 0.86, th); if (big) face(B, x, y + s * 0.86 * 1.02, z + s * 0.05, s * 0.86 * 0.62, { k: 0.95, sway: 0.6 }); }
-    else PR[t](B, x, y, z, s * ({ palm: 0.95, fir: 0.94, zuckertanne: 0.9, cane: 0.82, lutscher: 0.72, koralle: 0.86, fahne: 0.9, watte: 0.78, weide: 0.86 }[t] || 0.82), th);
+    else PR[t](B, x, y, z, s * ({ palm: 0.95, fir: 0.94, zuckertanne: 0.9, cane: 0.82, lutscher: 0.72, koralle: 0.86, fahne: 0.9, watte: 0.78, weide: 0.86, farnbaum: 0.94, bambusrohr: 0.8, spukbaum: 0.88, lichttanne: 0.94, bauklotz: 0.66, stift: 0.72, saft: 0.6, ei: 0.6, schornstein: 0.68, kuckuck: 0.7, planet: 0.66, radar: 0.72, kolben: 0.72 }[t] || 0.82), th);
   });
   // lose Dekoration in kleinen Grüppchen, mit Abstand zum Weg
   const spots = [], ok = (X, Y, d) => X > 14 && X < FW - 14 && Y > 24 && Y < FH - 14 && F.at(F.path, X, Y) > d && F.at(F.water, X, Y) > d - 2 && !B0.some(b => Math.hypot(X - b[1], (Y - b[2]) * 1.1) < b[3] + d + 2);

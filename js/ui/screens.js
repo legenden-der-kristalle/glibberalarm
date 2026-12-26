@@ -38,10 +38,14 @@ export function title(app) {
 
 
 // ---------- Kartenwahl ----------
+let zuletzt = ''; // zuletzt gewählte Karte: Dorthin rollt die Liste beim nächsten Mal
 export function maps(app, o = {}) {
-  const pick = o.pick || (k => diff(app, k)); return show(h('.scr.seite', head(o.title || 'Wohin geht es?', o.back || (() => app.home()), acorns()), h('.roll', h('.karten', MAP_ORDER.map(k => {
-    const M = MAPS[k], ok = o.has ? o.has(k) : hasMap(k), b = store.p.best[k]; return h('button.card.karte' + (ok ? '' : '.aus.zu'), { onclick: () => { audio.play(ok ? 'klick' : 'nein'); if (ok) pick(k); }, 'aria-label': M.name }, mapPic(k), medals(k), ok ? null : h('.schloss', ico('lock'), 'Ab Rang ' + M.rank), h('.row.wrap', { style: 'margin-top:5px;justify-content:space-between;gap:2px 8px' }, h('h3', { style: 'margin:0' }, M.name), h('span.stufe.s' + LV[M.level], M.level)), h('.klein.leise', b ? `Beste Runde: ${b}` : M.desc));
-  })))));
+  const pick = k => { zuletzt = k; (o.pick || (m => diff(app, m)))(k); }, karte = {}, sprung = {};
+  const eine = k => { const M = MAPS[k], ok = o.has ? o.has(k) : hasMap(k), b = store.p.best[k]; return karte[k] = h('button.card.karte' + (ok ? '' : '.aus.zu'), { onclick: () => { audio.play(ok ? 'klick' : 'nein'); if (ok) pick(k); }, 'aria-label': M.name }, h('.kbild', mapPic(k), medals(k), ok ? null : h('.schloss', ico('lock'), 'Ab Rang ' + M.rank)), h('.ktext', h('h3', M.name), h('.klein.leise', b ? `Beste Runde: ${b}` : M.desc))); };
+  const teile = Object.keys(LV).map(l => { const t = h('.kstufe', h('span.stufe.s' + LV[l], l)); sprung[l] = t; return [t, h('.karten', MAP_ORDER.filter(k => MAPS[k].level === l).map(eine))]; });
+  const roll = h('.roll', teile), zu = (e, q) => { roll.scrollTop += e.getBoundingClientRect().top - roll.getBoundingClientRect().top - q; };
+  const el = show(h('.scr.seite', head(o.title || 'Wohin geht es?', o.back || (() => app.home()), h('.kwahl', Object.keys(LV).map(l => h('button.stufe.s' + LV[l], { onclick: () => { audio.play('klick'); zu(sprung[l], 0); } }, l))), acorns()), roll));
+  if (karte[zuletzt]) zu(karte[zuletzt], 40); return el;
 }
 export function diff(app, k, o = {}) {
   const M = MAPS[k], r = o.duo, go = o.go || (d => app.start(k, d)), N = MAP_ORDER.length;

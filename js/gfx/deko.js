@@ -3,20 +3,20 @@
 import * as T from '../../vendor/three.js';
 import { PROPS, mat, cyl, cone, ball, blob } from './props.js';
 
-const { PI, sin, cos, sqrt } = Math, DARK = '#2b1d3a', box = new T.BoxGeometry(1, 1, 1);
-const pick = (b, l) => l[Math.floor(b.r() * l.length)];
-const memo = {}, once = (k, f) => memo[k] ||= f();
+const { PI, sin, cos, sqrt } = Math, DARK = '#2b1d3a'; export const box = new T.BoxGeometry(1, 1, 1);
+export const pick = (b, l) => l[Math.floor(b.r() * l.length)];
+const memo = {}; export const once = (k, f) => memo[k] ||= f();
 /** Satteldach: Breite x, Höhe y, Tiefe z = 1, Unterkante bei y = 0 */
-const prism = once('prisma', () => { const g = new T.BufferGeometry(), a = [-.5, 0, .5], b = [.5, 0, .5], c = [0, 1, .5], d = [-.5, 0, -.5], e = [.5, 0, -.5], f = [0, 1, -.5]; g.setAttribute('position', new T.BufferAttribute(new Float32Array([a, b, c, e, d, f, b, e, f, b, f, c, d, a, c, d, c, f, d, e, b, d, b, a].flat()), 3)); g.computeVertexNormals(); return g; });
-const star3 = once('stern', () => { // gewölbter Stern: Mitte dick, Rand schmal
+export const prism = once('prisma', () => { const g = new T.BufferGeometry(), a = [-.5, 0, .5], b = [.5, 0, .5], c = [0, 1, .5], d = [-.5, 0, -.5], e = [.5, 0, -.5], f = [0, 1, -.5]; g.setAttribute('position', new T.BufferAttribute(new Float32Array([a, b, c, e, d, f, b, e, f, b, f, c, d, a, c, d, c, f, d, e, b, d, b, a].flat()), 3)); g.computeVertexNormals(); return g; });
+export const star3 = once('stern', () => { // gewölbter Stern: Mitte dick, Rand schmal
   const p = [], E = [], v = (...q) => p.push(...q); for (let i = 0; i < 10; i++) { const a = i * PI / 5 + PI / 2, r = i % 2 ? 0.56 : 1; E.push([cos(a) * r, sin(a) * r]); }
   E.forEach((q, i) => { const n = E[(i + 1) % 10]; v(0, 0, 0.34, q[0], q[1], 0.12, n[0], n[1], 0.12); v(0, 0, -0.2, n[0], n[1], -0.12, q[0], q[1], -0.12); v(q[0], q[1], 0.12, q[0], q[1], -0.12, n[0], n[1], -0.12); v(q[0], q[1], 0.12, n[0], n[1], -0.12, n[0], n[1], 0.12); });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.computeVertexNormals(); return g;
 });
 /** ganze Blüte als ein gewölbtes Blatt: 5 Blütenblätter, sehr wenige Dreiecke */
 const bloom = once('bluete', () => { const p = [], n = 20, at = i => { const a = i / n * PI * 2, r = 0.62 + 0.46 * Math.abs(cos(a * 2.5)); return [cos(a) * r, sin(a) * r, -0.06]; }; for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1); p.push(0, 0, 0.2, ...a, ...b, 0, 0, -0.2, ...b, ...a); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.computeVertexNormals(); return g; });
-const ring = (r, t, arc = PI * 2, n = 18) => once('ring' + [r, t, arc, n], () => new T.TorusGeometry(r, t, 6, n, arc));
-const SCHRAEG = -0.75; // so weit lehnt sich Flaches zur Kamera
+export const ring = (r, t, arc = PI * 2, n = 18) => once('ring' + [r, t, arc, n], () => new T.TorusGeometry(r, t, 6, n, arc));
+export const SCHRAEG = -0.75; // so weit lehnt sich Flaches zur Kamera
 
 /** freundliches Gesicht auf einer Kugel (Mitte x,y,z, Halbmesser R) */
 export function face(b, x, y, z, R, o = {}) {
@@ -29,7 +29,7 @@ export function face(b, x, y, z, R, o = {}) {
   b.add(ring(1, 0.22, PI, 10), mat(...at(0, -0.08, 1.02), SCHRAEG, 0, PI, k * 0.15), DARK, sw);
 }
 const petals = (b, x, y, z, r, n, c, o = {}) => { for (let i = 0; i < n; i++) { const a = i / n * 2 * PI; b.add(ball(0), mat(x + cos(a) * r, y + sin(a) * r * 0.68, z + sin(a) * -r * 0.7, SCHRAEG, 0, a, r * 0.5, r * 0.3, r * 0.2), c, { hull: 0.7, sway: o.sway || 0, top: o.top }); } };
-const window4 = (b, x, y, z, s, col = '#ffe48a') => { b.add(box, mat(x, y, z, 0, 0, 0, s, s, 1.4), col, { hull: 0.7 }); b.add(box, mat(x, y, z + 0.7, 0, 0, 0, s * 0.14, s, 0.6), '#fff8e6', { hull: 0 }); b.add(box, mat(x, y, z + 0.7, 0, 0, 0, s, s * 0.14, 0.6), '#fff8e6', { hull: 0 }); };
+export const window4 = (b, x, y, z, s, col = '#ffe48a') => { b.add(box, mat(x, y, z, 0, 0, 0, s, s, 1.4), col, { hull: 0.7 }); b.add(box, mat(x, y, z + 0.7, 0, 0, 0, s * 0.14, s, 0.6), '#fff8e6', { hull: 0 }); b.add(box, mat(x, y, z + 0.7, 0, 0, 0, s, s * 0.14, 0.6), '#fff8e6', { hull: 0 }); };
 
 Object.assign(PROPS, {
   // ---------- Bäume ----------

@@ -150,6 +150,10 @@ export const BIT = {
   falter0: g => falter(g, '#ff9ab4', '#ffe0ea'), falter1: g => falter(g, '#ffc24a', '#fff2b8'), falter2: g => falter(g, '#7cb8ff', '#dcf0ff'), falter3: g => falter(g, '#ffffff', '#ffe9a0'),
   libelle0: g => libelle(g, 0), libelle1: g => libelle(g, 1),
   moewe: g => { g.shape([[-24, -5, 1], [-13, -11], [-3, -2], [0, 0], [3, -2], [13, -11], [24, -5, 1], [13, -5], [5, 4], [0, 7], [-5, 4], [-13, -5]], { fill: '#ffffff', shade: '#cfdcec', s: [0, -2], w: 2 }); g.dot(0, 2, 1.8, '#ffb03a'); },
+  // Papierflieger, schaut nach rechts
+  flieger: g => { g.shape([[26, -3, 1], [-20, -17, 1], [-10, -2, 1]], { fill: '#ffffff', w: 1.9, ink: '#5a6a94' }); g.shape([[26, -3, 1], [-10, -2, 1], [-15, 15, 1], [-3, 5, 1]], { fill: '#d4e2f8', w: 1.9, ink: '#5a6a94' }); g.shape([[26, -3, 1], [-3, 5, 1], [4, 15, 1]], { fill: '#f4f8ff', w: 1.9, ink: '#5a6a94' }); for (const y of [-10, -7]) g.stroke([[-12, y], [2, y + 2.6]], 1.4, '#f0566a', 0.6, 0.4); },
+  // Dampfkringel
+  dampf: g => { g.c.globalAlpha = 0.7; g.stroke([[-5, 17], [-10, 9], [-1, 1], [6, -7], [-3, -17]], 6.4, '#ffffff', 0.2, 0.1); g.c.globalAlpha = 0.5; g.stroke([[8, 15], [5, 8], [11, 1], [8, -7]], 4.4, '#ffffff', 0.2, 0.1); g.c.globalAlpha = 1; },
   bluete: g => g.shape([[0, -7], [5, -2], [4, 5], [0, 7, 1], [-4, 5], [-5, -2]], { fill: '#ffc4da', shade: '#f59ac0', s: [-2, -1], w: 1.4, ink: '#b85c88' }),
   herbst0: g => ahorn(g, '#f07a3c', '#c84a34'), herbst1: g => ahorn(g, '#ffc24a', '#e0903a'), herbst2: g => ahorn(g, '#e8564c', '#b03a40'),
   konf0: g => konf(g, '#ff6f91'), konf1: g => konf(g, '#5cc4e8'), konf2: g => konf(g, '#ffd34d'), konf3: g => konf(g, '#b48cff'),

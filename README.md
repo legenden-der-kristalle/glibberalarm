@@ -7,7 +7,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - 576 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 6.624 Doppelmischungen mit zwei Zutaten
 - Gemischte Türme dürfen beide Ausbauwege bis Stufe 4 gehen
 - Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
-- 16 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich erst mit Gold auf allen Karten
+- 31 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich erst mit Gold auf allen Karten
 - 50, 70, 90 oder 110 Runden je nach Schwierigkeit
 - Heranzoomen mit zwei Fingern, Mausrad oder Lupe, um in dichten Gruppen den richtigen Turm zu treffen
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel

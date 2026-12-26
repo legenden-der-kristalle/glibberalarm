@@ -2,7 +2,7 @@
 import { h, clear, ico, hero, heroBald, glib, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
 import { Sim, TPS, AIR_MODES } from '../sim/sim.js';
 import { TOWERS, BUYABLE, ABILITIES, TARGET_MODES } from '../data/towers.js';
-import { ESS, essenz, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
+import { essenz, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { roundDef, waves, DIFFS } from '../data/rounds.js';
 import { MAPS, MAP_ORDER, W, H } from '../data/maps.js';
@@ -146,7 +146,7 @@ export class Session {
     if (r > 1 && !this.tut && !this.tutN && !store.p.seen.ana && !this.ana.on) { store.p.seen.ana = 1; this.mel([ico('chart'), h('div', h('h3', 'Schadensanalyse'), h('p', 'Tippe oben auf die drei Balken. Dann klappt eine Liste auf, welcher Turm wie viel Schaden macht. Noch ein Tipp, und sie ist wieder weg.'))], 6500); }
     this.keepAwake(S.auto);
   }
-  rankUp(u) { audio.play('neu'); this.mel([h('span.zahl', { style: 'font:900 30px Londrina Solid' }, u.r), h('div', h('h3', 'Neuer Rang!'), h('p', [u.t.length ? `Neu im Laden: ${u.t.map(k => TOWERS[k].name).join(', ')}. ` : '', u.m.length ? `Neue Karte: ${u.m.map(k => MAPS[k].name).join(', ')}. ` : '', u.e ? 'Dazu 1 Goldeichel.' : u.t.length || u.m.length ? '' : `Du bist jetzt: ${rankTitle(u.r)}.`])), ...u.t.map(k => hero(k))], 5200); if (u.t.length) this.paintShop(); }
+  rankUp(u) { audio.play('neu'); this.mel([h('span.zahl', { style: 'font:900 30px Londrina Solid' }, u.r), h('div', h('h3', 'Neuer Rang!'), h('p', [u.t.length ? `Neu im Laden: ${u.t.map(k => TOWERS[k].name).join(', ')}. ` : '', u.m.length ? `Neue ${u.m.length > 1 ? 'Karten' : 'Karte'}: ${u.m.map(k => MAPS[k].name).join(', ')}. ` : '', u.e ? 'Dazu 1 Goldeichel.' : u.t.length || u.m.length ? '' : `Du bist jetzt: ${rankTitle(u.r)}.`])), ...u.t.map(k => hero(k))], 5200); if (u.t.length) this.paintShop(); }
   /** Turmarten, die eine Klasse aufgestiegen sind */
   klassen(l) {
     if (!l.length) return; const neu = !store.p.seen.schule; store.p.seen.schule = 1; audio.play('neu', 0.6); const eine = l.length === 1;

@@ -95,7 +95,7 @@ class Inst {
 }
 
 /** wie viele Falter, Blätter, Flocken … je Karte unterwegs sind */
-const LEBEN = { falter: 7, libelle: 5, laub: 11, bluete: 15, konfetti: 13, moewe: 3, flocke: 26, stern: 13, funke: 15, blase: 15 };
+const LEBEN = { falter: 7, libelle: 5, laub: 11, bluete: 15, konfetti: 13, moewe: 3, flocke: 26, stern: 13, funke: 15, blase: 15, dampf: 9, papier: 4 };
 export class View {
   constructor(cv, o = {}) {
     this.q = { hi: 1, particles: 1, sway: 1, shake: 1, ...o };
@@ -411,12 +411,12 @@ export class View {
       if (k === 'falter' || k === 'libelle') {
         const hx = FW * (0.08 + 0.84 * sd(i, 1)), hy = FH * (0.1 + 0.8 * sd(i, 2)), q = k === 'libelle' ? 1.6 : 1, at = u => [hx + sin(u * 0.23 * q + i) * 105 + sin(u * 0.71 * q) * 34, hy + cos(u * 0.19 * q + i * 2) * 74 + sin(u * 0.83 * q + 1) * 22], [x, y] = at(t), [x1] = at(t + 0.2), lean = clamp((x1 - x) * 0.05, -0.5, 0.5);
         if (k === 'falter') put('falter' + i % 4, x, y, 40 + sin(t * 2.3) * 9, 0.62, 0.28 + 0.72 * abs(sin(t * 8.5)), lean, 1); else put('libelle' + (floor(t * 16) & 1), x, y, 34 + sin(t * 1.7) * 6, 0.62, 1, lean * 1.6 + 0.2, 1);
-      } else if (k === 'moewe') {
-        const u = (t * 0.035) % 1, c = floor(t * 0.035), d = sd(i, c) < 0.5 ? 1 : -1, x = FW / 2 + d * (u - 0.5) * (FW + 420), y = FH * (0.1 + 0.75 * sd(i + 9, c)) + sin(t * 0.5) * 26; put('moewe', x, y, 120 + sin(t * 0.9) * 10, 1.05 + 0.18 * sin(t * 4) * (sin(t * 0.7) > 0 ? 1 : 0.1), 1, d * 0.1, 0.95, F.top);
+      } else if (k === 'moewe' || k === 'papier') {
+        const u = (t * 0.035) % 1, c = floor(t * 0.035), d = sd(i, c) < 0.5 ? 1 : -1, x = FW / 2 + d * (u - 0.5) * (FW + 420), y = FH * (0.1 + 0.75 * sd(i + 9, c)) + sin(t * 0.5) * 26; if (k === 'papier') put('flieger', x, y, 96 + sin(t * 0.8) * 26, 0.95, d, d * (0.1 - cos(t * 0.8) * 0.22), 1, F.top); else put('moewe', x, y, 120 + sin(t * 0.9) * 10, 1.05 + 0.18 * sin(t * 4) * (sin(t * 0.7) > 0 ? 1 : 0.1), 1, d * 0.1, 0.95, F.top);
       } else if (k === 'stern' || k === 'funke') {
         const u = t * (k === 'stern' ? 0.22 : 0.13), c = floor(u), f = sin((u - c) * PI), x = FW * sd(i, c), y = FH * sd(i + 5, c); if (k === 'stern') put('glanz', x, y, 16 + 50 * sd(i + 3, c), 0.62 * f, 1, (u - c) * 1.2, 1); else put('funke', x + sin(t * 0.9) * 26, y + cos(t * 0.7) * 18, 22 + sin(t * 1.3) * 10, 0.6, 1, 0, f * (0.6 + 0.4 * sin(t * 5)));
       } else {
-        const up = k === 'blase', sp = { flocke: 0.13, blase: 0.12, konfetti: 0.15 }[k] || 0.11, u = t * sp, c = floor(u), f = u - c, x = FW * (1.1 * sd(i, c) - 0.05) + sin(t * 1.2) * 20 + (up ? 0 : f * 46), y = FH * sd(i + 5, c), h = up ? 6 + f * 150 : 150 * (1 - f) + 2, al = min(1, f * 7, (1 - f) * 7), tw = up || k === 'flocke' ? 1 : 0.35 + 0.65 * abs(cos(t * 2.1));
+        const up = k === 'blase' || k === 'dampf', sp = { flocke: 0.13, blase: 0.12, konfetti: 0.15 }[k] || 0.11, u = t * sp, c = floor(u), f = u - c, x = FW * (1.1 * sd(i, c) - 0.05) + sin(t * 1.2) * 20 + (up ? 0 : f * 46), y = FH * sd(i + 5, c), h = up ? 6 + f * 150 : 150 * (1 - f) + 2, al = min(1, f * 7, (1 - f) * 7), tw = up || k === 'flocke' ? 1 : 0.35 + 0.65 * abs(cos(t * 2.1));
         put(k === 'laub' ? 'herbst' + i % 3 : k === 'konfetti' ? 'konf' + i % 4 : k, x, y, h, (0.42 + 0.28 * sd(i, 8)) * (up ? 0.9 : 1), tw, up ? 0 : t * (i % 2 ? 0.9 : -0.8), al);
       }
     }

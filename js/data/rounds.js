@@ -162,7 +162,7 @@ export const druck = (r, lang) => Math.max(0, Math.min(r, 100) - 15) * (lang ? 1
 
 export const DIFFS = {
   leicht: { name: 'Leicht', lives: 175, gold: 650, boss: 0.003, eile: 0.0015, cost: 0.87, speed: 0.94, end: 50, xp: 1, medal: 'Bronze', col: '#7ed957', acorns: 1, d: '50 Runden · 175 Leben · günstige Türme' },
-  mittel: { name: 'Mittel', lives: 150, gold: 650, boss: 0.005, eile: 0.0025, cost: 1.02, speed: 1, end: 70, xp: 1.2, medal: 'Silber', col: '#ffc83d', acorns: 2, d: '70 Runden · 150 Leben · zähere Bosse' },
-  schwer: { name: 'Schwer', lives: 80, gold: 650, boss: 0.006, eile: 0.0025, cost: 1.08, speed: 1.07, end: 90, xp: 1.4, medal: 'Gold', col: '#ff7a3d', acorns: 4, d: '90 Runden · 80 Leben · teurere Türme, schnellere Glibber, viel zähere Bosse' },
-  albtraum: { name: 'Albtraum', lives: 1, gold: 650, boss: 0.007, eile: 0.0025, cost: 1.12, speed: 1.12, end: 110, xp: 1.8, medal: 'Kristall', col: '#c04dff', acorns: 8, d: '110 Runden · nur 1 Leben · am Ende kommt König Wabbel zweimal' },
+  mittel: { name: 'Mittel', lives: 150, gold: 650, boss: 0.005, eile: 0.0025, cost: 1.02, speed: 1, end: 70, xp: 1.2, medal: 'Silber', col: '#ffc83d', acorns: 1, d: '70 Runden · 150 Leben · zähere Bosse' },
+  schwer: { name: 'Schwer', lives: 80, gold: 650, boss: 0.006, eile: 0.0025, cost: 1.08, speed: 1.07, end: 90, xp: 1.4, medal: 'Gold', col: '#ff7a3d', acorns: 2, d: '90 Runden · 80 Leben · teurere Türme, schnellere Glibber, viel zähere Bosse' },
+  albtraum: { name: 'Albtraum', lives: 1, gold: 650, boss: 0.007, eile: 0.0025, cost: 1.12, speed: 1.12, end: 110, xp: 1.8, medal: 'Kristall', col: '#c04dff', acorns: 4, d: '110 Runden · nur 1 Leben · am Ende kommt König Wabbel zweimal' },
 };
