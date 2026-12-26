@@ -23,7 +23,7 @@ for (const c of BUYABLE) for (const x of BUYABLE) for (const y of BUYABLE) {
   if (x < y) { paare++; const w = fusionName(c, mixKey(x, y)); if (/undefined/.test(w)) err('Name', c, x, y, w); if (w.length > lang.length) lang = w; if (namen.has(w)) err('Name doppelt', w, c, x, y, namen.get(w)); namen.set(w, [c, x, y]); }
 }
 for (const c of BUYABLE) for (const x of BUYABLE) { const w = fusionName(c, x); ok(!namen.has(w) && !/undefined/.test(w), 'Name doppelt', w); namen.set(w, [c, x]); }
-ok(paare === DREIER && paare === 6624 && PAARE === 576, 'Anzahl', paare);
+ok(paare === DREIER && paare === 11774 && PAARE === 841, 'Anzahl', paare);
 // Zwillingskraft: jeder Turm hat etwas davon, je Stufe mehr, und sie schadet nie
 for (const c of BUYABLE) for (const [a, b] of [[0, 0], [4, 2], [2, 4], [4, 4]]) { let vor = towerStats(c, a, b); for (let l = 1; l < 5; l++) { const s = towerStats(c, a, b, c, l); ok(JSON.stringify(s) !== JSON.stringify(vor) && s.atk.length === vor.atk.length && s.atk.every((q, i) => q.rate <= vor.atk[i].rate && (q.rng || 0) >= (vor.atk[i].rng || 0)) && s.range >= vor.range, 'Zwillingskraft', c, a, b, l); vor = s; } ok(essenz(c, c).t === 'Zwillingskraft' && (c === 'igel' || essenz(c, 'igel') === ESS.igel), 'essenz'); }
 

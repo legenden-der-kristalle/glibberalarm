@@ -1,5 +1,5 @@
 import { ell, INK } from './ink.js';
-import { HERO, star, bee, bumer, glove, lupe, wetter, bunt } from './heroes.js';
+import { HERO, star, bee, bumer, glove, lupe, wetter, bunt, klunker, stecker } from './heroes.js';
 import { HEADJ, BODYP } from './pose.js';
 // Verkleidungen fürs Verschmelzen: jede Essenz bringt ein Teil hinter und eines vor der Figur mit.
 // Ankerpunkte je Träger: h = Oberkopf [x,y,Größe], e = Augenhöhe [x,y,Größe], b = Rücken [x,y,Größe], n = Hals/Brust [x,y,Größe]
@@ -28,6 +28,11 @@ export const ANCHOR = {
   frosch: { h: [2, -102, 1.1], e: [3, -105, 1.3], b: [0, -58, 1.05], n: [2, -68, 1] },
   ameise: { h: [3, -94, 1], e: [5, -75, 1.15], b: [-4, -40, 1.1], n: [2, -46, 0.85] },
   chamaeleon: { h: [10, -98, 0.95], e: [31, -78, 0.95], b: [-6, -42, 1.1], n: [20, -44, 0.85] },
+  elster: { h: [4, -97, 0.85], e: [15, -86, 0.85], b: [-4, -42, 1.1], n: [6, -52, 0.8] },
+  elefant: { h: [2, -98, 1.15], e: [6, -77, 1.15], b: [0, -44, 1.3], n: [2, -46, 1.15] },
+  faultier: { h: [10, -92, 1.05], e: [15, -70, 1.1], b: [0, -46, 1.2], n: [14, -42, 0.95] },
+  aal: { h: [16, -106, 0.9], e: [18, -96, 1], b: [0, -52, 1.15], n: [4, -58, 0.8] },
+  garde: { h: [19, -76, 1.05], e: [29, -48, 0.95], b: [-6, -46, 1.2], n: [18, -20, 1.1] },
 };
 for (const k in ANCHOR) { const A = ANCHOR[k]; for (const n of ['h', 'hb', 'e', 'b', 'n']) if (A[n]) { A[n].j = n !== 'b' && n !== 'n' ? HEADJ[k] : null; A[n].p = BODYP[k] || [0, 0]; } }
 /** g.schlag: gemalte Figuren rücken im Schlagbild vor (an.s), Hut, Brille und Kragen gehen mit */
@@ -48,6 +53,11 @@ const BACK = {
   guertel: (g, A) => T(g, A.b, () => { g.shape([[-34, 30], [-50, 8], [-52, -20], [-36, -46], [0, -58], [36, -46], [52, -20], [50, 8], [34, 30]], { fill: '#b88a5e', shade: '#74482f', s: [-5, -7], w: 3.2, in: q => { for (const y of [-40, -26, -11, 5, 20]) q.stroke([[-60, y + 12], [-30, y], [0, y - 5], [30, y], [60, y + 12]], 3, '#74482f', 1, 1); } }); }),
   chamaeleon: (g, A) => T(g, A.b, () => { const p = [[-8, 26], [-26, 24]]; for (let i = 0; i < 15; i++) { const t = 1.9 + i * 0.5, r = 21 - i * 1.3; p.push([-42 + Math.cos(t) * r, 4 + Math.sin(t) * r]); } g.limb(p, 10, '#5fc46a', { k: 1, t1: 0.35 }); for (let i = 2; i < 13; i++) g.dot(p[i][0], p[i][1], 2.6, bunt(i * 0.13)); }),
   dachs: (g, A) => T(g, A.b, () => { for (const [x, y, r] of [[-40, -30, -0.4], [42, -34, 0.4]]) { g.stroke([[x, y], [x + Math.sin(r) * 6, y - 18]], 4, INK, 1, 1); g.shape([[x + r * 20 - 2, y - 40, 1], [x + 20 * (r > 0 ? 1 : -1), y - 28], [x + r * 6, y - 18, 1]], { fill: r > 0 ? '#d9483b' : '#3f7fae', w: 2.2 }); } }),
+  elster: (g, A) => T(g, A.b, () => { for (const [x, y, w, c] of [[-60, 24, 11, '#2b3358'], [-54, 36, 9, '#33407a']]) { g.shape([[-10, 10], [x * 0.6, y * 0.5 + 4 - w], [x - 14, y + 4], [x - 8, y + w], [x * 0.5, y * 0.8 + w], [-8, 24]], { fill: c, shade: '#171a38', s: [2, -4], w: 2.8 }); } g.stroke([[-20, 16], [-44, 22], [-66, 29]], 4, '#3fae9a', 0.4, 0.2); for (const m of [-1, 1]) { g.shape([[10 * m, -14], [30 * m, -34], [56 * m, -46], [58 * m, -26], [48 * m, -6], [24 * m, 10]], { fill: '#33407a', shade: '#171a38', s: [-3 * m, -5], w: 3 }); g.shape([[16 * m, -16], [30 * m, -28], [36 * m, -16], [24 * m, 0]], { fill: '#fff8ea', line: 0 }); g.stroke([[40 * m, -30], [52 * m, -36]], 4, '#3f7fc4', 0.5, 0.2); } }),
+  elefant: (g, A) => T(g, A.h, () => { for (const m of [-1, 1]) { g.shape([[8 * m, -4], [26 * m, -16], [48 * m, -10], [57 * m, 10], [50 * m, 30], [34 * m, 36], [16 * m, 26]], { fill: '#93aad0', shade: '#5a6fa3', s: [-4, -5], w: 3 }); g.shape([[20 * m, 0], [32 * m, -6], [45 * m, 0], [49 * m, 12], [42 * m, 24], [28 * m, 24]], { fill: '#f2b3c4', shade: '#cf7f9c', s: [-3, -3], line: 0 }); } }),
+  faultier: (g, A) => T(g, A.b, () => { g.shape([[-40, 24], [-46, -14], [-34, -34], [0, -38], [35, -33], [46, -12], [40, 24], [0, 30]], { fill: '#fff6e4', shade: '#d9cbb5', s: [-5, -6], w: 3 }); g.stroke([[-34, -24], [-20, -29], [-6, -30]], 2.4, '#4fa3a5', 0.4, 0.4); for (const [x, y] of [[-46, -34], [44, -34], [46, 24], [-46, 24]]) g.shape(ell(x, y, 6, 5.4), { fill: '#4fa3a5', w: 2.2 }); }),
+  aal: (g, A) => T(g, A.b, () => { g.limb([[6, 26], [-26, 30], [-48, 16], [-46, -8], [-54, -26]], 11, '#3f86c4', { k: 1, t1: 0.6 }); for (const [x, y] of [[-30, 28], [-47, 12], [-48, -8]]) g.dot(x, y, 2.6, '#ffe14d'); stecker(g, -57, -34, -1.9, 1.05, '#f0803a'); }),
+  garde: (g, A) => T(g, A.b, () => { const c = g.c; for (const [m, r] of [[-1, -2.02], [1, -1.12]]) { c.save(); c.translate(22 * m, -14); c.rotate(r); g.shape([[-34, -6], [18, -8], [44, 0], [18, 8], [-34, 6]], { fill: '#f0803a', shade: '#c2541c', s: [-2, -4], w: 2.8 }); for (const x of [-4, 10, 24]) g.stroke([[x, -5], [x + 3, 0]], 2, '#c2541c', 0.8, 0.3); c.restore(); } }),
 };
 const FRONT = {
   igel: (g, A) => T(g, A.h, () => { for (const [x, r, l] of [[-14, -0.5, 14], [-6, -0.2, 19], [3, 0.05, 21], [12, 0.35, 17]]) g.shape([[x - 5, 3, 1], [x + Math.sin(r) * l, 2 - Math.cos(r) * l, 1], [x + 5, 3, 1]], { fill: '#6d4630', w: 2.2 }); }),
@@ -74,6 +84,11 @@ const FRONT = {
   ameise: (g, A) => { T(g, A.h, () => { for (const m of [-1, 1]) { g.stroke([[8 * m, 2], [13 * m, -17], [26 * m, -21]], 5.2, INK, 1, 0.8); g.stroke([[8 * m, 2], [13 * m, -17], [26 * m, -21]], 2.2, '#b8472f', 1, 0.8); g.shape(ell(28 * m, -21, 5.2, 4.6), { fill: '#e07a52', w: 2.2 }); } }); T(g, A.e, () => { lupe(g, 13, 0, 14, 7, 13, '#f2b632', 0); g.eye(13, 0, 9.6, { look: [0.3, 0.1], p: 0.5 }); }); },
   chamaeleon: (g, A) => { T(g, A.h, () => { g.shape([[-20, 8], [-21, -8], [-26, -28, 1], [-6, -23], [14, -11], [23, 6], [2, 2]], { fill: '#5fc46a', shade: '#2f7d4a', s: [-4, -4], w: 2.8, in: q => { for (let i = 0; i < 4; i++) q.stroke([[-24 + i * 11, -30], [-20 + i * 11, 10]], 5, bunt(0.35 + i * 0.16), 1, 1); } }); }); T(g, A.n, () => { for (let i = 0; i < 6; i++) { const x = -20 + i * 8; g.shape([[x, -5 + Math.abs(i - 2.5) * -1.6 + 6, 1], [x + 9, -5 + Math.abs(i - 1.5) * -1.6 + 6, 1], [x + 5, 13 - Math.abs(i - 2.5) * 2, 1]], { fill: bunt(0.3 + i * 0.13), w: 2 }); } }); },
   pilz: (g, A) => T(g, A.h, () => { g.shape([[-32, 8], [-27, -9], [-12, -22], [2, -25], [17, -21], [31, -8], [34, 8], [14, 10], [0, 7], [-16, 11]], { fill: '#7e52c4', shade: '#4b2b8c', s: [-5, -5], w: 3, in: q => { const p = []; for (let i = 0; i < 22; i++) { const t = i * 0.5, r = 1 + i * 0.95; p.push([2 + Math.cos(t) * r * 1.1, -8 + Math.sin(t) * r * 0.7]); } q.stroke(p, 3.6, '#ffe9a8', 0.5, 1); } }); }),
+  elster: (g, A) => T(g, A.n, () => { for (let i = 0; i < 9; i++) { const t = i / 8, x = -24 + t * 48, y = -8 + Math.sin(t * 3.14) * 15; g.dot(x, y, 5); g.dot(x - 0.4, y - 0.4, 3.3, '#fff6e4'); } klunker(g, 0, 16, 9, 1, '#e0525a'); klunker(g, -15, 11, 5.4, 0); klunker(g, 15, 11, 5.4, 0); }),
+  elefant: (g, A) => T(g, A.n, () => { const y0 = 10; g.shape([[-37, y0 - 6], [-39, y0 + 5], [-22, y0 + 14], [0, y0 + 17], [23, y0 + 14], [39, y0 + 4], [37, y0 - 7], [22, y0 + 1], [0, y0 + 4], [-22, y0 + 1]], { fill: '#fff6e4', shade: '#d9cbb5', s: [-2, -4], w: 3, in: q => { for (const [x, y] of [[-30, y0 + 4], [-3, y0 + 11], [24, y0 + 8]]) q.stroke([[x - 4, y - 12], [x + 4, y + 12]], 10, '#5cc3ea', 1, 1); } }); g.shape([[25, y0 - 2], [28, y0 - 14], [36, y0 - 19], [44, y0 - 14], [43, y0 - 6], [36, y0 - 1]], { fill: '#ffd34d', shade: '#d99a1c', s: [-2, -3], w: 2.4 }); g.shape([[43, y0 - 14], [51, y0 - 11], [43, y0 - 8]], { fill: '#f0803a', w: 1.6 }); g.dot(38, y0 - 13, 1.8); }),
+  faultier: (g, A) => T(g, A.h, () => { g.shape([[6, -18], [24, -22], [38, -12], [50, 0], [54, 14], [46, 12], [38, 4], [24, -2]], { fill: '#3f8fd2', shade: '#245a94', s: [-3, -4], w: 2.8 }); g.shape(ell(51, 17, 7.4, 7), { fill: '#fff6e4', shade: '#d9cbb5', s: [-2, -3], w: 2.4 }); g.shape([[-22, 4], [-17, -12], [0, -23], [18, -20], [28, -8], [27, 5], [2, -2]], { fill: '#3f8fd2', shade: '#245a94', s: [-4, -5], w: 3 }); for (const [x, y] of [[-8, -10], [6, -15], [18, -9]]) g.dot(x, y, 2.4, '#fff6e4'); g.shape([[-26, 6], [-24, -2], [0, -8], [25, -3], [29, 5], [24, 10], [0, 3], [-20, 9]], { fill: '#fff6e4', shade: '#d9cbb5', s: [-1, -3], w: 2.6 }); }),
+  aal: (g, A) => T(g, A.h, () => { g.stroke([[-22, 6], [0, -3], [23, 6]], 7.4, INK, 1, 1); g.stroke([[-22, 6], [0, -3], [23, 6]], 4, '#3f86c4', 1, 1); for (const m of [-1, 1]) { const p = [[13 * m, 0], [19 * m, -7], [12 * m, -13], [21 * m, -20], [17 * m, -26]]; g.stroke(p, 4.6, INK, 1, 1); g.stroke(p, 2, '#dfe6f2', 1, 1); g.shape(ell(17 * m, -30, 6, 6), { fill: '#ffe14d', shade: '#e0a92e', s: [-2, -2], w: 2.2 }); } g.stroke([[-10, -31], [-4, -27], [2, -34], [8, -28], [11, -31]].map(p => [p[0], p[1], 1]), 4.6, INK, 0.7, 0.7); g.stroke([[-10, -31], [-4, -27], [2, -34], [8, -28], [11, -31]].map(p => [p[0], p[1], 1]), 2.2, '#fff3a8', 0.7, 0.7); }),
+  garde: (g, A) => T(g, A.h, () => { g.shape([[0, -18], [-6, -34], [-22, -42], [-38, -34], [-44, -16], [-34, -20], [-18, -20]], { fill: '#e0525a', shade: '#9a2a3c', s: [-3, -4], w: 2.8 }); g.shape([[-25, 6], [-22, -10], [-4, -20], [14, -18], [27, -6], [27, 6], [10, 0], [-8, 1]], { fill: '#dfe6f2', shade: '#8d97b5', s: [-4, -5], hi: '#ffffff', h: [3, 4], w: 3 }); g.stroke([[-25, 6], [-8, 1], [10, 0], [27, 6]], 5, INK, 0.9, 0.9); g.stroke([[-25, 6], [-8, 1], [10, 0], [27, 6]], 2.3, '#8d97b5', 1, 1); for (const x of [-15, 1, 17]) g.dot(x, 1 + Math.abs(x) * 0.12, 1.6); }),
 };
 
 // ---------- Zwei Zutaten auf einmal ----------
@@ -81,8 +96,9 @@ const FRONT = {
 const HAT = {
   hase: { r: 0 }, bienen: { r: 1 }, ameise: { r: 1.5 }, igel: { r: 2 }, stinktier: { r: 3 }, baer: { r: 4, t: [0, -7, 0.94] }, schaf: { r: 5, t: [0, -13, 0.86] }, pilz: { r: 6, t: [2, -20, 0.8] }, frosch: { r: 6.4, t: [0, -20, 0.8] }, guertel: { r: 6.7, t: [0, -10, 0.88] },
   biber: { r: 7, t: [0, -13, 0.84] }, maulwurf: { r: 8, t: [-3, -13, 0.84] }, hoernchen: { r: 9, t: [0, -10, 0.85] }, chamaeleon: { r: 9.5, t: [3, -10, 0.8] }, krake: { r: 10, t: [2, -23, 0.74] }, fuchs: { r: 11, t: [-18, -34, 0.62] }, ente: { r: 12 }, spinne: { r: 13 },
+  garde: { r: 6.8, t: [0, -12, 0.86] }, aal: { r: 9.8, t: [0, -9, 0.85] }, faultier: { r: 7.5, t: [0, -14, 0.84] },
 };
-const BACKR = { igel: 0, ente: 1, eule: 2, guertel: 2.5, bienen: 3, spinne: 3.5, kaenguru: 4.5, chamaeleon: 7.5, krake: 4, dachs: 5, hirsch: 6, biber: 7, hoernchen: 8, stinktier: 9 }, FACE = { hamster: 0, waschbaer: 1, eule: 2, ameise: 3 };
+const BACKR = { igel: 0, ente: 1, eule: 2, guertel: 2.5, bienen: 3, spinne: 3.5, kaenguru: 4.5, chamaeleon: 7.5, krake: 4, dachs: 5, hirsch: 6, biber: 7, hoernchen: 8, stinktier: 9, garde: 1.5, elster: 3.2, faultier: 0.5, aal: 7.2, elefant: 9.5 }, FACE = { hamster: 0, waschbaer: 1, eule: 2, ameise: 3 };
 const move = (a, x, y, s, m) => Object.assign([a[0] + x * a[2], a[1] + y * a[2], a[2] * s, m || 1], { j: a.j, p: a.p, s: a.s });
 const pairs = new Map();
 /** Ankerpunkte und Zeichenreihenfolge für ein Paar */
@@ -120,10 +136,10 @@ function lorbeer(g, k) {
 }
 /** Die ganze Figur: Ausbau, Verkleidung (es: Schlüssel aus mixKey, also eine Zutat oder zwei) und act = Schlag */
 export function figur(g, k, a, b, es, act) {
-  const l = es ? es.split('+') : [], ich = l.includes(k), z = ich ? l.filter(q => q !== k).join() : es;
+  const l = es ? es.split('+') : [], ich = l.includes(k), z = ich ? l.filter(q => q !== k).join() : es, weg = g.v('weg');
   if (a > 3 && b > 3) lorbeer(g, k);
-  if (z) drawBack(g, k, z);
+  if (z && !weg) drawBack(g, k, z);
   HERO[k](g, a, b, act);
-  if (z) drawFront(g, k, z);
+  if (z && weg) { const c = g.c; c.save(); c.translate(0, 38); c.scale(0.72, 0.72); drawFront(g, k, z); c.restore(); } else if (z) drawFront(g, k, z); // unterwegs: Hut und Kette bleiben auf der Feder oder im Nest liegen
   if (ich) zwilling(g, k, a, b, act);
 }

@@ -14,7 +14,7 @@ export const TOWERS = {
       { n: 'Scharfe Stacheln', c: 140, d: 'Jeder Stachel durchbohrt 2 Glibber mehr.', f: s => { a0(s).pc += 2; } },
       { n: 'Harte Stacheln', c: 220, d: 'Noch 2 Glibber mehr pro Stachel und schnellerer Wurf.', f: s => { a0(s).pc += 2; a0(s).rate = 23; } },
       { n: 'Dreifachwurf', c: 480, d: 'Wirft drei Stacheln auf einmal.', f: s => { a0(s).n = 3; } },
-      { n: 'Stachelsturm', c: 3600, d: 'Wirft fünf Stacheln doppelt so schnell. Fähigkeit: Alle deine Igel werfen 6 Sekunden lang dreimal so schnell.', f: s => { a0(s).n = 5; a0(s).rate = 12; s.ab = 'sturm'; } },
+      { n: 'Stachelsturm', c: 3600, d: 'Wirft fünf Stacheln mit je 2 Schaden doppelt so schnell. Fähigkeit: Alle deine Igel werfen 6 Sekunden lang dreimal so schnell.', f: s => { a0(s).n = 5; a0(s).dmg += 1; a0(s).rate = 12; s.ab = 'sturm'; } },
     ],
     B: [
       { n: 'Weitsicht', c: 100, d: 'Deutlich mehr Reichweite.', f: s => { s.range += 28; } },
@@ -47,14 +47,14 @@ export const TOWERS = {
     A: [
       { n: 'Stärkerer Mief', c: 220, d: 'Stinkt öfter.', f: s => { a0(s).rate = 22; } },
       { n: 'Große Wolke', c: 340, d: 'Größere Wolke, trifft bis zu 30 Glibber.', f: s => { s.range += 18; a0(s).max = 30; } },
-      { n: 'Ätzender Dunst', c: 1000, d: '2 Schaden und zersetzt sogar Kandis.', f: s => { a0(s).dmg = 2; a0(s).ty = ALL; a0(s).max = 40; } },
-      { n: 'Giftorkan', c: 5200, d: '6 Schaden in rasendem Tempo.', f: s => { a0(s).dmg = 6; a0(s).rate = 16; a0(s).max = 60; s.range += 18; } },
+      { n: 'Ätzender Dunst', c: 1250, d: '2 Schaden und zersetzt sogar Kandis.', f: s => { a0(s).dmg = 2; a0(s).ty = ALL; a0(s).max = 40; } },
+      { n: 'Giftorkan', c: 6200, d: '6 Schaden in rasendem Tempo.', f: s => { a0(s).dmg = 6; a0(s).rate = 16; a0(s).max = 60; s.range += 18; } },
     ],
     B: [
       { n: 'Zäher Duft', c: 180, d: 'Getroffene Glibber werden kurz langsamer.', f: s => { a0(s).fx = { slow: 0.75, slowT: 36 }; } },
       { n: 'Spürnase', c: 260, d: 'Riecht auch getarnte Glibber.', f: s => { s.camo = 1; } },
-      { n: 'Nachgeruch', c: 750, d: 'Der Gestank haftet: 1 Schaden pro Sekunde, 5 Sekunden lang.', f: s => { Object.assign(a0(s).fx, { dot: 1, dotE: 30, dotT: 150 }); } },
-      { n: 'Stinkbombe', c: 3400, d: 'Nachgeruch wirkt viermal so stark. Fähigkeit: Vergiftet alle Glibber auf der Karte.', f: s => { Object.assign(a0(s).fx, { dot: 2, dotE: 15, dotT: 180 }); s.ab = 'stinkbombe'; } },
+      { n: 'Nachgeruch', c: 1050, d: 'Der Gestank haftet: 1 Schaden pro Sekunde, 5 Sekunden lang.', f: s => { Object.assign(a0(s).fx, { dot: 1, dotE: 30, dotT: 150 }); } },
+      { n: 'Stinkbombe', c: 4400, d: 'Nachgeruch wirkt viermal so stark. Fähigkeit: Vergiftet alle Glibber auf der Karte.', f: s => { Object.assign(a0(s).fx, { dot: 2, dotE: 15, dotT: 180 }); s.ab = 'stinkbombe'; } },
     ],
   },
   hoernchen: {
@@ -65,7 +65,7 @@ export const TOWERS = {
       { n: 'Dicke Nüsse', c: 350, d: 'Größere Explosionen.', f: s => { a0(s).splash = 64; a0(s).smax = 28; } },
       { n: 'Splitternüsse', c: 480, d: 'Bei der Explosion fliegen 8 Schalensplitter umher.', f: s => { a0(s).frag = { n: 8, dmg: 1, pc: 2, ty: SP, spd: 13, life: 90, spr: 'splitter', r: 6 }; } },
       { n: 'Königsnuss', c: 1500, d: '3 Schaden und eine gewaltige Druckwelle.', f: s => { const a = a0(s); a.dmg = 3; a.splash = 84; a.smax = 45; a.spr = 'gnuss'; a.r = 14; if (a.frag) a.frag.dmg = 2; } },
-      { n: 'Nussbeben', c: 6200, d: '7 Schaden, betäubt Glibber kurz. Verursacht am meisten Chaos.', f: s => { const a = a0(s); a.dmg = 7; a.splash = 104; a.smax = 80; a.fx = { stun: 24 }; a.rate = 36; } },
+      { n: 'Nussbeben', c: 6200, d: '8 Schaden, betäubt Glibber kurz. So ein Rums lässt auch Lakritz und Marmor nicht mehr kalt.', f: s => { const a = a0(s); a.dmg = 8; a.ty = WU; a.splash = 104; a.smax = 80; a.fx = { stun: 24 }; a.rate = 36; } },
     ],
     B: [
       { n: 'Kräftiger Arm', c: 220, d: 'Mehr Reichweite und schnellere Nüsse.', f: s => { s.range += 26; a0(s).spd = 16; } },
@@ -173,7 +173,7 @@ export const TOWERS = {
       { n: 'Flinke Pfoten', c: 260, d: 'Zaubert ein Drittel schneller.', f: s => { a0(s).rate = 22; } },
       { n: 'Geisterblick', c: 280, d: 'Sieht getarnte Glibber.', f: s => { s.camo = 1; s.range += 10; } },
       { n: 'Kettenblitz', c: 1900, d: 'Blitze springen über 8 Glibber mit je 2 Schaden.', f: s => { s.atk.push({ k: 'hit', rate: 40, dmg: 2, ty: MA, bounce: 8, spr: 'blitz' }); } },
-      { n: 'Sturmzauber', c: 6400, d: 'Blitze springen über 24 Glibber mit 5 Schaden und wirbeln sie zurück.', f: s => { const a = s.atk[s.atk.length - 1]; a.bounce = 24; a.dmg = 5; a.rate = 28; a.fx = { kb: 30 }; } },
+      { n: 'Sturmzauber', c: 6400, d: 'Blitze springen über 24 Glibber mit 8 Schaden und wirbeln sie zurück. Bosse trifft es mit 20 mehr.', f: s => { const a = s.atk[s.atk.length - 1]; a.bounce = 24; a.dmg = 8; a.rate = 28; a.fx = { kb: 30, boss: 20 }; } },
     ],
   },
   waschbaer: {
@@ -184,7 +184,7 @@ export const TOWERS = {
       { n: 'Kleine Geschütze', c: 420, d: 'Baut alle 7 Sekunden ein Geschütz, das 20 Sekunden hält.', f: s => { s.atk.push({ k: 'mini', rate: 210, life: 600, lv: 1 }); } },
       { n: 'Fließband', c: 550, d: 'Baut Geschütze anderthalbmal so schnell.', f: s => { s.atk[1].rate = 140; } },
       { n: 'Bessere Bauteile', c: 1700, d: 'Geschütze schießen Doppelsalven mit 2 Schaden durch jede Kruste.', f: s => { s.atk[1].lv = 2; } },
-      { n: 'Riesengeschütze', c: 7600, d: 'Gewaltige Geschütze mit 6 Schaden und Explosionen.', f: s => { s.atk[1].lv = 3; s.atk[1].life = 690; } },
+      { n: 'Riesengeschütze', c: 8600, d: 'Gewaltige Geschütze mit 6 Schaden und Explosionen.', f: s => { s.atk[1].lv = 3; s.atk[1].life = 690; } },
     ],
     B: [
       { n: 'Lange Nägel', c: 240, d: 'Durchbohrt 4 Glibber mehr.', f: s => { a0(s).pc += 4; } },
@@ -246,7 +246,7 @@ export const TOWERS = {
   },
   hamster: {
     name: 'Hamster Hugo', short: 'Hamster', cost: 650, rank: 4, r: 29, kind: 'Verrückt', col: '#e8a95c',
-    desc: 'Saugt kleine Glibber in seine Backentaschen und spuckt sie als Glibberkugel wieder aus. Je voller, desto wuchtiger.',
+    desc: 'Saugt kleine Glibber in seine Backentaschen und spuckt sie als Glibberkugel wieder aus. Je voller, desto wuchtiger. Große knabbert er nur an.',
     base: () => ({ range: 135, atk: [{ k: 'suck', rate: 30, lim: 5, cap: 24, mul: 0.25, ty: WU, splash: 58, smax: 18, spd: 12, r: 14, spr: 'ball' }] }),
     A: [
       { n: 'Größere Backen', c: 420, d: 'Verschluckt auch Lakritz- und Kokos-Glibber am Stück.', f: s => { a0(s).lim = 11; a0(s).cap = 40; } },
@@ -258,7 +258,7 @@ export const TOWERS = {
       { n: 'Weitspucker', c: 250, d: 'Mehr Reichweite beim Saugen und Spucken.', f: s => { s.range += 28; a0(s).spd = 15; } },
       { n: 'Kernige Ladung', c: 480, d: 'Glibberkugeln treffen doppelt so hart und spritzen weiter.', f: s => { a0(s).mul = 0.5; a0(s).splash = 74; a0(s).smax = 26; } },
       { n: 'Klebekugel', c: 1800, d: 'Kugeln treffen viermal so hart und verkleben alles in der Nähe.', f: s => { a0(s).mul = 1; a0(s).splash = 88; a0(s).smax = 40; a0(s).fx = { slow: 0.45, slowT: 120, honey: 1, deep: 1 }; s.camo = 1; } },
-      { n: 'Riesenrülpser', c: 6200, d: 'Kugeln achtmal so hart. Fähigkeit: Ein gewaltiger Rülpser wirft alles zurück und macht 12 Schaden.', f: s => { a0(s).mul = 2; s.ab = 'ruelps'; } },
+      { n: 'Riesenrülpser', c: 6200, d: 'Kugeln achtmal so hart, dazu beißt er viel kräftiger zu. Fähigkeit: Ein gewaltiger Rülpser wirft alles zurück und macht 12 Schaden.', f: s => { a0(s).mul = 2; a0(s).biss = 8; s.ab = 'ruelps'; } },
     ],
   },
   krake: {
@@ -320,7 +320,7 @@ export const TOWERS = {
       { n: 'Gut geschnitzt', c: 260, d: 'Jeder Bumerang trifft 8 Glibber mehr.', f: s => { a0(s).pc += 8; } },
       { n: 'Links und rechts', c: 520, d: 'Wirft zwei Bumerangs, einen in jeden Bogen.', f: s => { a0(s).n = 2; } },
       { n: 'Eisenholz', c: 1900, d: '3 Schaden, knackt auch Kandis und trifft doppelt so viele Glibber.', f: s => { const a = a0(s); a.dmg = 3; a.ty = WU; a.pc *= 2; a.spr = 'eisenbumerang'; a.r = 16; } },
-      { n: 'Bumerangzirkus', c: 6200, d: 'Vier Bumerangs gleichzeitig mit je 8 Schaden.', f: s => { const a = a0(s); a.n = 4; a.dmg = 8; a.pc += 20; a.rate -= 8; } },
+      { n: 'Bumerangzirkus', c: 7000, d: 'Vier Bumerangs gleichzeitig mit je 8 Schaden.', f: s => { const a = a0(s); a.n = 4; a.dmg = 8; a.pc += 20; a.rate -= 8; } },
     ],
     B: [
       { n: 'Langer Anlauf', c: 200, d: 'Wirft weiter und schneller.', f: s => { s.range += 24; a0(s).rate -= 8; } },
@@ -414,6 +414,91 @@ export const TOWERS = {
       { n: 'Alle auf einmal', c: 7600, d: 'Macht vier verschiedene Nachbarn gleichzeitig nach. Fähigkeit: 8 Sekunden lang viermal so schnell.', f: s => { s.nach.n = 4; s.ab = 'farbrausch'; } },
     ],
   },
+  elster: {
+    name: 'Elster Klunker', short: 'Elster', cost: 520, rank: 5, r: 28, kind: 'Diebin', col: '#3d4f8c',
+    desc: 'Stürzt sich auf Glibber, pickt zu und klaut ihnen etwas Glänzendes. Jedes Beutestück bringt Gold, bis zu 16 Stück je Runde.',
+    base: () => ({ range: 160, atk: [{ k: 'dieb', rate: 18, fl: 1, dmg: 3, up: 0, ty: WU, spd: 13, r: 13, eig: 1, kind: 0, g: 3, cap: 16, spr: 'elster' }] }),
+    A: [
+      { n: 'Spitzer Schnabel', c: 320, d: '6 Schaden bei jedem Picken.', f: s => { a0(s).dmg = 6; } },
+      { n: 'Sturzflug', c: 480, d: 'Fliegt viel schneller und startet sofort wieder.', f: s => { a0(s).spd = 18; a0(s).rate = 6; } },
+      { n: 'Elsterntrio', c: 2000, d: '10 Schaden, zwei Freundinnen fliegen mit.', f: s => { a0(s).dmg = 10; a0(s).kind = 2; } },
+      { n: 'Diebesbande', c: 7400, d: 'Fünf Freundinnen und 28 Schaden. Gegen Bosse zusätzlich 25.', f: s => { const a = a0(s); a.dmg = 28; a.kind = 5; a.fx = { ...(a.fx || {}), boss: 25 }; } },
+    ],
+    B: [
+      { n: 'Glitzerblick', c: 260, d: 'Mehr Reichweite, erkennt getarnte Glibber.', f: s => { s.range += 26; s.camo = 1; } },
+      { n: 'Volle Krallen', c: 460, d: '5 statt 3 Gold je Beutestück, bis zu 20 Stück je Runde.', f: s => { a0(s).g = 5; a0(s).cap = 20; } },
+      { n: 'Krustenklau', c: 1700, d: 'Pickt drei Glibber je Flug und klaut ihnen dabei Kruste, Tarnung und Sprudel. 8 Gold je Stück, bis zu 30 Stück.', f: s => { const a = a0(s); a.fl = 3; a.g = 8; a.cap = 30; a.dmg += 2; a.fx = { ...(a.fx || {}), knack: 1, strip: 1 }; } },
+      { n: 'Meisterdiebin', c: 6200, d: '14 Gold je Stück, 8 Schaden mehr. Fähigkeit: Zwölf Elstern plündern die ganze Karte.', f: s => { const a = a0(s); a.g = 14; a.dmg += 8; a.fl = 4; s.ab = 'raubzug'; } },
+    ],
+  },
+  elefant: {
+    name: 'Elefant Planscher', short: 'Elefant', cost: 880, rank: 8, r: 34, kind: 'Rasensprenger', col: '#8ea6c8',
+    desc: 'Dreht sich im Planschbecken und spritzt im Kreis. Der Strahl schubst alle Glibber zurück und macht sie nass: Blitze treffen sie dann doppelt.',
+    base: () => ({ range: 145, atk: [{ k: 'strahl', rate: 3, n: 1, um: 96, dmg: 2, max: 5, ty: WU, spr: 'strahl', fx: { kb: 20, nass: 90 } }] }),
+    A: [
+      { n: 'Mehr Druck', c: 460, d: '3 Schaden und schubst weiter zurück.', f: s => { a0(s).dmg = 3; a0(s).fx.kb = 28; } },
+      { n: 'Gartenschlauch', c: 880, d: 'Ein zweiter Strahl zur anderen Seite.', f: s => { a0(s).n = 2; } },
+      { n: 'Feuerwehrschlauch', c: 3000, d: '8 Schaden, gegen Bosse zusätzlich 10.', f: s => { const a = a0(s); a.dmg = 8; a.max = 8; a.fx.boss = 10; } },
+      { n: 'Springbrunnen', c: 9200, d: 'Vier Strahlen mit je 18 Schaden.', f: s => { const a = a0(s); a.n = 4; a.dmg = 18; a.max = 12; a.fx.boss = 25; } },
+    ],
+    B: [
+      { n: 'Flotte Pirouette', c: 380, d: 'Dreht sich anderthalbmal so schnell.', f: s => { a0(s).um = 64; } },
+      { n: 'Langer Rüssel', c: 520, d: 'Spritzt viel weiter und erwischt auch getarnte Glibber.', f: s => { s.range += 34; s.camo = 1; } },
+      { n: 'Seifenlauge', c: 2200, d: '4 Schaden mehr. Seife macht langsamer und wäscht Tarnung und Sprudel ab.', f: s => { const a = a0(s); a.dmg += 4; a.spr = 'seife'; Object.assign(a.fx, { slow: 0.6, slowT: 75, bossSlow: 0.8, strip: 1 }); } },
+      { n: 'Volle Pulle', c: 7400, d: '8 Schaden mehr und noch schneller. Fähigkeit: 7 Sekunden lang reichen die Strahlen über die ganze Karte.', f: s => { const a = a0(s); a.dmg += 8; a.um = 46; s.ab = 'vollepulle'; } },
+    ],
+  },
+  faultier: {
+    name: 'Faultier Schnarchi', short: 'Faultier', cost: 640, rank: 10, r: 30, kind: 'Schlafmütze', col: '#a58c66',
+    desc: 'Gähnt so ansteckend, dass Glibber einschlafen. Der nächste Treffer weckt sie und macht dabei doppelten Schaden. Bosse werden nur müde.',
+    base: () => ({ range: 140, atk: [{ k: 'gaehn', rate: 96, dmg: 1, ty: ALL, max: 12, keg: 0.6, spr: 'gaehn', fx: { schl: 70, wk: 2, bossSlow: 0.75, slowT: 70 } }] }),
+    A: [
+      { n: 'Tiefer Schlaf', c: 320, d: 'Glibber schlafen anderthalbmal so lange.', f: s => { a0(s).fx.schl = 108; a0(s).fx.slowT = 100; } },
+      { n: 'Ansteckend', c: 620, d: 'Gähnt viel breiter und schläfert bis zu 26 Glibber ein.', f: s => { a0(s).max = 26; a0(s).keg = 0.1; } },
+      { n: 'Böses Erwachen', c: 2300, d: '4 Schaden. Wer geweckt wird, nimmt vierfachen Schaden.', f: s => { const a = a0(s); a.dmg = 4; a.fx.wk = 4; } },
+      { n: 'Murmeltiertag', c: 8000, d: 'Gähnt in alle Richtungen: 15 Schaden, bis zu 70 Glibber, sechsfacher Schaden beim Wecken.', f: s => { const a = a0(s); a.keg = -2; a.max = 70; a.dmg = 15; a.fx.wk = 6; a.rate -= 20; a.fx.bossSlow = 0.6; } },
+    ],
+    B: [
+      { n: 'Schnarchen', c: 340, d: 'Schnarcht nebenbei kleine Zs, die sich ihr Ziel selbst suchen.', f: s => { s.atk.push(shot({ rate: 30, dmg: 1, pc: 2, ty: WU, spr: 'zett', hm: 0.13, spd: 7, r: 11, life: 330 })); } },
+      { n: 'Ein Auge offen', c: 420, d: 'Mehr Reichweite, erkennt getarnte Glibber.', f: s => { s.range += 28; s.camo = 1; } },
+      { n: 'Sägewerk', c: 1900, d: 'Schnarcht drei Zs auf einmal mit je 4 Schaden. Sie sägen durch jede Kruste.', f: s => { const a = s.atk[1]; a.n = 3; a.spread = 0.5; a.dmg = 4; a.pc = 4; a.ty = ALL; a.spr = 'saegezett'; } },
+      { n: 'Schlaflied', c: 7000, d: 'Zs mit 12 Schaden, doppelt so oft. Fähigkeit: Die ganze Karte schläft 6 Sekunden lang ein.', f: s => { const a = s.atk[1]; a.dmg = 12; a.rate = 15; s.ab = 'schlaflied'; } },
+    ],
+  },
+  aal: {
+    name: 'Zitteraal Volti', short: 'Zitteraal', cost: 1150, rank: 12, r: 30, kind: 'Starkstrom', col: '#3f78b0', water: 1,
+    desc: 'Spannt Stromleitungen zu nahen Türmen, am liebsten quer über den Weg. Wer darunter durchläuft, bekommt einen Schlag. Ohne passenden Nachbarn zappt er nur den nächsten Glibber. Darf auch im Wasser stehen.',
+    base: () => ({ range: 180, leit: 2, atk: [{ k: 'zaun', rate: 9, dmg: 2, ty: MA, br: 12, max: 10, spr: 'strom' }] }),
+    A: [
+      { n: 'Dickes Kabel', c: 580, d: '4 Schaden bei jedem Schlag.', f: s => { a0(s).dmg = 4; } },
+      { n: 'Mehrfachstecker', c: 1000, d: 'Vier statt zwei Leitungen.', f: s => { s.leit = 4; } },
+      { n: 'Hochspannung', c: 3700, d: '10 Schaden. Unter der Leitung kommt man kaum noch voran.', f: s => { const a = a0(s); a.dmg = 10; a.fx = { stun: 5 }; } },
+      { n: 'Kraftwerk', c: 11500, d: 'Sechs Leitungen mit je 34 Schaden, gegen Bosse zusätzlich 20.', f: s => { const a = a0(s); s.leit = 6; a.dmg = 34; a.max = 24; a.br = 15; a.fx.boss = 20; } },
+    ],
+    B: [
+      { n: 'Verlängerungskabel', c: 420, d: 'Leitungen zu viel weiter entfernten Türmen.', f: s => { s.range += 50; } },
+      { n: 'Kribbeln im Bauch', c: 520, d: 'Schlägt öfter zu und spürt auch getarnte Glibber.', f: s => { s.camo = 1; a0(s).rate = 7; } },
+      { n: 'Ladestation', c: 2800, d: '2 Schaden mehr. Türme an der Leitung greifen 15 % schneller an.', f: s => { a0(s).dmg += 2; s.lad = 0.15; } },
+      { n: 'Unter Strom', c: 8400, d: '6 Schaden mehr, Türme an der Leitung greifen 25 % schneller an. Fähigkeit: 8 Sekunden lang hängt die ganze Karte am Netz.', f: s => { a0(s).dmg += 6; s.lad = 0.25; s.ab = 'starkstrom'; } },
+    ],
+  },
+  garde: {
+    name: 'Meerschweinchen-Garde', short: 'Garde', cost: 1500, rank: 17, r: 32, kind: 'Leibgarde', col: '#d2703c',
+    desc: 'Drei tapfere Meerschweinchen stellen sich auf den Weg, halten Glibber auf und piksen mit Möhren. Sind sie erschöpft, ruhen sie sich kurz aus. An Bossen beißen sie sich die Zähne aus.',
+    base: () => ({ range: 135, atk: [{ k: 'garde', rate: 20, n: 3, halt: 3, dmg: 3, ty: WU, kr: 60, ruh: 210, r: 26, spr: 'garde' }] }),
+    A: [
+      { n: 'Dicke Helme', c: 700, d: 'Halten doppelt so lange durch.', f: s => { a0(s).kr = 120; } },
+      { n: 'Möhrenlanzen', c: 1300, d: '7 Schaden und größere Reichweite auf dem Weg.', f: s => { a0(s).dmg = 7; a0(s).r = 33; } },
+      { n: 'Wirbelangriff', c: 4600, d: '14 Schaden an allem in der Nähe, nicht nur an Festgehaltenen.', f: s => { const a = a0(s); a.dmg = 14; a.rund = 14; } },
+      { n: 'Königsgarde', c: 12500, d: 'Fünf Gardisten in goldener Rüstung mit 34 Schaden, gegen Bosse zusätzlich 60.', f: s => { const a = a0(s); a.n = 5; a.dmg = 34; a.kr += 120; a.spr = 'goldgarde'; a.fx = { boss: 60 }; } },
+    ],
+    B: [
+      { n: 'Kurzes Nickerchen', c: 480, d: 'Sind doppelt so schnell wieder auf den Beinen.', f: s => { a0(s).ruh = 105; } },
+      { n: 'Schnuppernasen', c: 680, d: 'Mehr Reichweite, halten auch getarnte Glibber auf.', f: s => { s.range += 26; s.camo = 1; } },
+      { n: 'Schulterschluss', c: 2700, d: 'Jeder hält sechs statt drei Glibber auf und macht 3 Schaden mehr.', f: s => { const a = a0(s); a.halt = 6; a.dmg += 3; a.kr += 60; } },
+      { n: 'Schildwall', c: 8000, d: 'Greifen viel schneller an. Fähigkeit: Vor dem Picknick steht 8 Sekunden lang eine Mauer aus Schilden.', f: s => { a0(s).rate = 11; a0(s).dmg += 4; s.ab = 'schildwall'; } },
+    ],
+  },
   // Von anderen Türmen erzeugt, nicht kaufbar
   mini: {
     name: 'Kleines Geschütz', short: 'Geschütz', cost: 0, r: 14, hidden: 1, kind: 'Geschütz', col: '#b9c2cc', desc: 'Von Tüftel gebaut.',
@@ -459,6 +544,11 @@ export const ABILITIES = {
   unwetter: { name: 'Unwetter', cd: 1650, d: 'Zehn Gewitterwolken ziehen über den Weg.' },
   brennfleck: { name: 'Brennfleck', cd: 1650, d: 'Ein riesiger Brennfleck wandert über den ganzen Weg.' },
   farbrausch: { name: 'Farbrausch', cd: 1500, d: 'Mimi greift 8 Sekunden viermal so schnell an.' },
+  raubzug: { name: 'Raubzug', cd: 1500, d: 'Zwölf Elstern stürzen sich auf die Glibber: je 120 Schaden und 30 Gold.' },
+  vollepulle: { name: 'Volle Pulle', cd: 1500, d: 'Die Wasserstrahlen reichen 7 Sekunden lang über die ganze Karte.' },
+  schlaflied: { name: 'Schlaflied', cd: 1650, d: 'Alle Glibber schlafen 6 Sekunden. Beim Wecken nehmen sie mindestens dreifachen Schaden.' },
+  starkstrom: { name: 'Starkstrom', cd: 1500, d: 'Volti spannt 8 Sekunden lang Leitungen zu allen Türmen auf der Karte.' },
+  schildwall: { name: 'Schildwall', cd: 1800, d: 'Vor dem Picknick hält 8 Sekunden lang eine Mauer alle kleinen Glibber auf. Bosse werden langsamer.' },
   mond: { name: 'Mondfinsternis', cd: 2700, d: 'Löscht kleine Glibber aus, 4000 Schaden an Bossen.' },
 };
 export const TARGET_MODES = ['erster', 'letzter', 'nächster', 'stärkster'];

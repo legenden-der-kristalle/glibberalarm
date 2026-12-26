@@ -25,12 +25,12 @@ const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > 
 export const PCOL = ['#e0525a', '#3f8fd2'];
 const POST = ATK_MS.slice(WIND).reduce((a, b) => a + b, 0) / 1000, PRE = (ATK_MS[0] + ATK_MS[1]) / 1000;
 // Ausgebaute Geschosse haben ein eigenes Bild und benehmen sich wie ihr Grundgeschoss (Mündung, Spur, Aufprall)
-const FAM = { riese: 'dorn', bohrer: 'dorn', gnuss: 'nuss', sonne: 'licht', feuerstamm: 'stamm', mammut: 'stamm', schwarzschaf: 'schaf', mammutschaf: 'schaf', feuerstein: 'dornen', mine: 'dornen', nadel: 'dorn', eisenbumerang: 'bumerang', eisenkugel: 'rollkugel', giftnetz: 'netz', gewitter: 'wolke', eiswolke: 'wolke' }, fam = s => FAM[s] || s;
+const FAM = { riese: 'dorn', bohrer: 'dorn', gnuss: 'nuss', sonne: 'licht', feuerstamm: 'stamm', mammut: 'stamm', schwarzschaf: 'schaf', mammutschaf: 'schaf', feuerstein: 'dornen', mine: 'dornen', nadel: 'dorn', eisenbumerang: 'bumerang', eisenkugel: 'rollkugel', giftnetz: 'netz', seife: 'strahl', saegezett: 'zett', gewitter: 'wolke', eiswolke: 'wolke' }, fam = s => FAM[s] || s;
 const LOB = { gnuss: 80, schaum: 34, kugel: 12, nuss: 74, honig: 46, schnee: 40, stinki: 60, ball: 44, feuerball: 14, gas: 10, magie: 8 }; // Wurfhöhe
-const SPIN = { gnuss: 11, schaum: 9, nuss: 14, splitter: 16, schnee: 10, stinki: 12, ball: 9, gas: 8 };
+const SPIN = { zett: 5, saegezett: 13, gnuss: 11, schaum: 9, nuss: 14, splitter: 16, schnee: 10, stinki: 12, ball: 9, gas: 8 };
 const BOOMS = { nuss: 'nuss', gnuss: 'nuss', kugel: 'nuss', honig: 'honig', schnee: 'frost', frost: 'frost', feuerball: 'feuer', flamme: 'feuer', stinki: 'gas', gas: 'lila', schaf: 'wolle', schwarzschaf: 'wolle', mammutschaf: 'wolle', schaum: 'frost', ei: 'ei', ball: 'glibber', eisenkugel: 'stich', stampf: 'erde', farbe: 'bunt', stich: 'stich', mine: 'nuss', licht: 'licht', magie: 'licht', sporen: 'lila' };
 // Austrittshöhe und Abstand der Waffe je Figur (Kunst-Einheiten)
-const MUZ = { igel: [46, 28], baer: [66, 56], stinktier: [50, 36], hoernchen: [58, 40], eule: [52, 56], hase: [66, 43], biber: [62, 54], fuchs: [58, 96], waschbaer: [60, 43], hirsch: [24, 110], hamster: [22, 38], krake: [38, 104], schaf: [18, 86], pilz: [16, 34], mini: [52, 42], ente: [10, 0], phoenix: [20, 0], bienen: [20, 47], maulwurf: [44, 30], dachs: [0, 44], kaenguru: [46, 60], spinne: [44, 30], guertel: [16, 40], frosch: [42, 96], ameise: [50, 60], chamaeleon: [68, 56] };
+const MUZ = { igel: [46, 28], baer: [66, 56], stinktier: [50, 36], hoernchen: [58, 40], eule: [52, 56], hase: [66, 43], biber: [62, 54], fuchs: [58, 96], waschbaer: [60, 43], hirsch: [24, 110], hamster: [22, 38], krake: [38, 104], schaf: [18, 86], pilz: [16, 34], mini: [52, 42], ente: [10, 0], phoenix: [20, 0], bienen: [20, 47], maulwurf: [44, 30], dachs: [0, 44], kaenguru: [46, 60], spinne: [44, 30], guertel: [16, 40], frosch: [42, 96], ameise: [50, 60], chamaeleon: [68, 56], elster: [20, 60], faultier: [30, 50], aal: [18, 124], garde: [56, 34] };
 /** Regenbogen des Chamäleons */
 const BUNT = [[0.93, 0.41, 0.63], [0.95, 0.77, 0.24], [0.37, 0.77, 0.42], [0.31, 0.57, 0.87]];
 
@@ -113,7 +113,7 @@ export class View {
     this.over = new Sprites(sc, this.fxa, 2400, { blend: 1, order: 20, bias: 0.0008 });
     this.top = new Sprites(sc, this.fxa, 1600, { blend: 1, order: 30, depthTest: false });
     this.air = new Sprites(sc, this.hero, 240, { shadow: 1, sh, order: 24, depthTest: false });
-    this.rib = new Ribbons(sc); this.grd = new Ribbons(sc, 14000, 1); this.ring = new RangeRing(sc); this.ring2 = new RangeRing(sc);
+    this.rib = new Ribbons(sc, 13500); this.grd = new Ribbons(sc, 14000, 1); this.ring = new RangeRing(sc); this.ring2 = new RangeRing(sc);
     const tm = this.tm = toonMaterial(), hm = this.hm = hullMaterial(1.3);
     { const b = new Build(3); b.add(cyl(17, 21, 9, 18), mat(0, 4.5, 0), '#7a4a2e', { top: '#a06a3e' }); b.add(cyl(16.2, 16.2, 0.8, 18), mat(0, 9.2, 0), '#d8ab72', { hull: 0.2 }); for (const [r, c] of [[12, '#c08f58'], [7, '#c08f58']]) { const g = new T.RingGeometry(r - 0.7, r + 0.7, 20); g.rotateX(-PI / 2); b.add(g, mat(0, 9.75, 0), c, { hull: 0 }); } for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; b.add(cone(4.4, 10, 5), mat(cos(a) * 20, 1.6, sin(a) * 20, sin(a) * 0.9, 0, -cos(a) * 0.9), '#6d4128', { hull: 0.8 }); } this.stump = new Inst(sc, b, 520, tm, hm, { cast: 1 }); }
     { const b = new Build(3); const g = new T.TorusGeometry(18.6, 2, 6, 26); g.rotateX(PI / 2); b.add(g, mat(0, 6.6, 0), '#ffffff', { hull: 0.7 }); this.band = new Inst(sc, b, 520, tm, hm, { col: 1 }); }
@@ -208,6 +208,7 @@ export class View {
       case 'shoot': F.shoot(sim, e[1], e[2], e[3]); break;
       case 'nova': F.strike(sim, e[5], 0); F.nova(sim, e[1], e[2], e[3], e[4], e[5]); break;
       case 'beam': F.beamFx(sim, e[1], e[2], e[3]); break;
+      case 'knab': { const t = sim.byT.get(e[3]), v = F.strike(sim, e[3], 0); if (!t || !v) break; if (abs(e[1] - v.x) > 8) v.dir = e[1] > v.x ? 1 : -1; const h = F.hgt(e[1], e[2]) + 26; if (F.ghosts.length < 60) for (let i = 0; i < 3; i++) F.ghosts.push({ bit: '#' + e[4], x: e[1] + (rnd() - 0.5) * 22, y: e[2] + (rnd() - 0.5) * 14, h0: h + rnd() * 14, x1: v.x + v.dir * 8, y1: v.y, h1: 34, t: -i * 0.035, l: 0.24, s: 0.8, spin: 1 }); F.anim('hit', e[1], e[2] + 2, h, 0.5, { fps: 24, rot: rnd() * 6 }); break; } // Hamster beißt ein Stück ab
       case 'suck': { const t = sim.byT.get(e[3]), v = F.tv.get(e[3]); F.strike(sim, e[3], 0); if (t && v) F.ghosts.push({ g: e[4], x: e[1], y: e[2], x1: v.x + v.dir * 8, y1: v.y, h1: 34, t: 0, l: 0.26, spin: 1 }); break; }
       case 'egg': { const v = [...F.tv.values()].find(v => v.air && hypot(v.x - e[1], v.y - e[2]) < 40); F.bit('ei', e[1], e[2], v ? v.h : 80, { vh: -520, g: 0, l: 0.12, vr: 0, r: 0, s: 1 }); break; }
       case 'boom': F.boomFx(sim, e[1], e[2], e[3], e[4]); break;
@@ -216,6 +217,17 @@ export class View {
       case 'gulp': F.anim('pling', e[1], e[2], 30, 1, {}); break;
       case 'rx': { F.anim(['*honig', '*frost', '*stich', '*licht', '*stich'][e[1]], e[2], e[3], 20, 0.62, { fps: 20 }); F.spray(['tropfen', 'eis', 'sterne', 'sterne', 'wasser'][e[1]], e[2], e[3], 20, 7, 120, 190, { s: 0.7 }); break; }
       case 'prall': { const n = min(12, e[3]), x = e[1], y = e[2], h = F.hgt(x, y) + 16; F.anim('hit', x, y, h, 0.62 + n * 0.05, { fps: 22, rot: rnd() * 6 }); if (F.fx.length < 120) { F.decal('ring', x, y, 0.12, 0.34, { gr: 0.55 + n * 0.05, u: 1, r: 0, c: n > 6 ? [1, 0.6, 0.25] : [1, 0.83, 0.3] }); F.spray('sterne', x, y, h, n > 5 ? 3 : 2, 130, 150, { s: 0.42 + n * 0.02, l: 0.45 }); } break; } // Flipper: Jeder Abpraller klingt und blitzt etwas stärker
+      case 'pick': { const v = F.sv.get(e[3]), x = e[1], y = e[2], h = F.hgt(x, y) + 18; if (v) v.pk = F.now; F.anim('hit', x, y, h, 0.62, { fps: 24, rot: rnd() * 6 }); if (F.fx.length < 120) { F.spray('feder2', x, y, h + 12, 2, 60, 110, { s: 0.62, g: 120, l: 0.8, drag: 2 }); F.bit('glanz', x, y, h + 8, { vh: 130, g: 200, s: 0.6, l: 0.45 }); } break; } // Elster pickt zu
+      case 'klau': { const n = e[3] ? 5 : 1, h = F.hgt(e[1], e[2]) + 84; for (let i = 0; i < n; i++) F.later(i * 0.05, () => F.bit(i % 2 ? 'muenze2' : 'muenze', e[1] + (rnd() - 0.5) * 22, e[2] + 4, h, { vh: 60 + rnd() * 60, vx: (rnd() - 0.5) * 46, s: 0.58, l: 0.5 })); if (e[3] >= 1) F.text('+' + floor(e[3]), e[1], e[2], 104, '#ffd34d', 0.46); F.anim('funkel', e[1], e[2] + 4, h - 26, 1.2, { top: 1, fps: 14 }); break; } // Beute fällt ins Nest
+      case 'nass': { const n = F.fx.length; if (n > 130 || (n > 60 && rnd() < 0.5)) break; const x = e[1], y = e[2], h = F.hgt(x, y) + 16; F.anim('spritz', x, y, h, 0.62 + rnd() * 0.25, { fps: 17 }); F.spray(e[3] === 'seife' ? 'schaumb' : 'wasser', x, y, h, n > 60 ? 1 : 2, 100, 140, { s: 0.42, l: 0.45, vr: 0, r: 0 }); break; }
+      case 'gaehn': { const t = sim.byT.get(e[5]); if (!t) break; const v = F.towerView(t), alle = e[4] <= -1, w = atan2(t.ay, t.ax), half = alle ? PI : Math.acos(e[4]), [mx, my, mh] = F.muzzle(t, v); F.beam.push({ spr: 'gaehn', w, half, R: e[3], x: t.x, y: t.y, h: mh, pts: [], t: 0, l: 0.95, s: 0 });
+        for (let i = 0; i < (alle ? 9 : 5); i++) { const b = w + (i / (alle ? 9 : 4) - (alle ? 0 : 0.5)) * half * 1.7, q = e[3] * (0.75 + rnd() * 0.3); F.bit('zz', mx, my, mh, { d: 0, vx: cos(b) * q, vy: sin(b) * q, vh: 24, g: 0, vr: 0, r: (rnd() - 0.5) * 0.5, s: 0.5 + rnd() * 0.35, l: 0.95, sway: 1 }); } break; }
+      case 'wach': { const n = F.fx.length; if (n > 130) break; const x = e[1], y = e[2], h = F.hgt(x, y) + 30; F.anim('hit', x, y, h, 0.55 + min(6, e[3]) * 0.09, { fps: 20, rot: rnd() * 6 }); F.bit('zipfel', x, y, h + 10, { vh: 230 + rnd() * 60, vx: (rnd() - 0.5) * 130, vr: 9, r: 0, g: 520, s: 0.62, l: 0.65 }); break; } // unsanft geweckt: Die Mütze fliegt davon
+      case 'zaun': F.zaunFx(sim, e[1], e[2], e[3]); break;
+      case 'raus': { const t = sim.byT.get(e[3]); if (t) { const v = F.strike(sim, e[3], 0); if (v && abs(e[1] - t.x) > 6) v.dir = e[1] > t.x ? 1 : -1; F.anim('staub', t.x, t.y + 12, 8, 0.9, { fps: 16 }); } break; }
+      case 'hieb': { const v = F.nv.get(e[5]), x = e[3], y = e[4], h = F.hgt(x, y) + 20, tv = v && F.tv.get(v.o); if (v) { v.hi = F.now; v.rd = e[6]; } if (tv && tv.at < 0 && F.now - tv.lf > 1.1) { const d = e[1] - tv.x; F.strike(sim, v.o, 0); if (abs(d) > 6) tv.dir = d > 0 ? 1 : -1; } // der Hauptmann feuert sie an
+        if (F.fx.length > 130) break; if (e[6]) { F.anim('schwung', e[1], e[2] + 4, F.hgt(e[1], e[2]) + 20, 0.95, { fps: 20 }); F.anim('schwung', e[1], e[2] + 4, F.hgt(e[1], e[2]) + 20, 0.95, { fps: 20, fl: -1, d: 0.06 }); } F.anim('hit', x, y, h, 0.62, { fps: 22, rot: rnd() * 6 }); F.spray('moehre', x, y, h, 1, 90, 140, { s: 0.5, l: 0.45 }); break; }
+      case 'heim': { const v = F.nv.get(e[3]); if (v) { F.nv.delete(e[3]); F.heimlauf(sim, v, e[1], e[2]); } break; }
       case 'daheim': { const t = sim.byT.get(e[1]), v = t && F.tv.get(e[1]); if (v) { v.at = (ATK_MS[2] + ATK_MS[3] + ATK_MS[4]) / 1000; v.k = 1; v.vs += 3; v.lf = F.now; F.anim('staub', t.x, t.y + 10, 8, 0.9, { fps: 18 }); } break; }
       case 'poof': { const art = fam(e[3]); if (art === 'netz') { F.spray('faden', e[1], e[2], 18, 9, 90, 150, { s: 0.8, g: 260, l: 0.8 }); F.anim('staub', e[1], e[2] + 4, 6, 0.6); } else if (art === 'wolke') { for (let i = 0; i < 5; i++) F.anim('rauch', e[1] + (rnd() - 0.5) * 50, e[2] + (rnd() - 0.5) * 20, 88 + rnd() * 16, 0.9, { d: rnd() * 0.12, fps: 11, vh: 26 }); F.spray('wasser', e[1], e[2], 74, 5, 60, 30, { s: 0.6 }); } else if (e[3] === 'riesenkugel') { F.anim('*erde', e[1], e[2], 24, 1.1); F.spray('erde', e[1], e[2], 20, 14, 190, 240, { s: 1 }); F.shake(6); } else if (art === 'stamm') { F.spray('span', e[1], e[2], 12, 12, 130, 200, { s: 1 }); F.anim('staub', e[1], e[2], 10, 1); } else if (art === 'schaf') { F.anim('poof', e[1], e[2], 24, 0.8); F.spray('wolle', e[1], e[2], 20, 9, 90, 170, { s: 0.9, g: 200 }); } else { F.anim('poof', e[1], e[2], 10, 0.42, { fps: 20 }); F.spray('erde', e[1], e[2], 6, 4, 70, 130, { s: 0.6 }); } break; }
       case 'place': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); v.born = F.now; F.anim('staub', t.x, t.y + 4, 8, 1.25, { d: 0.12, fps: 15 }); F.spray('blatt', t.x, t.y, 6, 7, 110, 150, { s: 0.7 }); F.dirty = 1; } break; }
@@ -248,16 +260,19 @@ export class View {
     if (v.at < 0 || v.at > 0.12 * v.k) { v.at = 0; v.vs += 2.6 * v.k; }
     return v;
   }
-  muzzle(t, v) { const m = MUZ[t.t] || [30, 30], up = this.stage.up; return [v.x + v.dir * m[0] * HS, v.y + up.z * m[1] * HS + 2, v.h + (v.air ? 0 : TOWERS[t.t].r * 0.38) + up.y * m[1] * HS]; }
+  muzzle(t, v) { const up = this.stage.up; let m = MUZ[t.t] || [30, 30]; if (t.t === 'elefant') { const z = max(t.a, t.b); m = [28, 131 + (z > 2 ? 18 : z ? 9 : 0)]; } /* der Rüssel wächst mit */ return [v.x + v.dir * m[0] * HS, v.y + up.z * m[1] * HS + 2, v.h + (v.air ? 0 : TOWERS[t.t].r * 0.38) + up.y * m[1] * HS]; }
   shoot(sim, id, spr, idx) {
-    const t = sim.byT.get(id); if (!t) return; const v = this.strike(sim, id, idx), F = this, [mx, my, mh] = F.muzzle(t, v), an = atan2(t.ay, t.ax), sr = atan2(-t.ay * 0.8, abs(t.ax)) * v.dir, few = F.part.length > 300;
+    const t = sim.byT.get(id); if (!t) return; if (fam(spr) === 'strahl') return; // Wasserstrahlen zeichnet strahlDraw laufend
+    const v = this.strike(sim, id, idx), F = this, [mx, my, mh] = F.muzzle(t, v), an = atan2(t.ay, t.ax), sr = atan2(-t.ay * 0.8, abs(t.ax)) * v.dir, few = F.part.length > 300;
     if (!F.warmed(3)) return;
     switch (fam(spr)) {
       case 'bumerang': F.anim('schwung', t.x, t.y, 52, 1.05, { fl: v.dir, fps: 18 }); if (!few) F.spray('blatt', t.x, t.y, 6, 2, 60, 90, { s: 0.5, l: 0.4 }); break;
       case 'netz': F.anim('schwung', t.x, t.y, 34, 0.8, { fl: v.dir, fps: 22 }); F.spray('faden', mx, my, mh, few ? 2 : 6, 130, 120, { dir: an, arc: 1.3, s: 0.62, l: 0.5 }); break;
       case 'rollkugel': F.anim('staub', t.x, t.y + 10, 8, 1.1, { fps: 16 }); if (t.t === 'guertel') { F.decal('ring', t.x, t.y, 0.25, 0.4, { gr: 0.9, u: 1, r: 0, c: [1, 0.6, 0.4] }); F.anim('schwung', t.x, t.y, 40, 0.9, { fl: v.dir, fps: 24 }); } break;
       case 'wolke': for (let i = 0; i < 4; i++) F.anim('rauch', mx + (rnd() - 0.5) * 30, my, mh + 10 + rnd() * 20, 0.75, { d: i * 0.05, fps: 12, vh: 60 }); F.spray('wasser', mx, my, mh, 5, 80, 130, { s: 0.55 }); F.decal('ring', t.x, t.y, 0.3, 0.5, { gr: 1.3, u: 1, r: 0, c: [0.5, 0.76, 0.96] }); break;
-      case 'lupe': break;
+      case 'lupe': case 'gaehn': case 'strom': break;
+      case 'elster': F.anim('staub', t.x, t.y + 8, 8, 0.8, { fps: 18 }); F.spray('feder2', t.x, t.y, 44, few ? 1 : 4, 80, 120, { s: 0.7, g: 130, l: 0.8, drag: 2 }); if (t.t === 'elster') F.anim('schwung', t.x, t.y, 60, 0.8, { fl: v.dir, fps: 24, rot: -0.6 }); break;
+      case 'zett': F.anim('rauch', mx, my, mh, 0.34, { vh: 26 }); break;
       case 'farbe': { const c = floor(rnd() * 4); F.anim('schwung', t.x, t.y, 34, 0.6, { fl: v.dir, fps: 26 }); F.spray('farbe' + c, mx, my, mh, few ? 1 : 4, 110, 90, { dir: an, arc: 1.1, s: 0.6, l: 0.45 }); break; }
       case 'dorn': F.anim('muendung', mx, my, mh, spr === 'dorn' ? 0.42 : 0.7, { rot: sr, fl: v.dir, fps: 26 }); if (!few) F.spray('blatt', t.x, t.y, 10, 2, 60, 90, { dir: an + PI, s: 0.5, l: 0.4 }); break;
       case 'nagel': F.anim('muendung', mx, my, mh, 0.72, { rot: sr, fl: v.dir, fps: 26 }); F.bit('span', mx - v.dir * 24, my, mh, { vx: -v.dir * 60, vh: 130, s: 0.5, l: 0.45 }); break;
@@ -333,6 +348,21 @@ export class View {
     F.anim('#' + i, x, y, h, s * (0.9 + rnd() * 0.25), { fps: 22, rot: rnd() * 6 });
     if (n < 90) { F.spray('#' + i, x, y, h, n > 45 ? 2 : 4, 100, 170, { s: 0.62, l: 0.55, dec: i }); if (rnd() < 0.5) F.decal('#' + i + '.' + (rnd() < 0.5 ? 0 : 1), x + (rnd() - 0.5) * 14, y + (rnd() - 0.5) * 10, 0.55 + rnd() * 0.3, 3 + rnd() * 2, {}); }
   }
+  /** Strom fließt: Blitz die Leitung entlang, von dort Funken hinunter zu den Glibbern */
+  zaunFx(sim, id, p, zu) {
+    const F = this, t = sim.byT.get(id); if (!t) return; const v = F.towerView(t), voll = F.beam.length > 60;
+    const schlag = (x, y, s) => { const h = F.hgt(x, y) + 18; if (F.fx.length < 110) { F.anim('strom', x, y, h, s, { fps: 20, rot: rnd() * 6 }); if (rnd() < 0.5) F.spray('sterne', x, y, h, 1, 90, 120, { s: 0.4, l: 0.4 }); } return h; };
+    if (!zu) { const [mx, my, mh] = F.muzzle(t, v); if (abs(p[2] - p[0]) > 6) v.dir = p[2] > p[0] ? 1 : -1; F.beam.push({ spr: 'strom', pts: [[mx, mh, my], [p[2], schlag(p[2], p[3], 0.8), p[3]]], t: 0, l: 0.2, s: rnd() * 99 }); return; }
+    (v.zp ||= new Map()).set(zu, F.now); const u = sim.byT.get(zu); if (!u) return; const [A, B] = F.kabelEnden(t, v, u), sag = min(26, hypot(B[0] - A[0], B[2] - A[2]) * 0.11), at = q => [lerp(A[0], B[0], q), lerp(A[1], B[1], q) - sag * 4 * q * (1 - q), lerp(A[2], B[2], q)];
+    if (!voll) F.beam.push({ spr: 'strom', pts: [A, at(0.33), at(0.67), B], t: 0, l: 0.2, s: rnd() * 99, k: 0.72 });
+    const vx = p[2] - p[0], vy = p[3] - p[1], L = vx * vx + vy * vy || 1; for (let i = 4; i < p.length; i += 2) { const x = p[i], y = p[i + 1], h = schlag(x, y, 0.62); if (!voll || i < 6) F.beam.push({ spr: 'strom', pts: [at(clamp(((x - p[0]) * vx + (y - p[1]) * vy) / L, 0.04, 0.96)), [x, h, y]], t: 0, l: 0.15, s: rnd() * 99, k: 0.8 }); }
+  }
+  /** Wo die Leitung festgemacht ist: beim Zitteraal am Schwanzstecker, sonst am Baumstumpf auf der zugewandten Seite */
+  kabelEnden(t, v, u) {
+    const up = this.stage.up, w = this.tv.get(u.id), aal = t.t === 'aal', f = t.t === 'elster' ? 0.7 : 1, mh = (aal ? 86 : 58 * f) * HS; return [[aal ? v.x - v.turn * 47 * HS : v.x, v.h + TOWERS[t.t].r * 0.38 + up.y * mh, v.y + up.z * mh + 2], [u.x + clamp((v.x - u.x) * 0.5, -0.85, 0.85) * TOWERS[u.t].r, (w ? w.hg : this.hgt(u.x, u.y)) + 15, u.y + TOWERS[u.t].r * 0.42]];
+  }
+  /** Ein Gardist trottet nach Hause */
+  heimlauf(sim, v, x, y) { const t = sim.byT.get(v.o); if (t) this.ghosts.push({ lauf: v.spr, c: v.nr * 4, x, y, x1: t.x, y1: t.y + 10, t: 0, l: 0.75 }); else this.anim('poof', x, y, 20, 0.6); }
   /** läuft in Wellen über den ganzen Weg */
   sweep(key, x, y, step, sp, fn) { paths(key).forEach(p => { for (let i = 8; i < p.xs.length - 4; i += step) { const X = p.xs[i], Y = p.ys[i]; if (X < 0 || X > CX * 2 || Y < 0 || Y > CY * 2) continue; const d = hypot(X - x, Y - y) / sp; this.later(d, () => fn(X + (rnd() - 0.5) * 14, Y + (rnd() - 0.5) * 14)); } }); }
   abilityFx(sim, k, x, y, id) {
@@ -359,6 +389,11 @@ export class View {
       case 'brennfleck': F.dim = 0.5; F.anim('funkel', x, y, 70, 3, { top: 1, fps: 9 }); F.spray('sterne', x, y, 60, 16, 180, 240, { s: 0.8 }); break;
       case 'farbrausch': for (let i = 0; i < 8; i++) F.decal('ring', x, y, 0.2, 0.8, { gr: 3.4, u: 1, d: i * 0.09, r: 0, c: BUNT[i % 4] }); F.spray(['farbe0', 'farbe1', 'farbe2', 'farbe3'], x, y, 50, 30, 230, 300, { s: 0.9, l: 1.1 }); for (let i = 0; i < 6; i++) F.decal('farbe' + i % 4, x + (rnd() - 0.5) * 120, y + (rnd() - 0.5) * 80, 0.3 + rnd() * 0.3, 7, { d: 0.3 + rnd() * 0.3 }); break;
       case 'finale': F.spray(['sterne', 'herz', 'note1'], x, y, 60, 26, 220, 330, { s: 1, l: 1.2 }); break;
+      case 'raubzug': F.spray('feder2', x, y, 60, 26, 230, 300, { s: 0.95, g: 160, l: 1.2, drag: 1.4 }); F.spray(['muenze', 'muenze2', 'glanz'], x, y, 50, 16, 170, 280, { s: 0.75, l: 0.9 }); break;
+      case 'vollepulle': F.shake(9); F.anim('spritz', x, y + 8, 30, 2.6, { fps: 11 }); for (let i = 0; i < 3; i++) F.decal('ring', x, y, 0.3, 0.7, { gr: 4.4, u: 1, d: i * 0.13, r: 0, c: [0.5, 0.84, 0.97] }); F.spray(['wasser', 'blase', 'wasser'], x, y, 90, 30, 240, 330, { s: 0.9, l: 1.1, vr: 0, r: 0 }); break;
+      case 'schlaflied': F.dim = 1.9; F.ghosts.push({ moon: 0.72, x, y, x1: x, y1: y, h0: 214, h1: 256, t: 0, l: 1.8, s: 1 }); F.spray(['note1', 'note2', 'zz'], x, y, 70, 22, 210, 190, { s: 1.1, g: 60, l: 1.5, vr: 1, r: 0 }); for (let i = 0; i < 3; i++) F.decal('ring', x, y, 0.3, 1.1, { gr: 8, u: 1, d: i * 0.2, r: 0, c: [0.68, 0.78, 1] }); F.sweep(m, x, y, 13, 620, (X, Y) => F.bit(rnd() < 0.7 ? 'zz' : 'note1', X, Y, 22, { vh: 46, g: 0, vr: 0, r: (rnd() - 0.5) * 0.6, s: 0.6 + rnd() * 0.4, l: 1.2, sway: 1 })); break;
+      case 'starkstrom': { F.dim = 0.8; F.shake(8); const t = v && sim.byT.get(v.id); F.anim('*stich', x, y, 90, 1.2); if (t) for (const u of sim.S.tw) if (u.id !== t.id && !TOWERS[u.t].hidden) F.later(hypot(u.x - x, u.y - y) / 1500, () => { const [A, B] = F.kabelEnden(t, v, u); F.beam.push({ spr: 'strom', pts: [A, B], t: 0, l: 0.4, s: rnd() * 99 }); F.anim('strom', u.x, u.y + 3, B[1] + 32, 0.95, { fps: 13 }); F.towerView(u).sq += 0.35; }); break; }
+      case 'schildwall': F.shake(9); F.spray(['moehre', 'sterne'], x, y, 60, 16, 200, 270, { s: 0.85, l: 0.9 }); for (const q of sim.S.tr) if (q.wl) for (let i = -2; i < 3; i++) F.later(abs(i) * 0.05 + 0.05, () => F.anim('staub', q.x - q.vy * i * 20, q.y + q.vx * i * 20 + 8, F.hgt(q.x, q.y) + 6, 1.1, { fps: 13 })); break;
       case 'schafsturm': F.spray('wolle', x, y, 60, 26, 230, 300, { s: 1, g: 260, l: 1.1 }); for (let i = 0; i < 3; i++) F.decal('welle', x, y, 0.4, 0.7, { gr: 6, u: 1, d: i * 0.14, r: 0 }); break;
     }
   }
@@ -377,7 +412,7 @@ export class View {
     st.flug(dt); F.dim = max(0, F.dim - g); const dm = 1 - min(1, F.dim * 3) * 0.55; st.amb.intensity = F.amb0 * dm; st.sun.intensity = F.sun0 * dm;
     if (F.world.setCake(S.maxLives > 1 ? S.lives / S.maxLives : S.lives > 0 ? 1 : 0)) F.dirty = 1;
     const wechsel = F.moving; for (const b of wechsel) b.begin();
-    F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.glutDraw(sim, a, g, sp); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a); F.fxDraw(g, sp); F.lifeDraw(); F.torDraw(S, g); F.placeDraw(sim);
+    F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.glutDraw(sim, a, g, sp); F.netzeDraw(sim, a, g, sp); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a, g); F.fxDraw(g, sp); F.lifeDraw(); F.torDraw(S, g); F.placeDraw(sim);
     for (const b of wechsel) b.end(); if (!ernst || !S.en.length) F.ahead(S);
     if (F.warm.length && F.budget > 0 && !F.todo.length) { const t = performance.now(); while (F.warm.length && performance.now() - t < 5) { F.budget = 9; F.warm.shift()(); } }
     F.hero.flush(); F.fxa.flush(); F.boss.flush();
@@ -444,9 +479,11 @@ export class View {
       for (let r = min(g, 0.25); r > 0; r -= 1 / 60) { const d = min(r, 1 / 60); v.vs += (-v.sq * 260 - v.vs * 15) * d; v.sq = clamp(v.sq + v.vs * d, -0.35, 0.6); } // kleine Schritte, damit es auch bei wenigen Bildern nicht überschwingt
       // Ablauf: ausholen, Schlag, Überschwung, Nachfedern
       let f;
-      if (t.wg > S.time) { v.at = -1; f = 'w' + min(4, floor((F.now - v.lf) / 0.075)); } // Gürteltier unterwegs: Nur die Feder steht noch da und wippt aus
+      if (t.wg > S.time && t.t === 'elster') { v.at = -1; const u = F.now - v.lf; f = u < 0.13 ? 'a2' : 'w' + min(4, floor((u - 0.13) / 0.24)); } // Elster unterwegs: Das Nest bleibt zurück
+      else if (t.wg > S.time) { v.at = -1; f = 'w' + min(4, floor((F.now - v.lf) / 0.075)); } // Gürteltier unterwegs: Nur die Feder steht noch da und wippt aus
       else if (stun) { v.at = -1; f = 'i0'; }
       else if (v.gl > F.now && t.t === 'ameise') { v.at = -1; f = floor(F.now * 5) % 2 ? 'a2' : 'a3'; } // hält den Brennstrahl
+      else if (v.gl > F.now && t.t === 'elefant') { v.at = -1; f = ['a2', 'a3', 'a4', 'a3'][floor(F.now * 8) & 3]; } // spritzt im Takt
       else if (v.at >= 0) { v.at += g; let ms = v.at * 1000 / v.k, i = WIND; while (i < ATK && ms > ATK_MS[i]) { ms -= ATK_MS[i]; i++; } if (i >= ATK) { v.at = -1; } else f = 'a' + i; }
       if (!f) {
         const atk = s.atk[v.idx || 0], vv = (S.wir > S.time ? 1.8 : 1) * (t.bf > S.time ? t.bm : 1), rem = atk ? ((t.cd[v.idx || 0] || 0) / vv - a) / TPS : 9;
@@ -489,13 +526,13 @@ export class View {
       v.seen = mark; const x = lerp(e.ox, e.x, a), y = lerp(e.oy, e.y, a), vx = e.x - e.ox, mv = abs(vx) + abs(e.y - e.oy) > 0.01; if (abs(vx) > 0.35) v.dir = vx > 0 ? 1 : -1; v.turn += (v.dir - v.turn) * min(1, g * 14);
       if (e.hp < v.hp || e.t !== v.t) { v.hu = 0.13; v.sq = max(v.sq, E.boss ? 0.07 : 0.24); v.hp = e.hp; v.t = e.t; } else if (e.hp > v.hp) v.hp = e.hp; v.hu -= g; v.sq *= Math.pow(0.002, g);
       const born = e.d < 78 ? clamp((e.d - 40) / 34, 0, 1) : 1; if (born <= 0) continue;
-      const frz = e.fz > T, stn = e.st > T, chm = e.ch > T, W1 = E.boss ? 0.055 : 0.13, ph = e.d * W1 + v.ph, hop = frz || stn ? 0 : abs(sin(ph)), land = frz || stn ? 0 : max(0, 1 - hop * 3), amp = E.boss ? E.r * 0.12 : 9;
+      const frz = e.fz > T, fest = e.gt >= T, slf = e.sl > T && !frz, stn = e.st > T || slf, chm = e.ch > T, W1 = E.boss ? 0.055 : 0.13, ph = e.d * W1 + v.ph, hop = frz || stn ? 0 : abs(sin(ph)), land = frz || stn ? 0 : max(0, 1 - hop * 3), amp = E.boss ? E.r * 0.12 : 9;
       if (E.boss === 2 && land > 0.6 && v.st > 0.4 && mv) { F.anim('staub', x + (rnd() - 0.5) * E.r, y + 8, -4, E.r / 40, { fps: 11 }); } v.st = 1 - land;
       const sq = v.sq + land * 0.13, gz = F.hgt(x, y), k = E.r * 2.45 / 80 * (0.3 + 0.7 * born), hh = gz + hop * amp;
-      const f = v.hu > 0 ? 'h' : (F.bob * 0.7 + v.ph) % 4 < 0.12 ? 'b' : 'n', img = F.glibImg(e.t, f) || F.glibImg(e.t, 'n'), sx = k * (1 + sq * 0.8), sy = k * (1 - sq);
+      const f = v.hu > 0 ? 'h' : slf || (F.bob * 0.7 + v.ph) % 4 < 0.12 ? 'b' : 'n', img = F.glibImg(e.t, f) || F.glibImg(e.t, 'n'), sx = k * (1 + sq * 0.8), sy = k * (1 - sq) * (slf ? 0.93 + sin(F.bob * 2.2 + v.ph) * 0.05 : 1);
       let r = 1, gg = 1, b = 1, ta = v.hu > 0.05 ? 0.62 : 0; if (!ta) { if (frz) { r = 0.6; gg = 0.86; b = 1; ta = 0.35; } else if (chm) { r = 0.85; gg = 0.5; b = 1; ta = 0.3; } else if (e.hn > T) { r = 0.96; gg = 0.7; b = 0.18; ta = 0.24; } else if (e.pd) { r = 0.6; gg = 0.8; b = 0.2; ta = 0.24; } else if (e.ns > T) { r = 0.35; gg = 0.6; b = 1; ta = 0.2; } }
       v.X = x; v.Y = y; v.H = hh + 30 * k * (1 - sq);
-      const camo = e.f & CAMO, lean = mv ? sin(ph) * 0.06 : 0, X = x - CX, Z = y - CY, oy = 30 * k * (1 - sq);
+      const camo = e.f & CAMO, lean = mv ? sin(ph) * 0.06 : slf ? sin(F.bob * 2.2 + v.ph) * 0.07 + 0.09 : fest ? sin(F.bob * 26 + v.ph) * 0.05 : 0, X = x - CX, Z = y - CY, oy = 30 * k * (1 - sq);
       // Ursprung der Zeichnung liegt in der Mitte: um den halben Körper anheben
       (E.boss ? F.bosss : F.glib).put(img, X, hh + oy, Z, sx, sy, v.turn, lean, camo ? 0.62 : 1, hh - gz + oy, r, gg, b, ta);
       if (many && !E.boss) continue;
@@ -510,7 +547,8 @@ export class View {
       if (chm) { const o = F.bitImg('spirale'); if (o) F.over.put(o, X, hd + 10, oz, 0.75, 0.75, 1, -F.bob * 7, 1, 0); }
       if (e.ns > T && rnd() < g * 2.2) F.bit('wasser', x + (rnd() - 0.5) * E.r * 1.5, y + 2, hd * 0.7, { vh: 20, s: 0.36, l: 0.4, vr: 0, r: 0 });
       if (stn && e.wz > T) { const o = F.bitImg('gespinst'); if (o) F.over.put(o, X, hh + oy, oz, k * 1.75, k * 1.65, 1, sin(F.bob * 22 + v.ph) * 0.08, 1, 0); }
-      else if (stn && !E.boss) for (let i = 0; i < 2; i++) { const o = F.bitImg('sterne'), q = F.bob * 6 + i * PI; if (o) F.over.put(o, X + cos(q) * E.r, hd + 6 + sin(q) * 4, oz + sin(q), 0.5, 0.5, 1, q, 1, 0); }
+      else if (slf) { const o = F.bitImg('zipfel'); if (o) F.over.put(o, X - 3 * k * v.turn, hh + oy + 25 * k, oz, k * 1.15, k * 1.15, v.turn, lean, 1, 0); if (rnd() < g * 1.7) F.bit('zz', x + v.dir * E.r * 0.6, y + 3, hd + 4, { vh: 34, vx: v.dir * 14, g: 0, vr: 0, r: 0.15, s: 0.34 + rnd() * 0.18, l: 1, sway: 1 }); } // schläft
+      else if (stn && !fest && !E.boss) for (let i = 0; i < 2; i++) { const o = F.bitImg('sterne'), q = F.bob * 6 + i * PI; if (o) F.over.put(o, X + cos(q) * E.r, hd + 6 + sin(q) * 4, oz + sin(q), 0.5, 0.5, 1, q, 1, 0); }
     }
     if (F.ev.size > S.en.length + 40) for (const [k, v] of F.ev) if (v.seen !== mark) F.ev.delete(k);
   }
@@ -527,6 +565,7 @@ export class View {
       v.seen = mark; const gz = F.hgt(x, y);
       if (q.roll) { if (q.roll === 3) F.wolkeDraw(q, v, x, y, a, g, gz, sp); else F.rollDraw(sim, q, v, x, y, a, g, gz); continue; }
       if (q.bu) { F.bogenDraw(q, v, x, y, a, gz, sp); continue; }
+      if (q.fl !== undefined && q.spr === 'elster') { F.vogelDraw(q, v, x, y, g, gz, sp, few); continue; }
       if (q.fl !== undefined) { F.kugelDraw(q, v, x, y, g, gz, sp, few); continue; }
       const l = hypot(x - v.x0, y - v.y0), u = clamp(l / v.dist, 0, 1), lob = v.frag ? 0 : (LOB[q.spr] || 0) * min(1, v.dist / 150), h = lerp(v.h0, gz + 16, u) + lob * 4 * u * (1 - u);
       // Start an der Waffe, dann weich auf die echte Flugbahn
@@ -546,6 +585,7 @@ export class View {
           case 'biene': F.bit('punkt', bx, by, h, { g: 0, vr: 0, r: 0, s: 0.5, l: 0.45 }); v.tr = 0.06; break;
           case 'ball': F.bit('#0', bx, by, h, { g: 300, s: 0.6, l: 0.4 }); break;
           case 'farbe': F.bit('farbe' + f % 4, bx, by, h, { g: 300, s: 0.45, l: 0.35 }); v.tr = 0.06; break;
+          case 'zett': F.bit('zz', bx, by, h, { g: -20, vr: 0, r: 0, s: q.spr === 'zett' ? 0.26 : 0.34, l: 0.45 }); v.tr = 0.13; break;
           case 'gas': F.bit('spore', bx, by, h, { g: 20, s: 0.5, l: 0.4 }); break;
         } }
       const art = fam(q.spr); if (!few && (art === 'dorn' || art === 'nagel' || art === 'feder' || art === 'licht' || art === 'daune')) { const vv = hypot(q.vx, q.vy) || 1, L = min(l, art === 'licht' ? 44 : q.spr === 'dorn' || art !== 'dorn' ? 26 : 38), dx = q.vx / vv, dy = q.vy / vv, A = [X - CX - dx * (L + 10), h, Y - CY - dy * (L + 10)], B = [X - CX - dx * 8, h, Y - CY - dy * 8]; if (L > 8) F.rib.strip([A, B], t => t * 2.4, 1, 0.99, 0.92, 0.62); }
@@ -567,6 +607,70 @@ export class View {
     const L = v.sp || (v.sp = []); if (sp) { L.push([x - CX, h, y - CY]); if (L.length > 7) L.shift(); } if (L.length > 2 && !few) F.rib.strip(L, t => t * 9 * k, 1, 0.94, 0.78, 0.36);
     v.tr -= g; if (v.tr <= 0 && sp && !few && d > 2) { v.tr = 0.1; F.anim('staub', x, y + 3, gz + 4, 0.42 * k, { fps: 17 }); }
     v.px = x; v.py = y; v.spr = 0;
+  }
+  /** Elster: fliegt hoch, stürzt sich auf ihr Ziel, pickt zu und trägt die Beute heim */
+  vogelDraw(q, v, x, y, g, gz, sp, few) {
+    const F = this, z = q.hb ? 0 : F.ev.get(q.tg), X1 = z ? z.X : q.sx, Y1 = z ? z.Y : q.sy, d = hypot(X1 - x, Y1 - y), k = q.r / 13 * (q.ix < 0 ? 0.78 : 1) * 0.95; if (v.hg === undefined) { v.hg = F.hgt(q.sx, q.sy) + 62; v.nk = 0; v.fl = q.vx < 0 ? -1 : 1; }
+    const ziel = z ? gz + 21 + min(1, max(0, d - 14) / 90) * 52 : q.hb ? gz + 54 + min(1, d / 110) * 24 : gz + 74, alt = v.hg, dx = x - v.px, l = hypot(dx, y - v.py); v.hg += (ziel - v.hg) * min(1, g * 12); if (abs(dx) > 0.8) v.fl = dx > 0 ? 1 : -1;
+    if (l > 0.5) v.nk += (clamp((v.hg - alt) * 1.1 / l - (y - v.py) / l * 0.35, -0.75, 0.75) - v.nk) * min(1, g * 14);
+    const pick = F.now - (v.pk || -9) < 0.2, stz = z && d < 95 && v.hg - alt < -0.4 && !pick, f = stz ? 4 : (q.be ? 5 : 0) + (floor(F.now * (pick ? 26 : 15) + v.ph) & 3), h = v.hg + (stz ? 0 : sin(F.now * 15 + v.ph) * 1.6);
+    F.shots.put(F.shotImg('elster', f), x - CX, h, y - CY + 2, k, k, v.fl, v.nk, 1, h - gz);
+    const L = v.sp || (v.sp = []); if (sp) { L.push([x - CX, h, y - CY]); if (L.length > 8) L.shift(); } if (L.length > 2 && !few) { F.rib.strip(L, t => t * 5 * k, 0.25, 0.31, 0.55, 0.3); F.rib.strip(L, t => t * 1.8 * k, 0.62, 0.9, 0.86, 0.75); } // schillernde Bahn
+    if (q.be && sp && rnd() < g * 7) F.bit('glanz', x, y, h - 14, { vh: -10, g: 60, s: 0.34, l: 0.4 });
+    v.px = x; v.py = y; v.spr = 0;
+  }
+  /** Rasensprenger und Stromleitungen: beides steht dauernd im Bild, darum wird es aus dem Spielstand gezeichnet */
+  netzeDraw(sim, a, g, sp) {
+    const F = this, S = sim.S;
+    for (const t of S.tw) {
+      const s = sim.st.get(t.id), v = F.tv.get(t.id); if (!s || !v) continue;
+      if (s.netz) F.kabelDraw(sim, t, s, v, g, sp);
+      if (S.phase === 'run') for (let i = 0; i < s.atk.length; i++) if (s.atk[i].k === 'strahl' && t.fk[i]) F.strahlDraw(t, s, s.atk[i], t.fk[i], v, S, a, g, sp);
+    }
+  }
+  /** Der Strahl hinkt außen nach wie bei einem echten Gartenschlauch, helle Schlieren laufen nach außen, am Ende platscht es */
+  strahlDraw(t, s, A, K, v, S, a, g, sp) {
+    const F = this, alt = S.time + a - K[1], voll = s.ab === 'vollepulle' && t.fin > S.time; if (alt > 14) return; v.gl = F.now + 0.1;
+    const n = voll ? max(3, A.n) : A.n, R = voll ? 860 : A.rng || s.range, w = P2 / A.um * (voll ? 1.6 : 1), soll = K[0] - w * 3 + w * min(3, alt) + (TURN ? PI / 2 : 0); if (v.sw === undefined) v.sw = soll; { let d = (soll - v.sw) % P2; if (d > PI) d -= P2; if (d < -PI) d += P2; v.sw = abs(d) > 1.2 ? soll : v.sw + d * min(1, g * 30); }
+    const eig = t.t === 'elefant', [mx, my, mh] = eig ? F.muzzle(t, v) : [v.x, v.y + 2, v.h + 92], aus = clamp((14 - alt) / 6, 0, 1), seife = A.spr === 'seife', lag = min(0.55, w * 7), N = voll ? 16 : 8, dick = (voll ? 1.45 : 1) * (0.85 + min(20, A.dmg) * 0.016), [r1, g1, b1] = seife ? [0.8, 0.93, 1] : [0.33, 0.74, 0.95];
+    for (let i = 0; i < n; i++) {
+      const P = [], b = v.sw + P2 * i / n, eh = F.hgt(t.x + cos(b) * R, t.y + sin(b) * R) + 5, at = u => { const q = b + (0.3 - u * 0.6) * lag, r = R * u; return [t.x + cos(q) * r + (mx - t.x) * (1 - u) - CX, lerp(mh, eh, u * u) + sin(u * PI) * (voll ? 40 : 15) + sin(F.now * 21 + u * 13 + i) * 2.4 * u, t.y + sin(q) * r + (my - t.y) * (1 - u) - CY]; };
+      for (let j = 0; j <= N; j++) P.push(at(j / N));
+      F.rib.strip(P, u => (3.6 + u * 5) * dick, IR, IG, IB, 0.85 * aus); F.rib.strip(P, u => (2.2 + u * 4) * dick, r1, g1, b1, 0.95 * aus); F.rib.strip(P, u => (0.8 + u * 1.5) * dick, 0.9, 0.98, 1, 0.9 * aus);
+      for (let k = 0; k < (voll ? 5 : 2); k++) { const u0 = (F.now * (voll ? 1.3 : 2.1) + k / (voll ? 5 : 2) + i * 0.37) % 1, q = [0, 0.05, 0.1].map(z => at(min(1, u0 + z))); F.rib.strip(q, z => sin(0.3 + z * 2.6) * (1.6 + u0 * 1.9) * dick, 1, 1, 1, 0.95 * aus); }
+      if (sp && !voll) { const e = P[N], x = e[0] + CX, y = e[2] + CY; if (rnd() < g * 9 && F.fx.length < 120) F.anim('spritz', x + (rnd() - 0.5) * 14, y + (rnd() - 0.5) * 10, eh + 3, 0.5 + rnd() * 0.25, { fps: 17 }); if (rnd() < g * 7) F.decal('ring', x, y, 0.06, 0.4, { gr: 0.34, u: 1, r: 0, c: [0.62, 0.88, 0.97] }); }
+      if (sp && rnd() < g * (voll ? 26 : 9)) { const u = 0.3 + rnd() * 0.7, e = at(u); F.bit(seife && rnd() < 0.6 ? 'schaumb' : seife ? 'blase' : 'wasser', e[0] + CX, e[2] + CY, e[1], { vx: (rnd() - 0.5) * 70, vy: (rnd() - 0.5) * 70, vh: 30 + rnd() * 50, g: 340, vr: 0, r: 0, s: 0.3 + rnd() * 0.2, l: 0.5 }); }
+    }
+  }
+  /** Leitungen des Zitteraals: hängen durch und wippen, unter Strom glimmen sie. Am anderen Ende steckt ein Stecker */
+  kabelDraw(sim, t, s, v, g, sp) {
+    const F = this, S = sim.S, alle = s.ab === 'starkstrom' && t.fin > S.time, st = F.bitImg('stecker'), L = alle ? S.tw.filter(u => u.id !== t.id && !TOWERS[u.t].hidden).slice(0, 40) : s.netz;
+    for (const u0 of L) {
+      const u = tower(u0), [A, B] = F.kabelEnden(t, v, u), d = hypot(B[0] - A[0], B[2] - A[2]), sag = min(26, d * 0.11) + sin(F.bob * 1.7 + u.id) * 1.4, N = alle ? 5 : 7, P = [], heiss = clamp(1 - (F.now - ((v.zp && v.zp.get(u.id)) || -9)) * 3, alle ? 0.55 : 0, 1);
+      for (let j = 0; j <= N; j++) { const q = j / N; P.push([lerp(A[0], B[0], q) - CX, lerp(A[1], B[1], q) - sag * 4 * q * (1 - q), lerp(A[2], B[2], q) - CY]); }
+      if (heiss > 0) F.rib.strip(P, () => 6.5, 1, 0.9, 0.35, 0.34 * heiss); F.rib.strip(P, () => 2.7, IR, IG, IB, 1); F.rib.strip(P, () => 1.25, lerp(0.94, 1, heiss), lerp(0.5, 0.95, heiss), lerp(0.23, 0.6, heiss), 1);
+      if (st) { const e = P[N - 1], fl = P[N][0] < e[0] ? -1 : 1; F.over.put(st, P[N][0], P[N][1], P[N][2] + 2, 0.95, 0.95, fl, clamp(atan2(P[N][1] - e[1] - (P[N][2] - e[2]) * 0.8, abs(P[N][0] - e[0]) + 0.01), -1.4, 1.4), 1, 0); }
+      if (sp && s.lad && S.phase === 'run' && rnd() < g * 0.9) F.anim('funkel', u.x + (rnd() - 0.5) * 34, u.y + 3, B[1] + 34 + (rnd() - 0.5) * 40, 0.9, { fps: 14, top: 1 });
+    }
+  }
+  /** Gardist: marschiert vom Schilderhaus auf den Weg, stemmt sich gegen die Glibber und sticht mit der Möhre zu */
+  gardeDraw(sim, q, age, mark, g) {
+    const F = this, S = sim.S; let v = F.nv.get(q.id); if (!v) F.nv.set(q.id, v = { hi: -9, dir: q.x > q.sx ? 1 : -1, ph: rnd() * 9 }); v.seen = mark; v.nr = q.nr % 3; v.o = q.o; v.spr = q.spr; v.X = q.x; v.Y = q.y; F.wn = 1;
+    let x = q.x, y = q.y, f = 0, hop = 0, sq = 0, dreh = 1; const dt = F.now - v.hi;
+    if (age < 20) { const u = age / 20; x = lerp(q.sx, x, u); y = lerp(q.sy, y, u); hop = abs(sin(age * 0.78)) * 11; f = floor(age / 3.4) % 2 ? 3 : 0; }
+    else {
+      if (!v.da) { v.da = 1; F.anim('staub', x, y + 5, F.hgt(x, y) + 5, 0.7, { fps: 16 }); } if (abs(q.vx) > 0.15) v.dir = q.vx > 0 ? 1 : -1;
+      const t = sim.byT.get(q.o), s = t && sim.st.get(t.id), A = s && s.atk[q.ix], rem = A ? (t.cd[q.ix] || 0) / ((S.wir > S.time ? 1.8 : 1) * (t.bf > S.time ? t.bm : 1)) : 99;
+      if (dt < 0.16) { f = 2; const l = sin(dt / 0.16 * PI) * 10; x += q.vx * l; y += q.vy * l; sq = -0.08; } else if (dt < 0.25) { f = 3; sq = 0.06; } else if (dt < 1.3 && rem < 4) { f = 1; sq = 0.1; } else sq = sin(F.bob * 5 + v.ph) * 0.022;
+      if (v.rd && dt < 0.3) { f = 2; dreh = cos(dt / 0.3 * PI * 3); if (abs(dreh) < 0.15) dreh = 0.15; } // Wirbelangriff
+      if (q.kr < q.mx * 0.35 && rnd() < g * 5) F.bit('wasser', x - v.dir * 8, y + 2, F.hgt(x, y) + 40, { vh: 70, vx: -v.dir * 40, s: 0.3, l: 0.4, vr: 0, r: 0 });
+    }
+    const gz = F.hgt(x, y), k = q.spr === 'goldgarde' ? 1.08 : 1; F.shots.put(F.shotImg(q.spr, v.nr * 4 + f), x - CX, gz + 25 * k * (1 - sq) + hop, y - CY + 3, k * (1 + sq * 0.8), k * (1 - sq), v.dir * dreh, 0, 1, hop + 25 * k);
+    if (q.kr < q.mx && age > 20) { const h = gz + 52 * k, u = max(0, q.kr / q.mx), X = x - CX, Z = y - CY; F.rib.strip([[X - 14, h, Z], [X + 14, h, Z]], () => 3.4, IR, IG, IB, 1); if (u > 0.02) F.rib.strip([[X - 12.6, h, Z], [X - 12.6 + 25.2 * u, h, Z]], () => 1.9, u > 0.35 ? 0.55 : 0.94, u > 0.35 ? 0.82 : 0.4, 0.33, 1); } // wie lange er noch durchhält
+  }
+  /** Schildwall: fünf Schilde wachsen quer über den Weg aus dem Boden */
+  wallDraw(q, age, ende) {
+    const F = this, im = F.shotImg('schild', 0), gz = F.hgt(q.x, q.y); for (let i = -2; i < 3; i++) { const u = clamp(age / 9 - abs(i) * 0.16, 0, 1), k = max(0.02, (u < 1 ? backOut(u) : 1) * clamp(ende / 10, 0, 1)), x = q.x - q.vy * i * 20 + q.vx * (i % 2 ? 4 : 0), y = q.y + q.vx * i * 20 + q.vy * (i % 2 ? 4 : 0); F.shots.put(im, x - CX, gz + 27 * k + abs(sin(F.bob * 9 + i * 1.7)) * 1.6, y - CY + 2, 1, k, 1, sin(F.bob * 7 + i) * 0.03, 1, 27 * k); }
   }
   /** Regenwolke: schwebt über dem Weg, darunter fallen Tropfen oder Flocken */
   wolkeDraw(q, v, x, y, a, g, gz, sp) {
@@ -616,10 +720,11 @@ export class View {
     else { const dx = X - v.px, dy = Y - v.py; if (hypot(dx, dy) > 0.3 && q.fly <= 0) v.an = atan2(dy, dx); if (v.an === undefined) { const o1 = {}, o2 = {}, P = sim.paths[q.p]; pathAt(P, q.d, o1); pathAt(P, q.d - 6, o2); v.an = atan2(o2.y - o1.y, o2.x - o1.x); } const an = v.an; this.qt.setFromEuler(this.eu.set(0, -an, 0)); const q2 = new T.Quaternion().setFromAxisAngle(this.v2.set(0, 0, 1), -v.rr); this.qt.multiply(q2); const dick = clamp(q.r / 20, 1, 1.5); F.logs.add(this.m4.compose(this.v1.set(X - CX, h + (dick - 1) * 10, Y - CY), this.qt, this.v2.set(dick, dick, 0.6 + dick * 0.4))); if (q.fly <= 0 && rnd() < g * 9) F.anim('staub', X - cos(an) * 12, Y - sin(an) * 12 + 4, gz + 3, 0.5, { fps: 15 }); if (q.fx && q.fx.fire) for (let i = 0; i < 3; i++) { const o = F.fxImg('flammchen', (floor(F.bob * 11) + i) % 4); if (o) F.over.put(o, X - CX - sin(an) * (i - 1) * 15, h + 16, Y - CY + cos(an) * (i - 1) * 15 + 6, 0.95, 0.95, 1, 0, 1, 0); } }
     v.px = X; v.py = Y; v.spr = 0;
   }
-  trapsDraw(sim, a) {
+  trapsDraw(sim, a, g) {
     const F = this, S = sim.S, mark = F.tick; if (F.nv.size > S.tr.length + 30) for (const [k, v] of F.nv) if (v.seen < mark - 2) F.nv.delete(k);
-    for (const q of S.tr) { const age = S.time + a - q.bt; if (q.web) { F.netzDraw(q, age, mark); continue; } let x = q.x, y = q.y, h = F.hgt(x, y), s = (0.72 + 0.28 * q.ch / q.mx) * (q.bo ? 1.2 : 1);
+    for (const q of S.tr) { const age = S.time + a - q.bt; if (q.web) { F.netzDraw(q, age, mark); continue; } if (q.gd) { F.gardeDraw(sim, q, age, mark, g); continue; } if (q.wl) { F.wallDraw(q, age, q.end - S.time - a); continue; } let x = q.x, y = q.y, h = F.hgt(x, y), s = (0.72 + 0.28 * q.ch / q.mx) * (q.bo ? 1.2 : 1);
       if (age < 10) { const u = age / 10; x = lerp(q.sx, q.x, u); y = lerp(q.sy, q.y, u); h = lerp(20, h, u) + 4 * u * (1 - u) * 80; F.inst(F.trap, x, h, y, u * 6, u * 4, 0, 0.55); } else { const u = clamp((age - 10) / 7, 0, 1); F.inst(F.trap, x, h, y, 0, q.id % 7, 0, s, null, s * (u < 1 ? backOut(u) : 1)); } }
+    if (F.wn) { F.wn = 0; for (const [k, v] of F.nv) if (v.o) { if (v.seen < mark) { F.nv.delete(k); F.heimlauf(sim, v, v.X, v.Y); } else F.wn = 1; } } // Runde vorbei: Alle Gardisten gehen heim
   }
 
   /** Netz: fliegt als Wollknäuel hin, spannt sich zwischen zwei Nadeln auf und sackt durch, je mehr Glibber es gefangen hat */
@@ -643,9 +748,10 @@ export class View {
       const o = p.k === 'ei' ? F.shotImg('ei', 0) : F.bitImg(p.k === 'punkt' ? 'spore' : p.k); if (!o) continue; const al = p.t > p.l * 0.7 ? (p.l - p.t) / (p.l * 0.3) : 1, s = p.s * (0.4 + 0.6 * al), r = p.k[0] === '#' ? atan2(p.vh * 0.8 - p.vy * 0.6, p.vx) : p.r; F.over.put(o, p.x - W2, p.h, p.y - H2 + 2, s, s, 1, r, 1, 0); }
     if (dead) F.part = F.part.filter(p => !p.x0);
     // eingesaugte Glibber, fallende Nüsse, fliegende Fusionspartner
-    dead = 0; for (const q of F.ghosts) { q.t += g; const u = q.t / q.l; if (u >= 1) { q.x0 = dead = 1; continue; } const e = q.spin ? u * u : u, x = lerp(q.x, q.x1, e), y = lerp(q.y, q.y1, e); let h = lerp(q.h0 === undefined ? 16 : q.h0, q.h1, q.fall ? u * u : e) + (q.arc || 0) * 4 * u * (1 - u), s = q.s || 1, o;
+    dead = 0; for (const q of F.ghosts) { q.t += g; const u = max(0, q.t / q.l); if (u >= 1) { q.x0 = dead = 1; continue; } const e = q.spin ? u * u : u, x = lerp(q.x, q.x1, e), y = lerp(q.y, q.y1, e); let h = lerp(q.h0 === undefined ? 16 : q.h0, q.h1, q.fall ? u * u : e) + (q.arc || 0) * 4 * u * (1 - u), s = q.s || 1, o;
       if (q.bounce) { h = q.h1 + abs(sin(q.t * 5)) * 26; s *= u > 0.85 ? (1 - u) / 0.15 : 1; }
-      if (q.g !== undefined) { o = F.glibImg(q.g, 'h'); s = ENEMIES[q.g].r * 2.45 / 80 * (1 - e * 0.75); } else if (q.hero) { const im = F.heroImg(q.hero, 0, 0, null, 'i0', 1); s = HS * (1 - e * 0.6); F.air.put(im, x - W2, h, y - H2, s, s, 1, u * 9, 1, h, 1, 1, 0.9, u * 0.7); continue; } else if (q.shot) o = F.shotImg(q.shot, floor(q.t * 12)); else if (q.bit) o = F.bitImg(q.bit); else if (q.moon) { o = F.decImg('mond', 1); s = 1.7; F.top.put(o, x - W2, h, y - H2, s, s, 1, 0, min(1, u * 5, (1 - u) * 5), 0); continue; }
+      if (q.lauf) { const x = lerp(q.x, q.x1, u), y = lerp(q.y, q.y1, u), z = F.hgt(x, y), hp = abs(sin(u * 14)) * 10, k = u > 0.85 ? (1 - u) / 0.15 : 1; F.shots.put(F.shotImg(q.lauf, q.c + (floor(q.t * 9) & 1 ? 3 : 0)), x - W2, z + 25 * k + hp, y - H2 + 3, k, k, q.x1 > q.x ? 1 : -1, 0, 1, hp + 25); continue; }
+      if (q.g !== undefined) { o = F.glibImg(q.g, 'h'); s = ENEMIES[q.g].r * 2.45 / 80 * (1 - e * 0.75); } else if (q.hero) { const im = F.heroImg(q.hero, 0, 0, null, 'i0', 1); s = HS * (1 - e * 0.6); F.air.put(im, x - W2, h, y - H2, s, s, 1, u * 9, 1, h, 1, 1, 0.9, u * 0.7); continue; } else if (q.shot) o = F.shotImg(q.shot, floor(q.t * 12)); else if (q.bit) o = F.bitImg(q.bit); else if (q.moon) { o = F.decImg('mond', 1); s = q.moon < 1 ? q.moon : 1.7; F.top.put(o, x - W2, h, y - H2, s, s, 1, 0, min(1, u * 5, (1 - u) * 5), 0); continue; }
       if (o) F.top.put(o, x - W2, h, y - H2, s, s * (q.flip ? -1 : 1), 1, q.spin ? u * 8 : q.shot ? 0 : 0, 1, 0); if (q.fall) F.dec.put(F.decImg('russ') || o, x - W2, F.hgt(x, y) + 1, y - H2, s * 0.25 * u, s * 0.25 * u, 1, 0, 0.8, 0); }
     if (dead) F.ghosts = F.ghosts.filter(p => !p.x0);
     // Strahlen
@@ -658,12 +764,17 @@ export class View {
   }
   beamDraw(b) {
     const F = this, u = b.t / b.l, W2 = CX, H2 = CY, P = b.pts;
+    if (b.spr === 'gaehn') { // drei weiche Bögen laufen vom Maul weg
+      for (let k = 0; k < 3; k++) { const e = u * 1.45 - k * 0.2; if (e <= 0.02 || e >= 1) continue; const R = b.R * ease(e), al = (1 - e) * min(1, e * 6), m = b.half > 3 ? 52 : max(14, floor(b.half * 17)), h = lerp(b.h, F.hgt(b.x, b.y) + 16, min(1, e * 1.5)), p = []; for (let j = 0; j <= m; j++) { const w = b.w + (j / m * 2 - 1) * b.half, r = R * (1 + 0.03 * sin(j / m * 2 * b.half * 7 + k * 2 + b.t * 9)); p.push([b.x + cos(w) * r - W2, h, b.y + sin(w) * r - H2]); }
+        const zu = b.half > 3 ? 1 : 0, q = 4.6 * (0.6 + e * 0.7), br = t => (zu ? 1 : 0.25 + 0.75 * sin(t * PI)) * q; F.rib.strip(p, t => br(t) + 1.3, 0.2, 0.27, 0.52, 0.6 * al); F.rib.strip(p, br, 0.7, 0.86, 1, al); F.rib.strip(p, t => br(t) * 0.4, 1, 1, 1, al); }
+      return;
+    }
     for (let i = 0; i + 1 < P.length; i++) {
       const A = P[i], B = P[i + 1], L = hypot(B[0] - A[0], B[2] - A[2]), n = max(3, floor(L / 17)), q = [];
-      if (b.spr === 'blitz') { // dreimal neu gezackt, dann weg
+      if (b.spr === 'blitz' || b.spr === 'strom') { // dreimal neu gezackt, dann weg
         const k = floor(b.t / 0.05), rr = j => { const s = sin((j + 1) * 12.9898 + k * 78.233 + i * 37.7 + b.s) * 43758.5453; return s - floor(s) - 0.5; };
         for (let j = 0; j <= n; j++) { const t = j / n, m = j && j < n ? 1 : 0; q.push([lerp(A[0], B[0], t) - W2 + rr(j) * 26 * m, lerp(A[1], B[1], t) + 26 * t * (1 - t) + rr(j + 50) * 18 * m, lerp(A[2], B[2], t) - H2 + rr(j + 20) * 22 * m]); }
-        const w = (1 - u * 0.6) * (1 - i * 0.05); F.rib.strip(q, t => (7.5 - t * 2) * w, IR, IG, IB, 1); F.rib.strip(q, t => (5 - t * 1.6) * w, 1, 0.83, 0.3, 1); F.rib.strip(q, t => (2.2 - t * 0.6) * w, 1, 1, 0.94, 1);
+        const w = (1 - u * 0.6) * (1 - i * 0.05) * (b.k || 1), bl = b.spr === 'strom'; F.rib.strip(q, t => (7.5 - t * 2) * w, IR, IG, IB, 1); if (bl) F.rib.strip(q, t => (5 - t * 1.6) * w, 0.35, 0.8, 1, 1); else F.rib.strip(q, t => (5 - t * 1.6) * w, 1, 0.83, 0.3, 1); F.rib.strip(q, t => (2.2 - t * 0.6) * w, 1, 1, 0.94, 1);
       } else if (b.spr === 'hypno') { // wandernde Schlangenlinie
         const m = 26, e = min(1, u * 2.4), s0 = max(0, u * 2 - 1); for (let j = 0; j <= m; j++) { const t = s0 + (e - s0) * j / m, w = sin(t * 16 - b.t * 40) * 11 * sin(t * PI); q.push([lerp(A[0], B[0], t) - W2, lerp(A[1], B[1], t) + w, lerp(A[2], B[2], t) - H2]); }
         F.rib.strip(q, t => 5.4, IR, IG, IB, 1); F.rib.strip(q, t => 3.2, 0.85, 0.6, 1, 1); F.rib.strip(q, t => 1.2, 1, 0.92, 0.66, 1);
@@ -691,8 +802,13 @@ export class View {
       if (na && !F.tor.slice(0, j).some(w => hypot(w.xs[w.k] - p.xs[p.k], w.ys[w.k] - p.ys[p.k]) < 40)) { const k = at(58), x = p.xs[k], y = p.ys[k]; F.over.put(na, x - CX, F.hgt(x, y) + 42 + 7 * abs(sin(F.bob * 2.6)), y - CY, 1.15, 1.15, 1, 0, A, 0); }
     });
   }
+  /** Zitteraal beim Setzen: wohin würden die Leitungen führen? Gelb kreuzt den Weg, grau nicht */
+  kabelVorschau(sim, p) {
+    const F = this, Z = sim.__o || sim, k = p.x + ',' + p.y + ',' + Z.S.tw.length; if (F.kvk !== k) { F.kvk = k; F.kv = Z.kabel(p.von || 0, p.x, p.y).map(z => [z[0], ...toView(z[1].x, z[1].y)]); }
+    const [x, y] = toView(p.x, p.y), h = F.hgt(x, y) + 40; for (const [quer, u, w] of F.kv) { const h1 = F.hgt(u, w) + 26, q = []; for (let i = 0; i <= 8; i++) { const t = i / 8; q.push([lerp(x, u, t) - CX, lerp(h, h1, t) - 40 * t * (1 - t), lerp(y, w, t) - CY]); } F.rib.strip(q, () => 3.4, IR, IG, IB, 0.8); F.rib.strip(q, () => 1.8, quer ? 1 : 0.72, quer ? 0.84 : 0.72, quer ? 0.24 : 0.76, 1); }
+  }
   placeDraw(sim) {
-    const F = this; let p = F.place; if (!p) { F.ring2.off(); return; } if (TURN) { const [x, y] = toView(p.x, p.y); p = { ...p, x, y }; }
+    const F = this; let p = F.place; if (!p) { F.ring2.off(); return; } if (p.t === 'aal') F.kabelVorschau(sim, p); if (TURN) { const [x, y] = toView(p.x, p.y); p = { ...p, x, y }; }
     const h = F.hgt(p.x, p.y), im = F.heroImg(p.t, p.a || 0, p.b || 0, p.es || null, 'i' + floor(F.bob * 6.4 % idleN(p.t)), 1), bob = abs(sin(F.bob * 5)) * 5; F.ring2.set(p.x, p.y, h, p.r > 900 ? 40 : p.r, p.ok ? '#c8f7a0' : '#ff6a6a');
     F.top.n < 0; F.air.put(im, p.x - CX, h + 8 + bob, p.y - CY, HS, HS, p.x > CX ? -1 : 1, 0, 0.92, 8 + bob, 1, 0.25, 0.25, p.ok ? 0 : 0.5);
   }

@@ -32,7 +32,7 @@ export const SCHULE = {
   hoernchen: [
     { n: 'Schnelle Backe', ...tempo(5, 'Wirft # schneller.') }, { n: 'Weiter Wurf', ...weit(4) },
     { n: 'Großer Knall', d: l => `Explosionen sind ${5 * l} % größer.`, f: (s, l) => { a0(s).splash *= 1 + 0.05 * l; } },
-    { n: 'Harte Schale', d: () => 'Nüsse treffen auch Lakritz und Marmor.', f: s => { if (a0(s).ty === KN) a0(s).ty = WU; } }],
+    { n: 'Harte Schale', d: () => 'Nüsse treffen auch Lakritz und Marmor. Das Nussbeben kann das schon und macht dafür 2 Schaden mehr.', f: s => { if (a0(s).ty === KN) a0(s).ty = WU; else a0(s).dmg += 2; } }],
   eule: [
     { n: 'Ruhige Kralle', ...tempo(5, 'Schießt # schneller.') }, { n: 'Großwildjagd', ...boss(8) }, { n: 'Nachtschicht', ...billig(3) },
     { n: 'Zweiter Streich', d: () => 'Jede Feder springt auf 1 weiteren Glibber über.', f: s => { a0(s).bounce = (a0(s).bounce || 0) + 1; } }],
@@ -103,6 +103,25 @@ export const SCHULE = {
     { n: 'Schnelle Zunge', d: l => `Greift ${5 * l} % schneller an, egal wen sie nachmacht.`, f: (s, l) => { s.nach.v *= 1 + 0.05 * l; for (const a of s.atk) a.rate /= 1 + 0.05 * l; } }, { n: 'Weiter Blick', ...weit(4) },
     { n: 'Bossdarstellerin', d: l => `Treffer machen ${8 * l} % mehr Schaden an Bossen.`, f: (s, l) => { s.nach.bk = 0.08 * l; for (const a of s.atk) fx(a).bk = 0.08 * l; } },
     { n: 'Schauspielschule', d: () => 'Macht Nachbarn eine Ausbaustufe weiter nach. Kann sie das schon bis Stufe 4, greift sie 10 % schneller an.', f: s => { if (s.nach.lv < 4) s.nach.lv++; else { s.nach.v *= 1.1; for (const a of s.atk) a.rate /= 1.1; } } }],
+  elster: [
+    { n: 'Kurze Rast', ...tempo(6, 'Startet # schneller zum nächsten Flug.') }, { n: 'Weiter Horizont', ...weit(4) },
+    { n: 'Schatzkammer', d: l => `Bringt je Runde ${2 * l} Beutestücke mehr nach Hause.`, f: (s, l) => { a0(s).cap += 2 * l; } },
+    { n: 'Doppelpick', d: () => 'Pickt je Flug 1 Glibber mehr.', f: s => { a0(s).fl += 1; } }],
+  elefant: [
+    { n: 'Flinke Füße', d: l => `Dreht sich ${5 * l} % schneller.`, f: (s, l) => { a0(s).um /= 1 + 0.05 * l; } }, { n: 'Langer Atem', ...weit(4) },
+    { n: 'Kräftiger Schubs', d: l => `Schubst ${10 * l} % weiter zurück.`, f: (s, l) => { fx(a0(s)).kb *= 1 + 0.1 * l; } },
+    { n: 'Tiefer Tank', d: () => 'Jeder Strahl macht 1 Schaden mehr und trifft Bosse zusätzlich mit 3.', f: s => { const a = a0(s); a.dmg += 1; fx(a).boss = (fx(a).boss || 0) + 3; } }],
+  faultier: [
+    { n: 'Immer müde', ...tempo(5, 'Gähnt # öfter.') }, { n: 'Weites Gähnen', ...weit(4) },
+    { n: 'Süße Träume', d: l => `Glibber schlafen ${8 * l} % länger.`, f: (s, l) => { const o = fx(a0(s)); o.schl = Math.round(o.schl * (1 + 0.08 * l)); } },
+    { n: 'Weckdienst', d: () => 'Beim Wecken gibt es noch einmal den einfachen Schaden obendrauf.', f: s => { fx(a0(s)).wk += 1; } }],
+  aal: [
+    { n: 'Schneller Puls', ...tempo(5, 'Schlägt # öfter zu.') }, { n: 'Lange Leitung', ...weit(4) }, { n: 'Überspannung', ...boss(8) },
+    { n: 'Verteilerdose', d: () => 'Spannt eine Leitung mehr.', f: s => { s.leit += 1; } }],
+  garde: [
+    { n: 'Frühsport', ...tempo(5, 'Greift # schneller an.') }, { n: 'Weite Runde', ...weit(4) },
+    { n: 'Dickes Fell', d: l => `Hält ${8 * l} % länger durch.`, f: (s, l) => { a0(s).kr = Math.round(a0(s).kr * (1 + 0.08 * l)); } },
+    { n: 'Verstärkung', d: () => 'Ein Gardist mehr steht auf dem Weg.', f: s => { a0(s).n += 1; } }],
 };
 
 /** Werte eines Turms um das Gelernte ergänzen. lk = [l1, l2, l3, Meister] */

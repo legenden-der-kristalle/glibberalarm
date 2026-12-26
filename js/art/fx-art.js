@@ -1,7 +1,7 @@
 // Geschosse und Bild-für-Bild gezeichnete Effekte. Maßstab: 1 Einheit = 1 Spielfeld-Einheit, Mitte bei (0,0), Flugrichtung nach rechts.
 import { ell, INK, PAPER, rand } from './ink.js';
-import { star, flame, nut, bee, sheep, bumer, glove, rolle, wetter, lupe, bunt } from './heroes.js';
-const { cos, sin, PI } = Math, P2 = PI * 2;
+import { star, flame, nut, bee, sheep, bumer, glove, rolle, wetter, lupe, bunt, schwein, elsterflug, stecker } from './heroes.js';
+const { cos, sin, abs, PI } = Math, P2 = PI * 2;
 /** gezackter oder lappiger Kranz */
 const burst = (n, R, r, jit, seed, sharp, sq = 1, off = 0) => {
   const q = rand(seed), p = [], st = P2 / n;
@@ -21,6 +21,7 @@ const cloud = (g, l, f, sh, w) => { for (const [x, y, r] of l) g.shape(ell(x, y,
 const dunst = (g, f, c, d) => { const q = rand(23), n = 7, l = [], z = [8, 14, 17, 16, 12, 7, 3.4][f], R = [3, 11, 17, 21, 26, 30, 33][f]; for (let i = 0; i < n; i++) { const a = i / n * P2 + f * 0.14, m = 0.7 + q() * 0.55; l.push([cos(a) * R, sin(a) * R * 0.72 - f * 1.4, z * m]); } if (f < 4) l.push([0, -f * 1.4, z * 1.1]); cloud(g, l, c, d, 2.7 - f * 0.26); if (f > 1 && f < 5) { const k = f * 0.5; g.stroke([[-9 + k, 4 - f], [-3, -5 - f], [5, 0 - f], [1, 5 - f]], 2.2, d, 0.3, 0.3); } };
 
 // ---------- Geschosse ----------
+const wache = (g, f, gold) => { g.c.translate(-14, 25); g.c.scale(gold ? 0.52 : 0.47, gold ? 0.52 : 0.47); schwein(g, f >> 2, [0, -1, 1, -0.12][f % 4], { gold, panzer: 1, helm: gold ? 2 : 1, lang: gold }); };
 const maeh = (black, helm) => ({ n: 3, w: 62, h: 56, d: (g, f) => { const s = [[1, 1], [1.06, 0.93], [0.94, 1.08]][f]; g.c.rotate([0, 0.16, -0.18][f]); g.c.scale(s[0], s[1]); sheep(g, -3, 2, 0.88, black, helm); } });
 export const SHOT = {
   dorn: { n: 1, w: 34, h: 10, d: g => { g.shape([[-15, -3.4, 1], [-13, 0, 1], [-15, 3.4, 1], [4, 3, 1], [16, 0, 1], [4, -3, 1]], { fill: '#6d4630', shade: '#3e241f', s: [0, -2], w: 2 }); g.stroke([[-10, -0.6], [4, -0.8]], 1.6, '#d9a066', 0.4, 0.2); } },
@@ -60,6 +61,13 @@ export const SHOT = {
   eiswolke: { n: 3, w: 78, h: 48, d: (g, f) => { g.c.scale([1, 1.04, 0.97][f], [1, 0.96, 1.03][f]); wetter(g, 0, 5, 1.18, '#cfe6f7', '#86b4dc', 0); for (const [x, y] of [[-14, 0], [2, -8], [15, 0]]) for (let i = 0; i < 3; i++) { const a = i * PI / 3; g.stroke([[x + cos(a) * -4.6, y + sin(a) * -4.6], [x + cos(a) * 4.6, y + sin(a) * 4.6]], 1.8, '#ffffff', 1, 1); } } },
   faust: { n: 1, w: 44, h: 36, d: g => { g.shape([[-19, -8], [-9, -9], [-8, 9], [-19, 8]], { fill: '#fff6e4', shade: '#d9cbb5', s: [-2, -2], w: 2.2 }); g.stroke([[-14, -8], [-14, 8]], 2, '#d9483b', 1, 1); glove(g, 5, 0, 13, '#d9483b', '#8f2333'); } },
   riesenlupe: { n: 1, w: 124, h: 128, d: g => lupe(g, -8, -10, 38, 13, 16, '#ffd34d', 1, 1) },
+  // Elster im Flug: 0–3 Flügelschlag, 4 Sturzflug, 5–8 mit Beute auf dem Heimweg
+  elster: { n: 9, w: 88, h: 84, d: (g, f) => { g.c.translate(1, 4); g.c.scale(0.5, 0.5); const s = [1, 0.25, -0.75, 0.25][(f > 4 ? f - 5 : f) % 4]; elsterflug(g, s, 0, f > 4 ? 1 + (f - 5) % 4 % 2 : 0, f === 4); } },
+  zett: { n: 2, w: 30, h: 30, d: (g, f) => { g.c.rotate(f ? 0.16 : -0.12); g.shape([[-9, -10, 1], [10, -10, 1], [10, -5, 1], [-1, 5, 1], [10, 5, 1], [10, 11, 1], [-10, 11, 1], [-10, 6, 1], [1, -4, 1], [-9, -4, 1]], { fill: '#bcd9ff', shade: '#7aa2e6', s: [-2, -3], w: 2.2 }); } },
+  saegezett: { n: 2, w: 40, h: 40, d: (g, f) => { g.c.rotate(f ? 0.2 : -0.16); const z = []; for (let i = 0; i < 5; i++) z.push([12 - i * 5, 14 + (i % 2 ? 0 : 5), 1]); g.shape([[-14, -14, 1], [-9, -18, 1], [-4, -14, 1], [1, -18, 1], [6, -14, 1], [11, -18, 1], [14, -14, 1], [14, -7, 1], [-1, 6, 1], [14, 6, 1], [14, 14, 1], ...z, [-14, 14, 1], [-14, 7, 1], [1, -6, 1], [-14, -6, 1]], { fill: '#e4ecf6', shade: '#94a0b8', s: [-2, -3], w: 2.4 }); g.stroke([[-10, -10], [9, -10]], 1.8, '#f2b632', 1, 1); g.stroke([[-10, 10], [9, 10]], 1.8, '#f2b632', 1, 1); } },
+  // Gardisten: drei Fellfarben mal vier Haltungen (stehen, ausholen, stechen, laufen); der goldene trägt Rüstung
+  garde: { n: 12, w: 104, h: 62, d: (g, f) => wache(g, f, 0) }, goldgarde: { n: 12, w: 112, h: 66, d: (g, f) => wache(g, f, 1) },
+  schild: { n: 1, w: 48, h: 60, d: g => { g.shape([[-20, -22, 1], [0, -27], [20, -22, 1], [20, 4], [12, 19], [0, 27, 1], [-12, 19], [-20, 4]], { fill: '#8d97b5', shade: '#5a6486', s: [-3, -4], hi: '#dfe6f2', h: [2, 3], w: 3 }); g.shape([[-15, -17, 1], [0, -21], [15, -17, 1], [15, 3], [9, 14], [0, 20, 1], [-9, 14], [-15, 3]], { fill: '#d9483b', shade: '#9a2a3c', s: [-3, -4], w: 2 }); g.shape(ell(0, 2, 6, 5.4), { fill: '#fff6e4', line: 0 }); for (const [x, y] of [[-8, -6], [-2.7, -10], [2.7, -10], [8, -6]]) g.dot(x, y, 2.5, '#fff6e4'); for (const [x, y] of [[-17, -20], [17, -20], [0, 23]]) g.dot(x, y, 1.7); } },
   kugel: { n: 1, w: 24, h: 24, d: g => { blob(g, 0, 0, 9.4, '#5b6172', '#2f3346', 2.2); g.dot(-3.2, -3.6, 2.3, '#c3ccda'); } },
 };
 
@@ -109,6 +117,10 @@ export const FX = {
   flammchen: { n: 4, s: 44, d: (g, f) => { g.c.scale([0.8, 1, 0.94, 0.7][f], [0.8, 1.08, 0.9, 0.62][f]); g.c.translate(0, 9); g.c.transform(1, 0, [0, 0.16, -0.18, 0.1][f], 1, 0, 0); flame(g, 0, 0, 11); } },
   dunst: { n: 7, s: 92, d: (g, f) => dunst(g, f, '#b993ea', '#8a5cc9') },
   dunstg: { n: 7, s: 92, d: (g, f) => dunst(g, f, '#b9cf4e', '#87a02c') },
+  // Wasser platscht auf: kleine Krone, die zu Tropfen zerfällt
+  spritz: { n: 5, s: 64, d: (g, f) => { const R = [8, 15, 21, 25, 27][f], H = [6, 17, 15, 0, 0][f]; if (f < 3) { const p = [[-R, 9]]; for (let i = -2; i < 3; i++) { const h = H * (1 - abs(i) * 0.16) * (i % 2 ? 0.72 : 1), x = i * R * 0.42, a = i * 0.32; p.push([x + a * h - 2.2, 7 - h], [x + a * h + 2.2, 7 - h]); if (i < 2) p.push([x + R * 0.21, 6 - H * 0.15]); } g.shape([...p, [R, 9], [R * 0.6, 14], [0, 16], [-R * 0.6, 14]], { fill: '#9be3f7', shade: '#4aa8d8', s: [-2, -4], w: 2.2 }); g.stroke([[-R * 0.5, 10], [0, 12], [R * 0.5, 10]], 2, '#ffffff', 0.3, 0.3); if (f) for (const i of [-1, 0, 1]) g.shape(ell(i * R * 0.75, -H - 1 - (i ? 0 : 5) - f, 2.6, 3.2), { fill: '#cdf3ff', w: 1.5 }); } else for (let i = 0; i < 7; i++) { const a = PI + (i + 0.5) / 7 * PI, r = [4.2, 2.6][f - 3]; g.shape(ell(cos(a) * R, 8 + sin(a) * R * 0.7 + (f - 3) * 7, r, r * 1.15), { fill: '#a9e6f6', w: 1.5 }); } } },
+  // Stromschlag: gezackter Stern, der flackert
+  strom: { n: 4, s: 64, d: (g, f) => { const r = [15, 27, 22, 0][f]; if (f < 3) { g.shape(burst(7, r, r * 0.45, 0.6, 5 + f * 3, 1), { fill: '#fff6a8', shade: '#ffc72e', s: [-3, -3], w: 2.4 }); g.shape(burst(6, r * 0.5, r * 0.22, 0.4, 9 + f, 1), { fill: '#ffffff', line: 0 }); } else for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.4, x = cos(a) * 21, y = sin(a) * 21; g.stroke([[x, y, 1], [x + cos(a + 0.8) * 5, y + sin(a + 0.8) * 5, 1], [x + cos(a) * 9, y + sin(a) * 9, 1]], 2.4, INK, 0.8, 0.3); } } },
   poof: { n: 6, s: 90, d: (g, f) => { const q = rand(15), R = [6, 18, 27, 33, 36, 38][f], z = [15, 15, 12.5, 9, 5.6, 2.6][f], l = []; for (let i = 0; i < 8; i++) { const a = i / 8 * P2 + 0.2; l.push([cos(a) * R, sin(a) * R * 0.85, z * (0.75 + q() * 0.4)]); } if (f < 2) l.push([0, 0, z]); cloud(g, l, PAPER, '#dcc79f', 2.6 - f * 0.25); } },
 };
 
@@ -116,6 +128,13 @@ export const FX = {
 export const BIT = {
   feder1: g => g.shape([[-8, 2, 1], [-3, -4], [5, -4], [9, 0, 1], [2, 4]], { fill: '#fff6e4', shade: '#d6bfa0', s: [0, -2], w: 1.6 }),
   erde: g => g.shape([[-6, 1, 1], [-3, -5, 1], [4, -4, 1], [6, 2, 1], [0, 5, 1]], { fill: '#8a5a3a', shade: '#5b3526', s: [-2, -2], w: 1.7 }),
+  feder2: g => { g.shape([[-11, 2, 1], [-3, -4], [6, -4], [12, 0, 1], [3, 4]], { fill: '#33407a', shade: '#171a38', s: [0, -2], w: 1.6 }); g.stroke([[-6, 0], [6, -1]], 1.6, '#3fae9a', 0.5, 0.2); },
+  // schlafende Glibber: Zipfelmütze und kleine Zs
+  zz: g => { const p = [[-6, -7, 1], [7, -7, 1], [-6, 7, 1], [7, 7, 1]]; g.stroke(p, 7, INK, 1, 1); g.stroke(p, 3.4, '#cfe4ff', 1, 1); },
+  zipfel: g => { g.shape([[-2, -13], [14, -14], [25, -3], [28, 9], [21, 8], [14, 0], [4, -2]], { fill: '#3f8fd2', shade: '#245a94', s: [-2, -3], w: 2.2 }); g.shape(ell(26, 11, 5, 4.8), { fill: '#fff6e4', w: 1.9 }); g.shape([[-17, 7], [-13, -7], [0, -15], [13, -11], [19, 0], [19, 8], [2, 3]], { fill: '#3f8fd2', shade: '#245a94', s: [-3, -4], w: 2.4 }); g.shape([[-20, 9], [-18, 3], [0, -2], [19, 2], [22, 9], [17, 12], [0, 7], [-15, 12]], { fill: '#fff6e4', shade: '#d9cbb5', s: [-1, -2], w: 2.2 }); },
+  schaumb: g => { cloud(g, [[-5, 2, 5.6], [5, 2, 5.2], [0, -4, 5.8]], '#ffffff', '#b9def0', 1.8); g.dot(-2, -5, 1.5, '#ffffff'); },
+  moehre: g => g.shape([[-7, -3], [2, -3.4], [9, 0, 1], [2, 3.4], [-7, 3]], { fill: '#f0803a', shade: '#c2541c', s: [-1, -2], w: 1.7 }),
+  stecker: g => stecker(g, -3, 0, 0, 0.62, '#f0803a'),
   blatt: g => { g.shape([[-9, 0, 1], [-2, -5], [6, -4], [10, 0, 1], [3, 4], [-4, 4]], { fill: '#6da544', shade: '#3f7a2c', s: [0, -2], w: 1.7 }); g.stroke([[-9, 0], [7, 0]], 1.1, '#2f5a22'); },
   span: g => g.shape([[-8, -2, 1], [7, -3, 1], [8, 2, 1], [-7, 3, 1]], { fill: '#e6c08e', shade: '#a9713f', s: [0, -2], w: 1.6 }),
   schale: g => g.shape([[-7, 2], [-4, -5], [4, -5], [7, 1, 1], [2, 0], [-2, 4]], { fill: '#b87a45', shade: '#7d4a28', s: [-1, -2], w: 1.7 }),

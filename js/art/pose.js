@@ -179,13 +179,48 @@ export const ANIM = {
     N: { body: { x: -1, sy: 1.02 }, head: { r: -0.04 }, tail: { r: 0.06 }, arm: 0, t: 0.6 },
     I: (s, c, t) => ({ t, body: { y: s * 0.8, x: c * 1.2, sx: 1, sy: 1 }, head: { r: c * 0.02 }, tail: { r: c * 0.04 }, arm: s * 0.03 }), n: 8,
   },
+  elster: {
+    W: { body: { y: 7, sx: 1.1, sy: 0.84, r: 0.05 }, head: { y: 3, r: 0.12 }, tail: { r: 0.3 }, wing: { r: 0.12 }, arm: -1, mood: -0.7 },
+    S: { body: { y: -24, x: 14, r: 0.3, sx: 0.92, sy: 1.12 }, head: { r: -0.1 }, tail: { r: -0.45 }, wing: { r: -0.1 }, arm: 1, mood: 1 },
+    O: { weg: 1, t: 0.1 },
+    N: { body: { y: 3, sx: 1.07, sy: 0.92 }, head: { y: 2 }, tail: { r: -0.35 }, wing: { r: -0.15 }, arm: 0.35, mood: 0.6 },
+    I: (s, c) => ({ head: { r: c * 0.07, y: -s * 0.8 }, tail: { r: c * 0.07 }, wing: { r: s * 0.03 }, arm: s * 0.05 }),
+  },
+  elefant: {
+    W: { body: { y: 4, sx: 1.07, sy: 0.93 }, head: { r: -0.06, y: 3 }, earL: { r: 0.2, sx: 0.88 }, earR: { r: -0.2, sx: 0.88 }, trunk: { sy: 0.93 }, ente: { y: 3 }, arm: -1, mood: -0.7 },
+    S: { body: { y: -5, sx: 0.96, sy: 1.05 }, head: { r: 0.05, y: -2 }, earL: { r: -0.2, sx: 1.08 }, earR: { r: 0.2, sx: 1.08 }, trunk: { sx: 1.05, sy: 1.05 }, ente: { y: -6, r: -0.2 }, arm: 1, mood: 0.9, w: -2 },
+    O: { body: { y: -2, sx: 1.02, sy: 0.99 }, head: { r: -0.04 }, earL: { r: -0.08 }, earR: { r: 0.08 }, trunk: { sx: 0.97, sy: 1.03 }, ente: { y: 2, r: 0.14 }, arm: 0.7, mood: 0.7, w: 2 },
+    N: { body: { y: 1 }, head: { r: 0.03 }, earL: { r: 0.08 }, earR: { r: -0.08 }, trunk: { sy: 0.98 }, ente: { r: -0.08 }, arm: 0.35, w: 1 },
+    I: (s, c) => ({ head: { r: c * 0.025 }, earL: { r: s * 0.09 }, earR: { r: -s * 0.09 }, trunk: { r: c * 0.03 }, ente: { y: s * 1.6, r: c * 0.08 }, arm: s * 0.08, w: s * 1.2 }),
+  },
+  faultier: {
+    W: { matte: { r: -0.05, y: 2 }, body: { sy: 1.05 }, head: { r: -0.12, y: -2 }, zipfel: { r: -0.2 }, arm: -0.4, kuschel: { r: 0.1 }, gaehn: 0.4, mobile: { r: 0.1 } },
+    S: { matte: { r: 0.04, y: -1 }, body: { sy: 0.97 }, head: { r: -0.2, y: -5, sx: 1.04, sy: 1.05 }, zipfel: { r: 0.3 }, arm: 1, kuschel: { r: -0.14 }, gaehn: 1.15, mobile: { r: -0.16 } },
+    O: { matte: { r: 0.05 }, head: { r: -0.13, y: -3 }, zipfel: { r: 0.16 }, arm: 0.8, kuschel: { r: -0.05 }, gaehn: 0.95, mobile: { r: -0.05 } },
+    N: { matte: { r: -0.02 }, head: { r: 0.08, y: 3 }, zipfel: { r: -0.1 }, arm: 0.1, gaehn: 0.12, mobile: { r: 0.08 } },
+    I: (s, c) => ({ matte: { r: c * 0.022 }, body: { sx: 1 - s * 0.01, sy: 1 + s * 0.035 }, head: { r: 0.05 + s * 0.02, y: 1 - s }, zipfel: { r: c * 0.06 }, mobile: { r: c * 0.07 }, saege: { r: c * 0.04 }, blase: s, arm: s * 0.05 }), n: 8,
+  },
+  aal: {
+    W: { body: { y: 4, sx: 1.06, sy: 0.92 }, head: { r: -0.1, y: 2 }, tail: { r: 0.14 }, hat: { sy: 0.9 }, arm: -1, mood: -0.7 },
+    S: { body: { y: -3, sx: 0.96, sy: 1.05 }, head: { r: 0.1 }, tail: { r: -0.25 }, hat: { sx: 1.14, sy: 1.14 }, arm: 1, mood: 1 },
+    O: { body: { sx: 1.02, sy: 0.99 }, head: { r: -0.05 }, tail: { r: 0.12 }, hat: { sx: 1.05, sy: 1.05 }, arm: 0.6, mood: 0.8 },
+    N: { head: { r: 0.04 }, tail: { r: -0.06 }, arm: 0.2 },
+    I: (s, c) => ({ body: { sx: 1 - s * 0.012, sy: 1 + s * 0.02 }, head: { r: c * 0.04 }, tail: { r: s * 0.07 }, arm: s * 0.09 }), n: 8,
+  },
+  garde: {
+    W: { body: { r: -0.1, x: -4, sx: 1.05, sy: 0.94 }, busch: { r: -0.16 }, fahne: { sx: 0.9 }, arm: -1, mood: -0.5 },
+    S: { body: { r: 0.09, x: 6, sy: 1.05, sx: 0.97 }, busch: { r: 0.3 }, fahne: { sx: 1.08, r: 0.05 }, arm: 1, mood: 1 },
+    O: { body: { r: 0.12, x: 8, sx: 1.03, sy: 0.97 }, busch: { r: 0.1 }, fahne: { sx: 1.02, r: -0.05 }, arm: 0.9, mood: 0.5 },
+    N: { body: { r: -0.03, sy: 1.02 }, busch: { r: -0.12 }, arm: 0.1 },
+    I: (s, c) => ({ busch: { r: c * 0.07 }, fahne: { sx: 1 + c * 0.05, r: s * 0.035 }, arm: s * 0.05 }),
+  },
   mini: { W: { rec: -3 }, S: { rec: 13, body: { x: -3, r: -0.05 }, mood: 1 }, O: { rec: 8, body: { x: -2 } }, N: { rec: -1 }, I: s => ({ body: { y: s * 0.7 } }) },
   phoenix: { W: { flap: 0 }, S: { flap: 1 }, O: { flap: 0.8 }, N: { flap: 0.2 }, I: (s, c) => ({ flap: 0.5 - 0.5 * c }), n: 6, fly: 1 },
 };
 
 /** Drehpunkte, damit Fusions-Verkleidungen an Kopf und Rumpf mitwandern */
-export const HEADJ = { baer: ['head', 0, -58], fuchs: ['head', 2, -46], stinktier: ['head', 2, -40], hoernchen: ['head', 3, -40], eule: ['head', 0, -48], hase: ['head', 4, -40], biber: ['head', 2, -44], waschbaer: ['head', 4, -40], ente: ['head', 18, -52], dachs: ['head', 2, -42], hirsch: ['head', 2, -46], pilz: ['hat', 2, -44], maulwurf: ['hat', 0, -64], kaenguru: ['head', 4, -64], spinne: ['head', 6, -34], guertel: ['head', 4, -56], frosch: ['head', 2, -74], ameise: ['head', 2, -50], chamaeleon: ['head', 24, -48] };
-export const BODYP = { bienen: [0, -16], ente: [0, -46], krake: [0, -20], frosch: [0, -34], chamaeleon: [0, -14] };
+export const HEADJ = { baer: ['head', 0, -58], fuchs: ['head', 2, -46], stinktier: ['head', 2, -40], hoernchen: ['head', 3, -40], eule: ['head', 0, -48], hase: ['head', 4, -40], biber: ['head', 2, -44], waschbaer: ['head', 4, -40], ente: ['head', 18, -52], dachs: ['head', 2, -42], hirsch: ['head', 2, -46], pilz: ['hat', 2, -44], maulwurf: ['hat', 0, -64], kaenguru: ['head', 4, -64], spinne: ['head', 6, -34], guertel: ['head', 4, -56], frosch: ['head', 2, -74], ameise: ['head', 2, -50], chamaeleon: ['head', 24, -48], elster: ['head', 4, -72], elefant: ['head', 0, -58], faultier: ['head', 14, -58], aal: ['head', 10, -84] };
+export const BODYP = { bienen: [0, -16], ente: [0, -46], krake: [0, -20], frosch: [0, -34], chamaeleon: [0, -14], elster: [0, -14], elefant: [0, -8], aal: [0, -26], garde: [14, 0] };
 
 export const WIND = 2, ATK = 7; // Bilder 0,1 = ausholen, ab 2 = Schlag
 export const ATK_MS = [75, 95, 45, 75, 80, 85, 90];
@@ -193,6 +228,7 @@ export const idleN = k => (ANIM[k] && ANIM[k].n) || 6;
 /** Bild f: 'i0'..'iN' Ruhe, 'b' Blinzeln, 'a0'..'a6' Angriff → [Haltung, act] */
 export function frame(k, f) {
   const A = ANIM[k]; if (!A) return [null, 0];
+  if (f[0] === 'w' && k === 'elster') return [{ weg: 1, t: +f[1] / 4 }, 0]; // unterwegs: das leere Nest
   if (f[0] === 'w') return [{ weg: [1, -0.9, 0.6, -0.35][+f[1]] || 0.01, band: { r: [0.16, -0.12, 0.07, -0.03][+f[1]] || 0 } }, 0]; // unterwegs (Gürteltier): die Feder wippt aus
   if (f[0] === 'i' || f === 'b') {
     const t = f === 'b' ? 0 : +f.slice(1) / idleN(k), s = sin(t * P2), c = sin(t * P2 - 1.2), p = A.I(s, A.fly || A.n ? Math.cos(t * P2) : c, t);
