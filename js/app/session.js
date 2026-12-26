@@ -4,7 +4,7 @@ import { Sim, TPS, AIR_MODES } from '../sim/sim.js';
 import { TOWERS, BUYABLE, ABILITIES, TARGET_MODES } from '../data/towers.js';
 import { ESS, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
-import { roundDef, DIFFS } from '../data/rounds.js';
+import { roundDef, waves, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H } from '../data/maps.js';
 import { store, Tally, roundXP, addXP, hasTower, win, checkAch, uebe, MEDAL } from './store.js';
 import { gelernt } from '../ui/schule.js';
@@ -106,9 +106,10 @@ export class Session {
       case 'bossDead': audio.play('bossweg'); break;
       case 'stun': audio.play('platsch', 1.1, pan(e[2])); break;
       case 'drop': break;
-      case 'round': this.wave('Runde ' + e[1], S.free ? 'Freispiel' : 'von ' + DIFFS[S.diff].end); audio.play('start'); this.music(); this.fresh(e[1]); if (this.tut === 2) this.tutor(0, 1); this.keepAwake(1); break;
+      case 'round': this.rt = this.t; this.wave('Runde ' + e[1], e[2] > 1 ? `in ${e[2]} Schüben` : S.free ? 'Freispiel' : 'von ' + DIFFS[S.diff].end); audio.play('start'); this.music(); this.fresh(e[1]); if (this.tut === 2) this.tutor(0, 1); this.keepAwake(1); break;
+      case 'wave': this.wave('Schub ' + e[1], e[1] === e[2] ? 'Der letzte und größte!' : 'von ' + e[2]); audio.play('start', 0.7); break;
       case 'bonus': if (e[1] === me) this.bonus = e[2]; break;
-      case 'roundEnd': this.endRound(e[1]); break;
+      case 'roundEnd': this.endRound(e[1], e[3]); break;
       case 'won': this.finish(1); break;
       case 'lost': this.finish(0); break;
       case 'pause': if (!e[2] && e[1] !== me && this.pm) this.pm.close(); if (this.duo && e[1] !== me && !e[2] && !(this.link && (this.link.auto || this.link.away))) this.mel([ico(e[2] ? 'pause' : 'play'), h('p', `${this.name(e[1])} ${e[2] ? 'macht eine Pause.' : 'spielt weiter.'}`)], 2200); break;
@@ -124,8 +125,9 @@ export class Session {
     }
   }
   name(p) { return p === this.me && !this.duo ? 'Du' : (this.S.pl[p] && this.S.pl[p].name) || 'Dein Gegenüber'; }
-  endRound(r) {
-    const S = this.S, d = roundXP(r, S.diff, store.p.perks); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); this.klassen(uebe(S, this.me)); for (const a of checkAch()) this.achieved(a); store.save(); this.music();
+  /** lang: Zahl der Schübe, 0 = kurze Runde */
+  endRound(r, lang) {
+    const S = this.S, d = roundXP(r, S.diff, store.p.perks, lang); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); this.klassen(uebe(S, this.me, lang)); for (const a of checkAch()) this.achieved(a); store.save(); this.music();
     setTimeout(() => { if (!this.dead && this.S.phase === 'build') this.keep(); }, 60);
     if (this.bonus) { this.mel([ico('coin'), h('p', `Runde ${r} geschafft: +${num(this.bonus)} Gold`)], 1900, 'r'); this.bonus = 0; }
     if (this.tut === 0 && this.tutN === 1) { this.tutN = 2; this.tutor(3); } else if (this.tut === 4 && r >= 4 && new Set(S.tw.map(t => t.t)).size > 1) this.tutor(5);
@@ -146,11 +148,11 @@ export class Session {
   build() {
     const E = this.el = {}, r = this.root = h('.scr.spiel', { style: 'padding:0;pointer-events:none;animation:none' });
     E.lives = h('span'); E.gold = h('span'); E.round = h('span'); E.cake = h('.pill', { title: 'Kuchen' }, ico('cake'), E.lives);
-    E.hl = h('.hud#hl', E.cake, h('.pill', { title: 'Gold' }, ico('coin'), E.gold), h('.pill', { title: 'Runde' }, ico('clock'), E.round));
+    E.hl = h('.hud#hl', E.cake, h('.pill', { title: 'Gold' }, ico('coin'), E.gold), h('.pill', { title: 'Runde' }, ico('clock'), E.round, E.schub = h('.schub', { hidden: true })));
     E.speed = btn('gelb', ico('fast1'), () => this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }), { title: 'Tempo', 'aria-label': 'Tempo ändern' }); E.auto = btn('grau', 'Auto', () => { const v = this.S.auto ? 0 : 1; if (!this.link) store.p.set.auto = v; this.cmd({ k: 'auto', v }); }, { title: 'Runden automatisch starten' }); E.auto.classList.add('mini'); E.pause = btn('blau', ico('pause'), () => this.pauseMenu(), { title: 'Pause', 'aria-label': 'Pause' }); for (const b of [E.speed, E.pause]) b.classList.add('rund');
     this.ana = new Analyse(this); E.hr = h('.hud#hr', this.ana.btn, E.auto, E.speed, E.pause);
-    E.waren = h('.roll'); E.shop = h('#shop', E.waren); E.go = btn('gruen', '', () => this.start(), { id: 'go', ton: 'klick' });
-    E.vor = h('#vor'); E.abil = h('#abil'); E.hin = h('#hin', { 'aria-live': 'polite' }); E.duo = h('#duo'); r.append(E.hl, E.hr, E.duo, E.vor, E.abil, E.shop, E.go, E.hin); for (const x of r.children) if (!['hin', 'abil', 'hl', 'hr'].includes(x.id)) x.style.pointerEvents = 'auto';
+    E.waren = h('.roll.waren'); E.abil = h('.roll#abil'); E.shop = h('#shop', E.waren, E.abil); E.go = btn('gruen', '', () => this.start(), { id: 'go', ton: 'klick' });
+    E.vor = h('#vor'); E.hin = h('#hin', { 'aria-live': 'polite' }); E.duo = h('#duo'); E.hl.append(E.duo); r.append(E.hl, E.hr, E.vor, E.shop, E.go, E.hin); for (const x of r.children) if (!['hin', 'vor', 'hl', 'hr'].includes(x.id)) x.style.pointerEvents = 'auto';
     document.getElementById('ui').append(r); this.paintShop(); this.duoBar(); this.refresh(1); if (this.tut) this.tutor(1);
   }
   paintShop() {
@@ -184,7 +186,7 @@ export class Session {
   key(e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (topDialog()) { if (k === 'Escape' && !topDialog().fest) topDialog().close(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (k === ' ') { e.preventDefault(); if (this.S.phase === 'build') this.start(); else this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }); } else if (k === 'Escape') { if (this.pl) this.unplace(); else if (this.sel) this.select(0); else this.pauseMenu(); } else if (k === 'p') this.pauseMenu(); else if (k === 's') this.ana.toggle();
-    else if (/^[1-9]$/.test(k)) { const l = BUYABLE.filter(hasTower)[+k - 1]; if (l) this.pick(l); } else if (this.sel && (k === 'q' || k === 'w')) this.upgrade(k === 'w' ? 1 : 0); else if (this.sel && (k === 'Delete' || k === 'x')) this.sell(); else if (this.sel && k === 'Tab') { e.preventDefault(); this.target(1); } else if (this.sel && k === 'f') this.fuseList(); else if (k === 'a') this.useAb(0);
+    else if (/^[1-9]$/.test(k)) { const l = BUYABLE.filter(hasTower)[+k - 1]; if (l) this.pick(l); } else if (this.sel && (k === 'q' || k === 'w')) this.upgrade(k === 'w' ? 1 : 0); else if (this.sel && (k === 'Delete' || k === 'x')) this.sell(); else if (this.sel && k === 'Tab') { e.preventDefault(); this.target(1); } else if (this.sel && k === 'f') this.fuseList(); else if (k === 'a') this.useAb(0); else if (k === 'e') this.faeh();
   }
   /** Turm aus dem Laden: antippen und Platz wählen, oder direkt aufs Feld ziehen */
   dragFrom(b, k) {
@@ -221,24 +223,29 @@ export class Session {
     for (const k in this.ware) { const w = this.ware[k]; if (!w.ok) continue; const c = this.price(k); if (c !== w.c) { w.c = c; w.pr.textContent = num(c); } const arm = P.gold < c; if (w.arm !== arm) { w.arm = arm; w.b.classList.toggle('arm', arm); } }
     if (this.sp !== S.speed) { this.sp = S.speed; clear(E.speed).append(ico('fast' + S.speed)); } if (this.au !== S.auto) { this.au = S.auto; E.auto.classList.toggle('an', !!S.auto); E.auto.setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
     if (this.over && S.phase === 'build') { this.over = 0; if (this.ed) this.ed.close(); }
-    const g = S.phase + S.round + P.ready + (this.mate ? this.mate.ready + '' + this.mate.gone : '') + S.auto + S.paused; if (g !== this.gs && !this.hold) { this.gs = g; this.goBtn(); this.preview(); if (this.duo) this.duoBar(); }
+    this.abil(); const g = S.phase + S.round + S.sb + this.abN + (this.pl ? 1 : 0) + P.ready + (this.mate ? this.mate.ready + '' + this.mate.gone : '') + S.auto + S.paused; if (g !== this.gs && !this.hold) { this.gs = g; this.goBtn(); this.preview(); if (this.duo) this.duoBar(); }
     if (this.duoG && this.mate) set(this.duoG, num(this.mate.gold));
-    this.abil(); if (this.sel && !this.sim.byT.has(this.sel)) this.select(0); if (this.sel) this.panel(all); const pb = this.link && S.paused && !this.pm && !this.aw && !this.link.away && S.phase !== 'won' && S.phase !== 'lost'; if (pb && !this.pbn) { this.pbn = h('.mel#pausiert', ico('pause'), h('div', h('h3', S.paused === 2 ? 'Bereit?' : 'Pause'), h('p', S.paused === 2 ? 'Hier habt ihr aufgehört.' : `${this.name(1 - this.me)} macht kurz Pause.`)), btn('gruen', 'Weiter', () => this.cmd({ k: 'pause', v: 0 }))); this.root.append(this.pbn); } else if (!pb && this.pbn) { this.pbn.remove(); this.pbn = null; }
+    if (this.sel && !this.sim.byT.has(this.sel)) this.select(0); if (this.sel) this.panel(all); const pb = this.link && S.paused && !this.pm && !this.aw && !this.link.away && S.phase !== 'won' && S.phase !== 'lost'; if (pb && !this.pbn) { this.pbn = h('.mel#pausiert', ico('pause'), h('div', h('h3', S.paused === 2 ? 'Bereit?' : 'Pause'), h('p', S.paused === 2 ? 'Hier habt ihr aufgehört.' : `${this.name(1 - this.me)} macht kurz Pause.`)), btn('gruen', 'Weiter', () => this.cmd({ k: 'pause', v: 0 }))); this.root.append(this.pbn); } else if (!pb && this.pbn) { this.pbn.remove(); this.pbn = null; }
     if (S.paused !== this.pz) { this.pz = S.paused; if (!S.paused && this.pm) { this.pm.close(); } }
   }
   goBtn() {
     const S = this.S, b = clear(this.el.go), P = this.mine; b.classList.remove('puls'); b.disabled = false;
-    if (S.phase === 'run') { b.append(h('span', 'Runde ' + S.round, h('small', 'läuft'))); b.disabled = true; } else if (S.phase === 'build') { if (this.duo && P.ready) { b.append(h('span', 'Warte', h('small', 'auf ' + this.name(1 - this.me)))); } else { b.append(ico('play'), h('span', 'Los!', this.duo && this.mate.ready ? h('small', this.name(1 - this.me) + ' ist bereit') : null)); b.classList.add('puls'); } } else { b.append(h('span', S.phase === 'won' ? 'Geschafft' : 'Vorbei')); b.disabled = !this.over; if (this.over) b.disabled = false; }
+    const n = this.sim.lang && S.phase === 'run' ? waves(this.sim.def) : 0, E = this.el, auf = this.fz && !this.pl && S.phase === 'run' && this.abL.size > 0; E.schub.hidden = !n; if (n) { clear(E.schub); for (let i = 1; i <= n; i++) E.schub.append(h(i <= S.sb ? 'i.an' : 'i')); E.schub.title = `Schub ${S.sb} von ${n}`; }
+    E.shop.classList.toggle('faeh', !!auf); b.classList.toggle('lila', S.phase === 'run' && this.abL.size > 0); b.setAttribute('aria-pressed', auf ? 'true' : 'false');
+    if (S.phase === 'run') { if (auf) b.append(ico('back'), h('span', 'Türme')); else if (this.abL.size) b.append(h('span.lang', 'Fähig\u00ADkeiten', h('small', ico('bolt'), this.abN ? this.abN + ' bereit' : 'laden auf'))); else { b.append(h('span', 'Runde ' + S.round, h('small', n ? `Schub ${S.sb} von ${n}` : 'läuft'))); b.disabled = true; } } else if (S.phase === 'build') { if (this.duo && P.ready) { b.append(h('span', 'Warte', h('small', 'auf ' + this.name(1 - this.me)))); } else { b.append(ico('play'), h('span', 'Los!', this.duo && this.mate.ready ? h('small', this.name(1 - this.me) + ' ist bereit') : null)); b.classList.add('puls'); } } else { b.append(h('span', S.phase === 'won' ? 'Geschafft' : 'Vorbei')); b.disabled = !this.over; if (this.over) b.disabled = false; }
   }
-  start() { const S = this.S; if (S.phase === 'won' || S.phase === 'lost') { if (this.endD) this.endD(); return; } if (S.phase !== 'build') return; if (!this.link) this.keep(); this.cmd({ k: 'ready', v: this.duo && this.mine.ready ? 0 : 1 }); }
+  start() { const S = this.S; if (S.phase === 'run') { if (this.t > (this.rt || 0) + 0.7) this.faeh(); return; } // zweimal schnell auf „Los!“ getippt schaltet nicht um
+    if (S.phase === 'won' || S.phase === 'lost') { if (this.endD) this.endD(); return; } if (S.phase !== 'build') return; if (!this.link) this.keep(); this.cmd({ k: 'ready', v: this.duo && this.mine.ready ? 0 : 1 }); }
+  /** Der Laden zeigt entweder Türme oder Fähigkeiten. Auf der Karte liegen sie nie, sonst kommt man an die Türme darunter nicht heran */
+  faeh() { if (this.S.phase !== 'run' || !this.abL.size) return; this.fz = !this.fz; this.unplace(); this.gs = ''; this.refresh(); if (this.fz) this.el.abil.scrollTop = this.el.abil.scrollLeft = 0; }
   preview() {
-    const S = this.S, v = clear(this.el.vor); if (S.phase !== 'build') { v.hidden = true; v.style.visibility = 'hidden'; return; } v.style.visibility = ''; v.hidden = false; const m = new Map(); for (const g of roundDef(S.round)) { const k = g.t + '.' + g.f; m.set(k, (m.get(k) || 0) + g.n); }
+    const S = this.S, v = clear(this.el.vor); if (S.phase !== 'build') { v.hidden = true; v.style.visibility = 'hidden'; return; } v.style.visibility = ''; v.hidden = false; const m = new Map(); for (const g of this.sim.kommt()) { const k = g.t + '.' + g.f; m.set(k, (m.get(k) || 0) + g.n); }
     v.append(h('span.klein', 'Gleich:')); for (const [k, n] of [...m].slice(0, 7)) { const [t, f] = k.split('.').map(Number); v.append(h('.g', { title: ENEMIES[t].name }, h('.z', flagIcons(f)), glib(t, ENEMIES[t].boss ? 'boss' : ''), h('span', '×' + n))); } if (m.size > 7) v.append('…');
   }
   abil() {
     const S = this.S, l = new Map(); for (const t of S.tw) if (t.p === this.me && !TOWERS[t.t].hidden) { const s = this.sim.st.get(t.id); if (!s || !s.ab) continue; const o = l.get(s.ab) || { n: 0, min: 1e9, t, k: s.ab }; const r = max(0, t.ab - S.time, t.sn - S.time); if (r <= 0) o.n++; if (r < o.min) { o.min = r; o.t = t; } l.set(s.ab, o); }
-    const sig = [...l].map(([k, o]) => k + o.t.t + mixOf(o.t)).join(); if (sig !== this.abs) { this.abs = sig; clear(this.el.abil); this.ab = {}; for (const o of l.values()) { const cd = h('.cd'), rest = h('.rest'), anz = h('.anz'), b = h('button.fae', { title: ABILITIES[o.k].name + ': ' + ABILITIES[o.k].d, 'aria-label': ABILITIES[o.k].name, onclick: () => this.fire(o.k) }, hero(o.t.t, o.t.a, o.t.b, mixOf(o.t)), cd, rest, anz, h('b', trenn(ABILITIES[o.k].name))); this.ab[o.k] = { b, cd, rest, anz }; this.el.abil.append(b); } } this.abL = l;
-    for (const [k, o] of l) { const q = this.ab[k], r = o.n ? 0 : o.min, f = r / ABILITIES[k].cd, ready = o.n > 0 && S.phase === 'run'; const s = Math.ceil(r / TPS); if (q.s !== s) { q.s = s; q.rest.textContent = s || ''; q.cd.style.background = r ? `conic-gradient(rgba(43,29,58,.62) ${f * 360}deg, transparent 0)` : ''; } q.b.classList.toggle('leer', !ready); q.anz.style.display = o.n > 1 ? '' : 'none'; if (q.n !== o.n) { q.n = o.n; q.anz.textContent = o.n; } }
+    const sig = [...l].map(([k, o]) => k + o.t.t + mixOf(o.t)).join(); if (sig !== this.abs) { this.abs = sig; clear(this.el.abil); this.ab = {}; for (const o of l.values()) { const cd = h('.cd'), rest = h('.rest'), anz = h('.anz'), b = h('button.fae', { title: ABILITIES[o.k].name + ': ' + ABILITIES[o.k].d, 'aria-label': ABILITIES[o.k].name, onclick: () => this.fire(o.k) }, hero(o.t.t, o.t.a, o.t.b, mixOf(o.t)), cd, rest, anz, h('b', trenn(ABILITIES[o.k].name))); this.ab[o.k] = { b, cd, rest, anz }; this.el.abil.append(b); } if (l.size && !this.tut && !store.p.seen.fae) { store.p.seen.fae = 1; this.mel([ico('bolt'), h('div', h('h3', 'Deine erste Fähigkeit'), h('p', 'Sobald eine Runde läuft, wird aus „Los!“ der Knopf „Fähigkeiten“. Er zeigt sie im Laden an, noch ein Tipp bringt die Türme zurück.'))], 7000); } } this.abL = l; this.abN = 0; for (const o of l.values()) this.abN += o.n;
+    for (const [k, o] of l) { const q = this.ab[k], r = o.n ? 0 : o.min, f = min(1, r / ABILITIES[k].cd), ready = o.n > 0 && S.phase === 'run'; const s = Math.ceil(r / TPS); if (q.s !== s) { q.s = s; q.rest.textContent = s || ''; q.cd.style.background = r ? `conic-gradient(rgba(43,29,58,.62) ${f * 360}deg, transparent 0)` : ''; } q.b.classList.toggle('leer', !ready); q.anz.style.display = o.n > 1 ? '' : 'none'; if (q.n !== o.n) { q.n = o.n; q.anz.textContent = o.n; } }
   }
   fire(k) { const S = this.S; if (S.phase !== 'run') return this.deny('Fähigkeiten gehen nur in einer Runde.'); const t = S.tw.find(t => t.p === this.me && (this.sim.st.get(t.id) || {}).ab === k && t.ab <= S.time && t.sn <= S.time); if (t) this.cmd({ k: 'abil', id: t.id }); else audio.play('nein'); }
   useAb() { for (const [k, o] of this.abL || []) if (o.n) return this.fire(k); }
@@ -291,8 +298,8 @@ export class Session {
   // ---------- zu zweit ----------
   duoBar() {
     const E = clear(this.el.duo); this.duoG = null; if (!this.duo) { E.hidden = true; return; } E.hidden = false; const o = 1 - this.me, m = this.mate; this.duoG = h('span', num(m.gold));
-    const b = btn('grau', [h('i.punkt', { style: '--pc:' + PCOL[o] }), m.name || 'Dein Gegenüber', ico('coin'), this.duoG, m.ready && this.S.phase === 'build' ? ico('ok') : null], () => { this.duoOpen = !this.duoOpen; this.duoBar(); }, { 'aria-expanded': this.duoOpen ? 'true' : 'false' }); E.append(b);
-    if (this.duoOpen) { const g = (n, t) => btn('gelb', [ico('gift'), t], () => { const v = min(n || floor(this.mine.gold / 2), floor(this.mine.gold)); if (v > 0) this.cmd({ k: 'gift', g: v }); }); E.append(h('.row', { style: 'gap:3px' }, g(100, '100'), g(500, '500'), g(0, 'Hälfte')), h('.row', { style: 'gap:2px' }, EMO.map((k, i) => { const x = btn('blau', ico(k), () => this.cmd({ k: 'emo', i }), { 'aria-label': EMON[i], title: EMON[i] }); return x; })), h('.row', btn(this.pingM ? 'gelb' : 'gruen', [ico('ping'), this.pingM ? 'Stelle antippen' : 'Stelle zeigen'], () => { this.pingM = this.pingM ? 0 : 1; this.unplace(); this.duoBar(); }))); }
+    const b = btn('grau', [h('i.punkt', { style: '--pc:' + PCOL[o] }), h('span.nam', m.name || 'Dein Gegenüber'), ico('coin'), this.duoG, m.ready && this.S.phase === 'build' ? ico('ok') : null], () => { this.duoOpen = !this.duoOpen; this.duoBar(); }, { 'aria-expanded': this.duoOpen ? 'true' : 'false' }); E.append(b);
+    if (this.duoOpen) { const g = (n, t) => btn('gelb', [ico('gift'), t], () => { const v = min(n || floor(this.mine.gold / 2), floor(this.mine.gold)); if (v > 0) this.cmd({ k: 'gift', g: v }); }); E.append(h('.duoauf', h('.row', { style: 'gap:3px' }, g(100, '100'), g(500, '500'), g(0, 'Hälfte')), h('.row', { style: 'gap:2px' }, EMO.map((k, i) => { const x = btn('blau', ico(k), () => this.cmd({ k: 'emo', i }), { 'aria-label': EMON[i], title: EMON[i] }); return x; })), h('.row', btn(this.pingM ? 'gelb' : 'gruen', [ico('ping'), this.pingM ? 'Stelle antippen' : 'Stelle zeigen'], () => { this.pingM = this.pingM ? 0 : 1; this.unplace(); this.duoBar(); })))); }
   }
   emote(p, i) { const el = h('.emo', ico(EMO[i] || EMO[0])); audio.play('ruf', 0.8); const l = this.S.tw.filter(t => t.p === p), t = l[l.length - 1], o = { el, x: t ? t.x : p ? W - 120 : 120, y: t ? t.y : 90 }; this.root.append(el); (this.emos = this.emos || []).push(o); el.style.borderImageSource = p === this.me ? 'var(--f-karteg)' : 'var(--f-papier)'; el.style.setProperty('--fl', p === this.me ? 'var(--c-f-karteg)' : 'var(--c-f-papier)'); setTimeout(() => { el.remove(); this.emos = this.emos.filter(x => x !== o); }, 2400); }
   asked() {

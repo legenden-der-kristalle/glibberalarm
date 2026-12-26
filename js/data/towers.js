@@ -195,7 +195,7 @@ export const TOWERS = {
   },
   ente: {
     name: 'Entenstaffel Quack', short: 'Ente', cost: 900, rank: 10, r: 27, kind: 'Luftangriff', col: '#ffd95a', water: 1, global: 1,
-    desc: 'Fliegt ihre Runden über der Karte und streut Federn in alle Richtungen. Darf auch auf Wasser landen.',
+    desc: 'Fliegt ihre Runden über der Karte und streut Federn in alle Richtungen. Darf auch auf Wasser landen. Ihr Nest bleibt stehen, dort findest du sie wieder.',
     base: () => ({ range: 9999, air: 1, atk: [{ k: 'ring', rate: 50, n: 8, dmg: 1, ty: SP, pc: 4, spd: 13, life: 520, r: 8, spr: 'daune' }] }),
     A: [
       { n: 'Rasche Flügel', c: 550, d: 'Streut Federn viel öfter.', f: s => { a0(s).rate = 36; } },
@@ -337,7 +337,7 @@ export const ABILITIES = {
   honigflut: { name: 'Honigflut', cd: 1350, d: 'Alle Glibber kleben 10 Sekunden im Honig.' },
   stinkbombe: { name: 'Stinkbombe', cd: 1350, d: 'Vergiftet alle Glibber auf der Karte.' },
   nuss: { name: 'Nussgewitter', cd: 1050, d: '1200 Schaden am stärksten Glibber.' },
-  beute: { name: 'Beutezug', cd: 1950, d: 'Bringt 900 Gold.' },
+  beute: { name: 'Beutezug', cd: 1950, d: 'Bringt 900 Gold. Lädt zu zweit langsamer, weil die Runden länger sind.' },
   winter: { name: 'Ewiger Winter', cd: 1500, d: 'Friert alle Glibber 5 Sekunden ein.' },
   flut: { name: 'Dammbruch', cd: 1500, d: 'Spült alle Glibber weit zurück.' },
   dornen: { name: 'Dornenteppich', cd: 1350, d: 'Bedeckt den Weg mit Steinhaufen.' },

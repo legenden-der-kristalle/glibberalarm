@@ -3,7 +3,7 @@
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, BUYABLE, ABILITIES } from '../data/towers.js';
 import { applyMix, essLevel, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
-import { roundDef, DIFFS } from '../data/rounds.js';
+import { roundDef, langDef, langGold, waves, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
 import { lerne, rabatt, entpacke, packe } from '../data/schule.js';
@@ -29,7 +29,7 @@ export function newGame({ map, diff, seed, players }) {
     v: 1, map, diff, seed, rng: seed | 0, tick: 0, time: 0, coop: coop ? 1 : 0,
     lives, maxLives: lives, round: 1, phase: 'build', speed: 1, paused: 0, auto: 0, free: 0, wait: 0,
     pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.66) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, r0: 0, fus: 0, built: 0, abil: 0, gave: 0 })),
-    nid: 1, spn: 0, grp: [], en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0,
+    nid: 1, spn: 0, grp: [], lang: 0, sb: 1, en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0,
   };
 }
 
@@ -78,10 +78,16 @@ export class Sim {
     this.born = [];
     this.lern = S.pl.map(p => entpacke(p.pk.u)); // was die Türme beider Seiten in der Turmschule gelernt haben
     this.inc = 0;
-    this.def = S.phase === 'run' ? roundDef(S.round) : null;
+    this.plan();
     this.recalc();
     this.buildGrid();
   }
+
+  /** Was in dieser Runde kommt. Zu zweit sind die Runden lang und kommen in Schüben; S.lang hält das fest, solange die Runde läuft, auch wenn jemand mittendrin geht */
+  plan() { const S = this.S; this.lang = S.phase === 'run' ? !!S.lang : S.coop && this.active() > 1; this.def = this.lang ? langDef(S.round) : roundDef(S.round); this.gk = this.lang ? langGold(S.round) : 1; }
+
+  /** die nächste Runde für die Vorschau; ändert nichts */
+  kommt() { const S = this.S; return S.coop && this.active() > 1 ? langDef(S.round) : roundDef(S.round); }
 
   serialize() { return JSON.stringify(this.S); }
 
@@ -268,7 +274,7 @@ export class Sim {
         if (S.phase !== 'run') return;
         const t = own(c.id); if (!t) return;
         const s = this.st.get(t.id); if (!s.ab || t.ab > S.time || t.sn > S.time) return;
-        t.ab = S.time + Math.round(ABILITIES[s.ab].cd * (1 - (P.pk.cool || 0) * 0.06));
+        t.ab = S.time + Math.round(ABILITIES[s.ab].cd * (1 - (P.pk.cool || 0) * 0.06) * (s.ab === 'beute' && this.lang ? 2.6 : 1)); // Gold gibt es je Runde, nicht je Minute: in langen Runden lädt der Beutezug entsprechend langsamer
         P.abil++;
         this.emit('abil', s.ab, t.x, t.y, p, t.id);
         this.ability(s.ab, t);
@@ -354,7 +360,7 @@ export class Sim {
   /** Gold für geplatzte Schichten auszahlen. inc steht nicht im Spielstand und muss deshalb am Ende jedes Schrittes leer sein */
   pay() {
     if (!this.inc) return;
-    const S = this.S, n = this.active(), g = this.inc * this.goldRate() * (S.coop && n > 1 ? COOP_SHARE : 1);
+    const S = this.S, n = this.active(), g = this.inc * this.goldRate() * this.gk * (S.coop && n > 1 ? COOP_SHARE : 1);
     for (const p of S.pl) if (!p.gone) p.gold += g;
     this.inc = 0;
   }
@@ -363,12 +369,12 @@ export class Sim {
 
   startRound() {
     const S = this.S;
-    this.def = roundDef(S.round);
-    S.phase = 'run'; S.wait = 0;
+    this.plan();
+    S.phase = 'run'; S.wait = 0; S.lang = this.lang ? 1 : 0; S.sb = 1; // sb = laufender Schub
     for (const p of S.pl) { p.ready = 0; p.r0 = p.pops; } // r0 = Schaden bis zum Rundenbeginn
     S.grp = this.def.map(g => ({ i: 0, n: g.n, nx: S.time + g.at }));
     for (const t of S.tw) { t.fm = 0; t.r0 = t.pops; }
-    this.emit('round', S.round);
+    this.emit('round', S.round, waves(this.def));
   }
 
   endRound() {
@@ -387,7 +393,7 @@ export class Sim {
     S.tr = S.tr.filter(q => q.keep);
     S.sh = [];
     S.haste = 0;
-    this.emit('roundEnd', r, coop ? 1 : 0);
+    this.emit('roundEnd', r, coop ? 1 : 0, S.lang ? waves(this.def) : 0);
     S.round++;
     S.phase = 'build';
     if (r >= this.D.end && !S.free) { S.phase = 'won'; this.emit('won'); }
@@ -397,6 +403,7 @@ export class Sim {
     const S = this.S;
     for (let g = 0; g < S.grp.length; g++) {
       const q = S.grp[g], d = this.def[g];
+      if (d.w > S.sb && S.time >= q.nx - 30) { S.sb = d.w; this.emit('wave', d.w, waves(this.def)); } // kurz vor den ersten Glibbern ankündigen
       while (q.i < q.n && S.time >= q.nx) {
         const pi = S.spn++ % this.paths.length;
         const e = this.addEnemy(d.t, pi, 0, d.f);

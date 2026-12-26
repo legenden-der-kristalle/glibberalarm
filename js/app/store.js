@@ -14,7 +14,7 @@ const KEY = 'glibberalarm.v1', SAVE = 'glibberalarm.spiel', at = k => (k === 'g'
 const fresh = () => ({
   v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0,
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, auto: 0, hold: 0 },
 });
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
@@ -69,7 +69,8 @@ export function rankOf(xp) { let r = 1; while (r < 999 && xp >= needXP(r + 1)) r
 export const rankBar = xp => { const r = rankOf(xp), a = needXP(r), b = needXP(r + 1); return { r, have: Math.floor(xp - a), need: b - a, f: (xp - a) / (b - a) }; };
 const TITLE = [[1, 'Krümelwache'], [3, 'Flinke Pfote'], [5, 'Tortenwache'], [8, 'Glibberschreck'], [12, 'Lichtungswacht'], [16, 'Kuchengarde'], [20, 'Waldkrone'], [26, 'Glibberalbtraum'], [34, 'Waldlegende'], [45, 'Ewige Tortenwacht']];
 export const rankTitle = r => { let t = TITLE[0][1]; for (const [k, n] of TITLE) if (r >= k) t = n; return t; };
-export const roundXP = (round, diff, pk) => Math.round((20 + 4 * Math.min(round, 120)) * DIFFS[diff].xp * (1 + 0.1 * ((pk && pk.xp) || 0)));
+export const LANG = 1.6; // Lange Runden zu zweit dauern mehr als doppelt so lang und bringen deshalb mehr Erfahrung und Übung
+export const roundXP = (round, diff, pk, lang) => Math.round((20 + 4 * Math.min(round, 120)) * DIFFS[diff].xp * (1 + 0.1 * ((pk && pk.xp) || 0)) * (lang ? LANG : 1));
 /** schreibt Erfahrung gut und liefert, was dadurch neu freigeschaltet wurde */
 export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const b = rankOf(p.xp), out = []; for (let r = a + 1; r <= b; r++) { p.acorns++; out.push({ r, t: BUYABLE.filter(k => TOWERS[k].rank === r), m: MAP_ORDER.filter(k => MAPS[k].rank === r) }); } return out; }
 export const hasTower = k => rankOf(store.p.xp) >= TOWERS[k].rank;
@@ -91,10 +92,10 @@ export const lernt = () => BUYABLE.filter(k => hasTower(k) && stand(k).frei > 0)
 /** Vorteile für den Spielstart: Baumhaus und Turmschule zusammen, so gehen sie auch zur anderen Person */
 export const vorteile = () => { const u = packe(store.p.tw); return u ? { ...store.p.perks, u } : { ...store.p.perks }; };
 /** Nach jeder Runde: Übung für alle Turmarten, die auf der Karte stehen. Der am weitesten ausgebaute Turm zählt, Zutaten üben mit. Liefert neue Klassen */
-export function uebe(S, me) {
+export function uebe(S, me, lang) {
   const p = store.p, best = {}, out = []; const an = (k, n) => { if (SCHULE[k] && n > (best[k] || 0)) best[k] = n; };
   for (const t of S.tw) if (t.p === me) { an(t.t, 1 + Math.max(t.a, t.b)); if (t.es) an(t.es, t.el); if (t.es2) an(t.es2, t.el2); }
-  for (const k in best) { const a = klasse(p.ueb[k] || 0); p.ueb[k] = (p.ueb[k] || 0) + Math.round(best[k] * DIFFS[S.diff].xp * (1 + 0.1 * (p.perks.xp || 0))); const b = klasse(p.ueb[k]); if (b > a) out.push([k, b]); }
+  for (const k in best) { const a = klasse(p.ueb[k] || 0); p.ueb[k] = (p.ueb[k] || 0) + Math.round(best[k] * DIFFS[S.diff].xp * (1 + 0.1 * (p.perks.xp || 0)) * (lang ? LANG : 1)); const b = klasse(p.ueb[k]); if (b > a) out.push([k, b]); }
   return out;
 }
 
@@ -137,6 +138,7 @@ export const ACH = [
   ['sau', 'Kein Krümel verloren', 'Überstehe 50 Runden ohne Verlust.', 2, 50, p => p.st.clean, 'i:ok'],
   ['duo', 'Zu zweit ist schöner', 'Spiele ein Spiel zu zweit.', 2, 1, p => p.st.coop, 'i:duo'],
   ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zu zweit.', 6, 5, p => p.st.coopWins, 'i:e_herz'],
+  ['sch', 'Langer Atem', 'Übersteht zu zweit 200 Schübe.', 5, 200, p => p.st.schub, 'i:clock'],
   ['ges', 'Großzügig', 'Verschenke 5.000 Gold.', 2, 5e3, p => p.st.gift, 'i:gift'],
   ['rea', 'Chemielehre', 'Löse 200 Reaktionen aus.', 3, 200, p => p.st.rx, 'b:tropfen'],
   ['tu1', 'Erster Schultag', 'Bringe einem Turm in der Turmschule etwas bei.', 1, 1, p => lektionen(p), 'i:hut'],
@@ -166,7 +168,7 @@ export class Tally {
       case 'sell': if (e[3] === this.me) st.sold++; break;
       case 'stun': st.stuns++; break;
       case 'leave': if (e[1] !== this.me) for (const t of sim.S.tw) if (this.by[t.id] === undefined) this.by[t.id] = t.pops; break; // übernommene Türme: nur zählen, was sie ab jetzt schaffen
-      case 'roundEnd': st.rounds++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
+      case 'roundEnd': st.rounds++; st.schub += e[3]; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
     }
   }
   add(k, d) { const o = store.p.st.tpops; if (d > 0) o[k] = (o[k] || 0) + d; }

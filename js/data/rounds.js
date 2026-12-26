@@ -127,7 +127,25 @@ export function roundDef(r) {
     default: return [{ t: EI.P, f: CRUST, n: c(130), gap: 5, at: 30 }, { t: EI.D, f: CRUST, n: c(9), gap: 80, at: 90 }];
   }
 }
-export function roundTotal(r) { return roundDef(r).reduce((s, g) => s + g.n * ENEMIES[g.t].total, 0); }
+const layers = l => l.reduce((s, g) => s + g.n * ENEMIES[g.t].total, 0);
+export function roundTotal(r) { return layers(roundDef(r)); }
+
+// ---------- Zu zweit: dieselbe Runde in mehreren Schüben ----------
+const TEILE = [[0.5, 1], [0.65, 0.8, 1], [0.6, 0.7, 0.8, 1]], BOSSE = 0.3, PAUSE = 150; // Größe der Schübe (der letzte ist die ganze Runde), Anteil der Bosse vor dem letzten Schub, Atempause in Ticks
+/** lange Runde: Liste wie bei roundDef, dazu w = Schub (ab 1). Bosse kommen fast alle und Getarnte ausschließlich im letzten Schub, davon gibt es also nicht mehr als allein */
+export function langDef(r) {
+  const base = roundDef(r), out = [], teile = TEILE[r > 10 ? 2 : r > 3 ? 1 : 0]; let start = 0, w = 0;
+  teile.forEach((q, k) => {
+    const last = k === teile.length - 1, l = [];
+    base.forEach((g, i) => { const n = last ? g.n : ENEMIES[g.t].boss ? Math.floor(g.n * BOSSE) : Math.max(1, Math.round(g.n * q)); if (n) l.push({ ...g, n, f: last ? g.f : g.f & ~CAMO, at: (last ? g : base[(i + k) % base.length]).at }); }); // andere Reihenfolge in jedem Schub
+    if (!l.length) return; w++; let end = 0; const los = Math.min(...l.map(g => g.at)); for (const g of l) { g.w = w; g.at += start - los; end = Math.max(end, g.at + (g.n - 1) * g.gap); } out.push(...l); start = end + PAUSE;
+  });
+  return out;
+}
+export const waves = def => (def[def.length - 1].w || 1);
+/** Gold je Schicht im Vergleich zur kurzen Runde: Mehr Glibber bringen insgesamt etwas mehr, aber nicht ein Vielfaches */
+export const langGold = r => LOHN * roundTotal(r) / layers(langDef(r));
+const LOHN = 1.1;
 
 export const DIFFS = {
   leicht: { name: 'Leicht', lives: 200, gold: 650, cost: 0.85, speed: 0.92, end: 40, xp: 1, medal: 'Bronze', col: '#7ed957', acorns: 3, d: '40 Runden · 200 Leben · günstige Türme' },

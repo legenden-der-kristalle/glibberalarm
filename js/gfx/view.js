@@ -18,7 +18,7 @@ import { roundDef } from '../data/rounds.js';
 import { TPS } from '../sim/sim.js';
 import { mixOf } from '../data/fusion.js';
 import { punkte } from '../data/schule.js';
-import { TURN, FW, FH, CX, CY, setTurn, toView, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
+import { TURN, FW, FH, CX, CY, setTurn, toView, toField, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
 import { pathAt } from '../sim/path.js';
 
 const HS = 0.76, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2 } = Math, P2 = PI * 2;
@@ -118,6 +118,8 @@ export class View {
     { const b = new Build(3); const g = new T.TorusGeometry(18.6, 2, 6, 26); g.rotateX(PI / 2); b.add(g, mat(0, 6.6, 0), '#ffffff', { hull: 0.7 }); this.band = new Inst(sc, b, 520, tm, hm, { col: 1 }); }
     { const b = new Build(3); for (const s of [-1, 1]) b.add(cone(2.3, 7, 4), mat(s * 2.4, -4.6, -0.5, PI, 0, s * 0.3), '#b8b0c4', { hull: 0.6 }); b.add(cyl(5, 5, 1.8, 16), mat(0, 0, 0, PI / 2), '#ffffff', { hull: 0.9 }); b.add(cyl(3.1, 3.1, 0.7, 12), mat(0, 0, 1.1, PI / 2), '#d6cfdc', { hull: 0 }); b.add(ball(1), mat(0, 0, 1.5, 0, 0, 0, 1.5), '#ffffff', { hull: 0 }); this.orden = new Inst(sc, b, 520, tm, hm, { col: 1 }); } // Abzeichen der Turmschule
     { const b = new Build(3); const g = new T.CylinderGeometry(24, 24, 3, 24, 1, false, 0.3, 5.75); b.add(g, mat(0, 0, 0), '#3f8f4a', { top: '#6cc05a' }); b.add(cyl(15, 17, 5, 14), mat(0, 3, 0), '#9a6a3e', { top: '#cf9f60' }); this.pad = new Inst(sc, b, 200, tm, hm); }
+    { const b = new Build(3); const ring = (r, d, y, c, top) => { const g = new T.TorusGeometry(r, d, 7, 22); g.rotateX(PI / 2); b.add(g, mat(0, y, 0), c, { top, hull: 0.8 }); }; ring(12.5, 4.6, 11.5, '#b67f38', '#eac069'); ring(12, 3.4, 15.5, '#cf9a48', '#ffe19a'); b.add(cyl(10, 9, 2, 16), mat(0, 12, 0), '#8a5a34', { top: '#a8733f', hull: 0 }); for (let i = 0; i < 11; i++) { const a = i * 0.571 * 1.9 + 0.2; b.add(cone(0.9, 13, 4), mat(cos(a) * 14, 13.5 + (i % 3), sin(a) * 14, sin(a) * 0.5 + 1.2, a, cos(a) * 0.4), i % 2 ? '#d9a852' : '#f6d88c', { hull: 0.5 }); } // Nest
+      b.add(cyl(1.7, 2.1, 46, 8), mat(0, 31, -15), '#8a5a34', { top: '#b98350', hull: 0.9 }); b.add(cyl(22.5, 22.5, 2.6, 28), mat(0, 64, -15, PI / 2 - 0.85), '#8f5c38', { hull: 1.1 }); b.add(cyl(20, 20, 1, 28), mat(0, 65, -13.6, PI / 2 - 0.85), '#fff3d6', { hull: 0 }); this.nest = new Inst(sc, b, 260, tm, hm, { cast: 1 }); } // Landeplatz fliegender Türme: Nest und Schild, darauf malt towersDraw den Turm
     { const b = new Build(3); b.add(ball(1), mat(0, 0, 0, 0.4, 0, 0, 3.8, 5, 1.7), '#4f9a34', { top: '#a5e06a', hull: 0.8 }); this.leaf = new Inst(sc, b, 2600, tm, hm); }
     { const b = new Build(3); b.add(ball(1), mat(0, 0, 0, 0, 0, 0, 3.4), '#c42f45', { top: '#ff7d84', hull: 0.8 }); this.berry = new Inst(sc, b, 2600, tm, hm); }
     { const b = new Build(3); b.add(blob(4, 0.12), mat(0, 1, 0, 0, 0, 0, 13, 4.6, 11), '#6b4030', { top: '#a06c46' }); for (let i = 0; i < 7; i++) { const a = i / 7 * P2 + 0.3, q = i % 2 ? 9 : 5; b.add(cone(2.5, 13, 5), mat(cos(a) * q, 6.5, sin(a) * q * 0.85, sin(a) * 0.5, 0, -cos(a) * 0.5), '#5b6b48', { top: '#e8f0c0', hull: 0.8 }); } this.trap = new Inst(sc, b, 320, tm, hm); }
@@ -378,11 +380,11 @@ export class View {
     const F = this, S = sim.S, T0 = S.time + a, any = S.en.length > 0, mark = F.tick, out = F.o1, o2 = F.o2; let neu = 0;
     for (const t of S.tw) { const v = F.towerView(t); v.seen = mark; if (v.a !== t.a || v.b !== t.b || v.es !== t.es || v.es2 !== t.es2 || v.p !== t.p || v.tx !== t.x || v.ty !== t.y) { v.a = t.a; v.b = t.b; v.es = t.es; v.es2 = t.es2; v.p = t.p; v.tx = t.x; v.ty = t.y; v.hg = F.hgt(t.x, t.y); neu = 1; } if (F.now - v.born < 0.6) F.rev++; }
     if (neu || F.tv.size !== F.tvn) { F.tvn = F.tv.size; F.rev++; F.plan(S); }
-    const fest = F.built !== F.rev, fixed = [F.stump, F.band, F.leaf, F.berry, F.orden]; if (fest) for (const b of fixed) b.begin(); // Sockel, Reifen und Blättchen ändern sich nur beim Bauen
+    const fest = F.built !== F.rev, fixed = [F.stump, F.band, F.leaf, F.berry, F.orden, F.nest]; if (fest) for (const b of fixed) b.begin(); // Sockel, Reifen und Blättchen ändern sich nur beim Bauen
     for (const t of S.tw) {
       const s = sim.st.get(t.id), v = F.tv.get(t.id); if (!s) continue;
       const D = TOWERS[t.t], stun = t.sn > S.time, buff = t.bf > S.time || S.wir > S.time;
-      let x = t.x, y = t.y, h = v.hg, rot = 0, fly = !!s.air;
+      let x = t.x, y = t.y, h = v.hg, rot = 0; const fly = !!s.air, home = fly && t.t !== 'phoenix', bh = h; // home: hat einen Landeplatz, der zeigt, wo der Turm hingehört
       if (fly) { airPos(t, s, T0, out); airPos(t, s, T0 + 2, o2); x = out.x; y = out.y; const vx = o2.x - x, vy = o2.y - y; if (abs(vx) > 0.4) v.dir = vx > 0 ? 1 : -1; rot = -vy * 0.045 * v.dir; h = 74 + sin(F.now * 3 + v.ph) * 4; }
       else if (any && v.at < 0) { v.lk = (v.lk || rnd() * 0.2) - g; if (v.lk <= 0) { // schon vor dem Schuss zum nächsten Ziel drehen
         v.lk = 0.16; const R = (s.atk[0] && s.atk[0].rng || s.range) + 14, R2 = R * R; let b = null, bs = -1e12; for (const e of S.en) { const dx = e.x - x, dy = e.y - y, q = dx * dx + dy * dy; if (q > R2 || ((e.f & CAMO) && !s.camo)) continue; const sc = t.tm === 1 ? -e.d : t.tm === 2 ? -q : e.d - sim.paths[e.p].len; if (sc > bs) { bs = sc; b = e; } } v.tg = b ? 1 : 0; if (b && abs(b.x - x) > 9) v.dir = b.x > x ? 1 : -1; } }
@@ -403,17 +405,18 @@ export class View {
       v.f = f; const L = v.look, e = F.lookBest(L, statt(t.t, L.s, f)), born = clamp((F.now - v.born) / 0.42, 0, 1), up = born < 1 ? backOut(born) : 1, mini = t.t === 'mini' ? 0.62 : 1, sc = HS * mini * (1 + min(8, t.a + t.b) * 0.012);
       if (v.fl > 0) v.fl -= g * 1.4; let q = v.sq; if (L.s > 2 && !stun) { // wenige Zwischenbilder: Atmen, Ausholen und Ausfallschritt kommen aus der Bewegung statt aus dem Bild
         if (f[0] !== 'a') { const u = F.bob * 5 + v.ph * 3; q -= sin(u) * 0.014; rot += sin(u * 0.5) * 0.018; } else if (L.s > 4) { const u = v.at < 0 ? -1 : 1 - min(1, v.at / (POST * v.k)); rot -= u < 0 ? -0.07 : 0.13 * u * u; } }
-      const wf = max(0, v.fl), base = fly ? 0 : D.water && F.world.field.at(F.world.field.water, t.x, t.y) < 0 ? 2 : 1;
+      const wf = max(0, v.fl), base = fly && !home ? 0 : D.water && F.world.field.at(F.world.field.water, t.x, t.y) < 0 ? 2 : 1;
       const hh = fly ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : 9.4), al = 1;
-      (fly ? F.air : F.heroes).put(e, x - CX, hh, y - CY + (base ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up), sc * (1 - q) * up, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, fly ? h : hh - h, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
+      (fly ? F.air : F.heroes).put(e, x - CX, hh, y - CY + (base && !fly ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up), sc * (1 - q) * up, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, fly ? h : hh - h, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
       if (stun) { const l = F.bitImg('leim'); if (l) { F.over.put(l, x - CX, hh + 46, y - CY + 2, 1.7, 1.7, 1, 0.3, 1, 0); F.over.put(l, x - CX - 14, hh + 16, y - CY + 2, 1.25, 1.25, 1, 2, 1, 0); } }
       if (buff && !stun && !fly && (v.bp = (v.bp || 0) - g) < 0) { v.bp = 0.42; F.decal('welle', t.x, t.y, 0.22, 0.4, { gr: 1.2, u: 1, r: 0 }); } // im Takt pulsierender Boden
       if (buff && !stun && rnd() < g * 3) F.bit(rnd() < 0.5 ? 'note1' : 'note2', x + (rnd() - 0.5) * 40, y, hh + 50, { vh: 50, g: 0, vr: 0, r: (rnd() - 0.5) * 0.6, s: 0.75, l: 0.9, sway: 1 });
-      if (base === 2) F.inst(F.pad, t.x, h + 1.5 + sin(F.bob * 1.4 + v.ph) * 0.8, t.y, 0, v.ph, 0, born < 1 ? min(1, born * 3) : 1);
+      if (home) { const k = 43 / max(e.w, e.h) * (born < 1 ? min(1, born * 3) : 1), c = (0.5 - e.oy) * e.h * k, up = F.stage.up; F.heroes.put(e, t.x - CX - (0.5 - e.ox) * e.w * k, bh + 65 + 12 - up.y * c, t.y - CY - 13 + 7 - up.z * c, k, k, 1, 0, 1, 0, 1, stun ? 0.82 : 0.98, 0.9, 0); } // Bild auf dem Schild
+      if (base === 2) F.inst(F.pad, t.x, bh + 1.5 + sin(F.bob * 1.4 + v.ph) * 0.8, t.y, 0, v.ph, 0, born < 1 ? min(1, born * 3) : 1);
       if (base && fest) {
         const st = born < 1 ? min(1, born * 3) : 1;
-        if (base !== 2 && t.t !== 'mini') F.inst(F.stump, t.x, h - 0.6, t.y, 0, v.ph, 0, st * D.r / 24);
-        if (t.t !== 'mini') { const k = D.r / 24, yy = base === 2 ? h - 2 : h; if (S.pl.length > 1) F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.cols[t.p]); else F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.neutral);
+        if (base !== 2 && t.t !== 'mini') F.inst(F.stump, t.x, bh - 0.6, t.y, 0, v.ph, 0, st * D.r / 24);
+        if (t.t !== 'mini') { const k = D.r / 24, yy = base === 2 ? bh - 2 : bh; if (home) F.inst(F.nest, t.x, yy, t.y, 0, 0, 0, st); if (S.pl.length > 1) F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.cols[t.p]); else F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.neutral);
           const lk = sim.lern && sim.lern[t.p][t.t], n = punkte(lk); if (n) F.inst(F.orden, t.x, yy + 6.2, t.y + 21.4 * k, -0.25, 0, 0, st * (n > 9 ? 1.25 : 1), ORDEN[n > 9 ? 2 : n > 4 ? 1 : 0]);
           for (let i = 0; i < t.a; i++) { const an = PI / 2 + 0.62 + i * 0.27; F.inst(F.leaf, t.x + cos(an) * 20 * k, yy + 6.5, t.y + sin(an) * 20 * k, 0, -an + PI / 2, 0.2, st); } for (let i = 0; i < t.b; i++) { const an = PI / 2 - 0.62 - i * 0.27; F.inst(F.berry, t.x + cos(an) * 20 * k, yy + 6.5, t.y + sin(an) * 20 * k, 0, 0, 0, st); } }
       }
@@ -421,7 +424,9 @@ export class View {
     if (fest) { F.built = F.rev; for (const b of fixed) b.end(); }
     if (F.tv.size > S.tw.length) for (const [k, v] of F.tv) if (v.seen !== mark) F.tv.delete(k);
     // Auswahl
-    const sel = F.sel && sim.byT.get(F.sel); if (sel) { const s = sim.st.get(sel.id), R = s.range; if (R < 900) F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), R, '#fffdf0'); else F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), 36, '#ffd34d'); } else F.ring.off();
+    const sel = F.sel && sim.byT.get(F.sel); if (sel) { const s = sim.st.get(sel.id), R = s.range; if (R < 900) F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), R, '#fffdf0'); else F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), 36, '#ffd34d');
+      const v = s.air && F.tv.get(sel.id); if (v && sel.t !== 'phoenix') { const x0 = sel.x - CX, y0 = sel.y - CY, h0 = v.hg + 22, x1 = v.x - CX, y1 = v.y - CY, h1 = v.h + 20, n = clamp(floor(hypot(x1 - x0, y1 - y0) / 34), 2, 24), o = (F.now * 0.9) % 1; for (let i = 0; i < n; i++) { const p = []; for (let j = 0; j < 3; j++) { const u = clamp((i + o + j * 0.24) / n, 0, 1); p.push([lerp(x0, x1, u), lerp(h0, h1, u) + sin(u * PI) * 26, lerp(y0, y1, u)]); } F.rib.strip(p, () => 4.2, IR, IG, IB, 0.9); F.rib.strip(p, () => 2.4, 1, 0.83, 0.3, 1); } } // gestrichelte Leine vom Landeplatz zum Turm in der Luft
+    } else F.ring.off();
   }
 
   enemiesDraw(sim, a, g) {
@@ -551,6 +556,8 @@ export class View {
     const h = F.hgt(p.x, p.y), im = F.heroImg(p.t, p.a || 0, p.b || 0, p.es || null, 'i' + floor(F.bob * 6.4 % idleN(p.t)), 1), bob = abs(sin(F.bob * 5)) * 5; F.ring2.set(p.x, p.y, h, p.r > 900 ? 40 : p.r, p.ok ? '#c8f7a0' : '#ff6a6a');
     F.top.n < 0; F.air.put(im, p.x - CX, h + 8 + bob, p.y - CY, HS, HS, p.x > CX ? -1 : 1, 0, 0.92, 8 + bob, 1, 0.25, 0.25, p.ok ? 0 : 0.5);
   }
-  /** Turm unter dem Finger: sucht am Fuß und auf Körperhöhe */
-  towerAt(sim, px, py, touch) { let b = 0, q = touch ? 46 : 36; for (const h of [8, 34, 58]) { const [x, y] = this.stage.pick(px, py, h); for (const t of sim.S.tw) { if (t.t === 'mini' || t.t === 'phoenix') continue; const d = hypot((t.x - x), (t.y - y) * 1.15) + h * 0.12; if (d < q) { q = d; b = t.id; } } } return b; }
+  /** Turm unter dem Finger: sucht am Fuß und auf Körperhöhe, danach unter den fliegenden */
+  towerAt(sim, px, py, touch) { let b = 0, q = touch ? 46 : 36; for (const h of [8, 34, 58]) { const [x, y] = this.stage.pick(px, py, h); for (const t of sim.S.tw) { if (t.t === 'mini' || t.t === 'phoenix') continue; const d = hypot((t.x - x), (t.y - y) * 1.15) + h * 0.12; if (d < q) { q = d; b = t.id; } } }
+    if (!b) for (const t of sim.S.tw) { const v = this.tv.get(t.id); if (!v || !v.air || t.t === 'mini' || t.t === 'phoenix') continue; const [x, y] = this.stage.pick(px, py, v.h + 34), [fx, fy] = toField(v.x, v.y), d = hypot(fx - x, fy - y); if (d < q) { q = d; b = t.id; } } // in der Luft, aber nur wenn darunter kein Turm steht
+    return b; }
 }
