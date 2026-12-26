@@ -31,7 +31,7 @@ const LOB = { gnuss: 80, schaum: 34, kugel: 12, nuss: 74, honig: 46, schnee: 40,
 const SPIN = { gnuss: 11, schaum: 9, nuss: 14, splitter: 16, schnee: 10, stinki: 12, ball: 9, gas: 8 };
 const BOOMS = { nuss: 'nuss', gnuss: 'nuss', kugel: 'nuss', honig: 'honig', schnee: 'frost', frost: 'frost', feuerball: 'feuer', flamme: 'feuer', stinki: 'gas', gas: 'lila', schaf: 'wolle', schwarzschaf: 'wolle', mammutschaf: 'wolle', schaum: 'frost', ei: 'ei', ball: 'glibber', stich: 'stich', mine: 'nuss', licht: 'licht', magie: 'licht', sporen: 'lila' };
 // Austrittshöhe und Abstand der Waffe je Figur (Kunst-Einheiten)
-const MUZ = { igel: [46, 28], baer: [54, 66], stinktier: [48, 34], hoernchen: [40, 60], eule: [50, 56], hase: [44, 40], biber: [44, 34], fuchs: [68, 66], waschbaer: [58, 34], hirsch: [24, 110], hamster: [22, 38], krake: [14, 110], schaf: [18, 86], pilz: [16, 34], mini: [52, 42], ente: [10, 0], phoenix: [20, 0], bienen: [10, 40], maulwurf: [20, 20], dachs: [0, 44] };
+const MUZ = { igel: [46, 28], baer: [66, 56], stinktier: [50, 36], hoernchen: [58, 40], eule: [52, 56], hase: [66, 43], biber: [62, 54], fuchs: [58, 96], waschbaer: [60, 43], hirsch: [24, 110], hamster: [28, 45], krake: [38, 104], schaf: [18, 86], pilz: [16, 34], mini: [52, 42], ente: [10, 0], phoenix: [20, 0], bienen: [20, 47], maulwurf: [44, 30], dachs: [0, 44] };
 
 const KREIS = Object.fromEntries([28, 44, 72].map(n => [n, Float32Array.from({ length: n * 2 + 2 }, (_, i) => (i & 1 ? sin : cos)((i >> 1) / n * P2))]));
 /** Farbige, sich verjüngende Bänder: Blitze, Lichtstrahlen, Flugspuren */
@@ -137,7 +137,7 @@ export class View {
   }
   heroImg(t, a, b, es, f, must) { return this.lookImg({ t, a, b, es, key: t + a + b + (es || '') }, f, must); }
   lookImg(l, f, must) {
-    return this.paint(this.hero, l.key + f, () => { const { t, a, b, es } = l, [p, act] = frame(t, f); return piece(g => { g.pose = p; if (es) drawBack(g, t, es); HERO[t](g, a, b, act); if (es) drawFront(g, t, es); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: es ? 100 : 0 }); }, must);
+    return this.paint(this.hero, l.key + f, () => { const { t, a, b, es } = l, [p, act] = frame(t, f); return piece(g => { g.pose = p; g.schlag = act; if (es) drawBack(g, t, es); HERO[t](g, a, b, act); if (es) drawFront(g, t, es); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: es ? 100 : 0 }); }, must);
   }
   /** Bild f. Fehlt es noch: das Ruhebild; kommen sehr viele neue Türme auf einmal (Spielstand geladen), kurz das Bild ohne Ausbau */
   lookBest(l, f) {

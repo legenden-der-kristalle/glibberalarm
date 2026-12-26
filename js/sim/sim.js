@@ -8,7 +8,7 @@ import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
 import { lerne, rabatt, entpacke, packe } from '../data/schule.js';
 import { buildPath, pathAt, STEP } from './path.js';
-import { rnd, dsin, dcos, TAU, hashStr } from './math.js';
+import { rnd, dsin, dcos, TAU, hashStr, bremsSumme, RESTTEMPO, RESTBOSS } from './math.js';
 
 export const TPS = 30;
 export const COOP_SHARE = 0.52;
@@ -71,6 +71,7 @@ export class Sim {
     this.ev = [];
     for (const x of [...S.tw, ...S.pl]) if (x.r0 === undefined) x.r0 = x.pops; // Spielstände von früher
     for (const t of S.tw) if (t.es2 === undefined) t.es2 = t.el2 = 0;
+    for (const e of S.en) if (e.br === undefined) { e.br = e.su > S.time ? [[0, e.sf, e.su, e.dp ? 2 : e.hn > S.time ? 1 : 0]] : null; if (!e.br) e.su = 0; }
     this.st = new Map();
     this.byE = new Map(); this.byT = new Map();
     for (const e of S.en) this.byE.set(e.id, e);
@@ -420,7 +421,7 @@ export class Sim {
     const E = ENEMIES[t], S = this.S;
     if (E.key === 'G') f |= CAMO;
     pathAt(this.paths[p], d, tmp);
-    const e = { id: S.nid++, t, hp: this.maxHp(t, f), p, d, x: tmp.x, y: tmp.y, ox: tmp.x, oy: tmp.y, f, org: t, gr: 0, rg: 0, su: 0, sf: 1, hn: 0, dp: 0, fz: 0, st: 0, ch: 0, trt: 0, co: 0, cp: 0, bt: 0, pd: null, fd: null, rx: 0, tt: 0, ca: 150, dead: 0 };
+    const e = { id: S.nid++, t, hp: this.maxHp(t, f), p, d, x: tmp.x, y: tmp.y, ox: tmp.x, oy: tmp.y, f, org: t, gr: 0, rg: 0, br: null, su: 0, sf: 1, hn: 0, fz: 0, st: 0, ch: 0, trt: 0, co: 0, cp: 0, bt: 0, pd: null, fd: null, rx: 0, tt: 0, ca: 150, dead: 0 };
     S.en.push(e); this.byE.set(e.id, e);
     return e;
   }
@@ -435,7 +436,7 @@ export class Sim {
       let v = E.speed * base * haste;
       if (e.fz > T || e.st > T) v = 0;
       else {
-        if (e.su > T) v *= e.sf;
+        if (e.su) { if (e.su <= T) this.tempo(e); v *= e.sf; }
         if (e.ch > T) v *= -0.75;
       }
       e.d += v;
@@ -554,18 +555,16 @@ export class Sim {
     if (E.boss) { this.S.bossK++; this.emit('bossDead', e.t, e.x, e.y); }
     const kids = E.kids;
     if (!kids.length) { e.dead = 1; return; }
-    const S = this.S;
     e.fz = 0;
-    if (!e.dp && e.hn <= S.time) { e.su = 0; }
-    if (!e.dp && e.hn > S.time) { e.su = 0; e.hn = 0; }
     const list = [e];
-    e.t = kids[0]; e.hp = this.maxHp(e.t, e.f); e.ca = 120;
+    e.t = kids[0]; if (e.br) { e.br = e.br.filter(b => b[3] === 2); this.tempo(e); } // nur tief eingezogener Honig klebt auch an der nächsten Schicht
+    e.hp = this.maxHp(e.t, e.f); e.ca = 120;
     if (!(e.f & REGEN) || E.boss) e.org = e.t;
     for (let i = 1; i < kids.length; i++) {
       const back = E.boss ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 18 : -i * 9;
       const k = this.addEnemy(kids[i], e.p, Math.max(0, Math.min(this.paths[e.p].len - 2, e.d + back)), e.f);
       k.org = (e.f & REGEN) && !E.boss ? e.org : kids[i];
-      if (e.dp || e.hn > S.time) { k.su = e.su; k.sf = e.sf; k.hn = e.hn; k.dp = e.dp; }
+      if (e.br) { k.br = e.br.map(b => b.slice()); k.su = e.su; k.sf = e.sf; k.hn = e.hn; }
       k.st = e.st; k.ch = e.ch; k.trt = e.trt; k.co = e.co; k.cp = e.cp; k.bt = e.bt; k.rx = e.rx; k.tt = e.tt; k.gr = e.gr;
       if (e.pd) k.pd = e.pd.slice(); if (e.fd) k.fd = e.fd.slice();
       this.born.push(k); list.push(k);
@@ -594,7 +593,7 @@ export class Sim {
     }
     if (fx && fx.fire && e.rx <= T) {
       if (e.hn > T) {
-        e.rx = T + 45; e.hn = 0; e.su = 0; e.st = Math.max(e.st, T + (E.boss ? 8 : 30)); dmg += 3; this.react(e, 0, w, 1);
+        e.rx = T + 45; e.br = (e.br || []).filter(b => !b[3]); this.tempo(e); e.st = Math.max(e.st, T + (E.boss ? 8 : 30)); dmg += 3; this.react(e, 0, w, 1);
       } else if (e.pd) {
         const p = e.pd[0]; e.pd = null; e.rx = T + 45; this.react(e, 2, w, 1);
         this.boom(e.x, e.y, 62, 14, 1 + p * 2, MA, null, o, w, 'stich');
@@ -623,10 +622,25 @@ export class Sim {
     this.emit('rx', i, e.x, e.y, w);
   }
 
+  /** Eine Bremse kommt dazu. Verschiedene addieren sich; trifft derselbe Turm mit derselben Wirkung noch einmal, hält sie nur länger. art: 0 = Kälte, Duft …, 1 = Honig, 2 = Honig, der tief einzieht */
+  bremse(e, sf, bis, o, art) {
+    const L = e.br || (e.br = []); let b = null; for (const q of L) if (q[0] === o && q[1] === sf) { b = q; break; }
+    if (b) { b[2] = Math.max(b[2], bis); b[3] = art; } else L.push([o, sf, bis, art]);
+    this.tempo(e);
+  }
+
+  /** Aus allen Bremsen, die noch wirken: e.sf = Rest vom Tempo, e.su = wann die nächste nachlässt, e.hn = so lange klebt Honig */
+  tempo(e) {
+    const T = this.S.time, L = e.br, rest = ENEMIES[e.t].boss ? RESTBOSS : RESTTEMPO; let n = 0, sf = 0, su = 0, hn = 0;
+    if (L) for (const b of L) if (b[2] > T) { L[n++] = b; sf = bremsSumme(sf, b[1], rest); if (!su || b[2] < su) su = b[2]; if (b[3] && b[2] > hn) hn = b[2]; }
+    if (n) L.length = n; else e.br = null;
+    e.sf = n ? sf : 1; e.su = su; e.hn = hn;
+  }
+
   applyFx(e, fx, o, w) {
     const S = this.S, T = S.time, boss = ENEMIES[e.t].boss, imF = ENEMIES[e.t].imm & FR;
     const sf = boss ? fx.bossSlow : fx.slow;
-    if (sf && !(e.su > T && e.sf < sf)) { e.sf = sf; e.su = T + (fx.slowT || 60); if (fx.honey) { e.hn = e.su; e.dp = fx.deep ? 1 : 0; } }
+    if (sf) this.bremse(e, sf, T + (fx.slowT || 60), o, fx.honey ? (fx.deep ? 2 : 1) : 0);
     if (boss) { if (fx.bossStun) e.st = Math.max(e.st, T + fx.bossStun); }
     else {
       if (fx.freeze && !imF) e.fz = Math.max(e.fz, T + fx.freeze);
@@ -857,8 +871,8 @@ export class Sim {
     const o = { spd: a.spd, dmg: d, pc: 1, r: 10, fx: a.fx || null, hm: 0.06 };
     if (el === 0) Object.assign(o, { ty: SP, pc: a.pc, spr: 'dorn', r: 8 });
     else if (el === 1) Object.assign(o, { ty: KN, spr: 'nuss', splash: 54, smax: 18 });
-    else if (el === 2) Object.assign(o, { ty: ALL, spr: 'honig', splash: 44, smax: 10, fx: { ...(a.fx || {}), slow: 0.45, slowT: 150, honey: 1, deep: 1 } });
-    else if (el === 3) Object.assign(o, { ty: WU, spr: 'schnee', splash: 46, smax: 12, fx: { ...(a.fx || {}), slow: 0.6, slowT: 60, freeze: 26 } });
+    else if (el === 2) Object.assign(o, { ty: ALL, spr: 'honig', splash: 44, smax: 10, fx: { ...(a.fx || {}), slow: bremsSumme(a.fx && a.fx.slow, 0.45, RESTTEMPO), slowT: 150, honey: 1, deep: 1 } });
+    else if (el === 3) Object.assign(o, { ty: WU, spr: 'schnee', splash: 46, smax: 12, fx: { ...(a.fx || {}), slow: bremsSumme(a.fx && a.fx.slow, 0.6, RESTTEMPO), slowT: 60, freeze: 26 } });
     else if (el === 4) Object.assign(o, { ty: MA, spr: 'feuerball', splash: 46, smax: 14, fx: { ...(a.fx || {}), dot: d, dotE: 20, dotT: 80, fire: 1 } });
     else if (el === 5) { // Blitz trifft sofort
       const e = this.find(x, y, rng, s.camo, t.tm, null); if (!e) return;
@@ -1030,7 +1044,7 @@ export class Sim {
         break;
       }
       case 'beute': S.pl[p].gold += 900; this.emit('gold', t.x, t.y, 900, p); break;
-      case 'winter': for (const e of list) { if (ENEMIES[e.t].boss) { e.su = T + 150; e.sf = 0.4; } else e.fz = T + 150; } break;
+      case 'winter': for (const e of list) { if (ENEMIES[e.t].boss) this.bremse(e, 0.4, T + 150, t.id, 0); else e.fz = T + 150; } break;
       case 'flut': for (const e of list) { const b = ENEMIES[e.t].boss; e.d = Math.max(0, e.d - (b ? 90 : 420)); this.hurt(e, 4, WU, t.id, p); } break;
       case 'dornen': {
         const a = this.st.get(t.id).atk.find(z => z.k === 'trap');

@@ -24,7 +24,8 @@ export const ANCHOR = {
   pilz: { h: [2, -99, 1.1], e: [3, -28, 1], b: [2, -50, 1.2], n: [2, -14, 0.9] },
 };
 for (const k in ANCHOR) { const A = ANCHOR[k]; for (const n of ['h', 'hb', 'e', 'b', 'n']) if (A[n]) { A[n].j = n !== 'b' && n !== 'n' ? HEADJ[k] : null; A[n].p = BODYP[k] || [0, 0]; } }
-const T = (g, an, fn) => { const c = g.c; g.o('body', an.p[0], an.p[1]); if (an.j) g.o(...an.j); c.save(); c.translate(an[0], an[1]); c.scale(an[2] * (an[3] || 1), an[2]); fn(); c.restore(); if (an.j) g.q(); g.q(); };
+/** g.schlag: gemalte Figuren rücken im Schlagbild vor (an.s), Hut, Brille und Kragen gehen mit */
+const T = (g, an, fn) => { const c = g.c, v = (g.schlag && an.s) || [0, 0]; g.o('body', an.p[0], an.p[1]); if (an.j) g.o(...an.j); c.save(); c.translate(an[0] + v[0], an[1] + v[1]); c.scale(an[2] * (an[3] || 1), an[2]); fn(); c.restore(); if (an.j) g.q(); g.q(); };
 
 const BACK = {
   igel: (g, A) => T(g, A.b, () => { const p = []; for (let i = 0; i < 22; i++) { const a = Math.PI * (0.92 + i / 21 * 1.16), r = i % 2 ? 58 : 42; p.push([Math.cos(a) * r, Math.sin(a) * r * 0.98 + 6, 1]); } g.shape(p, { fill: '#6d4630', shade: '#4a2b26', s: [5, -8], w: 3 }); }),
@@ -66,7 +67,7 @@ const HAT = {
   biber: { r: 7, t: [0, -13, 0.84] }, maulwurf: { r: 8, t: [-3, -13, 0.84] }, hoernchen: { r: 9, t: [0, -10, 0.85] }, krake: { r: 10, t: [2, -23, 0.74] }, fuchs: { r: 11, t: [-18, -34, 0.62] }, ente: { r: 12 },
 };
 const BACKR = { igel: 0, ente: 1, eule: 2, bienen: 3, krake: 4, dachs: 5, hirsch: 6, biber: 7, hoernchen: 8, stinktier: 9 }, FACE = { hamster: 0, waschbaer: 1, eule: 2 };
-const move = (a, x, y, s, m) => Object.assign([a[0] + x * a[2], a[1] + y * a[2], a[2] * s, m || 1], { j: a.j, p: a.p });
+const move = (a, x, y, s, m) => Object.assign([a[0] + x * a[2], a[1] + y * a[2], a[2] * s, m || 1], { j: a.j, p: a.p, s: a.s });
 const pairs = new Map();
 /** Ankerpunkte und Zeichenreihenfolge für ein Paar */
 function pair(k, mix) {

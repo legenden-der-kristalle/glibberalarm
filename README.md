@@ -3,6 +3,7 @@
 Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. Waldtiere verteidigen ihren Picknickkuchen gegen Glibber. Läuft im Browser auf Handy, Tablet und Computer und lässt sich als App installieren.
 
 - 18 Türme mit je zwei Ausbauwegen, 17 Fähigkeiten
+- Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
 - 306 Mischungen: zwei verschiedene Türme verschmelzen zu einem neuen, dazu 2.448 Doppelmischungen aus drei verschiedenen Arten
 - 16 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich erst mit Gold auf allen Karten
 - 50, 70, 90 oder 110 Runden je nach Schwierigkeit
@@ -62,7 +63,7 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, Turmschule, Schadensanalyse, Speichern, Geräteabgleich, Schwierigkeit und Fortschritt und unsinnige Befehle, dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Schadensanalyse, Speichern, Geräteabgleich, Schwierigkeit und Fortschritt und unsinnige Befehle, dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 
@@ -71,7 +72,7 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
 | `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus, Turmschule |
 | `js/gfx`, `js/art` | 3D-Bühne und alle gezeichneten Figuren (werden beim Start im Gerät gezeichnet) |
-| `img/figuren` | Fertig gemalte Figuren, bisher der Igel. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js` |
+| `img/figuren` | Fertig gemalte Figuren: 13 der 18 Türme. Dachs, Ente, Hirsch, Pilz und Schaf sind noch gezeichnet. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
 | `js/net` | Räume und Gleichlauf zu zweit, Cloud-Speicher |

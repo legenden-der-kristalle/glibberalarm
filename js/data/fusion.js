@@ -3,12 +3,13 @@
 // 18 Träger × 17 Spender = 306 Mischungen. Ein Träger darf zweimal gemischt werden, alle drei Arten müssen verschieden sein:
 // 18 Träger × 136 Paare = 2448 Doppelmischungen. In welcher Reihenfolge die Zutaten in den Kessel kommen, ist egal.
 import { SP, KN, MA, GI, WU, ALL } from './enemies.js';
+import { bremsSumme, RESTTEMPO, RESTBOSS } from '../sim/math.js';
 
 const L = (l, a, b, c, d) => (l <= 1 ? a : l === 2 ? b : l === 3 ? c : d);
 const shot = o => ({ k: 'shot', rate: 30, n: 1, spread: 0.2, dmg: 1, ty: SP, pc: 1, spd: 16, life: 0, r: 7, spr: 'dorn', es: 1, ...o });
 const DEALS = { shot: 1, hit: 1, nova: 1, log: 1, trap: 1, ring: 1, bomb: 1, suck: 1, jongl: 1, sheep: 1 };
 
-/** Trägt Zusatzeffekte in alle Angriffe ein; der jeweils stärkere Wert gewinnt. */
+/** Trägt Zusatzeffekte in alle Angriffe ein; der jeweils stärkere Wert gewinnt, nur Bremsen addieren sich. */
 function addFx(s, fx) {
   let any = false;
   for (const a of s.atk) {
@@ -16,7 +17,7 @@ function addFx(s, fx) {
     any = true;
     const o = { ...(a.fx || {}) };
     for (const k in fx) {
-      if (k === 'slow' || k === 'bossSlow') o[k] = o[k] ? Math.min(o[k], fx[k]) : fx[k];
+      if (k === 'slow' || k === 'bossSlow') o[k] = bremsSumme(o[k], fx[k], k === 'slow' ? RESTTEMPO : RESTBOSS);
       else if (k === 'dotE') { if (!o.dotE || fx.dot >= (a.fx && a.fx.dot || 0)) o.dotE = fx.dotE; }
       else o[k] = o[k] ? Math.max(o[k], fx[k]) : fx[k];
     }

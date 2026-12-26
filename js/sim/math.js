@@ -24,3 +24,10 @@ export function hashStr(str) {
   for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
   return h >>> 0;
 }
+
+/**
+ * Bremsen addieren sich: 40 % und 25 % langsamer ergeben 65 %. Ganz stehen bleibt dabei niemand, deshalb die Grenzen.
+ * a und b sind Reste vom Tempo (0,6 = 40 % langsamer), a darf fehlen. Gerundet, damit die Reihenfolge nichts ausmacht.
+ */
+export const RESTTEMPO = 0.2, RESTBOSS = 0.4;
+export const bremsSumme = (a, b, rest) => Math.max(rest, a ? Math.round((a + b - 1) * 1000) / 1000 : b);
