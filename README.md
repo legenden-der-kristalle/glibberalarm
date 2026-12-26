@@ -71,6 +71,7 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
 | `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus, Turmschule |
 | `js/gfx`, `js/art` | 3D-Bühne und alle gezeichneten Figuren (werden beim Start im Gerät gezeichnet) |
+| `img/figuren` | Fertig gemalte Figuren, bisher der Igel. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
 | `js/net` | Räume und Gleichlauf zu zweit, Cloud-Speicher |

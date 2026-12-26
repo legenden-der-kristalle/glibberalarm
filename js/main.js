@@ -15,6 +15,7 @@ import { newGame } from './sim/sim.js';
 import { MAP_ORDER } from './data/maps.js';
 import { DIFFS } from './data/rounds.js';
 import { Fassung } from './app/fassung.js';
+import { gemalte } from './art/bilder.js';
 import { VERSION } from './version.js';
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
@@ -97,7 +98,7 @@ document.addEventListener('gesturestart', e => e.preventDefault()); document.add
 
 async function boot() {
   const neu = 'serviceWorker' in navigator && (location.protocol === 'https:' || q.has('sw')) ? app.fassung.start() : false; // sucht schon, während Schriften und Bühne laden
-  store.load(); const s = store.p.set; audio.vol(s.sound, s.music); const F = document.fonts; await Promise.all([F.load('900 40px "Londrina Solid"', 'Aä1'), F.load('400 20px "Londrina Solid"', 'A'), F.load('600 20px Grandstander', 'Aä1')]).catch(() => {});
+  store.load(); const s = store.p.set; audio.vol(s.sound, s.music); const F = document.fonts; await Promise.all([F.load('900 40px "Londrina Solid"', 'Aä1'), F.load('400 20px "Londrina Solid"', 'A'), F.load('600 20px Grandstander', 'Aä1'), gemalte()]).catch(() => {});
   frames(); try { app.makeView(); } catch (e) { $('laden').remove(); dialog('Keine 3D-Grafik', h('p', 'Dieses Gerät oder dieser Browser stellt gerade kein WebGL 2 bereit. Bitte aktualisiere den Browser oder schließe andere Programme und lade die Seite neu.'), [btn('gelb', 'Neu laden', () => location.reload())], { fest: 1 }); console.error(e); return; }
   if (await neu) return; // gleich kommt die neue Fassung
   app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } wecken(); bitte(); app.ready = 1;
