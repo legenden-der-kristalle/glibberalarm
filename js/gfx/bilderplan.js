@@ -25,6 +25,7 @@ export function ruhe(t, s) {
 }
 /** welches Bild auf Stufe s für das gewünschte Bild f gezeigt wird */
 export function statt(t, s, f) {
+  if (f[0] === 'w') return s < 3 ? f : 'w4'; // Gürteltier unterwegs
   if (f === 'b') return STUFE[s][1] ? 'b' : 'i0';
   const k = +f.slice(1); if (f[0] === 'a') { const i = STUFE[s][2][k]; return i === RUHE ? 'i0' : 'a' + i; }
   const n = idleN(t), m = ruhe(t, s); return 'i' + Math.floor(k * m / n) * (n / m);
@@ -33,7 +34,8 @@ export function statt(t, s, f) {
 const merk = {};
 export function bilder(t, s) {
   if (merk[t + s]) return merk[t + s]; const l = ['i0'], add = f => { const g = statt(t, s, f); if (!l.includes(g)) l.push(g); };
-  for (const i of [2, 1, 3, 5, 0, 4, 6]) if (i < ATK) add('a' + i); for (let i = 0; i < idleN(t); i++) add('i' + i); add('b'); return merk[t + s] = l;
+  if (t === 'guertel') add('w4');
+  for (const i of [2, 1, 3, 5, 0, 4, 6]) if (i < ATK) add('a' + i); for (let i = 0; i < idleN(t); i++) add('i' + i); add('b'); if (t === 'guertel') for (let i = 0; i < 4; i++) add('w' + i); return merk[t + s] = l;
 }
 /** Verteilt platz Bilder auf die Sorten [{t, n, key}]: alle fangen unten an, dann rücken die häufigen zuerst auf. Setzt l.s und l.f */
 export function verteile(sorten, platz) {

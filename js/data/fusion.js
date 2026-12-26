@@ -1,13 +1,13 @@
 // Verschmelzen: Ein Turm (Träger) nimmt die Essenz eines anderen Turms (Spender) in sich auf.
 // Der Spender verschwindet vom Feld, der Träger bekommt neue Angriffe oder Eigenschaften – je weiter der Spender ausgebaut war, desto stärker.
-// 18 Träger × 17 Spender = 306 Mischungen. Ein Träger darf zweimal gemischt werden, alle drei Arten müssen verschieden sein:
-// 18 Träger × 136 Paare = 2448 Doppelmischungen. In welcher Reihenfolge die Zutaten in den Kessel kommen, ist egal.
+// 24 Träger × 24 Spender = 576 Mischungen, auch mit der eigenen Art. Ein Träger darf zweimal gemischt werden, jede Art passt nur einmal hinein:
+// 24 Träger × 276 Paare = 6624 Doppelmischungen. In welcher Reihenfolge die Zutaten in den Kessel kommen, ist egal.
 import { SP, KN, MA, GI, WU, ALL } from './enemies.js';
 import { bremsSumme, RESTTEMPO, RESTBOSS } from '../sim/math.js';
 
 const L = (l, a, b, c, d) => (l <= 1 ? a : l === 2 ? b : l === 3 ? c : d);
 const shot = o => ({ k: 'shot', rate: 30, n: 1, spread: 0.2, dmg: 1, ty: SP, pc: 1, spd: 16, life: 0, r: 7, spr: 'dorn', es: 1, ...o });
-const DEALS = { shot: 1, hit: 1, nova: 1, log: 1, trap: 1, ring: 1, bomb: 1, suck: 1, jongl: 1, sheep: 1 };
+const DEALS = { shot: 1, hit: 1, nova: 1, log: 1, trap: 1, ring: 1, bomb: 1, suck: 1, jongl: 1, sheep: 1, bume: 1, web: 1, flip: 1, wolke: 1, brenn: 1 };
 
 /** Trägt Zusatzeffekte in alle Angriffe ein; der jeweils stärkere Wert gewinnt, nur Bremsen addieren sich. */
 function addFx(s, fx) {
@@ -35,7 +35,7 @@ export const ESS = {
   stinktier: { pre: 'Stink', suf: 'tier', t: 'Stinkdrüse', d: 'Treffer vergiften, dazu eine Giftwolke rundherum.',
     f: (s, l) => { const fx = { dot: L(l, 1, 2, 5, 9), dotE: 15, dotT: 120 }; addFx(s, fx); s.atk.push({ k: 'nova', rate: 34, dmg: L(l, 1, 2, 4, 7), ty: l >= 3 ? ALL : GI, max: 10 + 8 * l, spr: 'gas', rng: 80 + 8 * l, fx: { ...fx }, es: 1 }); } },
   hoernchen: { pre: 'Nuss', suf: 'hörnchen', t: 'Knallnüsse', d: 'Geschosse explodieren beim Aufprall. Andere Angriffe bekommen Bombennüsse dazu.',
-    f: (s, l) => { let any = false; for (const a of s.atk) if (a.k === 'shot' && !a.splash && a.rate > 5) { a.splash = 36 + 8 * l; a.smax = 6 + 5 * l; a.dmg += L(l, 0, 1, 3, 5); any = true; } if (!any) s.atk.push(shot({ rate: L(l, 44, 38, 30, 24), dmg: L(l, 1, 2, 5, 9), ty: KN, spr: 'nuss', r: 11, spd: 13, splash: 46 + 10 * l, smax: 14 + 8 * l, rng: slowRange(s) })); } },
+    f: (s, l) => { let any = false; for (const a of s.atk) if ((a.k === 'shot' || a.k === 'bume' || a.k === 'flip') && !a.splash && a.rate > 5) { a.splash = 36 + 8 * l; a.smax = 6 + 5 * l; a.dmg += L(l, 0, 1, 3, 5); any = true; } if (!any) s.atk.push(shot({ rate: L(l, 44, 38, 30, 24), dmg: L(l, 1, 2, 5, 9), ty: KN, spr: 'nuss', r: 11, spd: 13, splash: 46 + 10 * l, smax: 14 + 8 * l, rng: slowRange(s) })); } },
   eule: { pre: 'Nacht', suf: 'eule', t: 'Nachtaugen', d: 'Viel mehr Reichweite, erkennt Getarnte und trifft Bosse härter.',
     f: (s, l) => { s.camo = 1; if (s.range < 900) s.range = Math.round(s.range * (1.15 + 0.1 * l)); for (const a of s.atk) if (l >= 2 && (a.ty === SP || a.ty === GI)) a.ty = WU; if (!addFx(s, { boss: L(l, 2, 6, 18, 32) }) || s.sup) s.atk.push({ k: 'hit', rate: 40, dmg: L(l, 2, 5, 14, 26), ty: WU, spr: 'feder', rng: 9999, es: 1 }); } },
   hase: { pre: 'Frost', suf: 'hase', t: 'Frostpelz', d: 'Treffer kühlen ab und frieren manchmal komplett ein.',
@@ -64,7 +64,26 @@ export const ESS = {
     f: (s, l) => { s.atk.push({ k: 'sheep', rate: L(l, 120, 100, 80, 64), n: 1, hops: 3 + l, dmg: L(l, 2, 4, 10, 18), ty: l >= 2 ? WU : KN, splash: 56 + 10 * l, smax: 16 + 12 * l, spr: 'schaf', rng: 180, es: 1 }); } },
   pilz: { pre: 'Schwurbel', suf: 'pilz', t: 'Schwurbelblick', d: 'Treffer verdrehen manchmal den Kopf: Glibber laufen rückwärts.',
     f: (s, l) => { if (!addFx(s, { chc: 0.05 + 0.04 * l, chT: 36 + 14 * l, ...(l >= 3 ? { traitor: 2 } : {}) }) || s.sup) s.atk.push({ k: 'hit', rate: 44, dmg: l, ty: MA, spr: 'hypno', bounce: l - 1, fx: { charm: 50 + 15 * l }, rng: 150, es: 1 }); } },
+  kaenguru: { pre: 'Box', suf: 'känguru', t: 'Wiederkehrer', d: 'Wirft zusätzlich Bumerangs, die auf dem Rückweg noch einmal treffen.',
+    f: (s, l) => { s.atk.push({ k: 'bume', rate: L(l, 50, 44, 38, 32), n: l >= 3 ? 2 : 1, dmg: L(l, 1, 2, 5, 9), ty: l >= 2 ? WU : SP, pc: 6 + 6 * l, r: 14, dauer: 30, spr: l >= 3 ? 'eisenbumerang' : 'bumerang', rng: Math.max(135, slowRange(s)), es: 1 }); } },
+  spinne: { pre: 'Netz', suf: 'spinne', t: 'Fangnetze', d: 'Spannt nebenbei Netze über den Weg, in denen Glibber hängen bleiben.',
+    f: (s, l) => { s.atk.push({ k: 'web', rate: L(l, 100, 84, 70, 56), ch: L(l, 9, 14, 24, 40), dmg: L(l, 1, 1, 3, 6), ty: WU, halt: 34 + 10 * l, r: 26, max: l >= 3 ? 3 : 2, life: 2400, spr: l >= 3 ? 'giftnetz' : 'netz', rng: 140, es: 1, ...(l >= 3 ? { fx: { dot: L(l, 0, 0, 2, 5), dotE: 15, dotT: 120 } } : {}) }); } },
+  guertel: { pre: 'Kugel', suf: 'gürteltier', t: 'Flipperkugel', d: 'Schickt eine Kugel los, die von Glibber zu Glibber springt.',
+    f: (s, l) => { s.atk.push({ k: 'flip', rate: L(l, 92, 80, 68, 56), fl: L(l, 5, 7, 11, 15), dmg: L(l, 2, 3, 7, 13), up: l >= 3 ? 1 : 0, ty: WU, spd: 14, r: 13, eig: 0, spr: 'rollkugel', rng: Math.max(150, slowRange(s)), es: 1 }); } },
+  frosch: { pre: 'Regen', suf: 'frosch', t: 'Regenwolke', d: 'Lässt ab und zu eine Regenwolke über den Weg ziehen. Nasse Glibber leiten Blitze.',
+    f: (s, l) => { s.atk.push({ k: 'wolke', rate: L(l, 170, 150, 130, 110), dmg: L(l, 1, 1, 3, 6), ty: ALL, r: 42 + 5 * l, max: 10 + 6 * l, takt: 15, spd: 1.1, life: 150 + 20 * l, bl: l >= 3 ? 2 * l - 3 : 0, bd: L(l, 0, 0, 6, 14), spr: l >= 3 ? 'gewitter' : 'wolke', fx: { nass: 60 }, rng: 165, es: 1 }); } },
+  ameise: { pre: 'Glut', suf: 'ameise', t: 'Brennglas', d: 'Bündelt Sonnenlicht zu einem Strahl, der immer heißer wird, je länger er dasselbe Ziel trifft.',
+    f: (s, l) => { s.atk.push({ k: 'brenn', rate: L(l, 9, 8, 7, 6), n: 1, dmg: L(l, 1, 1, 2, 4), ty: MA, hmax: L(l, 3, 5, 7, 9), ha: L(l, 0.25, 0.3, 0.4, 0.6), rest: l >= 2 ? 0.4 : 0, spr: 'lupe', fx: { dot: l >= 3 ? 2 : 1, dotE: 30, dotT: 60, fire: 1 }, rng: Math.max(150, slowRange(s)), es: 1 }); } },
+  chamaeleon: { pre: 'Bunt', suf: 'chamäleon', t: 'Doppelgänger', d: 'Ein buntes Abbild macht den Hauptangriff noch einmal, nur etwas langsamer.',
+    f: (s, l) => { const a = s.atk[0], m = L(l, 3, 2.3, 1.7, 1.3); if (!a || a.k === 'mini') s.atk.push(shot({ rate: L(l, 30, 26, 20, 15), dmg: L(l, 1, 3, 7, 13), pc: 3 + l, ty: ALL, spr: 'farbe', r: 10, spd: 14, splash: 34 + 6 * l, smax: 6 + 4 * l, rng: Math.max(150, slowRange(s)) })); else s.atk.push({ ...a, rate: (a.rate + (a.eig ? 60 : 0)) * m, eig: 0, es: 1, ...(a.fx ? { fx: { ...a.fx } } : {}) }); } },
 };
+
+/** Zwei Türme derselben Art: keine neue Kraft, dafür mehr von der eigenen. Die Ausbaustufen beider Wege führt sim.doFuse zusammen */
+const ZWILLING = { pre: 'Doppel', t: 'Zwillingskraft', d: 'Zwei Gleiche: Auf jedem Weg zählt die höhere Stufe. Dazu greift der Turm schneller an und schaut weiter.',
+  f: (s, l) => { const v = L(l, 1.08, 1.12, 1.18, 1.24); s.atk.forEach(a => { a.rate = Math.max(2, a.rate / v); if (a.rng && a.rng < 900) a.rng = Math.round(a.rng * (1 + 0.03 * l)); }); if (s.range < 900) s.range = Math.round(s.range * (1 + 0.03 * l)); if (s.sup) s.sup.rate += 0.03 * l; if (s.farm) s.farm.n += l; if (s.nach) s.nach.v *= v; } };
+/** Kraft der Zutat x in einem Turm der Art k */
+export const essenz = (k, x) => (k === x ? ZWILLING : ESS[x]);
+const DOPPEL = { igel: 'Doppelstachel', baer: 'Bärendienst', stinktier: 'Doppelmief', hoernchen: 'Doppelnuss', eule: 'Doppelkauz', kaenguru: 'Doppelhopser', hase: 'Hasenpärchen', biber: 'Doppelbiber', hamster: 'Hamsterpärchen', bienen: 'Doppelstock', maulwurf: 'Doppelhügel', krake: 'Sechzehnarm', spinne: 'Doppelmasche', fuchs: 'Fuchs hoch zwei', waschbaer: 'Doppelschrauber', guertel: 'Doppelkugel', schaf: 'Klonschaf', ente: 'Doppeldecker', pilz: 'Glückspilz', dachs: 'Doppelschlag', frosch: 'Quakduett', ameise: 'Doppellupe', hirsch: 'Doppelgeweih', chamaeleon: 'Spiegelbild' };
 
 // Handverlesene Namen für besonders schöne Mischungen, alle anderen werden zusammengesetzt (Träger liefert das Ende)
 const SPECIAL = {
@@ -86,6 +105,17 @@ const SPECIAL = {
   'pilz+hirsch': 'Kristallpilz', 'pilz+baer': 'Honigpilz', 'pilz+hoernchen': 'Bovist', 'pilz+stinktier': 'Stinkmorchel', 'pilz+hase': 'Winterling', 'pilz+fuchs': 'Hexenröhrling',
   'bienen+ente': 'Luftschloss', 'bienen+hirsch': 'Bernsteinpalast', 'bienen+fuchs': 'Glühwürmchenhaus', 'bienen+baer': 'Schlaraffenland',
   'hirsch+pilz': 'Waldorakel', 'hirsch+ente': 'Flugrentier', 'hirsch+fuchs': 'Sternenhirsch', 'hirsch+schaf': 'Mufflon', 'hirsch+dachs': 'Röhrender Hirsch',
+  'igel+kaenguru': 'Schnabeligel', 'igel+ameise': 'Ameisenigel', 'igel+guertel': 'Kugelfisch', 'igel+chamaeleon': 'Buntstift', 'baer+kaenguru': 'Koala', 'baer+ameise': 'Ameisenbär', 'baer+guertel': 'Purzelbär',
+  'stinktier+kaenguru': 'Beutelteufel', 'stinktier+chamaeleon': 'Duftkerze', 'hoernchen+kaenguru': 'Beutelhörnchen', 'hoernchen+ameise': 'Röstkastanie', 'eule+ameise': 'Fernglas', 'hase+chamaeleon': 'Falscher Hase', 'hase+frosch': 'Schneeregen',
+  'biber+spinne': 'Webstuhl', 'biber+chamaeleon': 'Buntspecht', 'biber+guertel': 'Kegelbahn', 'fuchs+spinne': 'Traumfänger', 'maulwurf+kaenguru': 'Beutelmull', 'maulwurf+guertel': 'Murmelbahn', 'waschbaer+kaenguru': 'Werkzeugbeutel', 'waschbaer+spinne': 'Nähmaschine', 'waschbaer+guertel': 'Flipperautomat',
+  'ente+kaenguru': 'Emu', 'ente+spinne': 'Webervogel', 'ente+frosch': 'Sturmvogel', 'ente+chamaeleon': 'Papagei', 'dachs+frosch': 'Regentanz', 'dachs+chamaeleon': 'Karneval', 'hamster+kaenguru': 'Springmaus', 'hamster+ameise': 'Sodbrennen', 'hamster+spinne': 'Hamsternetz',
+  'krake+chamaeleon': 'Farbenspiel', 'krake+kaenguru': 'Boxbude', 'schaf+spinne': 'Strickpulli', 'schaf+kaenguru': 'Hüpfburg', 'schaf+ameise': 'Heizdecke', 'schaf+chamaeleon': 'Falsches Schaf', 'pilz+ameise': 'Bratpilz', 'bienen+ameise': 'Kerzenlicht', 'hirsch+chamaeleon': 'Regenbogenhirsch',
+  'kaenguru+hase': 'Hasenkänguru', 'kaenguru+ente': 'Luftsprung', 'kaenguru+dachs': 'Boxring', 'kaenguru+guertel': 'Gummiball', 'kaenguru+baer': 'Honigbeutel', 'kaenguru+hoernchen': 'Knallbeutel', 'kaenguru+eule': 'Nachtboxer', 'kaenguru+hirsch': 'Champion',
+  'spinne+kaenguru': 'Springspinne', 'spinne+ente': 'Altweibersommer', 'spinne+hase': 'Eisblume', 'spinne+hirsch': 'Kronleuchter', 'spinne+schaf': 'Wollknäuel', 'spinne+frosch': 'Morgentau', 'spinne+krake': 'Weberknecht', 'spinne+maulwurf': 'Falltürspinne', 'spinne+chamaeleon': 'Flickenteppich', 'spinne+baer': 'Honigfalle', 'spinne+fuchs': 'Hexenspinne',
+  'guertel+hirsch': 'Diskokugel', 'guertel+hase': 'Schneeball', 'guertel+fuchs': 'Kugelblitz', 'guertel+pilz': 'Glaskugel', 'guertel+ente': 'Federball', 'guertel+schaf': 'Wollmaus', 'guertel+spinne': 'Fadenspule', 'guertel+ameise': 'Meteorit', 'guertel+waschbaer': 'Kugellager', 'guertel+hoernchen': 'Knallkugel', 'guertel+chamaeleon': 'Murmel',
+  'frosch+hirsch': 'Froschkönig', 'frosch+hoernchen': 'Knallfrosch', 'frosch+kaenguru': 'Springfrosch', 'frosch+ameise': 'Aprilwetter', 'frosch+chamaeleon': 'Regenbogenfrosch', 'frosch+stinktier': 'Saurer Regen', 'frosch+schaf': 'Schäfchenhimmel', 'frosch+hase': 'Eisheiliger', 'frosch+baer': 'Laubfrosch', 'frosch+ente': 'Wasserflugzeug', 'frosch+fuchs': 'Gewitterfrosch',
+  'ameise+fuchs': 'Feuerameise', 'ameise+hirsch': 'Leuchtturm', 'ameise+krake': 'Flohzirkus', 'ameise+biber': 'Holzkohle', 'ameise+bienen': 'Ameisenkönigin', 'ameise+waschbaer': 'Laserpointer', 'ameise+hase': 'Gletscherbrand', 'ameise+maulwurf': 'Ameisenbau', 'ameise+baer': 'Zuckerameise', 'ameise+frosch': 'Regenbogen',
+  'chamaeleon+igel': 'Dornteufel', 'chamaeleon+ente': 'Flugdrache', 'chamaeleon+fuchs': 'Feuersalamander', 'chamaeleon+pilz': 'Fata Morgana', 'chamaeleon+krake': 'Tintenklecks', 'chamaeleon+guertel': 'Kullerauge', 'chamaeleon+schaf': 'Ringelsocke', 'chamaeleon+hirsch': 'Regenbogenechse',
 };
 // Dasselbe für drei Arten: Träger + zwei Zutaten in beliebiger Reihenfolge
 const SPECIAL2 = {
@@ -107,9 +137,15 @@ const SPECIAL2 = {
   'krake+hase+hirsch': 'Eisrevue', 'krake+dachs+ente': 'Trapeznummer', 'krake+fuchs+hirsch': 'Zaubershow', 'krake+hoernchen+igel': 'Knallbonbon', 'krake+pilz+stinktier': 'Tintenfass', 'krake+biber+waschbaer': 'Karussell',
   'schaf+ente+fuchs': 'Gewitterwolke', 'schaf+ente+hase': 'Schneewolke', 'schaf+eule+pilz': 'Tiefschlaf', 'schaf+hase+igel': 'Norwegerpulli', 'schaf+fuchs+hoernchen': 'Funkenwolle', 'schaf+bienen+ente': 'Zuckerwattewolke',
   'pilz+eule+fuchs': 'Geisterstunde', 'pilz+hoernchen+stinktier': 'Stinkbovist', 'pilz+hase+hirsch': 'Schneekugel', 'pilz+dachs+krake': 'Zauberwald', 'pilz+baer+bienen': 'Honigtopf',
+  'kaenguru+fuchs+hase': 'Handschuhwetter', 'kaenguru+dachs+krake': 'Boxkampf', 'kaenguru+baer+bienen': 'Beutel voll Honig', 'kaenguru+ente+hoernchen': 'Luftpost', 'kaenguru+guertel+schaf': 'Hüpfball',
+  'spinne+ente+hase': 'Schneeflocke', 'spinne+fuchs+hirsch': 'Sternennetz', 'spinne+hase+schaf': 'Winterpullover', 'spinne+eule+pilz': 'Traumweberin', 'spinne+baer+stinktier': 'Fliegenfalle',
+  'guertel+ameise+fuchs': 'Komet', 'guertel+dachs+krake': 'Flipperkönigin', 'guertel+hase+hirsch': 'Christbaumkugel', 'guertel+biber+maulwurf': 'Kugelmühle', 'guertel+eule+hirsch': 'Vollmond',
+  'frosch+fuchs+hase': 'Hagelsturm', 'frosch+ameise+chamaeleon': 'Topf voll Gold', 'frosch+dachs+fuchs': 'Donnergott', 'frosch+hirsch+kaenguru': 'Froschprinz', 'frosch+ente+schaf': 'Wolkenreiter',
+  'ameise+eule+hirsch': 'Observatorium', 'ameise+fuchs+hirsch': 'Sonnenkönigin', 'ameise+baer+bienen': 'Karamellküche', 'ameise+biber+maulwurf': 'Kohlenbergwerk', 'ameise+hoernchen+igel': 'Wunderkerze',
+  'chamaeleon+ente+fuchs': 'Feuerdrache', 'chamaeleon+igel+kaenguru': 'Leguan', 'chamaeleon+eule+pilz': 'Nachtgespenst', 'chamaeleon+dachs+krake': 'Maskenball', 'chamaeleon+hase+hirsch': 'Eisdrache',
 };
 /** Reihenfolge, in der zwei Essenzen wirken: erst neue Angriffe, dann Zusatzwirkungen für alle Angriffe, zuletzt das Tempo */
-export const ESS_ORDER = ['hirsch', 'fuchs', 'biber', 'maulwurf', 'krake', 'schaf', 'ente', 'igel', 'bienen', 'stinktier', 'hoernchen', 'baer', 'hase', 'pilz', 'hamster', 'eule', 'dachs', 'waschbaer'];
+export const ESS_ORDER = ['hirsch', 'fuchs', 'biber', 'maulwurf', 'krake', 'schaf', 'kaenguru', 'spinne', 'guertel', 'frosch', 'ameise', 'chamaeleon', 'ente', 'igel', 'bienen', 'stinktier', 'hoernchen', 'baer', 'hase', 'pilz', 'hamster', 'eule', 'dachs', 'waschbaer'];
 /** Schlüssel für eine oder zwei Essenzen, unabhängig von der Reihenfolge: '' | 'hase' | 'hirsch+hase' */
 export const mixKey = (x, y) => (!x ? y || '' : !y ? x : ESS_ORDER.indexOf(x) < ESS_ORDER.indexOf(y) ? x + '+' + y : y + '+' + x);
 export const mixOf = t => (t.es2 ? mixKey(t.es, t.es2) : t.es || '');
@@ -117,14 +153,16 @@ for (const k in SPECIAL2) { const [c, x, y] = k.split('+'), k2 = c + '+' + mixKe
 /** Name einer Mischung: Träger und Schlüssel aus mixKey */
 export function fusionName(carrier, mix) {
   const k = carrier + '+' + mix, sp = SPECIAL[k] || SPECIAL2[k]; if (sp) return sp;
-  const [x, y] = mix.split('+'); if (!y) return ESS[x].pre + ESS[carrier].suf;
+  const [x, y] = mix.split('+'); if (mix === carrier) return DOPPEL[carrier]; if (y && (x === carrier || y === carrier)) return 'Doppel-' + fusionName(carrier, x === carrier ? y : x);
+  if (!y) return ESS[x].pre + ESS[carrier].suf;
   // zwei Zutaten: möglichst auf einem schönen Namen aufbauen, die andere Zutat kommt davor
   let best = null; for (const [p, q] of [[x, y], [y, x]]) { const b = SPECIAL[carrier + '+' + q]; if (b && !b.includes(' ') && (!best || b.length < best[1].length)) best = [ESS[p].pre, b]; }
   return best ? best.join('-') : ESS[x].pre + '-' + ESS[y].pre + ESS[carrier].suf;
 }
 /** wendet eine oder zwei Essenzen auf die Turmwerte an */
-export function applyMix(s, es, el, es2, el2) {
+export function applyMix(s, es, el, es2, el2, art) {
   if (!es) return;
+  if (es === art || es2 === art) { const z = es === art ? el : el2, x = es === art ? es2 : es; if (x) ESS[x].f(s, es === art ? el2 : el); return ZWILLING.f(s, z); } // Zwillingskraft wirkt zuletzt, auch auf Zugemischtes
   if (!es2) return ESS[es].f(s, el);
   if (ESS_ORDER.indexOf(es) < ESS_ORDER.indexOf(es2)) { ESS[es].f(s, el); ESS[es2].f(s, el2); } else { ESS[es2].f(s, el2); ESS[es].f(s, el); }
 }
@@ -138,5 +176,6 @@ export const REACTIONS = {
   eisbruch: { name: 'Eisbruch', of: 'Frost + Knall oder Wucht', d: 'Gefrorene Glibber zersplittern: doppelter Schaden.', col: '#7cc7f2' },
   stichflamme: { name: 'Stichflamme', of: 'Gift + Feuer', d: 'Das Gas entzündet sich und explodiert.', col: '#f0532d' },
   blitzeis: { name: 'Blitzeis', of: 'Frost + Blitz', d: 'Der Blitz schlägt in gefrorene Glibber dreifach ein.', col: '#8a7bf0' },
+  kurzschluss: { name: 'Kurzschluss', of: 'Regen + Blitz', d: 'Nasse Glibber leiten: Der Blitz trifft doppelt.', col: '#4aa3ff' },
 };
 export const RX_KEYS = Object.keys(REACTIONS);

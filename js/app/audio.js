@@ -26,6 +26,15 @@ const SFX = {
   graben: [0.3, 2, (t, s) => lp(s, 'n', nz(), 1200) * (t % 0.09 < 0.05 ? 1 : 0.2) * exp(-t * 8) * 1.2],
   trommel: [0.4, 2, (t, s, v) => sin(P2 * ph(s, 'p', 90 + 100 * exp(-t * 22) + v * 14)) * exp(-t * 9) * 0.95 + lp(s, 'n', nz(), 1800) * exp(-t * 42) * 0.6],
   hypno: [0.5, 1, (t, s) => tone(480 + 130 * sin(t * 26), t) * exp(-t * 5) * 0.2 + tone(723, t) * exp(-t * 7) * 0.12],
+  bumerang: [0.46, 2, (t, s, v) => (lp(s, 'a', nz(), 2300 + v * 300) - lp(s, 'b', nz(), 700)) * pow(0.5 + 0.5 * sin(P2 * (9 + v) * t), 2) * sin(min(1, t / 0.45) * PI) * 0.62],
+  masche: [0.3, 2, (t, s, v) => [0, 0.07, 0.13, 0.2].reduce((a, d, i) => a + (t > d ? tri((1250 + v * 160 + (i % 2) * 420) * t) * exp(-(t - d) * 95) * 0.34 : 0), 0) + lp(s, 'n', nz(), 1500) * sin(min(1, t / 0.28) * PI) * 0.2],
+  sprungfeder: [0.42, 2, (t, s, v) => tri(ph(s, 'p', 150 + v * 18 + 640 * exp(-t * 11) + 70 * sin(t * 105) * exp(-t * 7))) * exp(-t * 8) * 0.55 + lp(s, 'n', nz(), 1400) * exp(-t * 45) * 0.7],
+  prall: [0.2, 3, (t, s, v) => (tone([1046, 1318, 1568][v], t) + tone([2093, 2637, 3136][v], t) * 0.5) * exp(-t * 24) * 0.26 + tone(170, t) * exp(-t * 42) * 0.7],
+  quak: [0.36, 2, (t, s, v) => lp(s, 'l', ((ph(s, 'p', (165 + v * 24) * (t < 0.15 ? 1 : 1.22)) % 1) - 0.5) * (0.4 + 0.6 * tri(t * 38)), 1300) * (t < 0.13 ? sin(t / 0.13 * PI) : t > 0.16 ? sin(min(1, (t - 0.16) / 0.19) * PI) : 0) * 1.5],
+  brutzel: [0.42, 2, (t, s) => (nz() - lp(s, 'n', nz(), 2600)) * (0.35 + 0.65 * (rnd() > 0.9 ? 1 : 0.25)) * sin(min(1, t / 0.41) * PI) * 0.42 + tone(2350, t) * exp(-t * 16) * 0.05],
+  donner: [1.1, 2, (t, s, v) => (tri(ph(s, 'p', 760 - t * 1900)) * 0.3 + nz() * 0.5) * exp(-t * 26) + lp(s, 'n', nz(), 420 * exp(-t * 2.4) + 90) * (0.7 + 0.3 * sin(t * 31 + v)) * exp(-t * 3.1) * 2.1],
+  faust: [0.2, 2, (t, s, v) => sin(P2 * ph(s, 'p', 60 + 150 * exp(-t * 34) + v * 8)) * exp(-t * 19) * 0.9 + lp(s, 'n', nz(), 2400) * exp(-t * 58) * 0.8],
+  klecks: [0.2, 3, (t, s, v) => tri(ph(s, 'p', 420 + v * 90 - t * 1500)) * exp(-t * 27) * 0.42 + lp(s, 'n', nz(), 1700) * exp(-t * 36) * 0.7],
   pling: [0.2, 2, (t, s, v) => (tone(1900 + v * 240, t) + tone(3130, t) * 0.5) * exp(-t * 26) * 0.26],
   klick: [0.07, 1, (t, s) => (tone(520, t) * 0.6 + lp(s, 'n', nz(), 3000) * 0.6) * exp(-t * 75)],
   setzen: [0.34, 1, (t, s) => tone(150 - t * 160, t) * exp(-t * 15) * 0.9 + lp(s, 'n', nz(), 1600) * exp(-t * 28) + tri(ph(s, 'p', t > 0.07 ? 500 + (t - 0.07) * 2200 : 0)) * (t > 0.07 ? exp(-(t - 0.07) * 24) * 0.4 : 0)],
@@ -47,7 +56,7 @@ const SFX = {
   geschenk: [0.7, 1, t => [659, 880, 1109, 1319].reduce((a, f, i) => a + (t > i * 0.06 ? tone(f, t) * exp(-(t - i * 0.06) * 7) * 0.2 : 0), 0)],
 };
 // Mindestabstand in s, Lautstärke, Tonhöhenstreuung
-const MIX = { plopp: [0.03, 0.42, 0.22], platsch: [0.1, 0.6, 0.1], wurf: [0.05, 0.34, 0.15], feder: [0.05, 0.4, 0.08], tacker: [0.06, 0.32, 0.1], honig: [0.07, 0.42, 0.15], schnee: [0.08, 0.5, 0.08], dunst: [0.12, 0.3, 0.12], bumm: [0.07, 0.5, 0.16], blitz: [0.07, 0.4, 0.12], magie: [0.06, 0.42, 0.06], feuer: [0.09, 0.42, 0.1], maeh: [0.3, 0.55, 0.12], summ: [0.1, 0.35, 0.15], schluck: [0.12, 0.6, 0.1], stamm: [0.15, 0.6, 0.08], graben: [0.15, 0.5, 0.1], trommel: [0.12, 0.6, 0.06], hypno: [0.2, 0.5, 0.05], pling: [0.09, 0.3, 0.1], mampf: [0.12, 0.8, 0.08] };
+const MIX = { plopp: [0.03, 0.42, 0.22], platsch: [0.1, 0.6, 0.1], wurf: [0.05, 0.34, 0.15], feder: [0.05, 0.4, 0.08], tacker: [0.06, 0.32, 0.1], honig: [0.07, 0.42, 0.15], schnee: [0.08, 0.5, 0.08], dunst: [0.12, 0.3, 0.12], bumm: [0.07, 0.5, 0.16], blitz: [0.07, 0.4, 0.12], magie: [0.06, 0.42, 0.06], feuer: [0.09, 0.42, 0.1], maeh: [0.3, 0.55, 0.12], summ: [0.1, 0.35, 0.15], schluck: [0.12, 0.6, 0.1], stamm: [0.15, 0.6, 0.08], graben: [0.15, 0.5, 0.1], trommel: [0.12, 0.6, 0.06], hypno: [0.2, 0.5, 0.05], pling: [0.09, 0.3, 0.1], bumerang: [0.12, 0.42, 0.1], masche: [0.12, 0.42, 0.1], sprungfeder: [0.12, 0.5, 0.1], prall: [0.06, 0.34, 0.1], quak: [0.3, 0.5, 0.12], brutzel: [0.34, 0.26, 0.12], donner: [0.14, 0.6, 0.12], faust: [0.07, 0.5, 0.1], klecks: [0.07, 0.34, 0.14], mampf: [0.12, 0.8, 0.08] };
 function render(k) { const [len, n, f] = SFX[k], l = []; for (let v = 0; v < n; v++) { const N = floor(len * R), b = ctx.createBuffer(1, N, R), d = b.getChannelData(0), s = {}; for (let i = 0; i < N; i++) { const e = min(1, i / 24, (N - i) / 300); d[i] = Math.tanh(f(i / R, s, v) * 1.05) * e; } l.push(b); } return buf[k] = l; }
 
 export const audio = {

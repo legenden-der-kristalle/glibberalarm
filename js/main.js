@@ -33,6 +33,7 @@ const app = window.glibberalarm = {
   resize() {
     const w = innerWidth, hh = innerHeight, s = store.p.set.q; if (!this.view || !w || !hh) return; this.neu = 4; if (this.ses) this.ses.zeig = 4; let d = Math.min(devicePixelRatio || 1, 2); const lim = s === 'spar' ? 0.9e6 : s === 'hoch' ? 5e6 : 2.8e6; d = Math.min(d, Math.sqrt(lim / (w * hh))) * (s === 'auto' ? this.scale : 1);
     this.view.turn(hh > w); this.view.stage.pad = [4, 4, 4, 4]; this.view.stage.size(w, hh, Math.max(0.5, d)); if (this.ses) this.ses.layout(); else this.view.stage.fit(hh > w ? [-w * 0.12, hh * 0.02, -w * 0.12, 0] : [-w * 0.03, -hh * 0.05, -w * 0.03, -hh * 0.09]);
+    if (this.lost) return; if (this.ses) this.ses.male(); else if (this.demo) this.demo.frame(0); // eine neue Größe leert das Bild: sofort neu zeichnen, sonst blitzt es schwarz auf
   },
   apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
   // ---------- Wege durch das Spiel ----------

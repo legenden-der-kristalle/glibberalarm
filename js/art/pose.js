@@ -138,13 +138,54 @@ export const ANIM = {
     N: { body: { sy: 0.98 }, hat: { sx: 0.98, sy: 1.03, r: 0.03 }, arm: 0.1, t: 0.85 },
     I: (s, c, t) => ({ t, hat: { r: c * 0.035, sy: 1 + s * 0.02 }, arm: s * 0.08 }), n: 8,
   },
+  kaenguru: {
+    W: { body: { r: -0.2, sx: 1.05, sy: 0.93, x: -4 }, head: { r: 0.06, y: 2 }, earL: { r: 0.16 }, earR: { r: 0.18 }, tail: { r: -0.12 }, joey: { y: 5 }, band: { r: -0.3 }, arm: -1, mood: -0.6 },
+    S: { body: { r: 0.22, sx: 0.96, sy: 1.07, x: 9, y: -6 }, head: { r: 0.02 }, earL: { r: -0.4 }, earR: { r: -0.36 }, tail: { r: 0.3 }, joey: { y: -5 }, band: { r: 0.7 }, arm: 1, mood: 1 },
+    O: { body: { r: 0.3, sx: 1.06, sy: 0.92, x: 11 }, head: { r: 0.1, y: 2 }, earL: { r: 0.2 }, earR: { r: 0.24 }, tail: { r: 0.1 }, joey: { y: 3 }, band: { r: 0.3 }, arm: 1.12, mood: 0.5 },
+    N: { body: { r: -0.05, sy: 1.03 }, head: { r: -0.04 }, earL: { r: -0.14 }, earR: { r: -0.1 }, tail: { r: -0.05 }, joey: { y: -1 }, band: { r: -0.2 }, arm: -0.2 },
+    I: (s, c) => ({ head: { r: c * 0.025, y: -s }, earL: { r: c * 0.06 }, earR: { r: -c * 0.05 }, joey: { y: s * 1.6 }, tail: { r: c * 0.05 }, band: { r: s * 0.1 }, arm: s * 0.05 }),
+  },
+  spinne: {
+    W: { body: { y: 5, sx: 1.05, sy: 0.92 }, po: { r: -0.1, sx: 1.05 }, head: { r: -0.08, y: 2 }, hat: { y: 1 }, arm: -1, nd: -1, mood: -0.6 },
+    S: { body: { y: -5, x: 6, r: 0.1, sy: 1.05, sx: 0.98 }, po: { r: 0.1, sx: 0.95, sy: 1.05 }, head: { r: 0.08 }, hat: { y: -4, r: 0.1 }, arm: 1, nd: 1, mood: 1 },
+    O: { body: { y: 2, x: 7, r: 0.12, sx: 1.03, sy: 0.96 }, po: { r: 0.05 }, head: { r: 0.12 }, hat: { y: -6, r: -0.08 }, arm: 1.1, nd: 0.4, mood: 0.5 },
+    N: { body: { y: -1, sy: 1.02 }, head: { r: -0.04 }, hat: { y: 1 }, arm: 0.2, nd: -0.6 },
+    I: (s, c) => ({ body: { y: s * 1.4, sx: 1 + s * 0.01, sy: 1 - s * 0.015 }, po: { r: c * 0.03, sx: 1 + s * 0.02, sy: 1 + s * 0.02 }, head: { r: c * 0.02 }, nd: Math.sin(Math.atan2(s, c) * 2), arm: s * 0.04 }),
+  },
+  guertel: {
+    W: { body: { y: 3, sx: 1.12, sy: 0.8, r: 0.08 }, head: { r: 0.4, y: 10, x: -4 }, tail: { r: 0.3 }, arm: -1, mood: -1 },
+    S: { arm: 0.6 }, O: { arm: 1.1 },
+    N: { body: { y: 2, sx: 1.1, sy: 0.88 }, head: { r: -0.14, y: 3 }, tail: { r: -0.3 }, arm: 0.9, mood: 1 },
+    I: (s, c) => ({ head: { r: c * 0.035, y: -s }, tail: { r: c * 0.1 }, arm: s * 0.08 }),
+  },
+  frosch: {
+    W: { body: { y: 5, sx: 1.1, sy: 0.84 }, head: { y: 3 }, cloud: { sx: 0.9, sy: 0.9 }, arm: -1, mood: -0.8, t: 0.1 },
+    S: { body: { y: -8, sx: 0.93, sy: 1.12 }, head: { r: -0.05, y: -3 }, arm: 1, mood: 1, t: 0.25 },
+    O: { body: { y: -3, sx: 1.03, sy: 0.98 }, head: { r: 0.05 }, arm: 1.12, mood: 0.6, t: 0.4 },
+    N: { body: { y: 1, sx: 1.03, sy: 0.96 }, cloud: { sx: 0.55, sy: 0.55, y: 6 }, arm: 0.2, t: 0.7 },
+    I: (s, c, t) => ({ t, head: { y: -s * 0.8 }, cloud: { x: c * 3, y: s * 2 }, arm: s * 0.05 }), n: 8,
+  },
+  ameise: {
+    W: { body: { r: -0.08, sx: 1.04, sy: 0.95 }, head: { r: -0.08, y: 2 }, earL: { r: 0.2 }, earR: { r: 0.2 }, glas: { r: -0.16 }, arm: -1, mood: -0.7 },
+    S: { body: { r: 0.05, x: 3 }, head: { r: 0.05, x: 2 }, earL: { r: -0.24 }, earR: { r: -0.2 }, po: { r: -0.08 }, glas: { r: 0.05, sx: 1.04, sy: 1.04 }, arm: 1, mood: 0.6 },
+    O: { body: { r: 0.06, x: 3, sy: 0.985 }, head: { r: 0.06, x: 2, y: 1 }, earL: { r: 0.1 }, earR: { r: 0.12 }, po: { r: 0.03 }, glas: { r: 0.02 }, arm: 0.9, mood: 0.5 },
+    N: { body: { r: -0.02 }, head: { r: -0.03 }, earL: { r: -0.06 }, earR: { r: -0.05 }, glas: { r: -0.05 }, arm: 0.1 },
+    I: (s, c) => ({ head: { r: c * 0.025, y: -s * 0.8 }, earL: { r: c * 0.1 }, earR: { r: s * 0.1 }, po: { sx: 1 + s * 0.02, sy: 1 + s * 0.02 }, glas: { r: c * 0.025 }, arm: s * 0.03 }),
+  },
+  chamaeleon: {
+    W: { body: { x: -5, sx: 1.06, sy: 0.93 }, head: { r: -0.1, x: -3 }, tail: { r: 0.12, sx: 0.92, sy: 0.92 }, arm: -1, mood: -0.4, t: 0.1 },
+    S: { body: { x: 7, r: 0.06, sx: 1.04 }, head: { r: 0.07, x: 4 }, tail: { r: -0.2, sx: 1.08, sy: 1.08 }, arm: 1, mood: 1, t: 0.2 },
+    O: { body: { x: 8, r: 0.07, sy: 0.97 }, head: { r: 0.1, x: 4, y: 2 }, tail: { r: -0.1 }, arm: 0.8, mood: 0.5, t: 0.35 },
+    N: { body: { x: -1, sy: 1.02 }, head: { r: -0.04 }, tail: { r: 0.06 }, arm: 0, t: 0.6 },
+    I: (s, c, t) => ({ t, body: { y: s * 0.8, x: c * 1.2, sx: 1, sy: 1 }, head: { r: c * 0.02 }, tail: { r: c * 0.04 }, arm: s * 0.03 }), n: 8,
+  },
   mini: { W: { rec: -3 }, S: { rec: 13, body: { x: -3, r: -0.05 }, mood: 1 }, O: { rec: 8, body: { x: -2 } }, N: { rec: -1 }, I: s => ({ body: { y: s * 0.7 } }) },
   phoenix: { W: { flap: 0 }, S: { flap: 1 }, O: { flap: 0.8 }, N: { flap: 0.2 }, I: (s, c) => ({ flap: 0.5 - 0.5 * c }), n: 6, fly: 1 },
 };
 
 /** Drehpunkte, damit Fusions-Verkleidungen an Kopf und Rumpf mitwandern */
-export const HEADJ = { baer: ['head', 0, -58], fuchs: ['head', 2, -46], stinktier: ['head', 2, -40], hoernchen: ['head', 3, -40], eule: ['head', 0, -48], hase: ['head', 4, -40], biber: ['head', 2, -44], waschbaer: ['head', 4, -40], ente: ['head', 18, -52], dachs: ['head', 2, -42], hirsch: ['head', 2, -46], pilz: ['hat', 2, -44], maulwurf: ['hat', 0, -64] };
-export const BODYP = { bienen: [0, -16], ente: [0, -46], krake: [0, -20] };
+export const HEADJ = { baer: ['head', 0, -58], fuchs: ['head', 2, -46], stinktier: ['head', 2, -40], hoernchen: ['head', 3, -40], eule: ['head', 0, -48], hase: ['head', 4, -40], biber: ['head', 2, -44], waschbaer: ['head', 4, -40], ente: ['head', 18, -52], dachs: ['head', 2, -42], hirsch: ['head', 2, -46], pilz: ['hat', 2, -44], maulwurf: ['hat', 0, -64], kaenguru: ['head', 4, -64], spinne: ['head', 6, -34], guertel: ['head', 4, -56], frosch: ['head', 2, -74], ameise: ['head', 2, -50], chamaeleon: ['head', 24, -48] };
+export const BODYP = { bienen: [0, -16], ente: [0, -46], krake: [0, -20], frosch: [0, -34], chamaeleon: [0, -14] };
 
 export const WIND = 2, ATK = 7; // Bilder 0,1 = ausholen, ab 2 = Schlag
 export const ATK_MS = [75, 95, 45, 75, 80, 85, 90];
@@ -152,6 +193,7 @@ export const idleN = k => (ANIM[k] && ANIM[k].n) || 6;
 /** Bild f: 'i0'..'iN' Ruhe, 'b' Blinzeln, 'a0'..'a6' Angriff → [Haltung, act] */
 export function frame(k, f) {
   const A = ANIM[k]; if (!A) return [null, 0];
+  if (f[0] === 'w') return [{ weg: [1, -0.9, 0.6, -0.35][+f[1]] || 0.01, band: { r: [0.16, -0.12, 0.07, -0.03][+f[1]] || 0 } }, 0]; // unterwegs (Gürteltier): die Feder wippt aus
   if (f[0] === 'i' || f === 'b') {
     const t = f === 'b' ? 0 : +f.slice(1) / idleN(k), s = sin(t * P2), c = sin(t * P2 - 1.2), p = A.I(s, A.fly || A.n ? Math.cos(t * P2) : c, t);
     if (!p.body) p.body = { sx: 1 - s * 0.012, sy: 1 + s * 0.02 };

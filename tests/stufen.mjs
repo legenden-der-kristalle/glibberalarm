@@ -2,12 +2,13 @@
 globalThis.localStorage = { m: new Map(), getItem(k) { return this.m.has(k) ? this.m.get(k) : null; }, setItem(k, v) { this.m.set(k, String(v)); }, removeItem(k) { this.m.delete(k); } };
 globalThis.location = { search: '', origin: '', pathname: '/' }; globalThis.sessionStorage = globalThis.localStorage;
 const { store, win, addXP, needXP, roundXP, hasDiff, goldZahl, ohneGold, checkAch, DORD } = await import('../js/app/store.js'), { MAP_ORDER } = await import('../js/data/maps.js'), { Room } = await import('../js/net/room.js'), { PERKS } = await import('../js/data/perks.js'), { DIFFS, druck } = await import('../js/data/rounds.js'), { Sim, newGame } = await import('../js/sim/sim.js'), { ENEMIES, CRUST } = await import('../js/data/enemies.js'), { ACH } = await import('../js/app/store.js');
-let n = 0, bad = 0; const ok = (v, ...a) => { n++; if (!v && ++bad < 20) console.log('FEHLER', ...a); }, N = MAP_ORDER.length, leer = () => { store.p.medals = {}; };
+let n = 0, bad = 0; const ok = (v, ...a) => { n++; if (!v && ++bad < 20) console.log('FEHLER', ...a); }, N = MAP_ORDER.length, leer = () => { store.p.medals = {}; delete store.p.ach.go; };
 
 // 1. Allein: nur Schwer zählt, und zwar auf jeder Karte
 for (const d of DORD) ok(hasDiff(d) === (d !== 'albtraum'), 'am Anfang', d);
 for (const d of ['leicht', 'mittel', 'albtraum']) for (const m of MAP_ORDER) win(m, d, 0); ok(goldZahl() === 0 && !hasDiff('albtraum'), 'andere Medaillen öffnen nichts');
 MAP_ORDER.forEach((m, i) => { ok(!hasDiff('albtraum') && goldZahl() === i && ohneGold()[0] === m, 'zu früh offen', m); win(m, 'schwer', i % 2); win(m, 'schwer', 0); }); ok(hasDiff('albtraum') && goldZahl() === N && !ohneGold().length, 'mit allen offen'); ok(checkAch().some(a => a[0] === 'go'), 'Erfolg kommt zugleich');
+{ const g = store.p.ach.go, m = store.p.medals; store.p.medals = {}; ok(hasDiff('albtraum'), 'einmal offen, bleibt offen, auch mit neuen Karten'); store.p.medals = m; delete store.p.ach.go; ok(g > 0, 'Zeitpunkt'); }
 for (const m of MAP_ORDER) { const v = store.p.medals[m + '.schwer']; delete store.p.medals[m + '.schwer']; ok(!hasDiff('albtraum'), 'eine fehlt', m); store.p.medals[m + '.schwer'] = v; }
 
 // 2. Zu zweit: ein Raum ohne Netz, die Datenbank antwortet sofort

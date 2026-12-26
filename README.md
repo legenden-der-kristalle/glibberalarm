@@ -2,9 +2,11 @@
 
 Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. Waldtiere verteidigen ihren Picknickkuchen gegen Glibber. Läuft im Browser auf Handy, Tablet und Computer und lässt sich als App installieren.
 
-- 18 Türme mit je zwei Ausbauwegen, 17 Fähigkeiten
+- 24 Türme mit je zwei Ausbauwegen, 23 Fähigkeiten
 - Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
-- 306 Mischungen: zwei verschiedene Türme verschmelzen zu einem neuen, dazu 2.448 Doppelmischungen aus drei verschiedenen Arten
+- 576 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 6.624 Doppelmischungen mit zwei Zutaten
+- Gemischte Türme dürfen beide Ausbauwege bis Stufe 4 gehen
+- Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
 - 16 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich erst mit Gold auf allen Karten
 - 50, 70, 90 oder 110 Runden je nach Schwierigkeit
 - Heranzoomen mit zwei Fingern, Mausrad oder Lupe, um in dichten Gruppen den richtigen Turm zu treffen
@@ -77,7 +79,7 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
 | `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus, Turmschule |
 | `js/gfx`, `js/art` | 3D-Bühne und alle gezeichneten Figuren (werden beim Start im Gerät gezeichnet) |
-| `img/figuren` | Fertig gemalte Figuren: 12 der 18 Türme. Dachs, Ente, Hamster, Hirsch, Pilz und Schaf sind gezeichnet. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js` |
+| `img/figuren` | Fertig gemalte Figuren: 12 der 24 Türme. Ameise, Chamäleon, Dachs, Ente, Frosch, Gürteltier, Hamster, Hirsch, Känguru, Pilz, Schaf und Spinne sind gezeichnet. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
 | `js/net` | Räume und Gleichlauf zu zweit, Cloud-Speicher |

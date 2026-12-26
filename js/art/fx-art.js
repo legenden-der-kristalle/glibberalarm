@@ -1,6 +1,6 @@
 // Geschosse und Bild-für-Bild gezeichnete Effekte. Maßstab: 1 Einheit = 1 Spielfeld-Einheit, Mitte bei (0,0), Flugrichtung nach rechts.
 import { ell, INK, PAPER, rand } from './ink.js';
-import { star, flame, nut, bee, sheep } from './heroes.js';
+import { star, flame, nut, bee, sheep, bumer, glove, rolle, wetter, lupe, bunt } from './heroes.js';
 const { cos, sin, PI } = Math, P2 = PI * 2;
 /** gezackter oder lappiger Kranz */
 const burst = (n, R, r, jit, seed, sharp, sq = 1, off = 0) => {
@@ -47,6 +47,19 @@ export const SHOT = {
   gnuss: { n: 4, w: 58, h: 60, d: (g, f) => { g.c.rotate(f * PI / 2); nut(g, 0, 5, 17); g.shape([[-9, -7, 1], [-11.5, -18.5, 1], [-5, -13.5, 1], [0, -21, 1], [5, -13.5, 1], [11.5, -18.5, 1], [9, -7, 1]], { fill: '#ffd34d', shade: '#d09a1c', s: [-2, -2], w: 2 }); g.dot(0, -11, 1.9, '#e0525a'); } },
   schaum: { n: 3, w: 38, h: 34, d: (g, f) => { g.c.rotate(f * 0.7); cloud(g, [[-7, 3, 8], [6, 4, 7.4], [1, -5, 8.4], [-9, -5, 4.6], [10, -4, 4.2]], '#f4fcff', '#a9d8ee', 2); g.dot(-3, -7, 2.2, '#ffffff'); for (const [x, y, r] of [[-7, 4, 2.6], [5, 3, 2.1], [3, -4, 1.7]]) g.stroke([[x - r, y], [x - r * 0.4, y - r], [x + r * 0.5, y - r * 0.8]], 1.3, '#5fa8cc', 0.4, 0.4); } },
   sonne: { n: 2, w: 58, h: 24, d: (g, f) => { g.shape([[-26, 0, 1], [-5, f ? -9 : -7.4, 1], [27, 0, 1], [-5, f ? 9 : 7.4, 1]], { fill: '#ffb52e', shade: '#ea6f1e', s: [0, -4], w: 2.2 }); g.shape([[-15, 0, 1], [-3, -3.6, 1], [17, 0, 1], [-3, 3.6, 1]], { fill: '#fff6c4', line: 0 }); } },
+  bumerang: { n: 1, w: 50, h: 36, d: g => bumer(g, 0, 1, 21, 0, '#efc06a', '#b5783a', '#3f8fd2') },
+  eisenbumerang: { n: 1, w: 56, h: 40, d: g => bumer(g, 0, 1, 24, 0, '#c9d5e6', '#7f8ea8', '#e0525a') },
+  nadel: { n: 1, w: 46, h: 13, d: g => { g.shape([[-15, -1.8, 1], [10, -1.8, 1], [21, 0, 1], [10, 1.8, 1], [-15, 1.8, 1]], { fill: '#e4ecf6', shade: '#94a0b8', s: [0, -1.5], w: 1.9 }); g.shape(ell(-17, 0, 4.4, 4.4), { fill: '#e0525a', shade: '#a12d44', s: [-1, -1], w: 1.9 }); } },
+  knaeuel: { n: 4, w: 32, h: 30, d: (g, f) => { g.c.rotate(f * PI / 2); g.shape(ell(0, 0, 11.5, 11), { fill: '#f08a4a', shade: '#b5541a', s: [-3, -4], w: 2.2, in: q => { for (let i = -2; i < 3; i++) q.stroke([[-13, i * 5 - 2], [0, i * 5 - 5], [13, i * 5 + 2]], 1.6, '#b5541a', 1, 1); } }); } },
+  farbe: { n: 4, w: 38, h: 26, d: (g, f) => { const k = f % 2 ? 2 : -1; g.shape([[13, 0], [8, -9], [-2, -9], [-9, -5 + k], [-17, -3 - k, 1], [-10, 1], [-15, 6 + k, 1], [-3, 9], [8, 8]], { fill: bunt(f / 4 + 0.1), shade: bunt(f / 4 + 0.1, 0.62), s: [-3, -4], w: 2.2 }); g.stroke([[1, -5], [7, -4]], 2.6, '#ffffffcc', 0.6, 0.3); } },
+  rollkugel: { n: 1, w: 42, h: 44, d: g => rolle(g, 0, 3, 16, 0, '#b88a5e', '#74482f') }, rolljunges: { n: 1, w: 42, h: 44, d: g => rolle(g, 0, 3, 16, 0, '#d9a873', '#94633f') },
+  eisenkugel: { n: 1, w: 42, h: 44, d: g => rolle(g, 0, 3, 16, 0, '#8fa3b8', '#4c5b78') }, eisenjunges: { n: 1, w: 42, h: 44, d: g => rolle(g, 0, 3, 16, 0, '#b6c5d6', '#6b7a96') },
+  riesenkugel: { n: 1, w: 118, h: 124, d: g => rolle(g, 0, 6, 48, 0, '#e2a93a', '#a06a16') },
+  wolke: { n: 3, w: 78, h: 48, d: (g, f) => { g.c.scale([1, 1.04, 0.97][f], [1, 0.96, 1.03][f]); wetter(g, 0, 5, 1.18, '#eef4fb', '#a9bcd6', 0); } },
+  gewitter: { n: 3, w: 78, h: 48, d: (g, f) => { g.c.scale([1, 1.04, 0.97][f], [1, 0.96, 1.03][f]); wetter(g, 0, 5, 1.18, '#8088ae', '#4a4f7c', 0); } },
+  eiswolke: { n: 3, w: 78, h: 48, d: (g, f) => { g.c.scale([1, 1.04, 0.97][f], [1, 0.96, 1.03][f]); wetter(g, 0, 5, 1.18, '#cfe6f7', '#86b4dc', 0); for (const [x, y] of [[-14, 0], [2, -8], [15, 0]]) for (let i = 0; i < 3; i++) { const a = i * PI / 3; g.stroke([[x + cos(a) * -4.6, y + sin(a) * -4.6], [x + cos(a) * 4.6, y + sin(a) * 4.6]], 1.8, '#ffffff', 1, 1); } } },
+  faust: { n: 1, w: 44, h: 36, d: g => { g.shape([[-19, -8], [-9, -9], [-8, 9], [-19, 8]], { fill: '#fff6e4', shade: '#d9cbb5', s: [-2, -2], w: 2.2 }); g.stroke([[-14, -8], [-14, 8]], 2, '#d9483b', 1, 1); glove(g, 5, 0, 13, '#d9483b', '#8f2333'); } },
+  riesenlupe: { n: 1, w: 124, h: 128, d: g => lupe(g, -8, -10, 38, 13, 16, '#ffd34d', 1, 1) },
   kugel: { n: 1, w: 24, h: 24, d: g => { blob(g, 0, 0, 9.4, '#5b6172', '#2f3346', 2.2); g.dot(-3.2, -3.6, 2.3, '#c3ccda'); } },
 };
 
@@ -67,7 +80,7 @@ export const drop = (g, col, dk) => g.shape([[8, 0], [5, -4.6], [-1, -4.8], [-6,
 // [Kern, Zacken, Rand, Rauch, Rauchschatten, spitz?]
 export const BOOM = {
   nuss: ['#fffbe0', '#ffd34d', '#f0732d', '#f3dcc0', '#c9a489', 1], honig: ['#fff6c0', '#ffd873', '#f5b52e', '#f5b52e', '#c97f14', 0], frost: ['#ffffff', '#d8f3ff', '#6fb9ee', '#eaf6ff', '#a6c9ec', 1], feuer: ['#fff3b0', '#ffb02e', '#e8432a', '#7a5a68', '#4d3a4c', 1], gas: ['#efffb8', '#c9e65a', '#8fb52e', '#b7d64a', '#7f9f2c', 0], lila: ['#f7e8ff', '#d9b3f7', '#9a63d6', '#cfa7ee', '#9a6fc4', 0],
-  stich: ['#ffffff', '#ffe27a', '#ff6a3a', '#ffd0a0', '#e08a5a', 1], wolle: ['#ffffff', '#fff3d6', '#e8d2b4', '#fff8e8', '#d8c6b0', 0], ei: ['#fffdf0', '#ffd34d', '#fff6e4', '#fff6e4', '#e0cfa8', 0], licht: ['#ffffff', '#e6fbff', '#7fd8f0', '#d8f8ff', '#8fd8ee', 1], glibber: ['#f7ffd8', '#b8ec7a', '#5cbf45', '#8bd05a', '#4c9238', 0],
+  stich: ['#ffffff', '#ffe27a', '#ff6a3a', '#ffd0a0', '#e08a5a', 1], wolle: ['#ffffff', '#fff3d6', '#e8d2b4', '#fff8e8', '#d8c6b0', 0], ei: ['#fffdf0', '#ffd34d', '#fff6e4', '#fff6e4', '#e0cfa8', 0], bunt: ['#fff6df', '#ffd34d', '#e8689f', '#8fd9a0', '#6fa8e8', 0], erde: ['#fffbe0', '#ffe0a8', '#c98a4e', '#f3dcc0', '#c9a489', 0], licht: ['#ffffff', '#e6fbff', '#7fd8f0', '#d8f8ff', '#8fd8ee', 1], glibber: ['#f7ffd8', '#b8ec7a', '#5cbf45', '#8bd05a', '#4c9238', 0],
 };
 export const BOOM_N = 7;
 export function boom(g, f, k, seed = 4) {
@@ -119,6 +132,10 @@ export const BIT = {
   sterne: g => star(g, 0, 0, 9, '#ffd34d'),
   tropfen: g => g.shape([[0, -10, 1], [5, 0], [4, 6], [0, 8], [-4, 6], [-5, 0]], { fill: '#f5b52e', shade: '#c97f14', s: [-2, 0], w: 1.8 }),
   wasser: g => g.shape([[0, -9, 1], [5, 0], [4, 5], [0, 7], [-4, 5], [-5, 0]], { fill: '#8fdbe4', shade: '#3f9fc4', s: [-2, 0], w: 1.8 }),
+  faden: g => { const p = [[-10, 2], [-5, -4], [0, 1], [5, 5], [10, -2]]; g.stroke(p, 4.4, INK, 1, 1); g.stroke(p, 2.2, '#fff3dc', 1, 1); },
+  farbe0: g => klecks(g, 0.1), farbe1: g => klecks(g, 0.35), farbe2: g => klecks(g, 0.6), farbe3: g => klecks(g, 0.85),
+  // eingesponnener Glibber
+  gespinst: g => { const L = [[[-21, -12], [0, -17], [21, -11]], [[-23, 0], [0, -5], [23, 1]], [[-21, 12], [0, 8], [21, 13]], [[-13, -21], [-16, 0], [-12, 21]], [[1, -22], [0, 0], [1, 22]], [[14, -20], [16, 0], [12, 21]]]; for (const p of L) g.stroke(p, 4.6, INK, 0.7, 0.7); for (const p of L) g.stroke(p, 2.4, '#fff3dc', 0.8, 0.8); for (const [x, y] of [[-15, -14], [0, -5], [15, 0], [-15, 11], [14, 12]]) g.dot(x, y, 2.2, '#fff3dc'); },
   spore: g => { g.shape(ell(0, 0, 5, 5), { fill: '#d9b3f7', w: 1.6 }); g.dot(-1.4, -1.4, 1.3, '#fff'); },
   pfeil: g => g.shape([[-9, 2, 1], [0, -9, 1], [9, 2, 1], [4, 2, 1], [4, 9, 1], [-4, 9, 1], [-4, 2, 1]], { fill: '#8bd05a', shade: '#4c9238', s: [-2, 0], w: 2 }),
   eisblock: g => { g.shape([[-21, -17, 1], [-15, -24, 1], [12, -25, 1], [22, -18, 1], [24, 14, 1], [17, 23, 1], [-14, 24, 1], [-24, 17, 1]], { fill: '#bfe6fbb0', shade: '#7fb8e8b0', s: [-5, -5], w: 2.6 }); g.stroke([[-13, -15], [-8, 2]], 4, '#ffffffdd', 0.5, 0.2); g.stroke([[-5, -17], [-3, -9]], 3, '#ffffffdd', 0.5, 0.2); g.stroke([[10, 12], [16, 6]], 3, '#ffffffcc', 0.5, 0.2); },
@@ -141,6 +158,7 @@ export const BIT = {
   funke: g => { g.c.globalAlpha = 0.35; g.dot(0, 0, 11, '#fff0a0'); g.c.globalAlpha = 1; g.dot(0, 0, 5, '#fff3b0'); g.dot(-1, -1, 2.2, '#ffffff'); },
   blase: g => { const c = g.c; c.globalAlpha = 0.35; g.dot(0, 0, 11, '#ffffff'); c.globalAlpha = 1; c.lineWidth = 2.2; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.stroke(); g.dot(-4, -4, 2.6, '#ffffff'); },
 };
+const klecks = (g, t) => g.shape([[7, 0], [4, -5], [-2, -5], [-8, -2, 1], [-4, 1], [-6, 5, 1], [3, 5]], { fill: bunt(t), shade: bunt(t, 0.62), s: [-1, -2], w: 1.7 });
 const konf = (g, c) => g.shape([[-5, -3, 1], [5, -4, 1], [5, 3, 1], [-5, 4, 1]], { fill: c, line: 0 });
 function falter(g, a, b) { for (const e of [-1, 1]) { g.shape([[e * 1, 0], [e * 5, -12], [e * 15, -14], [e * 17, -5], [e * 9, 1]], { fill: a, w: 1.8 }); g.shape([[e * 1, 1], [e * 10, 1], [e * 13, 8], [e * 7, 13], [e * 2, 6]], { fill: a, w: 1.8 }); g.dot(e * 11, -8, 2.8, b); g.dot(e * 8, 6, 2, b); g.stroke([[0, -8], [e * 4, -15]], 1.3, INK, 0.7, 0.7); } g.stroke([[0, -8], [0, 9]], 4, INK, 0.7, 0.5); }
 function libelle(g, f) { for (const e of [-1, 1]) for (const y of [-5, 0]) { const a = f ? -0.5 : 0.25; g.shape([[0, y], [e * 9, y - 5 + a * 9], [e * 19, y - 5 + a * 15], [e * 19, y + a * 15], [e * 9, y + 1 + a * 6]], { fill: '#e4faffd0', w: 1.4, ink: '#5a98b8' }); } g.stroke([[0, -8], [0, 17]], 5, INK, 0.8, 0.5); g.stroke([[0, -7], [0, 15]], 2.8, '#46b8c8', 0.8, 0.5); g.dot(0, -10, 4, INK); g.dot(0, -10, 2.7, '#7ae0d8'); }
@@ -157,4 +175,10 @@ export const DECAL = {
   gift: g => { g.shape(burst(9, 58, 42, 0.3, 15), { fill: '#a9cc4a', shade: '#7f9f2c', s: [-4, -5], w: 2.4 }); for (const [x, y, r] of [[-20, -10, 6], [14, -18, 4], [18, 14, 7], [-10, 20, 4]]) g.shape(ell(x, y, r, r), { fill: '#dcef9a', w: 1.8 }); },
   loch: g => { g.shape(burst(8, 34, 28, 0.2, 9), { fill: '#6b4030', w: 2.4 }); g.shape(burst(8, 24, 19, 0.2, 9), { fill: '#3a2028', line: 0 }); },
 };
+/** nasser, dunkler Fleck unter einer Regenwolke */
+DECAL.nass = g => { g.c.globalAlpha = 0.34; g.shape(burst(9, 60, 50, 0.16, 12), { fill: '#2d5f9e', line: 0 }); g.c.globalAlpha = 0.3; g.shape(burst(8, 40, 30, 0.2, 5), { fill: '#7fc0ee', line: 0 }); g.c.globalAlpha = 1; };
+DECAL.eisnass = g => { g.c.globalAlpha = 0.42; g.shape(burst(9, 60, 50, 0.16, 12), { fill: '#a9d4f4', line: 0 }); g.c.globalAlpha = 0.5; g.shape(burst(8, 38, 26, 0.3, 5, 1), { fill: '#eefaff', line: 0 }); g.c.globalAlpha = 1; };
+/** Brennfleck unter der großen Lupe */
+DECAL.brand = g => { g.shape(burst(16, 66, 50, 0.12, 7, 1), { fill: '#f0732d', w: 3.4 }); g.shape(burst(13, 52, 42, 0.14, 9), { fill: '#ffb52e', line: 0 }); g.shape(ell(0, 0, 36, 36, 0, 16), { fill: '#ffe98a', line: 0 }); g.shape(ell(0, 0, 21, 21, 0, 14), { fill: '#fffdf0', line: 0 }); };
+for (let i = 0; i < 4; i++) DECAL['farbe' + i] = g => { const t = 0.1 + i * 0.25; g.shape(burst(8, 54, 34, 0.45, 11 + i), { fill: bunt(t), shade: bunt(t, 0.72), s: [-5, -6], w: 2.6 }); g.stroke([[-22, -14], [-6, -22]], 6, '#ffffff99', 0.5, 0.2); };
 DECAL.mond = g => { g.shape(ell(0, 0, 58, 58, 0, 18), { fill: '#fff6cf', shade: '#e6c98a', s: [-9, -9], w: 4 }); for (const [x, y, r] of [[-22, -16, 11], [16, 14, 15], [22, -24, 7], [-14, 26, 8]]) g.shape(ell(x, y, r, r * 0.9), { fill: '#e6c98a', shade: '#c9a765', s: [3, 3], w: 2 }); };

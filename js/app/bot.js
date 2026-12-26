@@ -38,22 +38,22 @@ export class Bot {
       if (c.length && (camo || r() < 0.5)) return c[0];
       if (this.pool.includes('eule')) return { k: 'new', t: 'eule' };
     }
-    if (S.round >= 22 && !kandis) return { k: 'new', t: this.pick(['hoernchen', 'biber', 'fuchs'].filter(t => this.pool.includes(t)) || 'biber') };
+    if (S.round >= 22 && !kandis) { const l = ['hoernchen', 'biber', 'fuchs'].filter(t => this.pool.includes(t)); if (l.length) return { k: 'new', t: this.pick(l) }; }
     const ups = [];
     for (const t of mine) {
       if (!this.plan.has(t.id)) this.plan.set(t.id, r() < 0.5 ? 0 : 1);
       const pl = this.plan.get(t.id);
       const main = pl ? t.b : t.a, side = pl ? t.a : t.b;
       if (main < 4) ups.push({ k: 'up', id: t.id, path: pl, c: this.sim.upCost(t, pl) });
-      if (side < 2 && main >= 1) ups.push({ k: 'up', id: t.id, path: 1 - pl, c: this.sim.upCost(t, 1 - pl) });
+      if (side < (t.es ? 4 : 2) && main >= 1) ups.push({ k: 'up', id: t.id, path: 1 - pl, c: this.sim.upCost(t, 1 - pl) });
     }
     if (mine.length < 3 || !ups.length || r() < (mine.length < 8 ? 0.35 : 0.14)) {
-      let l = this.pool.filter(t => TOWERS[t].cost < (S.round < 5 ? 600 : S.round < 15 ? 1300 : 1e9) && (t !== 'bienen' || S.round < 25) && (mine.length || !['baer', 'dachs', 'bienen'].includes(t)) && mine.filter(q => q.t === t).length < ({ baer: 1, dachs: 2, bienen: 3, hase: 2, pilz: 2 }[t] || 5));
-      return { k: 'new', t: this.pick(l) };
+      let l = this.pool.filter(t => TOWERS[t].cost < (S.round < 5 ? 600 : S.round < 15 ? 1300 : 1e9) && (t !== 'bienen' || S.round < 25) && (mine.length || !['baer', 'dachs', 'bienen', 'spinne', 'chamaeleon'].includes(t)) && mine.filter(q => q.t === t).length < ({ baer: 1, dachs: 2, bienen: 3, hase: 2, pilz: 2, spinne: 2, frosch: 3, chamaeleon: 2 }[t] || 5));
+      return { k: 'new', t: this.pick(l.length ? l : this.pool) };
     }
     if (r() < this.fuse && mine.length > 5) {
       const a = mine.filter(t => !t.es2 && t.a + t.b >= 3), b = mine.filter(t => !t.es && t.a + t.b >= 2);
-      if (a.length && b.length) { const x = this.pick(a), y = this.pick(b); if (this.sim.canFuse(x, y)) return { k: 'fuse', a: x.id, b: y.id }; }
+      if (a.length && b.length) { const x = this.pick(a), z = b.filter(t => t.t === x.t && t !== x), y = z.length && r() < 0.3 ? this.pick(z) : this.pick(b); if (this.sim.canFuse(x, y)) return { k: 'fuse', a: x.id, b: y.id }; }
     }
     // eher günstige zuerst, aber nicht nur
     ups.sort((a, b) => a.c - b.c);

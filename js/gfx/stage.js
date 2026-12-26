@@ -22,7 +22,7 @@ export class Stage {
     const k = Math.PI; if (dark) { this.amb.color.setRGB(0.70, 0.66, 0.84); this.amb.groundColor.setRGB(0.52, 0.46, 0.7); this.sun.color.setRGB(0.36, 0.36, 0.3); } else { this.amb.color.setRGB(0.70, 0.64, 0.76); this.amb.groundColor.setRGB(0.6, 0.5, 0.62); this.sun.color.setRGB(0.36, 0.39, 0.27); }
     this.amb.intensity = k; this.sun.intensity = k;
   }
-  size(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.fit(); }
+  size(w, h, dpr) { if (w === this.w && h === this.h && dpr === this.dpr) return this.fit(); this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.fit(); }
   /** Ausschnitt des Schattens passend zum (gedrehten) Feld */
   lamp() {
     const c = this.sun.shadow.camera, m = new T.Matrix4().lookAt(this.sun.position, this.v.set(0, 0, 0), new T.Vector3(0, 1, 0)).invert(), b = [9e9, -9e9, 9e9, -9e9];

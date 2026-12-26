@@ -2,7 +2,7 @@
 // Übertragen werden nur Befehle, nicht das Spielfeld. Regelmäßige Prüfsummen decken Abweichungen auf, dann kommt ein voller Spielstand.
 import { TPS, Sim, newGame } from '../sim/sim.js';
 import { VERSION } from '../version.js';
-import { store, rankOf, hasMap, goldZahl, vorteile } from '../app/store.js';
+import { store, rankOf, hasMap, hasDiff, goldZahl, vorteile } from '../app/store.js';
 import { MAP_ORDER } from '../data/maps.js';
 import { timeout } from './transport.js';
 import { duoStart } from '../app/abgleich.js';
@@ -19,7 +19,7 @@ export class HostDriver {
   send(c) { this.q.push(c); }
   exec(ses) { const c = this.q.length ? this.q.splice(0) : null; if (c) this.log.push([this.n, c]); ses.step(c); this.n++; if (this.n % CHECK === 0) this.hs = [this.n, ses.sim.hash()]; }
   advance(dt, ses) {
-    const S = ses.sim.S; if (S.paused) { if (this.q.length) this.exec(ses); this.acc = 0; } else { this.acc = min(this.acc + dt * TPS * S.speed, 8); let k = 0; const t = now(); while (this.acc >= 1 && !S.paused) { this.acc--; this.exec(ses); if (++k > 1 && now() - t > 24) { this.acc = min(this.acc, 1); break; } } }
+    const S = ses.sim.S; if (S.paused) { if (this.q.length) this.exec(ses); this.acc = 0; } else { this.acc = min(this.acc + dt * TPS * S.speed * this.room.zug(), 8); let k = 0; const t = now(); while (this.acc >= 1 && !S.paused) { this.acc--; this.exec(ses); if (++k > 1 && now() - t > 24) { this.acc = min(this.acc, 1); break; } } }
     this.flush();
   }
   flush(force) {
@@ -50,7 +50,7 @@ export class Room {
   put(p, v) { return this.net.set(this.path + '/' + p, v).catch(e => this.fail(e)); }
   up(o) { return this.net.up(this.path, o).catch(e => this.fail(e)); }
   fail(e) { if (!this.closed) console.warn('Raum:', e && (e.code || e.message)); }
-  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(vorteile()), r: rankOf(p.xp), m: [...MAP_ORDER.filter(hasMap), 'gold' + goldZahl()].join(), on: true, rdy: 0 }; }
+  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(vorteile()), r: rankOf(p.xp), m: [...MAP_ORDER.filter(hasMap), 'gold' + (hasDiff('albtraum') ? MAP_ORDER.length : goldZahl())].join(), on: true, rdy: 0 }; }
 
   static async create(app, net) {
     const old = remembered(); if (old && old.me === 0) await timeout(net.del('rooms/' + old.code), 3000).catch(() => {}); // eigenen alten Raum aufräumen
@@ -102,10 +102,14 @@ export class Room {
   /** Gast sitzt schon im Raum, das Gegenüber spielt aber noch (Freispiel): wieder einsteigen */
   again() { this.wait = 0; this.want(); }
   // ---------- laufend ----------
+  /** Gastgeber: um wie viele Sekunden der Gast hinterherhinkt. Bestätigt wird jede Sekunde, bis gut zwei sind also normal */
+  lag() { const d = this.drv, S = this.ses && this.ses.sim.S; return d && S ? (d.n - this.ackN) / (TPS * S.speed) : 0; }
+  /** Kommt das andere Gerät beim schnellen Spielen nicht mit, läuft es für beide etwas langsamer statt stehen zu bleiben */
+  zug() { const l = this.lag(); return l > 2.2 ? max(0.25, 1 - (l - 2.2) / 3) : 1; }
   get mateName() { const p = this.p[1 - this.me]; return (p && p.n) || 'Dein Gegenüber'; }
   frame() {
     const s = this.ses, d = this.drv, t = now(); if (!s || !d || this.closed) return; const S = s.sim.S, o = this.p[1 - this.me]; if (s.over) { if (this.away) { this.away = false; s.away(false); } this.awayT = 0; if (this.me === 1 && t - this.ackT > 1000) this.sendAck(); return; } if (this.me === 1 && t - this.ackT > 1000) this.sendAck();
-    const silent = this.me === 0 ? t - this.ackAt > 6000 : t - d.last > 6000, lag = this.me === 0 && !S.paused && (d.n - this.ackN) / (TPS * S.speed) > 6, away = !this.up_ || !o || o.on === false || silent || lag;
+    const silent = this.me === 0 ? t - this.ackAt > 6000 : t - d.last > 6000, lag = this.me === 0 && !S.paused && this.lag() > 6, away = !this.up_ || !o || o.on === false || silent || lag;
     if (this.wait && t - this.wait > 5000) this.want(); if (away) { if (!this.awayT) this.awayT = t; } else this.awayT = 0; const a = away && t - this.awayT > 1800; if (a !== !!this.away) { this.away = a; if (a) { if (this.me === 0 && !S.paused) { d.send({ k: 'pause', p: 0, v: 1 }); this.auto = 1; } s.away(true); } else { s.away(false); if (this.auto) { this.auto = 0; d.send({ k: 'pause', p: 0, v: 0 }); } } }
   }
   /** Raum wurde geschlossen oder der andere ist ausdrücklich gegangen */

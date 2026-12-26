@@ -2,11 +2,12 @@
 // Alles hier wird ausschließlich erspielt. Es gibt nichts zu kaufen.
 import { PERKS } from '../data/perks.js';
 import { SCHULE, STUFEN, KLASSEN, klasse, stimmig, punkte, meister, packe } from '../data/schule.js';
-import { TOWERS, BUYABLE } from '../data/towers.js';
+import { TOWERS, BUYABLE, PAARE } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
 import { mixKey, mixOf } from '../data/fusion.js';
+import { TURBO } from '../sim/sim.js';
 import { damage } from './schaden.js';
 import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
 
@@ -14,7 +15,7 @@ const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', 
 const fresh = () => ({
   v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, // konto: Anmeldung, siehe konto.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, voll: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, auto: 0, hold: 0 },
 });
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
@@ -89,7 +90,7 @@ export const hasMap = k => rankOf(store.p.xp) >= MAPS[k].rank;
 export const DORD = Object.keys(DIFFS), MEDAL = { leicht: 'bronze', mittel: 'silber', schwer: 'gold', albtraum: 'kristall' };
 /** Karten mit Gold. Erst wenn es alle sind, öffnet sich Albtraum */
 export const ohneGold = () => MAP_ORDER.filter(m => !store.p.medals[m + '.schwer']), goldZahl = () => MAP_ORDER.length - ohneGold().length;
-export const hasDiff = d => d !== 'albtraum' || !ohneGold().length;
+export const hasDiff = d => d !== 'albtraum' || !!store.p.ach.go || !ohneGold().length; // einmal freigeschaltet, bleibt es offen, auch wenn neue Karten dazukommen
 /** Medaille eintragen; liefert die Belohnung in Goldeicheln. Jedes Spiel zählt einmal, auch wenn es von einem Speicherplatz noch einmal gewonnen wird */
 export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; if (seed && p.done[seed]) return { n: 0, first: false, again: 1 }; if (seed) { p.done[seed] = Date.now(); const a = Object.keys(p.done).sort((x, y) => p.done[x] - p.done[y]); while (a.length > 80) delete p.done[a.shift()]; } p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : diff === 'schwer' || diff === 'albtraum' ? 1 : 0; p.acorns += n; return { n, first }; }
 export const buyPerk = k => { const p = store.p, l = p.perks[k] || 0, P = PERKS[k]; if (l >= P.max || p.acorns < P.cost[l]) return false; p.acorns -= P.cost[l]; p.spent += P.cost[l]; p.perks[k] = l + 1; store.save(); return true; };
@@ -135,13 +136,15 @@ export const ACH = [
   ['fu1', 'Erste Mischung', 'Verschmelze zwei Türme.', 1, 1, p => p.st.fuse, 'i:fuse'],
   ['fu2', 'Der Kessel brodelt', 'Entdecke 25 verschiedene Mischungen.', 2, 25, p => cnt(p.fus), 'f:baer.hase'],
   ['fu3', 'Verrückte Wissenschaft', 'Entdecke 100 verschiedene Mischungen.', 5, 100, p => cnt(p.fus), 'f:ente.hase'],
-  ['fu4', 'Kombi-Buch komplett', 'Entdecke alle 306 Mischungen.', 20, 306, p => cnt(p.fus), 'f:hase.hirsch'],
+  ['fu4', 'Kombi-Buch komplett', `Entdecke alle ${PAARE} Mischungen.`, 20, PAARE, p => cnt(p.fus), 'f:hase.hirsch'],
   ['fd1', 'Aller guten Dinge sind drei', 'Mische einen Turm ein zweites Mal.', 2, 1, p => p.st.fuse2, 'f:hase.hirsch+ente'],
   ['fd2', 'Wildes Dreierlei', 'Entdecke 20 verschiedene Doppelmischungen.', 3, 20, p => cnt(p.fus2), 'f:baer.fuchs+eule'],
   ['fd3', 'Darf es noch etwas mehr sein?', 'Entdecke 100 verschiedene Doppelmischungen.', 8, 100, p => cnt(p.fus2), 'f:pilz.krake+igel'],
+  ['zwi', 'Doppelt hält besser', 'Mische zwei Türme derselben Art.', 1, 1, p => Object.keys(p.fus).filter(k => k.split('+')[0] === k.split('+')[1]).length, 'f:igel.igel'],
+  ['weg', 'Beide Wege, ein Ziel', 'Baue bei einem gemischten Turm beide Wege bis Stufe 4 aus.', 2, 1, p => p.st.voll, 'i:leaf'],
   ['fup', 'Geteilte Zutaten', 'Verschmelze mit einem Turm der anderen Person.', 2, 1, p => p.st.fuseP, 'i:duo'],
   ['bau', 'Fleißig gebaut', 'Stelle 250 Türme auf.', 1, 250, p => sum(p.st.built), 'h:biber'],
-  ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 2, 18, p => cnt(p.st.built), 'h:eule'],
+  ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 2, BUYABLE.length, p => cnt(p.st.built), 'h:eule'],
   ['max', 'Ausgereizt', 'Baue 20 Türme bis zur höchsten Stufe aus.', 2, 20, p => p.st.max, 'h:fuchs'],
   ['kr1', 'Kraftpaket', 'Ein einzelner Turm von dir macht in einer Runde 1.000 Schaden.', 2, 1e3, p => p.st.topT.n, 'i:chart'],
   ['kr2', 'Urgewalt', 'Ein einzelner Turm von dir macht in einer Runde 10.000 Schaden.', 3, 1e4, p => p.st.topT.n, 'h:hirsch'],
@@ -153,12 +156,13 @@ export const ACH = [
   ['duo', 'Zu zweit ist schöner', 'Spiele ein Spiel zu zweit.', 1, 1, p => p.st.coop, 'i:duo'],
   ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zu zweit.', 3, 5, p => p.st.coopWins, 'i:e_herz'],
   ['sch', 'Langer Atem', 'Übersteht zu zweit 200 Schübe.', 3, 200, p => p.st.schub, 'i:clock'],
+  ['bli', 'Im Zeitraffer', 'Schafft zu zweit 20 Runden im Blitztempo.', 2, 20, p => p.st.blitz, 'i:fast5'],
   ['ges', 'Großzügig', 'Verschenke 5.000 Gold.', 1, 5e3, p => p.st.gift, 'i:gift'],
   ['rea', 'Chemielehre', 'Löse 200 Reaktionen aus.', 2, 200, p => p.st.rx, 'b:tropfen'],
   ['tu1', 'Erster Schultag', 'Bringe einem Turm in der Turmschule etwas bei.', 1, 1, p => lektionen(p), 'i:hut'],
   ['tu2', 'Fleißige Klasse', 'Verteile 50 Lernpunkte in der Turmschule.', 3, 50, p => lektionen(p), 'i:hut'],
   ['tu3', 'Meisterstück', 'Bringe einen Turm durch die Meisterprüfung.', 3, 1, p => meisterZahl(p), 'i:gold'],
-  ['tu4', 'Lauter Naturtalente', 'Bringe alle 18 Türme durch die Meisterprüfung.', 13, 18, p => meisterZahl(p), 'i:kristall'],
+  ['tu4', 'Lauter Naturtalente', `Bringe alle ${BUYABLE.length} Türme durch die Meisterprüfung.`, 13, BUYABLE.length, p => meisterZahl(p), 'i:kristall'],
   ['bmh', 'Ausgebaut', 'Kaufe 15 Verbesserungen im Baumhaus.', 2, 15, p => sum(p.perks), 'i:house'],
 ];
 /** prüft alle Erfolge und liefert die neu geschafften */
@@ -173,7 +177,7 @@ export class Tally {
       case 'pop': st.pops++; this.pops++; { const k = ENEMIES[e[3]].key; st.kinds[k] = (st.kinds[k] || 0) + 1; } break;
       case 'bossDead': { const k = ENEMIES[e[1]].key; st.boss[k] = (st.boss[k] || 0) + 1; break; }
       case 'place': if (e[2] === this.me) { const t = sim.byT.get(e[1]); if (t) st.built[t.t] = (st.built[t.t] || 0) + 1; this.by[e[1]] = 0; } break;
-      case 'up': if (e[2] === this.me) { st.ups++; const t = sim.byT.get(e[1]); if (t && (e[3] ? t.b : t.a) === 4) st.max++; } break;
+      case 'up': if (e[2] === this.me) { st.ups++; const t = sim.byT.get(e[1]); if (t && (e[3] ? t.b : t.a) === 4) st.max++; if (t && t.a === 4 && t.b === 4) st.voll++; } break;
       case 'fuse': { const t = sim.byT.get(e[1]); if (t) { if (e[9]) store.p.fus2[t.t + '+' + mixKey(e[9], e[3])] = 1; else store.p.fus[t.t + '+' + e[3]] = 1; if (e[2] === this.me) { st.fuse++; if (e[9]) st.fuse2++; } if (e[6]) st.fuseP++; const mein = e[2] === this.me; if (mein !== !!e[6]) this.add(e[3], e[8] - (this.by[e[7]] || 0)); delete this.by[e[7]]; if (mein) this.by[e[1]] = (this.by[e[1]] || 0) + e[8]; } break; } // Schaden der Zutat bleibt bei ihrer Art
       case 'abil': if (e[4] === this.me) st.abil++; break;
       case 'rx': st.rx++; break;
@@ -182,7 +186,7 @@ export class Tally {
       case 'sell': if (e[3] === this.me) st.sold++; break;
       case 'stun': st.stuns++; break;
       case 'leave': if (e[1] !== this.me) for (const t of sim.S.tw) if (this.by[t.id] === undefined) this.by[t.id] = t.pops; break; // übernommene Türme: nur zählen, was sie ab jetzt schaffen
-      case 'roundEnd': st.rounds++; st.schub += e[3]; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
+      case 'roundEnd': st.rounds++; if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
     }
   }
   add(k, d) { const o = store.p.st.tpops; if (d > 0) o[k] = (o[k] || 0) + d; }

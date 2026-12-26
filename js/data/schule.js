@@ -81,6 +81,28 @@ export const SCHULE = {
     { n: 'Schneller Schwindel', ...tempo(5, 'Hypnotisiert # öfter.') }, { n: 'Weite Sporen', ...weit(4) },
     { n: 'Tiefer Blick', d: l => `Glibber laufen ${8 * l} % länger rückwärts.`, f: (s, l) => { const o = fx(a0(s)); o.charm = Math.round((o.charm || 0) * (1 + 0.08 * l)); } },
     { n: 'Doppelt sehen', d: () => 'Verzaubert 1 Glibber mehr auf einmal.', f: s => { a0(s).bounce = (a0(s).bounce || 0) + 1; } }],
+  kaenguru: [
+    { n: 'Lockere Schulter', ...tempo(5, 'Wirft # schneller.') }, { n: 'Weites Feld', ...weit(4) }, { n: 'Sauberer Bogen', ...durch(2, 'Bumerangs treffen') },
+    { n: 'Hartes Holz', d: () => 'Bumerangs knacken von Anfang an Kandis und treffen 4 Glibber mehr.', f: s => { const a = a0(s); if (a.ty === SP) a.ty = WU; a.pc += 4; } }],
+  spinne: [
+    { n: 'Flinke Maschen', ...tempo(5, 'Strickt # schneller.') }, { n: 'Langer Faden', ...weit(4) },
+    { n: 'Dichtes Netz', d: l => `Jedes Netz fängt ${2 * l} Glibber mehr.`, f: (s, l) => { a0(s).ch += 2 * l; } },
+    { n: 'Stopfgarn', d: () => 'Glibber hängen ein Viertel länger fest. Es passt 1 Netz mehr auf den Weg.', f: s => { const a = a0(s); a.halt = Math.round(a.halt * 1.25); a.max += 1; } }],
+  guertel: [
+    { n: 'Kurzer Schlaf', ...tempo(6, 'Ist nach dem Rollen # schneller wieder bereit.') }, { n: 'Langer Auslauf', ...weit(4) },
+    { n: 'Kugelrund', d: l => `Prallt ${l} Mal öfter ab.`, f: (s, l) => { a0(s).fl += l; } },
+    { n: 'Voller Schwung', d: () => 'Jeder Aufprall macht 1 Schaden mehr.', f: s => { a0(s).dmg += 1; } }],
+  frosch: [
+    { n: 'Kräftiger Quaker', ...tempo(5, 'Schickt # öfter Wolken los.') }, { n: 'Weitblick', ...weit(4) },
+    { n: 'Volle Wolken', d: l => `Wolken regnen ${8 * l} % länger.`, f: (s, l) => { a0(s).life = Math.round(a0(s).life * (1 + 0.08 * l)); } },
+    { n: 'Donnergrollen', d: () => 'Aus den Wolken schlagen von Anfang an Blitze. Sie treffen 2 Glibber mehr.', f: s => { const a = a0(s); a.bl += 2; a.bd = Math.max(a.bd, 3); } }],
+  ameise: [
+    { n: 'Ruhige Fühler', ...tempo(4, 'Der Strahl trifft # öfter.') }, { n: 'Freie Sicht', ...weit(4) }, { n: 'Heiße Bosse', ...boss(8) },
+    { n: 'Restwärme', d: () => 'Beim Zielwechsel bleibt mehr Hitze erhalten: ein Drittel, mit Abendlicht drei Viertel.', f: s => { const a = a0(s); a.rest = a.rest ? 0.75 : 0.34; } }],
+  chamaeleon: [
+    { n: 'Schnelle Zunge', d: l => `Greift ${5 * l} % schneller an, egal wen sie nachmacht.`, f: (s, l) => { s.nach.v *= 1 + 0.05 * l; for (const a of s.atk) a.rate /= 1 + 0.05 * l; } }, { n: 'Weiter Blick', ...weit(4) },
+    { n: 'Bossdarstellerin', d: l => `Treffer machen ${8 * l} % mehr Schaden an Bossen.`, f: (s, l) => { s.nach.bk = 0.08 * l; for (const a of s.atk) fx(a).bk = 0.08 * l; } },
+    { n: 'Schauspielschule', d: () => 'Macht Nachbarn eine Ausbaustufe weiter nach. Kann sie das schon bis Stufe 4, greift sie 10 % schneller an.', f: s => { if (s.nach.lv < 4) s.nach.lv++; else { s.nach.v *= 1.1; for (const a of s.atk) a.rate /= 1.1; } } }],
 };
 
 /** Werte eines Turms um das Gelernte ergänzen. lk = [l1, l2, l3, Meister] */

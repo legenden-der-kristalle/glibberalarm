@@ -68,5 +68,5 @@ export function mergeParts(base, a, b, { rewards, play } = {}) {
 /** gespeichertes Spiel für den Raum vorbereiten: Wer den Raum eröffnet, sitzt auf Platz 1. Mitten in einer Runde geht es erst weiter, wenn jemand die Pause beendet */
 export function duoStart(o, a, b) {
   const S = JSON.parse(JSON.stringify(o.S)); if (o.me === 1) { S.pl.reverse(); for (const t of S.tw) t.p = 1 - t.p; for (const l of [S.sh, S.tr]) for (const x of l) if (x.w === 0 || x.w === 1) x.w = 1 - x.w; for (const e of S.en) for (const k of ['pd', 'fd']) if (e[k]) e[k][5] = 1 - e[k][5]; }
-  S.pl[0].name = String(a || '').slice(0, 14); S.pl[1].name = String(b || '').slice(0, 14); for (const p of S.pl) p.ready = 0; S.ask = null; S.paused = S.phase === 'run' ? 2 : 0; return S;
+  S.pl[0].name = String(a || '').slice(0, 14); S.pl[1].name = String(b || '').slice(0, 14); for (const p of S.pl) p.ready = 0; S.ask = null; S.tb = 0; S.speed = Math.min(3, S.speed || 1); S.paused = S.phase === 'run' ? 2 : 0; return S;
 }

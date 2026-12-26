@@ -1,4 +1,4 @@
-// Alle Türme mit je zwei Ausbaupfaden (A/B, je 4 Stufen). Wie im Genre üblich: ein Pfad darf bis Stufe 4, der andere bis Stufe 2.
+// Alle Türme mit je zwei Ausbaupfaden (A/B, je 4 Stufen). Wie im Genre üblich: ein Pfad darf bis Stufe 4, der andere bis Stufe 2. Gemischte Türme dürfen beide bis Stufe 4.
 // Zeiten in Ticks (30 pro Sekunde), Tempo in Pixel pro Tick. f(s) verändert die Werte s des Turms.
 import { SP, KN, FR, MA, GI, WU, ALL } from './enemies.js';
 
@@ -312,6 +312,108 @@ export const TOWERS = {
       { n: 'Verkehrte Welt', c: 7200, d: 'Sporen machen 8 Schaden. Fähigkeit: Alle Glibber laufen 5 Sekunden rückwärts.', f: s => { const a = s.atk[1]; a.dmg = 8; a.rate = 28; a.max = 60; s.ab = 'verkehrt'; } },
     ],
   },
+  kaenguru: {
+    name: 'Känguru Kalle', short: 'Känguru', cost: 360, rank: 3, r: 30, kind: 'Bumerang', col: '#c8875a',
+    desc: 'Wirft Bumerangs in weitem Bogen. Sie treffen auf dem Hinweg und auf dem Rückweg noch einmal.',
+    base: () => ({ range: 135, atk: [{ k: 'bume', rate: 44, n: 1, dmg: 1, ty: SP, pc: 10, r: 14, dauer: 30, spr: 'bumerang' }] }),
+    A: [
+      { n: 'Gut geschnitzt', c: 260, d: 'Jeder Bumerang trifft 8 Glibber mehr.', f: s => { a0(s).pc += 8; } },
+      { n: 'Links und rechts', c: 520, d: 'Wirft zwei Bumerangs, einen in jeden Bogen.', f: s => { a0(s).n = 2; } },
+      { n: 'Eisenholz', c: 1900, d: '3 Schaden, knackt auch Kandis und trifft doppelt so viele Glibber.', f: s => { const a = a0(s); a.dmg = 3; a.ty = WU; a.pc *= 2; a.spr = 'eisenbumerang'; a.r = 16; } },
+      { n: 'Bumerangzirkus', c: 6200, d: 'Vier Bumerangs gleichzeitig mit je 8 Schaden.', f: s => { const a = a0(s); a.n = 4; a.dmg = 8; a.pc += 20; a.rate -= 8; } },
+    ],
+    B: [
+      { n: 'Langer Anlauf', c: 200, d: 'Wirft weiter und schneller.', f: s => { s.range += 24; a0(s).rate -= 8; } },
+      { n: 'Gespitzte Ohren', c: 340, d: 'Hört auch getarnte Glibber.', f: s => { s.camo = 1; s.range += 8; } },
+      { n: 'Linke Gerade', c: 1400, d: 'Boxt nahe Glibber zusätzlich mit 5 Schaden ein Stück zurück.', f: s => { s.atk.push({ k: 'hit', rate: 22, dmg: 5, ty: WU, bounce: 2, spr: 'faust', rng: 112, fx: { kb: 34 } }); } },
+      { n: 'Meisterboxer', c: 5600, d: 'Boxt mit 18 Schaden, gegen Bosse zusätzlich 30. Fähigkeit: Kalle springt achtmal auf den stärksten Glibber.', f: s => { const a = s.atk[1]; a.dmg = 18; a.rate = 15; a.bounce = 4; a.fx = { kb: 42, boss: 30 }; s.ab = 'sprung'; } },
+    ],
+  },
+  spinne: {
+    name: 'Spinne Strickliesel', short: 'Spinne', cost: 540, rank: 7, r: 30, kind: 'Netze', col: '#7a4f8f',
+    desc: 'Strickt Netze quer über den Weg. Wer hineinläuft, zappelt erst einmal fest. Bosse werden nur langsamer.',
+    base: () => ({ range: 135, atk: [{ k: 'web', rate: 84, ch: 12, dmg: 1, ty: WU, halt: 40, r: 26, max: 3, life: 2400, spr: 'netz' }] }),
+    A: [
+      { n: 'Doppelter Faden', c: 320, d: 'Jedes Netz fängt 20 statt 12 Glibber.', f: s => { a0(s).ch = 20; } },
+      { n: 'Fester Knoten', c: 480, d: 'Glibber zappeln fast doppelt so lange.', f: s => { a0(s).halt = 74; } },
+      { n: 'Giftwolle', c: 1900, d: 'Das Netz fängt 34 Glibber und vergiftet sie: 4 Schaden pro Sekunde.', f: s => { const a = a0(s); a.ch = 34; a.dmg = 2; a.spr = 'giftnetz'; a.fx = { dot: 2, dotE: 15, dotT: 150 }; } },
+      { n: 'Seidengefängnis', c: 7200, d: 'Riesige Netze für 90 Glibber, 24 Schaden pro Sekunde. Bremst Bosse sehr stark.', f: s => { const a = a0(s); a.ch = 90; a.dmg = 8; a.halt = 96; a.r = 34; a.fx = { dot: 12, dotE: 15, dotT: 180 }; a.zieh = 0.35; } },
+    ],
+    B: [
+      { n: 'Flinke Beine', c: 260, d: 'Strickt viel schneller.', f: s => { a0(s).rate = 58; } },
+      { n: 'Große Maschen', c: 420, d: 'Mehr Reichweite und bis zu 5 Netze gleichzeitig.', f: s => { s.range += 26; a0(s).max = 5; } },
+      { n: 'Stricknadeln', c: 1700, d: 'Wirft zusätzlich Nadeln mit 2 Schaden. Wer festhängt, bekommt 5 Schaden mehr. Erkennt Getarnte.', f: s => { s.camo = 1; s.atk.push(shot({ rate: 18, dmg: 2, pc: 5, ty: WU, spr: 'nadel', spd: 19, r: 8, fx: { fest: 5 } })); } },
+      { n: 'Maschinenstrick', c: 6300, d: 'Drei Nadeln mit 6 Schaden, 16 mehr für Festhängende. Fähigkeit: Spannt Netze über den ganzen Weg.', f: s => { const a = s.atk[1]; a.n = 3; a.dmg = 6; a.pc = 8; a.rate = 13; a.fx = { fest: 16 }; s.ab = 'netzwerk'; } },
+    ],
+  },
+  guertel: {
+    name: 'Gürteltier Rollo', short: 'Gürteltier', cost: 780, rank: 9, r: 30, kind: 'Flipper', col: '#b08a6a',
+    desc: 'Rollt sich ein und saust als Flipperkugel los: von Glibber zu Glibber, und dann wieder nach Hause.',
+    base: () => ({ range: 145, atk: [{ k: 'flip', rate: 22, fl: 7, dmg: 2, up: 0, ty: WU, spd: 13, r: 14, eig: 1, kind: 0, spr: 'rollkugel' }] }),
+    A: [
+      { n: 'Harter Panzer', c: 420, d: '3 Schaden bei jedem Aufprall.', f: s => { a0(s).dmg = 3; } },
+      { n: 'Mehr Schwung', c: 600, d: 'Prallt 13 statt 7 Mal ab.', f: s => { a0(s).fl = 13; } },
+      { n: 'Flipperkönig', c: 2800, d: 'Trifft mit jedem Abpraller 1 Schaden härter.', f: s => { a0(s).dmg = 4; a0(s).up = 1; a0(s).fl = 16; } },
+      { n: 'Kanonenkugel', c: 7800, d: '10 Schaden, jeder Abpraller 2 mehr. Jeder Aufprall trifft alles in der Nähe.', f: s => { const a = a0(s); a.dmg = 10; a.up = 2; a.splash = 58; a.smax = 14; a.spr = 'eisenkugel'; } },
+    ],
+    B: [
+      { n: 'Geölte Schuppen', c: 300, d: 'Rollt schneller und ist früher wieder bereit.', f: s => { a0(s).spd = 16; a0(s).rate = 12; } },
+      { n: 'Feine Nase', c: 380, d: 'Mehr Reichweite, wittert getarnte Glibber.', f: s => { s.range += 26; s.camo = 1; } },
+      { n: 'Familienausflug', c: 2100, d: 'Zwei Junge rollen mit.', f: s => { a0(s).kind = 2; } },
+      { n: 'Kegelabend', c: 7000, d: 'Vier Junge und 4 Schaden mehr. Fähigkeit: Eine riesige Kugel rollt den ganzen Weg entlang.', f: s => { a0(s).kind = 4; a0(s).dmg += 4; s.ab = 'kegeln'; } },
+    ],
+  },
+  frosch: {
+    name: 'Wetterfrosch Niesel', short: 'Wetterfrosch', cost: 980, rank: 13, r: 31, kind: 'Wetter', col: '#6fae4a', water: 1,
+    desc: 'Schickt Regenwolken über den Weg. Nasse Glibber leiten Blitze: Die treffen dann doppelt. Darf auch im Wasser stehen.',
+    base: () => ({ range: 165, atk: [{ k: 'wolke', rate: 150, dmg: 1, ty: ALL, r: 46, max: 14, takt: 14, spd: 1.1, life: 190, bl: 0, bd: 0, spr: 'wolke', fx: { nass: 60 } }] }),
+    A: [
+      { n: 'Dicke Tropfen', c: 520, d: '2 Schaden bei jedem Guss.', f: s => { a0(s).dmg = 2; } },
+      { n: 'Regenfront', c: 780, d: 'Viel breitere Wolken, die länger regnen.', f: s => { a0(s).r = 60; a0(s).max = 26; a0(s).life = 250; } },
+      { n: 'Gewitter', c: 3200, d: 'Aus den Wolken schlagen Blitze in 4 Glibber, je 6 Schaden.', f: s => { const a = a0(s); a.bl = 4; a.bd = 6; a.spr = 'gewitter'; } },
+      { n: 'Jahrhundertsturm', c: 9200, d: '6 Schaden bei jedem Guss, Blitze treffen 9 Glibber mit 20 Schaden.', f: s => { const a = a0(s); a.dmg = 6; a.bl = 9; a.bd = 20; a.r = 72; a.max = 45; a.life = 300; } },
+    ],
+    B: [
+      { n: 'Frischer Wind', c: 420, d: 'Schickt viel öfter Wolken los.', f: s => { a0(s).rate = 104; } },
+      { n: 'Wetterkarte', c: 520, d: 'Mehr Reichweite, erkennt getarnte Glibber.', f: s => { s.range += 32; s.camo = 1; } },
+      { n: 'Eisregen', c: 2300, d: '3 Schaden mehr, bremst auch Bosse und friert Glibber manchmal ein.', f: s => { const a = a0(s); a.dmg += 3; Object.assign(a.fx, { slow: 0.7, slowT: 45, bossSlow: 0.8, frz: 0.1, frzT: 26 }); if (a.spr === 'wolke') a.spr = 'eiswolke'; } },
+      { n: 'Sauwetter', c: 7800, d: '5 Schaden mehr und noch öfter Wolken. Fähigkeit: Ein Unwetter zieht über den ganzen Weg.', f: s => { const a = a0(s); a.dmg += 5; a.rate = 72; a.fx.frz = 0.16; s.ab = 'unwetter'; } },
+    ],
+  },
+  ameise: {
+    name: 'Ameise Zündel', short: 'Ameise', cost: 1350, rank: 14, r: 29, kind: 'Brennglas', col: '#a8402c',
+    desc: 'Bündelt Sonnenlicht mit der Lupe. Je länger ihr Strahl auf demselben Glibber bleibt, desto heißer wird er. Stark gegen Bosse.',
+    base: () => ({ range: 160, atk: [{ k: 'brenn', rate: 7, n: 1, dmg: 1, ty: MA, hmax: 4, ha: 0.2, rest: 0, spr: 'lupe', fx: { dot: 1, dotE: 30, dotT: 60, fire: 1 } }] }),
+    A: [
+      { n: 'Saubere Linse', c: 750, d: 'Heizt doppelt so schnell auf.', f: s => { a0(s).ha = 0.4; } },
+      { n: 'Breiter Brennfleck', c: 1500, d: 'Trifft auch 4 Glibber direkt daneben.', f: s => { a0(s).splash = 38; a0(s).smax = 5; } },
+      { n: 'Sonnenlupe', c: 4600, d: '3 Schaden, wird bis zu achtmal so heiß.', f: s => { a0(s).dmg = 3; a0(s).hmax = 7; } },
+      { n: 'Tausend Sonnen', c: 13500, d: '9 Schaden, wird bis zu zwölfmal so heiß und heizt rasend schnell auf.', f: s => { const a = a0(s); a.dmg = 9; a.hmax = 11; a.ha = 1; a.splash = 46; a.smax = 9; } },
+    ],
+    B: [
+      { n: 'Hoher Halm', c: 450, d: 'Klettert höher und trifft viel weiter.', f: s => { s.range += 34; } },
+      { n: 'Abendlicht', c: 700, d: 'Erkennt Getarnte. Beim Zielwechsel bleibt die halbe Hitze erhalten.', f: s => { s.camo = 1; a0(s).rest = 0.5; } },
+      { n: 'Zweite Lupe', c: 3000, d: 'Zwei Strahlen mit 1 Schaden mehr, jeder sucht sich ein eigenes Ziel.', f: s => { a0(s).n = 2; a0(s).dmg += 1; } },
+      { n: 'Ameisenstaat', c: 9800, d: 'Vier Strahlen mit 3 Schaden mehr. Fähigkeit: Ein riesiger Brennfleck wandert über den ganzen Weg.', f: s => { a0(s).n = 4; a0(s).dmg += 3; s.ab = 'brennfleck'; } },
+    ],
+  },
+  chamaeleon: {
+    name: 'Chamäleon Mimi', short: 'Chamäleon', cost: 1100, rank: 16, r: 31, kind: 'Nachahmerin', col: '#5fc46a',
+    desc: 'Macht den nächsten Nachbarturm nach, bis zu dessen Ausbaustufe 2. Nur den Kristallhirsch kann sie nicht nachmachen. Ganz allein spuckt sie Farbe.',
+    base: () => ({ range: 150, nach: { n: 1, lv: 2, v: 0.8 }, atk: [shot({ rate: 26, dmg: 1, pc: 3, ty: ALL, spr: 'farbe', r: 10, spd: 14 })] }),
+    A: [
+      { n: 'Gut geübt', c: 480, d: 'Greift so schnell an wie das Vorbild.', f: s => { s.nach.v = 1; } },
+      { n: 'Genau hingeschaut', c: 1500, d: 'Macht Nachbarn bis zur Ausbaustufe 3 nach.', f: s => { s.nach.lv = 3; } },
+      { n: 'Zum Verwechseln', c: 4800, d: 'Macht Nachbarn bis zur Ausbaustufe 4 nach.', f: s => { s.nach.lv = 4; } },
+      { n: 'Besser als das Original', c: 9800, d: 'Greift doppelt so schnell an wie das Vorbild.', f: s => { s.nach.v = 2; } },
+    ],
+    B: [
+      { n: 'Rollende Augen', c: 420, d: 'Mehr Reichweite, findet auch entferntere Vorbilder.', f: s => { s.range += 30; } },
+      { n: 'Tarnkennerin', c: 550, d: 'Erkennt getarnte Glibber. Beim Tarnen macht ihr keiner etwas vor.', f: s => { s.camo = 1; } },
+      { n: 'Zwei Gesichter', c: 2600, d: 'Macht zwei verschiedene Nachbarn gleichzeitig nach.', f: s => { s.nach.n = 2; } },
+      { n: 'Alle auf einmal', c: 7600, d: 'Macht vier verschiedene Nachbarn gleichzeitig nach. Fähigkeit: 8 Sekunden lang viermal so schnell.', f: s => { s.nach.n = 4; s.ab = 'farbrausch'; } },
+    ],
+  },
   // Von anderen Türmen erzeugt, nicht kaufbar
   mini: {
     name: 'Kleines Geschütz', short: 'Geschütz', cost: 0, r: 14, hidden: 1, kind: 'Geschütz', col: '#b9c2cc', desc: 'Von Tüftel gebaut.',
@@ -330,6 +432,8 @@ export const TOWERS = {
 // Reihenfolge im Laden: nach Freischalt-Rang, dann nach Preis
 export const BUYABLE = Object.keys(TOWERS).filter(k => !TOWERS[k].hidden)
   .sort((x, y) => TOWERS[x].rank - TOWERS[y].rank || TOWERS[x].cost - TOWERS[y].cost);
+/** Anzahl der einfachen und der doppelten Mischungen */
+export const PAARE = BUYABLE.length * BUYABLE.length, DREIER = PAARE * (BUYABLE.length - 1) / 2;
 
 // Aktive Fähigkeiten der Stufe-4-Ausbauten
 export const ABILITIES = {
@@ -349,6 +453,12 @@ export const ABILITIES = {
   finale: { name: 'Großes Finale', cd: 1500, d: 'Die Krake wirft 5 Sekunden alles in alle Richtungen.' },
   schafsturm: { name: 'Schafsturm', cd: 1500, d: '16 Schafe hüpfen über die ganze Karte.' },
   verkehrt: { name: 'Verkehrte Welt', cd: 1650, d: 'Alle Glibber laufen 5 Sekunden rückwärts.' },
+  sprung: { name: 'Känguru-Sprung', cd: 1350, d: 'Kalle springt achtmal auf den stärksten Glibber, je 160 Schaden.' },
+  netzwerk: { name: 'Netzwerk', cd: 1500, d: 'Spannt Netze über den ganzen Weg.' },
+  kegeln: { name: 'Kegelabend', cd: 1500, d: 'Eine riesige Kugel rollt den ganzen Weg entlang.' },
+  unwetter: { name: 'Unwetter', cd: 1650, d: 'Zehn Gewitterwolken ziehen über den Weg.' },
+  brennfleck: { name: 'Brennfleck', cd: 1650, d: 'Ein riesiger Brennfleck wandert über den ganzen Weg.' },
+  farbrausch: { name: 'Farbrausch', cd: 1500, d: 'Mimi greift 8 Sekunden viermal so schnell an.' },
   mond: { name: 'Mondfinsternis', cd: 2700, d: 'Löscht kleine Glibber aus, 4000 Schaden an Bossen.' },
 };
 export const TARGET_MODES = ['erster', 'letzter', 'nächster', 'stärkster'];

@@ -1,10 +1,10 @@
 // Eigene Symbole, Porträts und Rahmen – alles aus derselben Feder wie die Figuren.
 import { canvas, addGrain, ell, INK, PAPER, rand } from '../art/ink.js';
 import { cutout, piece } from '../gfx/atlas.js';
-import { HERO, star } from '../art/heroes.js';
+import { star } from '../art/heroes.js';
 import { GLIB } from '../art/glibber.js';
 import { BIT, SHOT } from '../art/fx-art.js';
-import { drawBack, drawFront } from '../art/fusion-art.js';
+import { figur } from '../art/fusion-art.js';
 import { ENEMIES } from '../data/enemies.js';
 
 const { PI, cos, sin } = Math, P2 = PI * 2;
@@ -24,6 +24,7 @@ export const ICO = {
   pause: g => { g.shape(box(-15, -17, 11, 34), { fill: CR, shade: CRD, s: [-3, -4], w: 3 }); g.shape(box(5, -17, 11, 34), { fill: CR, shade: CRD, s: [-3, -4], w: 3 }); },
   fast1: g => g.shape([[-9, -16, 1], [16, 0, 1], [-9, 16, 1]], { fill: CR, shade: CRD, s: [-3, -4], w: 3 }),
   fast2: g => { for (const x of [-16, 3]) g.shape([[x, -15, 1], [x + 17, 0, 1], [x, 15, 1]], { fill: G, shade: GD, s: [-3, -4], w: 2.8 }); },
+  fast5: g => { for (const x of [-25, -13]) g.shape([[x, -12, 1], [x + 12, 0, 1], [x, 12, 1]], { fill: '#c9a6ff', shade: LID, s: [-2, -3], w: 2.4 }); g.shape([[8, -23, 1], [22, -23, 1], [14, -7, 1], [25, -7, 1], [1, 23, 1], [7, 2, 1], [-3, 2, 1]], { fill: G, shade: GD, s: [-3, -4], w: 2.8 }); },
   fast3: g => { for (const x of [-22, -7, 8]) g.shape([[x, -14, 1], [x + 14, 0, 1], [x, 14, 1]], { fill: '#ff8a5a', shade: '#cf4f2c', s: [-3, -4], w: 2.6 }); },
   gear: g => { const p = []; for (let i = 0; i < 8; i++) { const a = i / 8 * P2; for (const [d, r] of [[-0.24, 14], [-0.17, 21], [0.17, 21], [0.24, 14]]) p.push([cos(a + d) * r, sin(a + d) * r, 1]); } g.shape(p, { fill: GY, shade: GYD, s: [-4, -5], w: 2.6 }); g.shape(ell(0, 0, 6.5, 6.5), { fill: INK, w: 1 }); },
   book: g => { g.shape([[-23, -13, 1], [0, -8, 1], [23, -13, 1], [23, 14, 1], [0, 19, 1], [-23, 14, 1]], { fill: RD, shade: RDD, s: [0, -4], w: 2.8 }); g.shape([[-19, -16, 1], [-8, -17], [0, -10, 1], [0, 14, 1], [-9, 9], [-19, 10, 1]], { fill: CR, shade: CRD, s: [4, 0], w: 2 }); g.shape([[19, -16, 1], [8, -17], [0, -10, 1], [0, 14, 1], [9, 9], [19, 10, 1]], { fill: CR, shade: CRD, s: [4, 0], w: 2 }); for (const y of [-9, -3, 3]) { g.stroke([[-15, y], [-5, y + 2]], 1.8, GYD, 0.4, 0.4); g.stroke([[5, y + 2], [15, y]], 1.8, GYD, 0.4, 0.4); } },
@@ -73,7 +74,7 @@ const url = (k, fn) => { let u = cache.get(k); if (!u) cache.set(k, u = fn().toD
 export const icoURL = k => url('i' + k, () => cutout(60, 60, 30, 30, 2, ICO[k] || ICO.star, 5, 0, { grain: 0.6, w: 2.6 }));
 
 const fit = (fn, bx, s, seed, bd, o) => { const p = piece(fn, bx, s, 400, 400, seed, bd, o); const m = Math.max(p.cv.width, p.cv.height), c = canvas(m, m); c.getContext('2d').drawImage(p.cv, (m - p.cv.width) / 2, m - p.cv.height); return c; };
-export const heroURL = (k, a = 0, b = 0, es = null, s = 1.5) => url(['h', k, a, b, es, s].join(), () => fit(g => { if (es) drawBack(g, k, es); HERO[k](g, a, b, 0); if (es) drawFront(g, k, es); }, [214, 196, 104, 172], s, 3, 2.8, { grow: es ? 40 : 0 }));
+export const heroURL = (k, a = 0, b = 0, es = null, s = 1.5) => url(['h', k, a, b, es, s].join(), () => fit(g => figur(g, k, a, b, es, 0), [214, 196, 104, 172], s, 3, 2.8, { grow: es || (a > 3 && b > 3) ? 40 : 0 }));
 /** ist das Bild schon gemalt? */
 export const heroDa = (k, a = 0, b = 0, es = null, s = 1.5) => cache.has(['h', k, a, b, es, s].join());
 export const glibURL = (i, s = 1.3) => { const E = ENEMIES[i]; return url('g' + i + s, () => fit(g => GLIB[E.key](g), E.boss ? [240, 230, 120, 140] : [150, 150, 75, 90], E.boss ? s : s * 1.3, i + 2, 2.4)); };
