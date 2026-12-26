@@ -5,8 +5,8 @@ import { TOWERS, BUYABLE, ABILITIES, TARGET_MODES } from '../data/towers.js';
 import { ESS, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { roundDef, waves, DIFFS } from '../data/rounds.js';
-import { MAPS, W, H } from '../data/maps.js';
-import { store, Tally, roundXP, addXP, hasTower, win, checkAch, uebe, MEDAL } from './store.js';
+import { MAPS, MAP_ORDER, W, H } from '../data/maps.js';
+import { store, Tally, roundXP, addXP, hasTower, win, checkAch, uebe, hasDiff, goldZahl, rankTitle, MEDAL } from './store.js';
 import { gelernt } from '../ui/schule.js';
 import { audio } from './audio.js';
 import { damage, dmgOf, dmgRound, share } from './schaden.js';
@@ -54,7 +54,7 @@ export class Session {
   step(cmds) { this.sim.step(cmds); const ev = this.sim.ev; if (cmds || ev.length) this.zeig = 4; for (let i = 0; i < ev.length; i++) { this.view.event(this.sim, ev[i]); this.event(ev[i]); } ev.length = 0; }
   frame(dt) {
     this.t += dt; this.drv.advance(dt, this); const S = this.S; const p = this.pl; if (p && p.show) { p.ok = this.sim.canPlace(p.t, p.x, p.y) && this.mine.gold >= this.price(p.t, p.x, p.y); this.view.place = p; } else { if (this.pend && this.t > this.pend.t1) this.pend = null; this.view.place = this.pend; } // Gast: Vorschau bleibt stehen, bis der Gastgeber bestätigt
-    this.view.sel = this.sel; const still = this.still; if (this.app.ruhe < 1 || this.view.offen) this.zeig = 4;
+    this.view.sel = this.sel; if (this.neuFrei && !this.view.stage.ziel) { this.neuFrei = 0; this.frei(); } const still = this.still; if (this.app.ruhe < 1 || this.view.offen) this.zeig = 4;
     if (!still || this.zeig > 0) { if (this.zeig > 0) this.zeig--; this.view.draw(this.sim, this.drv.frac, dt, still ? -1 : S.phase === 'lost' ? 0 : S.speed); }
     const pu = this.puls && this.app.ruhe < 60 && (this.t - this.puls) % 9 < 3; if (pu !== this.pu) { this.pu = pu; this.el.go.classList.toggle('puls', !!pu); } // „Los!“ klopft zweimal und ruht dann: Eine Dauerbewegung hielte das Gerät ständig wach
     if ((this.hud -= dt) <= 0) { this.hud = 0.12; this.refresh(); }
@@ -141,7 +141,7 @@ export class Session {
     if (r > 1 && !this.tut && !this.tutN && !store.p.seen.ana && !this.ana.on) { store.p.seen.ana = 1; this.mel([ico('chart'), h('div', h('h3', 'Schadensanalyse'), h('p', 'Tippe oben auf die drei Balken. Dann klappt eine Liste auf, welcher Turm wie viel Schaden macht. Noch ein Tipp, und sie ist wieder weg.'))], 6500); }
     this.keepAwake(S.auto);
   }
-  rankUp(u) { audio.play('neu'); this.mel([h('span.zahl', { style: 'font:900 30px Londrina Solid' }, u.r), h('div', h('h3', 'Neuer Rang!'), h('p', [u.t.length ? `Neu im Laden: ${u.t.map(k => TOWERS[k].name).join(', ')}. ` : '', u.m.length ? `Neue Karte: ${u.m.map(k => MAPS[k].name).join(', ')}. ` : '', 'Dazu 1 Goldeichel.'])), ...u.t.map(k => hero(k))], 5200); if (u.t.length) this.paintShop(); }
+  rankUp(u) { audio.play('neu'); this.mel([h('span.zahl', { style: 'font:900 30px Londrina Solid' }, u.r), h('div', h('h3', 'Neuer Rang!'), h('p', [u.t.length ? `Neu im Laden: ${u.t.map(k => TOWERS[k].name).join(', ')}. ` : '', u.m.length ? `Neue Karte: ${u.m.map(k => MAPS[k].name).join(', ')}. ` : '', u.e ? 'Dazu 1 Goldeichel.' : u.t.length || u.m.length ? '' : `Du bist jetzt: ${rankTitle(u.r)}.`])), ...u.t.map(k => hero(k))], 5200); if (u.t.length) this.paintShop(); }
   /** Turmarten, die eine Klasse aufgestiegen sind */
   klassen(l) {
     if (!l.length) return; const neu = !store.p.seen.schule; store.p.seen.schule = 1; audio.play('neu', 0.6); const eine = l.length === 1;
@@ -157,7 +157,7 @@ export class Session {
     E.lives = h('span'); E.gold = h('span'); E.round = h('span'); E.cake = h('.pill', { title: 'Kuchen' }, ico('cake'), E.lives);
     E.hl = h('.hud#hl', E.cake, h('.pill', { title: 'Gold' }, ico('coin'), E.gold), h('.pill', { title: 'Runde' }, ico('clock'), E.round, E.schub = h('.schub', { hidden: true })));
     E.speed = btn('gelb', ico('fast1'), () => this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }), { title: 'Tempo', 'aria-label': 'Tempo ändern' }); E.auto = btn('grau', 'Auto', () => { const v = this.S.auto ? 0 : 1; if (!this.link) store.p.set.auto = v; this.cmd({ k: 'auto', v }); }, { title: 'Runden automatisch starten' }); E.auto.classList.add('mini'); E.pause = btn('blau', ico('pause'), () => this.pauseMenu(), { title: 'Pause', 'aria-label': 'Pause' }); for (const b of [E.speed, E.pause]) b.classList.add('rund');
-    this.ana = new Analyse(this); E.hr = h('.hud#hr', this.ana.btn, E.auto, E.speed, E.pause);
+    this.ana = new Analyse(this); E.hr = h('.hud#hr', this.ana.btn, E.lupe = btn('grau', ico('lupe'), () => this.lupe(), { title: 'Heranzoomen', 'aria-label': 'Heranzoomen' }), E.auto, E.speed, E.pause); E.lupe.classList.add('rund');
     E.waren = h('.roll.waren'); E.abil = h('.roll#abil'); E.shop = h('#shop', E.waren, E.abil); E.go = btn('gruen', '', () => this.start(), { id: 'go', ton: 'klick' });
     E.vor = h('#vor'); E.hin = h('#hin', { 'aria-live': 'polite' }); E.duo = h('#duo'); E.hl.append(E.duo); r.append(E.hl, E.hr, E.vor, E.shop, E.go, E.hin); for (const x of r.children) if (!['hin', 'vor', 'hl', 'hr'].includes(x.id)) x.style.pointerEvents = 'auto';
     document.getElementById('ui').append(r); this.paintShop(); this.duoBar(); this.refresh(1); if (this.tut) this.tutor(1);
@@ -166,40 +166,60 @@ export class Session {
     const E = this.el; clear(E.waren); this.ware = {}; for (const k of BUYABLE) { const T = TOWERS[k], ok = hasTower(k), pr = h('span'); const b = h('button.ware' + (ok ? '' : '.zu'), { title: ok ? `${T.name}: ${T.desc}` : `Ab Rang ${T.rank}`, 'aria-label': ok ? T.name : 'Gesperrt bis Rang ' + T.rank }, hero(k), ok ? h('.preis', ico('coin'), pr) : h('.ab', 'Rang ' + T.rank)); this.ware[k] = { b, pr, ok, c: -1 }; if (ok) this.dragFrom(b, k); else b.onclick = () => { audio.play('nein'); this.deny(`${T.name} gibt es ab Rang ${T.rank}.`); }; E.waren.append(b); } this.hud = 0;
   }
   layout() {
-    const w = innerWidth, hh = innerHeight, sh = this.el.shop.getBoundingClientRect(), port = hh > w, bar = this.el.cake.getBoundingClientRect().bottom; this.port = port;
-    this.view.stage.fit(port ? [0, bar + 2, 0, hh - sh.top + 2] : [2, Math.min(bar - 10, 34), w - sh.left + 2, 2]); this.frei();
+    const w = innerWidth, hh = innerHeight, sh = this.el.shop.getBoundingClientRect(), port = hh > w, bar = this.el.cake.getBoundingClientRect().bottom; if (port !== this.port) this.view.stage.ganz(); this.port = port;
+    this.view.stage.fit(port ? [0, bar + 2, 0, hh - sh.top + 2] : [2, Math.min(bar - 10, 34), w - sh.left + 2, 2]); this.frei(); this.nahBild();
   }
+  // ---------- Heranzoomen: ändert nur die eigene Ansicht ----------
+  get nah() { const s = this.view.stage; return (s.ziel || s.nah).z > 1.001; }
+  /** Knopf und Taste: hin zum gewählten Turm, sonst dorthin, wo die eigenen Türme am dichtesten stehen, und wieder zurück */
+  lupe() {
+    const st = this.view.stage, l = this.S.tw.filter(t => t.t !== 'mini' && t.t !== 'phoenix'); let q = this.sim.byT.get(this.sel); if (!this.nah && !q) { let b = -1; for (const t of l) { const n = l.filter(u => hypot(u.x - t.x, u.y - t.y) < 130).length + (t.p === this.me ? 0.5 : 0); if (n > b) { b = n; q = t; } } }
+    if (this.nah) st.fliegen(1); else st.fliegen(2.2, q ? q.x : W / 2, q ? q.y : H / 2); this.nahBild();
+  }
+  /** nach jeder Änderung des Ausschnitts: flüssig zeichnen, Knopf umstellen */
+  nahBild() { this.busy = max(this.busy || 0, this.t + 0.8); this.zeig = 4; const n = this.nah; if (n === !!this.nahAn) return; this.nahAn = n; const b = this.el.lupe, t = n ? 'Ganze Karte' : 'Heranzoomen'; b.replaceChildren(ico(n ? 'lupew' : 'lupe')); b.classList.toggle('gelb', n); b.classList.toggle('grau', !n); b.title = t; b.setAttribute('aria-label', t); if (n) store.p.seen.nah = 1; else this.neuFrei = 1; }
+  /** Finger weg: Wer fast ganz herausgezoomt hat, sieht wieder die ganze Karte */
+  nahEnde() { const st = this.view.stage; if (st.nah.z < 1.08 && !st.ziel) st.fliegen(1); this.nahBild(); }
+  /** Tipp auf eine Stelle, an der sich Türme drängen: einmal auf das Heranzoomen hinweisen */
+  nahTipp(x, y) { if (this.nah || store.p.seen.nah || this.tut) return; const st = this.view.stage; if (this.S.tw.filter(t => { const [a, b] = st.project(t.x, t.y, 24); return t.t !== 'mini' && t.t !== 'phoenix' && hypot(a - x, b - y) < 30; }).length < 2) return; store.p.seen.nah = 1; this.mel([ico('lupe'), h('div', h('h3', 'Zu eng zum Treffen?'), h('p', 'Zieh die Karte mit zwei Fingern größer oder tippe oben auf die Lupe.'))], 6000); }
   bind() {
-    const cv = this.cv; let d = null; this.off = [];
+    const cv = this.cv, st = this.view.stage, F = new Map(); let d = null, zwei = null; this.off = []; // F = Finger auf der Karte, zwei = laufende Zwei-Finger-Geste
+    const griff = () => { const [a, b] = [...F.values()]; return { l: max(20, hypot(a[0] - b[0], a[1] - b[1])), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; };
     const on = (t, k, f, o) => { t.addEventListener(k, f, o); this.off.push(() => t.removeEventListener(k, f, o)); };
     on(cv, 'pointerdown', e => {
-      if (d || e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* alte Browser */ } d = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), mv: 0 };
+      if (e.button > 0) return; if (e.isPrimary) { F.clear(); zwei = null; } F.set(e.pointerId, [e.clientX, e.clientY]);
+      if (F.size === 2) { try { cv.setPointerCapture(e.pointerId); } catch (x) { /* alte Browser */ } d = null; if (this.pl && !this.pl.drag) this.pl.show = 0; zwei = griff(); return; }
+      if (d || F.size > 2) return; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* alte Browser */ } d = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, mv: 0 };
       if (this.pl) { this.pl.lift = 0; this.ghost(e.clientX, e.clientY); }
     });
     on(cv, 'pointermove', e => {
       if (e.pointerType === 'mouse') { this.view.parT[0] = e.clientX / innerWidth * 2 - 1; this.view.parT[1] = e.clientY / innerHeight * 2 - 1; }
-      if (d && d.id === e.pointerId && hypot(e.clientX - d.x, e.clientY - d.y) > 9) d.mv = 1;
+      if (F.has(e.pointerId)) F.set(e.pointerId, [e.clientX, e.clientY]);
+      if (zwei) { if (F.size === 2) { const n = griff(); st.zoomen(st.nah.z * n.l / zwei.l, zwei.m, n.m); zwei = n; this.nahBild(); } return; }
+      if (d && d.id === e.pointerId) { if (hypot(e.clientX - d.x, e.clientY - d.y) > 9) d.mv = 1; if (d.mv && !this.pl) { if (st.nah.z > 1) { st.zoomen(st.nah.z, [d.lx, d.ly], [e.clientX, e.clientY]); this.nahBild(); } d.lx = e.clientX; d.ly = e.clientY; } }
       if (this.pl && !this.pl.drag && (e.pointerType === 'mouse' || (d && d.id === e.pointerId))) { this.pl.lift = e.pointerType === 'mouse' ? 0 : d && d.mv ? 58 : 0; this.ghost(e.clientX, e.clientY); }
     });
     on(cv, 'pointerup', e => {
+      F.delete(e.pointerId); if (zwei) { if (F.size < 2) { zwei = null; this.nahEnde(); const [r] = F; if (r && !this.pl) d = { id: r[0], x: r[1][0], y: r[1][1], lx: r[1][0], ly: r[1][1], mv: 1 }; } return; } // der zweite Finger darf weiter schieben
       if (!d || d.id !== e.pointerId) return; const q = d; d = null; if (this.pl) { this.drop(e.shiftKey); return; } if (q.mv) return; const [x, y] = this.view.stage.pick(e.clientX, e.clientY, 4);
       if (this.pingM) { this.pingM = 0; this.duoBar(); if (x > 0 && y > 0 && x < W && y < H) this.cmd({ k: 'ping', x: Math.round(x), y: Math.round(y) }); return; }
-      const id = this.view.towerAt(this.sim, e.clientX, e.clientY, e.pointerType !== 'mouse'); audio.play('klick', 0.6); this.select(id === this.sel ? 0 : id);
+      const id = this.view.towerAt(this.sim, e.clientX, e.clientY, e.pointerType !== 'mouse'); audio.play('klick', 0.6); this.select(id === this.sel ? 0 : id); if (e.pointerType !== 'mouse') this.nahTipp(e.clientX, e.clientY);
     });
     on(cv, 'touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // sonst trifft derselbe Fingertipp noch einen Knopf, der gerade erst unter dem Finger erscheint
-    on(cv, 'pointercancel', e => { if (d && d.id === e.pointerId) { d = null; if (this.pl && !this.pl.drag) this.pl.show = 0; } }); on(cv, 'contextmenu', e => { e.preventDefault(); if (this.pl) this.unplace(); else this.select(0); });
+    on(cv, 'wheel', e => { e.preventDefault(); st.zoomen(st.nah.z * Math.exp(-max(-120, min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? 0.01 : 0.0025)), [e.clientX, e.clientY]); if (e.deltaY > 0 && st.nah.z < 1.08) st.fliegen(1); if (this.pl && !this.pl.drag) this.ghost(e.clientX, e.clientY); this.nahBild(); }, { passive: false });
+    on(cv, 'pointercancel', e => { F.delete(e.pointerId); if (zwei) { zwei = null; this.nahEnde(); } if (d && d.id === e.pointerId) { d = null; if (this.pl && !this.pl.drag) this.pl.show = 0; } }); on(cv, 'contextmenu', e => { e.preventDefault(); if (this.pl) this.unplace(); else this.select(0); });
     on(window, 'keydown', e => this.key(e)); on(this.root, 'pointerdown', () => { this.hold = 1; }, true); for (const k of ['pointerup', 'pointercancel']) on(window, k, () => { this.hold = 0; }, true); // während eines Fingerdrucks nichts unter dem Finger austauschen
   }
   key(e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (topDialog()) { if (k === 'Escape' && !topDialog().fest) topDialog().close(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (k === ' ') { e.preventDefault(); if (this.S.phase === 'build') this.start(); else this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }); } else if (k === 'Escape') { if (this.pl) this.unplace(); else if (this.sel) this.select(0); else this.pauseMenu(); } else if (k === 'p') this.pauseMenu(); else if (k === 's') this.ana.toggle();
-    else if (/^[1-9]$/.test(k)) { const l = BUYABLE.filter(hasTower)[+k - 1]; if (l) this.pick(l); } else if (this.sel && (k === 'q' || k === 'w')) this.upgrade(k === 'w' ? 1 : 0); else if (this.sel && (k === 'Delete' || k === 'x')) this.sell(); else if (this.sel && k === 'Tab') { e.preventDefault(); this.target(1); } else if (this.sel && k === 'f') this.fuseList(); else if (k === 'a') this.useAb(0); else if (k === 'e') this.faeh();
+    else if (/^[1-9]$/.test(k)) { const l = BUYABLE.filter(hasTower)[+k - 1]; if (l) this.pick(l); } else if (this.sel && (k === 'q' || k === 'w')) this.upgrade(k === 'w' ? 1 : 0); else if (this.sel && (k === 'Delete' || k === 'x')) this.sell(); else if (this.sel && k === 'Tab') { e.preventDefault(); this.target(1); } else if (this.sel && k === 'f') this.fuseList(); else if (k === 'a') this.useAb(0); else if (k === 'e') this.faeh(); else if (k === 'z') this.lupe();
   }
   /** Turm aus dem Laden: antippen und Platz wählen, oder direkt aufs Feld ziehen */
   dragFrom(b, k) {
     let d = null; const out = e => { const r = this.el.shop.getBoundingClientRect(); return this.port ? e.clientY < r.top - 6 : e.clientX < r.left - 6; };
     b.addEventListener('pointerdown', e => { if (e.button > 0) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY, on: 0 }; try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } });
-    b.addEventListener('pointermove', e => { if (!d || d.id !== e.pointerId) return; if (!d.on && hypot(e.clientX - d.x, e.clientY - d.y) > 12 && (out(e) || (Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y)) !== this.port)) { if (!this.can(k)) { d = null; return; } d.on = 1; this.pick(k, 1); } if (d && d.on) { this.pl.lift = e.pointerType === 'mouse' ? 0 : 58; if (out(e)) this.ghost(e.clientX, e.clientY); else this.pl.show = 0; } });
+    b.addEventListener('pointermove', e => { if (!d || d.id !== e.pointerId) return; if (!d.on && hypot(e.clientX - d.x, e.clientY - d.y) > 12 && (out(e) || (Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y)) !== this.port)) { if (!this.can(k)) { d = null; return; } d.on = 1; this.pick(k, 1); } if (d && d.on) { if (!this.pl) { d = null; return; } this.pl.lift = e.pointerType === 'mouse' ? 0 : 58; if (out(e)) this.ghost(e.clientX, e.clientY); else this.pl.show = 0; } });
     b.addEventListener('pointerup', e => { if (!d || d.id !== e.pointerId) return; const q = d; d = null; if (!q.on) { this.pl && this.pl.t === k ? this.unplace() : this.pick(k); return; } if (this.pl && this.pl.show && out(e)) { this.pl.drag = 0; this.drop(0, 1); } else this.unplace(); });
     b.addEventListener('pointercancel', () => { if (d && d.on) this.unplace(); d = null; }); b.addEventListener('keydown', e => { if (e.key === 'Enter') this.pick(k); });
   }
@@ -250,7 +270,7 @@ export class Session {
     v.append(h('span.klein', 'Gleich:')); for (const [k, n] of [...m].slice(0, 7)) { const [t, f] = k.split('.').map(Number); v.append(h('.g', { title: ENEMIES[t].name }, h('.z', flagIcons(f)), glib(t, ENEMIES[t].boss ? 'boss' : ''), h('span', '×' + n))); } if (m.size > 7) v.append('…'); this.frei();
   }
   /** Läge die Vorschau auf einem Eingang, rückt sie auf die andere Seite */
-  frei() { const v = this.el.vor; if (v.hidden) return; v.classList.remove('um'); const r = v.getBoundingClientRect(); if (r.width && this.view.torOrte().some(q => { const [x, y] = this.view.stage.project(q[0], q[1]); return x > r.left - 12 && x < r.right + 12 && y > r.top - 6 && y < r.bottom + 30; })) v.classList.add('um'); }
+  frei() { const v = this.el.vor; if (v.hidden || this.nah) return; v.classList.remove('um'); const r = v.getBoundingClientRect(); if (r.width && this.view.torOrte().some(q => { const [x, y] = this.view.stage.project(q[0], q[1]); return x > r.left - 12 && x < r.right + 12 && y > r.top - 6 && y < r.bottom + 30; })) v.classList.add('um'); }
   abil() {
     const S = this.S, l = new Map(); for (const t of S.tw) if (t.p === this.me && !TOWERS[t.t].hidden) { const s = this.sim.st.get(t.id); if (!s || !s.ab) continue; const o = l.get(s.ab) || { n: 0, min: 1e9, t, k: s.ab }; const r = max(0, t.ab - S.time, t.sn - S.time); if (r <= 0) o.n++; if (r < o.min) { o.min = r; o.t = t; } l.set(s.ab, o); }
     const sig = [...l].map(([k, o]) => k + o.t.t + mixOf(o.t)).join(); if (sig !== this.abs) { this.abs = sig; clear(this.el.abil); this.ab = {}; for (const o of l.values()) { const cd = h('.cd'), rest = h('.rest'), anz = h('.anz'), b = h('button.fae', { title: ABILITIES[o.k].name + ': ' + ABILITIES[o.k].d, 'aria-label': ABILITIES[o.k].name, onclick: () => this.fire(o.k) }, hero(o.t.t, o.t.a, o.t.b, mixOf(o.t)), cd, rest, anz, h('b', trenn(ABILITIES[o.k].name))); this.ab[o.k] = { b, cd, rest, anz }; this.el.abil.append(b); } if (l.size && !this.tut && !store.p.seen.fae) { store.p.seen.fae = 1; this.mel([ico('bolt'), h('div', h('h3', 'Deine erste Fähigkeit'), h('p', 'Sobald eine Runde läuft, wird aus „Los!“ der Knopf „Fähigkeiten“. Er zeigt sie im Laden an, noch ein Tipp bringt die Türme zurück.'))], 7000); } } this.abL = l; this.abN = 0; for (const o of l.values()) this.abN += o.n;
@@ -324,10 +344,10 @@ export class Session {
   }
   /** Spielende; wieder = nur anzeigen (nach Neuladen oder Wiedereinstieg), nichts noch einmal gutschreiben */
   finish(won, wieder) {
-    const S = this.S, D = DIFFS[S.diff], st = store.p.st; this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop, S.seed); if (!rw.again) { st.wins++; if (coop) st.coopWins++; } } for (const a of checkAch()) this.achieved(a); store.save(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0];
+    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasDiff('albtraum'); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop, S.seed); if (!rw.again) { st.wins++; if (coop) st.coopWins++; } } for (const a of checkAch()) this.achieved(a); store.save(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], gold = goldZahl();
     this.endD = () => {
       if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); };
-      const body = [won ? h('.row.mitte', h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal })) : h('.row.mitte', glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross')), h('p.mitte', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), won && rw && rw.again ? h('p.mitte.klein', 'Die Belohnung für dieses Spiel hast du schon bekommen.') : null, won && rw && rw.n ? h('.row.mitte', h('.pill', ico('acorn'), '+' + rw.n), rw.first ? h('span', `Neue Medaille: ${D.medal}`) : null) : null, h('.row.mitte.wrap.klein', h('span', `Erfahrung: +${num(this.xp)}`), ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null), h('.row.mitte', (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];
+      const body = [won ? h('.row.mitte', h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal })) : h('.row.mitte', glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross')), h('p.mitte', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), won && rw && rw.again ? h('p.mitte.klein', 'Die Belohnung für dieses Spiel hast du schon bekommen.') : null, won && rw && rw.n ? h('.row.mitte', h('.pill', ico('acorn'), '+' + rw.n), rw.first ? h('span', `Neue Medaille: ${D.medal}`) : null) : null, rw && rw.first && zu && S.diff === 'schwer' ? h('p.mitte', gold < MAP_ORDER.length ? `Gold auf ${gold} von ${MAP_ORDER.length} Karten. Mit allen öffnet sich Albtraum.` : h('b.frei', ico('kristall'), 'Albtraum ist freigeschaltet!')) : null, h('.row.mitte.wrap.klein', h('span', `Erfahrung: +${num(this.xp)}`), ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null), h('.row.mitte', (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];
       const bs = [], raum = this.link && this.link.st === 'lobby'; if (raum) body.push(h('p.mitte', `${this.name(1 - this.me)} wartet schon im Raum.`)); if (won && !raum) bs.push(btn('gruen', [ico('play'), 'Freispiel'], go(() => { if (this.weg) { this.weg = 0; this.step([{ k: 'leave', p: 1 - this.me }]); } this.cmd({ k: 'free' }); this.gs = ''; }))); else if (!this.link && S.diff !== 'albtraum' && this.cp) bs.push(btn('gruen', 'Runde wiederholen', go(() => this.app.resume(JSON.parse(this.cp), this.me))));
       if (!this.link) bs.push(btn('gelb', 'Neues Spiel', go(() => this.app.restart()))); if (this.link) bs.push(btn('gelb', 'Zurück in den Raum', go(() => this.app.toLobby()))); bs.push(btn('grau', this.link ? 'Beenden' : 'Zum Menü', go(() => (this.link ? this.app.leaveGame() : this.app.quitGame())))); this.ed = dialog(won ? 'Gewonnen!' : 'Alles weggeglibbert!', body, bs, { fest: 1 });
     }; setTimeout(() => { if (!this.dead) this.endD(); }, wieder ? 200 : won ? 1500 : 1900); this.gs = '';
@@ -341,5 +361,5 @@ export class Session {
   }
   async keepAwake(on) { try { if (on && !this.wl && navigator.wakeLock && document.visibilityState === 'visible') { this.wl = await navigator.wakeLock.request('screen'); this.wl.onrelease = () => { this.wl = null; }; if (this.dead) this.keepAwake(0); } else if (!on && this.wl) { const w = this.wl; this.wl = null; await w.release(); } } catch (e) { /* nicht erlaubt: kein Problem */ } }
   hidden() { if (this.over) return; if (this.link) { if (this.S.phase === 'run' && !this.S.paused) { this.pauseMenu(); this.drv.advance(0, this); if (this.drv.flush) this.drv.flush(1); } this.keep(); return; } if (this.S.phase === 'run' && !this.S.paused) { this.pauseMenu(); this.drv.acc = max(this.drv.acc, 1); this.drv.advance(0, this); } this.keep(); } // acc: die Pause muss noch vor dem Speichern greifen
-  end() { this.dead = 1; this.tally.flush(); store.save(); this.keepAwake(0); closeDialogs(); this.drv.close(); for (const f of this.off) f(); this.root.remove(); this.view.place = null; this.view.sel = 0; this.view.parT = [0, 0]; this.view.tore = 0; }
+  end() { this.dead = 1; this.tally.flush(); store.save(); this.keepAwake(0); closeDialogs(); this.drv.close(); for (const f of this.off) f(); this.root.remove(); this.view.place = null; this.view.sel = 0; this.view.parT = [0, 0]; this.view.tore = 0; this.view.stage.ganz(); }
 }

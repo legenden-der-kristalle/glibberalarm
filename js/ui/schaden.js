@@ -56,7 +56,7 @@ export class Analyse {
   tick(dt) {
     if (!this.on || this.ses.pl || !this.el.offsetWidth) return; const s = this.ses;
     if ((this.t -= dt) <= 0 && !s.hold) { this.t = 0.33; this.list.draw(); const seen = new Set(); this.list.order.forEach((t, i) => { let g = this.tags.get(t.id); seen.add(t.id); if (!g) { g = { el: h('b.srg'), x: -1, y: -1 }; this.lay.append(g.el); this.tags.set(t.id, g); } g.t = t; put(g.el, i + 1); g.el.dataset.g = i + 1; }); for (const [k, g] of this.tags) if (!seen.has(k)) { g.el.remove(); this.tags.delete(k); } }
-    const st = s.view.stage; for (const g of this.tags.values()) { const [x, y] = st.project(g.t.x, g.t.y, 66); if (Math.abs(x - g.x) + Math.abs(y - g.y) > 0.6) { g.x = x; g.y = y; g.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
+    const st = s.view.stage; for (const g of this.tags.values()) { const [x, y] = st.project(g.t.x, g.t.y, 75); if (Math.abs(x - g.x) + Math.abs(y - g.y) > 0.6) { g.x = x; g.y = y; g.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
   }
 }
 /** dieselbe Liste groß, für Pause und Spielende */

@@ -102,7 +102,17 @@ P160#/5 D10/90+120
 D16/60 T40#/24+120
 G160#/5 D12/80+100
 D22#/50 T50#/20+160
-K1/1+90 D8/170+200 G40#/18+400`.trim().split('\n');
+K1/1+90 D8/170+200 G40#/18+400
+P190#/4 T30#/30+90
+G170#/5 D14/78+100
+T60#/18 D10/90+140
+P240~#/4 G120#/7+90
+D14#/64 T40/26+150
+G220#/4 T50#/22+100
+D20/62 P200#/5+90
+T90#/13 G90#/9+120
+D18#/52 T36#/26+150
+K2/300+90 D10/160+240 G60#/14+420`.trim().split('\n');
 
 function parse(line) {
   return line.trim().split(/\s+/).map(tok => {
@@ -114,12 +124,12 @@ function parse(line) {
 }
 export const ROUNDS = TABLE.map(parse);
 
-/** Freispiel nach Runde 100: wächst gleichmäßig weiter */
+/** Freispiel nach der letzten Runde der Liste: wächst gleichmäßig weiter */
 export function roundDef(r) {
   if (r <= ROUNDS.length) return ROUNDS[r - 1];
-  const x = r - ROUNDS.length, k = 1 + x * 0.35;
+  const x = r - ROUNDS.length, k = 2 + x * 0.35;
   const c = n => Math.max(1, Math.floor(n * k));
-  if (r % 10 === 0) return [{ t: EI.K, f: 0, n: 1 + Math.floor(x / 10), gap: 240, at: 60 }, { t: EI.D, f: CRUST, n: c(10), gap: 60, at: 200 }];
+  if (r % 10 === 0) return [{ t: EI.K, f: 0, n: 2 + Math.floor(x / 10), gap: 240, at: 60 }, { t: EI.D, f: CRUST, n: c(10), gap: 60, at: 200 }];
   switch (r % 4) {
     case 0: return [{ t: EI.D, f: CRUST, n: c(12), gap: 60, at: 30 }, { t: EI.G, f: CRUST, n: c(60), gap: 9, at: 90 }];
     case 1: return [{ t: EI.G, f: CRUST | REGEN, n: c(110), gap: 6, at: 30 }, { t: EI.T, f: CRUST, n: c(24), gap: 34, at: 90 }];
@@ -147,9 +157,12 @@ export const waves = def => (def[def.length - 1].w || 1);
 export const langGold = r => LOHN * roundTotal(r) / layers(langDef(r));
 const LOHN = 1.1;
 
+/** Die Schwierigkeit zieht erst nach dem Anfang an: Zahl der Runden seit Runde 15, höchstens 85, zu zweit etwas steiler. Je Runde werden Glibber um eile schneller und Bosse um boss zäher */
+export const druck = (r, lang) => Math.max(0, Math.min(r, 100) - 15) * (lang ? 1.35 : 1);
+
 export const DIFFS = {
-  leicht: { name: 'Leicht', lives: 200, gold: 650, cost: 0.85, speed: 0.92, end: 40, xp: 1, medal: 'Bronze', col: '#7ed957', acorns: 3, d: '40 Runden · 200 Leben · günstige Türme' },
-  mittel: { name: 'Mittel', lives: 150, gold: 650, cost: 1, speed: 1, end: 60, xp: 1.2, medal: 'Silber', col: '#ffc83d', acorns: 5, d: '60 Runden · 150 Leben' },
-  schwer: { name: 'Schwer', lives: 100, gold: 650, cost: 1.08, speed: 1.08, end: 80, xp: 1.4, medal: 'Gold', col: '#ff7a3d', acorns: 8, d: '80 Runden · 100 Leben · teurere Türme, schnellere Glibber' },
-  albtraum: { name: 'Albtraum', lives: 1, gold: 650, cost: 1.12, speed: 1.12, end: 100, xp: 1.8, medal: 'Kristall', col: '#c04dff', acorns: 14, d: '100 Runden · nur 1 Leben · am Ende wartet König Wabbel' },
+  leicht: { name: 'Leicht', lives: 175, gold: 650, boss: 0.003, eile: 0.0015, cost: 0.87, speed: 0.94, end: 50, xp: 1, medal: 'Bronze', col: '#7ed957', acorns: 1, d: '50 Runden · 175 Leben · günstige Türme' },
+  mittel: { name: 'Mittel', lives: 150, gold: 650, boss: 0.005, eile: 0.0025, cost: 1.02, speed: 1, end: 70, xp: 1.2, medal: 'Silber', col: '#ffc83d', acorns: 2, d: '70 Runden · 150 Leben · zähere Bosse' },
+  schwer: { name: 'Schwer', lives: 80, gold: 650, boss: 0.006, eile: 0.0025, cost: 1.08, speed: 1.07, end: 90, xp: 1.4, medal: 'Gold', col: '#ff7a3d', acorns: 4, d: '90 Runden · 80 Leben · teurere Türme, schnellere Glibber, viel zähere Bosse' },
+  albtraum: { name: 'Albtraum', lives: 1, gold: 650, boss: 0.007, eile: 0.0025, cost: 1.12, speed: 1.12, end: 110, xp: 1.8, medal: 'Kristall', col: '#c04dff', acorns: 8, d: '110 Runden · nur 1 Leben · am Ende kommt König Wabbel zweimal' },
 };

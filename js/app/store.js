@@ -69,15 +69,19 @@ export function rankOf(xp) { let r = 1; while (r < 999 && xp >= needXP(r + 1)) r
 export const rankBar = xp => { const r = rankOf(xp), a = needXP(r), b = needXP(r + 1); return { r, have: Math.floor(xp - a), need: b - a, f: (xp - a) / (b - a) }; };
 const TITLE = [[1, 'Krümelwache'], [3, 'Flinke Pfote'], [5, 'Tortenwache'], [8, 'Glibberschreck'], [12, 'Lichtungswacht'], [16, 'Kuchengarde'], [20, 'Waldkrone'], [26, 'Glibberalbtraum'], [34, 'Waldlegende'], [45, 'Ewige Tortenwacht']];
 export const rankTitle = r => { let t = TITLE[0][1]; for (const [k, n] of TITLE) if (r >= k) t = n; return t; };
+const TEMPO = 0.5; // Rang und Turmschule: Zuwachs je Runde. Hier drehen statt an den Grenzen, sonst verlöre jemand schon Erreichtes
 export const LANG = 1.6; // Lange Runden zu zweit dauern mehr als doppelt so lang und bringen deshalb mehr Erfahrung und Übung
-export const roundXP = (round, diff, pk, lang) => Math.round((20 + 4 * Math.min(round, 120)) * DIFFS[diff].xp * (1 + 0.1 * ((pk && pk.xp) || 0)) * (lang ? LANG : 1));
+export const roundXP = (round, diff, pk, lang) => Math.round((20 + 4 * Math.min(round, 120)) * DIFFS[diff].xp * (1 + 0.1 * ((pk && pk.xp) || 0)) * (lang ? LANG : 1) * TEMPO);
 /** schreibt Erfahrung gut und liefert, was dadurch neu freigeschaltet wurde */
-export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const b = rankOf(p.xp), out = []; for (let r = a + 1; r <= b; r++) { p.acorns++; out.push({ r, t: BUYABLE.filter(k => TOWERS[k].rank === r), m: MAP_ORDER.filter(k => MAPS[k].rank === r) }); } return out; }
+export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const b = rankOf(p.xp), out = []; for (let r = a + 1; r <= b; r++) { const e = r % 2 ? 0 : 1; p.acorns += e; out.push({ r, e, t: BUYABLE.filter(k => TOWERS[k].rank === r), m: MAP_ORDER.filter(k => MAPS[k].rank === r) }); } return out; }
 export const hasTower = k => rankOf(store.p.xp) >= TOWERS[k].rank;
 export const hasMap = k => rankOf(store.p.xp) >= MAPS[k].rank;
 export const DORD = Object.keys(DIFFS), MEDAL = { leicht: 'bronze', mittel: 'silber', schwer: 'gold', albtraum: 'kristall' };
+/** Karten mit Gold. Erst wenn es alle sind, öffnet sich Albtraum */
+export const ohneGold = () => MAP_ORDER.filter(m => !store.p.medals[m + '.schwer']), goldZahl = () => MAP_ORDER.length - ohneGold().length;
+export const hasDiff = d => d !== 'albtraum' || !ohneGold().length;
 /** Medaille eintragen; liefert die Belohnung in Goldeicheln. Jedes Spiel zählt einmal, auch wenn es von einem Speicherplatz noch einmal gewonnen wird */
-export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; if (seed && p.done[seed]) return { n: 0, first: false, again: 1 }; if (seed) { p.done[seed] = Date.now(); const a = Object.keys(p.done).sort((x, y) => p.done[x] - p.done[y]); while (a.length > 80) delete p.done[a.shift()]; } p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : 1; p.acorns += n; return { n, first }; }
+export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; if (seed && p.done[seed]) return { n: 0, first: false, again: 1 }; if (seed) { p.done[seed] = Date.now(); const a = Object.keys(p.done).sort((x, y) => p.done[x] - p.done[y]); while (a.length > 80) delete p.done[a.shift()]; } p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : diff === 'schwer' || diff === 'albtraum' ? 1 : 0; p.acorns += n; return { n, first }; }
 export const buyPerk = k => { const p = store.p, l = p.perks[k] || 0, P = PERKS[k]; if (l >= P.max || p.acorns < P.cost[l]) return false; p.acorns -= P.cost[l]; p.spent += P.cost[l]; p.perks[k] = l + 1; store.save(); return true; };
 export const refund = () => { const p = store.p; p.acorns += p.spent; p.spent = 0; p.perks = {}; store.save(); };
 
@@ -95,7 +99,7 @@ export const vorteile = () => { const u = packe(store.p.tw); return u ? { ...sto
 export function uebe(S, me, lang) {
   const p = store.p, best = {}, out = []; const an = (k, n) => { if (SCHULE[k] && n > (best[k] || 0)) best[k] = n; };
   for (const t of S.tw) if (t.p === me) { an(t.t, 1 + Math.max(t.a, t.b)); if (t.es) an(t.es, t.el); if (t.es2) an(t.es2, t.el2); }
-  for (const k in best) { const a = klasse(p.ueb[k] || 0); p.ueb[k] = (p.ueb[k] || 0) + Math.round(best[k] * DIFFS[S.diff].xp * (1 + 0.1 * (p.perks.xp || 0)) * (lang ? LANG : 1)); const b = klasse(p.ueb[k]); if (b > a) out.push([k, b]); }
+  for (const k in best) { const a = klasse(p.ueb[k] || 0); p.ueb[k] = (p.ueb[k] || 0) + Math.max(1, Math.round(best[k] * DIFFS[S.diff].xp * (1 + 0.1 * (p.perks.xp || 0)) * (lang ? LANG : 1) * TEMPO)); const b = klasse(p.ueb[k]); if (b > a) out.push([k, b]); }
   return out;
 }
 
@@ -107,45 +111,45 @@ const medals = (p, d) => MAP_ORDER.filter(m => p.medals[m + '.' + d]).length;
 export const ACH = [
   ['erst', 'Aller Anfang', 'Überstehe 5 Runden.', 1, 5, p => p.st.rounds, 'h:igel'],
   ['pop1', 'Glibberplatzer', 'Bringe 1.000 Glibber zum Platzen.', 1, 1e3, p => p.st.pops, 'g:0'],
-  ['pop2', 'Blitzsauber', 'Bringe 25.000 Glibber zum Platzen.', 2, 25e3, p => p.st.pops, 'g:2'],
-  ['pop3', 'Großreinigung', 'Bringe 250.000 Glibber zum Platzen.', 4, 25e4, p => p.st.pops, 'g:9'],
-  ['pop4', 'Eine glatte Million', 'Bringe 1.000.000 Glibber zum Platzen.', 8, 1e6, p => p.st.pops, 'g:10'],
-  ['win1', 'Kuchen gerettet', 'Gewinne ein Spiel.', 2, 1, p => p.st.wins, 'i:cake'],
-  ['win10', 'Zuverlässige Wache', 'Gewinne 10 Spiele.', 4, 10, p => p.st.wins, 'i:cup'],
-  ['r100', 'Hundert voll', 'Überstehe Runde 100.', 6, 100, p => p.st.maxRound, 'i:star'],
-  ['r120', 'Kein Ende in Sicht', 'Überstehe im Freispiel Runde 120.', 10, 120, p => p.st.maxRound, 'g:16'],
-  ['br', 'Bronzesammlung', 'Bronze auf allen Karten.', 4, MAP_ORDER.length, p => medals(p, 'leicht'), 'i:bronze'],
-  ['si', 'Silbersammlung', 'Silber auf allen Karten.', 8, MAP_ORDER.length, p => medals(p, 'mittel'), 'i:silber'],
-  ['go', 'Goldsammlung', 'Gold auf allen Karten.', 14, MAP_ORDER.length, p => medals(p, 'schwer'), 'i:gold'],
-  ['kr', 'Kristallklar', 'Eine Kristallmedaille: Albtraum geschafft.', 10, 1, p => medals(p, 'albtraum'), 'i:kristall'],
+  ['pop2', 'Blitzsauber', 'Bringe 25.000 Glibber zum Platzen.', 1, 25e3, p => p.st.pops, 'g:2'],
+  ['pop3', 'Großreinigung', 'Bringe 250.000 Glibber zum Platzen.', 2, 25e4, p => p.st.pops, 'g:9'],
+  ['pop4', 'Eine glatte Million', 'Bringe 1.000.000 Glibber zum Platzen.', 4, 1e6, p => p.st.pops, 'g:10'],
+  ['win1', 'Kuchen gerettet', 'Gewinne ein Spiel.', 1, 1, p => p.st.wins, 'i:cake'],
+  ['win10', 'Zuverlässige Wache', 'Gewinne 10 Spiele.', 2, 10, p => p.st.wins, 'i:cup'],
+  ['r100', 'Hundert voll', 'Überstehe Runde 100.', 3, 100, p => p.st.maxRound, 'i:star'],
+  ['r120', 'Kein Ende in Sicht', 'Überstehe im Freispiel Runde 120.', 5, 120, p => p.st.maxRound, 'g:16'],
+  ['br', 'Bronzesammlung', 'Bronze auf allen Karten.', 2, MAP_ORDER.length, p => medals(p, 'leicht'), 'i:bronze'],
+  ['si', 'Silbersammlung', 'Silber auf allen Karten.', 4, MAP_ORDER.length, p => medals(p, 'mittel'), 'i:silber'],
+  ['go', 'Goldsammlung', 'Gold auf allen Karten. Das schaltet Albtraum frei.', 7, MAP_ORDER.length, p => medals(p, 'schwer'), 'i:gold'],
+  ['kr', 'Kristallklar', 'Eine Kristallmedaille: Albtraum geschafft.', 5, 1, p => medals(p, 'albtraum'), 'i:kristall'],
   ['fu1', 'Erste Mischung', 'Verschmelze zwei Türme.', 1, 1, p => p.st.fuse, 'i:fuse'],
-  ['fu2', 'Der Kessel brodelt', 'Entdecke 25 verschiedene Mischungen.', 4, 25, p => cnt(p.fus), 'f:baer.hase'],
-  ['fu3', 'Verrückte Wissenschaft', 'Entdecke 100 verschiedene Mischungen.', 10, 100, p => cnt(p.fus), 'f:ente.hase'],
-  ['fu4', 'Kombi-Buch komplett', 'Entdecke alle 306 Mischungen.', 40, 306, p => cnt(p.fus), 'f:hase.hirsch'],
-  ['fd1', 'Aller guten Dinge sind drei', 'Mische einen Turm ein zweites Mal.', 3, 1, p => p.st.fuse2, 'f:hase.hirsch+ente'],
-  ['fd2', 'Wildes Dreierlei', 'Entdecke 20 verschiedene Doppelmischungen.', 6, 20, p => cnt(p.fus2), 'f:baer.fuchs+eule'],
-  ['fd3', 'Darf es noch etwas mehr sein?', 'Entdecke 100 verschiedene Doppelmischungen.', 15, 100, p => cnt(p.fus2), 'f:pilz.krake+igel'],
-  ['fup', 'Geteilte Zutaten', 'Verschmelze mit einem Turm der anderen Person.', 3, 1, p => p.st.fuseP, 'i:duo'],
-  ['bau', 'Fleißig gebaut', 'Stelle 250 Türme auf.', 2, 250, p => sum(p.st.built), 'h:biber'],
-  ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 4, 18, p => cnt(p.st.built), 'h:eule'],
-  ['max', 'Ausgereizt', 'Baue 20 Türme bis zur höchsten Stufe aus.', 4, 20, p => p.st.max, 'h:fuchs'],
-  ['kr1', 'Kraftpaket', 'Ein einzelner Turm von dir macht in einer Runde 1.000 Schaden.', 3, 1e3, p => p.st.topT.n, 'i:chart'],
-  ['kr2', 'Urgewalt', 'Ein einzelner Turm von dir macht in einer Runde 10.000 Schaden.', 6, 1e4, p => p.st.topT.n, 'h:hirsch'],
-  ['fae', 'Großes Kino', 'Setze 100 Fähigkeiten ein.', 3, 100, p => p.st.abil, 'i:bolt'],
-  ['bos', 'Bosse weggeputzt', 'Besiege 50 Bosse.', 3, 50, p => sum(p.st.boss), 'g:11'],
-  ['dra', 'Drache gezähmt', 'Besiege den Glibberdrachen.', 3, 1, p => p.st.boss.D || 0, 'g:15'],
-  ['kon', 'Schachmatt', 'Besiege König Wabbel.', 8, 1, p => p.st.boss.K || 0, 'g:16'],
-  ['sau', 'Kein Krümel verloren', 'Überstehe 50 Runden ohne Verlust.', 2, 50, p => p.st.clean, 'i:ok'],
-  ['duo', 'Zu zweit ist schöner', 'Spiele ein Spiel zu zweit.', 2, 1, p => p.st.coop, 'i:duo'],
-  ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zu zweit.', 6, 5, p => p.st.coopWins, 'i:e_herz'],
-  ['sch', 'Langer Atem', 'Übersteht zu zweit 200 Schübe.', 5, 200, p => p.st.schub, 'i:clock'],
-  ['ges', 'Großzügig', 'Verschenke 5.000 Gold.', 2, 5e3, p => p.st.gift, 'i:gift'],
-  ['rea', 'Chemielehre', 'Löse 200 Reaktionen aus.', 3, 200, p => p.st.rx, 'b:tropfen'],
+  ['fu2', 'Der Kessel brodelt', 'Entdecke 25 verschiedene Mischungen.', 2, 25, p => cnt(p.fus), 'f:baer.hase'],
+  ['fu3', 'Verrückte Wissenschaft', 'Entdecke 100 verschiedene Mischungen.', 5, 100, p => cnt(p.fus), 'f:ente.hase'],
+  ['fu4', 'Kombi-Buch komplett', 'Entdecke alle 306 Mischungen.', 20, 306, p => cnt(p.fus), 'f:hase.hirsch'],
+  ['fd1', 'Aller guten Dinge sind drei', 'Mische einen Turm ein zweites Mal.', 2, 1, p => p.st.fuse2, 'f:hase.hirsch+ente'],
+  ['fd2', 'Wildes Dreierlei', 'Entdecke 20 verschiedene Doppelmischungen.', 3, 20, p => cnt(p.fus2), 'f:baer.fuchs+eule'],
+  ['fd3', 'Darf es noch etwas mehr sein?', 'Entdecke 100 verschiedene Doppelmischungen.', 8, 100, p => cnt(p.fus2), 'f:pilz.krake+igel'],
+  ['fup', 'Geteilte Zutaten', 'Verschmelze mit einem Turm der anderen Person.', 2, 1, p => p.st.fuseP, 'i:duo'],
+  ['bau', 'Fleißig gebaut', 'Stelle 250 Türme auf.', 1, 250, p => sum(p.st.built), 'h:biber'],
+  ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 2, 18, p => cnt(p.st.built), 'h:eule'],
+  ['max', 'Ausgereizt', 'Baue 20 Türme bis zur höchsten Stufe aus.', 2, 20, p => p.st.max, 'h:fuchs'],
+  ['kr1', 'Kraftpaket', 'Ein einzelner Turm von dir macht in einer Runde 1.000 Schaden.', 2, 1e3, p => p.st.topT.n, 'i:chart'],
+  ['kr2', 'Urgewalt', 'Ein einzelner Turm von dir macht in einer Runde 10.000 Schaden.', 3, 1e4, p => p.st.topT.n, 'h:hirsch'],
+  ['fae', 'Großes Kino', 'Setze 100 Fähigkeiten ein.', 2, 100, p => p.st.abil, 'i:bolt'],
+  ['bos', 'Bosse weggeputzt', 'Besiege 50 Bosse.', 2, 50, p => sum(p.st.boss), 'g:11'],
+  ['dra', 'Drache gezähmt', 'Besiege den Glibberdrachen.', 2, 1, p => p.st.boss.D || 0, 'g:15'],
+  ['kon', 'Schachmatt', 'Besiege König Wabbel.', 4, 1, p => p.st.boss.K || 0, 'g:16'],
+  ['sau', 'Kein Krümel verloren', 'Überstehe 50 Runden ohne Verlust.', 1, 50, p => p.st.clean, 'i:ok'],
+  ['duo', 'Zu zweit ist schöner', 'Spiele ein Spiel zu zweit.', 1, 1, p => p.st.coop, 'i:duo'],
+  ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zu zweit.', 3, 5, p => p.st.coopWins, 'i:e_herz'],
+  ['sch', 'Langer Atem', 'Übersteht zu zweit 200 Schübe.', 3, 200, p => p.st.schub, 'i:clock'],
+  ['ges', 'Großzügig', 'Verschenke 5.000 Gold.', 1, 5e3, p => p.st.gift, 'i:gift'],
+  ['rea', 'Chemielehre', 'Löse 200 Reaktionen aus.', 2, 200, p => p.st.rx, 'b:tropfen'],
   ['tu1', 'Erster Schultag', 'Bringe einem Turm in der Turmschule etwas bei.', 1, 1, p => lektionen(p), 'i:hut'],
-  ['tu2', 'Fleißige Klasse', 'Verteile 50 Lernpunkte in der Turmschule.', 5, 50, p => lektionen(p), 'i:hut'],
-  ['tu3', 'Meisterstück', 'Bringe einen Turm durch die Meisterprüfung.', 5, 1, p => meisterZahl(p), 'i:gold'],
-  ['tu4', 'Lauter Naturtalente', 'Bringe alle 18 Türme durch die Meisterprüfung.', 25, 18, p => meisterZahl(p), 'i:kristall'],
-  ['bmh', 'Ausgebaut', 'Kaufe 15 Verbesserungen im Baumhaus.', 3, 15, p => sum(p.perks), 'i:house'],
+  ['tu2', 'Fleißige Klasse', 'Verteile 50 Lernpunkte in der Turmschule.', 3, 50, p => lektionen(p), 'i:hut'],
+  ['tu3', 'Meisterstück', 'Bringe einen Turm durch die Meisterprüfung.', 3, 1, p => meisterZahl(p), 'i:gold'],
+  ['tu4', 'Lauter Naturtalente', 'Bringe alle 18 Türme durch die Meisterprüfung.', 13, 18, p => meisterZahl(p), 'i:kristall'],
+  ['bmh', 'Ausgebaut', 'Kaufe 15 Verbesserungen im Baumhaus.', 2, 15, p => sum(p.perks), 'i:house'],
 ];
 /** prüft alle Erfolge und liefert die neu geschafften */
 export function checkAch() { const p = store.p, out = []; for (const a of ACH) if (!p.ach[a[0]] && a[5](p) >= a[4]) { p.ach[a[0]] = Date.now(); p.acorns += a[3]; out.push(a); } return out; }

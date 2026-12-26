@@ -5,7 +5,7 @@ import * as scr from './ui/screens.js';
 import { View } from './gfx/view.js';
 import { Session, SoloDriver } from './app/session.js';
 import { Demo } from './app/demo.js';
-import { store, checkAch, hasMap, okGame, ACH, vorteile } from './app/store.js';
+import { store, checkAch, hasMap, hasDiff, okGame, ACH, vorteile } from './app/store.js';
 import { Cloud, tidy } from './app/cloud.js';
 import { speicher } from './net/speicher.js';
 import { online } from './net/transport.js';
@@ -36,7 +36,10 @@ const app = window.glibberalarm = {
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
   begin(o) { this.last = [o.S.map, o.S.diff]; this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
-  start(map, diff) { const p = store.p; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }] }); S.auto = p.set.auto ? 1 : 0; this.begin({ S, tut: !p.tut && p.st.games <= 2 }); },
+  start(map, diff) {
+    if (!hasDiff(diff)) { this.home(); scr.maps(this); return scr.diff(this, map); } // „Neues Spiel“ nach einem alten Albtraum-Spiel
+    const p = store.p; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }] }); S.auto = p.set.auto ? 1 : 0; this.begin({ S, tut: !p.tut && p.st.games <= 2 });
+  },
   resume(S, me = 0, cp = null) { this.begin({ S, me, cp }); },
   restart() { this.start(...this.last); },
   quitGame() { if (this.ses && !this.ses.over) this.ses.keep(); this.home(); },

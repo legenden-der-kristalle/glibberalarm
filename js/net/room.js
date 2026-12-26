@@ -2,7 +2,7 @@
 // Übertragen werden nur Befehle, nicht das Spielfeld. Regelmäßige Prüfsummen decken Abweichungen auf, dann kommt ein voller Spielstand.
 import { TPS, Sim, newGame } from '../sim/sim.js';
 import { VERSION } from '../version.js';
-import { store, rankOf, hasMap, vorteile } from '../app/store.js';
+import { store, rankOf, hasMap, goldZahl, vorteile } from '../app/store.js';
 import { MAP_ORDER } from '../data/maps.js';
 import { timeout } from './transport.js';
 import { duoStart } from '../app/abgleich.js';
@@ -50,7 +50,7 @@ export class Room {
   put(p, v) { return this.net.set(this.path + '/' + p, v).catch(e => this.fail(e)); }
   up(o) { return this.net.up(this.path, o).catch(e => this.fail(e)); }
   fail(e) { if (!this.closed) console.warn('Raum:', e && (e.code || e.message)); }
-  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(vorteile()), r: rankOf(p.xp), m: MAP_ORDER.filter(hasMap).join(), on: true, rdy: 0 }; }
+  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(vorteile()), r: rankOf(p.xp), m: [...MAP_ORDER.filter(hasMap), 'gold' + goldZahl()].join(), on: true, rdy: 0 }; }
 
   static async create(app, net) {
     const old = remembered(); if (old && old.me === 0) await timeout(net.del('rooms/' + old.code), 3000).catch(() => {}); // eigenen alten Raum aufräumen
@@ -72,13 +72,19 @@ export class Room {
     if (this.me === 0) { this.off.push(n.onAdd(this.path + '/cmds', (v, k) => { n.del(`${this.path}/cmds/${k}`).catch(() => {}); if (!this.drv || !this.ses) return; try { const c = JSON.parse(v); if (c && typeof c.k === 'string') { c.p = 1; this.drv.send(c); } } catch (e) { /* kaputter Befehl */ } })); on('ack', v => this.acked(v)); } else { on('snap', v => this.snapped(v)); this.off.push(n.onAdd(this.path + '/turns', v => { try { const t = JSON.parse(v); if (this.drv && this.drv.e === t.e) this.drv.turn(t); else (this.early = this.early || []).push(t); if (this.early && this.early.length > 400) this.early.shift(); } catch (e) { /* kaputtes Paket */ } })); }
     void o;
   }
-  changed() { if (this.onLobby && !this.ses) this.onLobby(); }
+  /** wie viele Karten jemand mit Gold hat; steht hinter den freien Karten, weil die Datenbankregeln keine weiteren Felder erlauben */
+  gold(i) { const p = this.p[i], x = p && /gold(\d+)$/.exec(p.m || ''); return x ? +x[1] : 0; }
+  /** Albtraum gibt es zu zweit nur, wenn ihn beide freigeschaltet haben */
+  albtraum() { return this.p.every((p, i) => !p || this.gold(i) >= MAP_ORDER.length); }
+  /** Wer dazukommt, hat ihn vielleicht noch nicht: dann stellt der Gastgeber auf Schwer. Gespeicherte Spiele gehen trotzdem weiter */
+  strenge() { if (this.me || this.ses || this.starting || this.closed || this.st !== 'lobby' || this.set.d !== 'albtraum' || this.albtraum()) return; this.choose(this.set.m, 'albtraum'); }
+  changed() { this.strenge(); if (this.onLobby && !this.ses) this.onLobby(); }
   ready(v) { const p = this.p[this.me]; if (p) p.rdy = v; this.put(`p/${this.me}/rdy`, v); this.changed(); if (this.me === 0) this.maybe(); }
   /** gespeichertes Spiel zu zweit weiterspielen: Der Raum zeigt Karte und Runde, los geht es, wenn beide bereit sind */
   pick(o) { this.choose(o.S.map, `${o.S.diff}@${o.S.round}`); this.saved = o; }
   /** Schwierigkeit und, bei einem gespeicherten Spiel, die Runde */
   get mode() { const [d, r] = String(this.set.d).split('@'); return { d, r: +r || 0 }; }
-  choose(m, d) { this.saved = null; this.set = { m, d }; this.up(this.p[1] ? { set: this.set, 'p/0/rdy': 0, 'p/1/rdy': 0 } : { set: this.set, 'p/0/rdy': 0 }); if (this.p[0]) this.p[0].rdy = 0; this.changed(); }
+  choose(m, d) { if (d === 'albtraum' && !this.albtraum()) { d = 'schwer'; if (this.onZu) this.onZu(); } this.saved = null; this.set = { m, d }; this.up(this.p[1] ? { set: this.set, 'p/0/rdy': 0, 'p/1/rdy': 0 } : { set: this.set, 'p/0/rdy': 0 }); if (this.p[0]) this.p[0].rdy = 0; this.changed(); }
   maps() { const s = new Set(); for (const p of this.p) if (p) for (const m of (p.m || '').split(',')) s.add(m); return s; }
   maybe() { const [a, b] = this.p; if (this.ses || this.starting || this.st !== 'lobby' || !a || !b || !a.rdy || !b.rdy || !b.on) return; this.starting = 1; const pk = p => { try { return JSON.parse(p.pk) || {}; } catch (e) { return {}; } }; this.launch(this.saved ? duoStart(this.saved, a.n, b.n) : newGame({ map: this.set.m, diff: this.mode.d, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: a.n, pk: pk(a) }, { name: b.n, pk: pk(b) }] })).finally(() => { this.starting = 0; }); }
   /** Gastgeber: Spielstand als neuen Startpunkt veröffentlichen und loslegen */
@@ -108,5 +114,5 @@ export class Room {
   /** aufhören: Gastgeber schließt den Raum, Gast gibt seinen Platz frei */
   leave() { if (this.closed) return; const n = this.net, mine = `${this.path}/p/${this.me}/on`; Promise.resolve(n.ungone(mine)).catch(() => {}); this.shut(); if (this.me === 0) n.del(this.path).catch(() => {}); else n.set(`${this.path}/p/1`, null).then(() => n.del(`${this.path}/guest`)).catch(() => {}); }
   /** nach dem Spiel gemeinsam zurück in den Raum */
-  lobby() { this.ses = null; this.drv = null; this.away = false; this.awayT = 0; this.early = []; this.wait = 0; store.dropCoop(); if (this.me === 0) this.up({ st: 'lobby', snap: null, turns: null, cmds: null, ack: null, 'p/0/rdy': 0 }); else this.put('p/1/rdy', 0); }
+  lobby() { this.ses = null; this.drv = null; this.away = false; this.awayT = 0; this.early = []; this.wait = 0; store.dropCoop(); if (this.me === 0) this.up({ st: 'lobby', snap: null, turns: null, cmds: null, ack: null, 'p/0': this.self() }); else this.put('p/1', this.self()); } // neue Ränge, Karten und Medaillen gelten sofort
 }

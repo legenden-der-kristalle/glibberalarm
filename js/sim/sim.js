@@ -3,7 +3,7 @@
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, BUYABLE, ABILITIES } from '../data/towers.js';
 import { applyMix, essLevel, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
-import { roundDef, langDef, langGold, waves, DIFFS } from '../data/rounds.js';
+import { roundDef, langDef, langGold, waves, druck, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
 import { lerne, rabatt, entpacke, packe } from '../data/schule.js';
@@ -12,6 +12,7 @@ import { rnd, dsin, dcos, TAU, hashStr } from './math.js';
 
 export const TPS = 30;
 export const COOP_SHARE = 0.52;
+const ABSTAND = 6; // so viel Luft bleibt zwischen zwei Standflächen: Türme stehen einzeln erkennbar da, und es passen nicht beliebig viele auf eine Karte
 const GC = 80, GW = 17, GH = 10; // Suchgitter
 const tmp = { x: 0, y: 0 };
 const round5 = v => Math.max(0, Math.round(v / 5) * 5);
@@ -84,7 +85,7 @@ export class Sim {
   }
 
   /** Was in dieser Runde kommt. Zu zweit sind die Runden lang und kommen in Schüben; S.lang hält das fest, solange die Runde läuft, auch wenn jemand mittendrin geht */
-  plan() { const S = this.S; this.lang = S.phase === 'run' ? !!S.lang : S.coop && this.active() > 1; this.def = this.lang ? langDef(S.round) : roundDef(S.round); this.gk = this.lang ? langGold(S.round) : 1; }
+  plan() { const S = this.S; this.lang = S.phase === 'run' ? !!S.lang : S.coop && this.active() > 1; this.def = this.lang ? langDef(S.round) : roundDef(S.round); this.gk = this.lang ? langGold(S.round) : 1; this.zug = druck(S.round, this.lang); }
 
   /** die nächste Runde für die Vorschau; ändert nichts */
   kommt() { const S = this.S; return S.coop && this.active() > 1 ? langDef(S.round) : roundDef(S.round); }
@@ -193,7 +194,7 @@ export class Sim {
     }
     for (const t of this.S.tw) {
       if (t.t === 'mini' || t.t === 'phoenix') continue;
-      const q = r + TOWERS[t.t].r - 5, dx = t.x - x, dy = t.y - y;
+      const q = r + TOWERS[t.t].r + ABSTAND, dx = t.x - x, dy = t.y - y;
       if (dx * dx + dy * dy < q * q) return false;
     }
     return true;
@@ -413,7 +414,7 @@ export class Sim {
     }
   }
 
-  maxHp(t, f) { return ENEMIES[t].hp > 1 && (f & CRUST) ? ENEMIES[t].hp * 2 : ENEMIES[t].hp; }
+  maxHp(t, f) { const E = ENEMIES[t], n = E.boss ? Math.round(E.hp * (1 + this.D.boss * this.zug)) : E.hp; return n > 1 && (f & CRUST) ? n * 2 : n; }
 
   addEnemy(t, p, d, f) {
     const E = ENEMIES[t], S = this.S;
@@ -427,7 +428,7 @@ export class Sim {
   total(e) { const E = ENEMIES[e.t]; return E.total - E.hp + e.hp; }
 
   moveEnemies() {
-    const S = this.S, T = S.time, base = this.D.speed / TPS, haste = S.haste > T ? 1.3 : 1, list = S.en;
+    const S = this.S, T = S.time, base = this.D.speed * (1 + this.D.eile * this.zug) / TPS, haste = S.haste > T ? 1.3 : 1, list = S.en;
     for (let i = 0, n = list.length; i < n; i++) {
       const e = list[i], E = ENEMIES[e.t];
       e.ox = e.x; e.oy = e.y;

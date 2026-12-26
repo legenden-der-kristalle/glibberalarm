@@ -21,7 +21,7 @@ import { punkte } from '../data/schule.js';
 import { TURN, FW, FH, CX, CY, setTurn, toView, toField, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
 import { pathAt } from '../sim/path.js';
 
-const HS = 0.76, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2 } = Math, P2 = PI * 2;
+const HS = 0.88, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2 } = Math, P2 = PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = t => 1 - (1 - t) * (1 - t), backOut = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 export const PCOL = ['#e0525a', '#3f8fd2'];
 const POST = ATK_MS.slice(WIND).reduce((a, b) => a + b, 0) / 1000, PRE = (ATK_MS[0] + ATK_MS[1]) / 1000;
@@ -239,7 +239,7 @@ export class View {
     if (v.at < 0 || v.at > 0.12 * v.k) { v.at = 0; v.vs += 2.6 * v.k; }
     return v;
   }
-  muzzle(t, v) { const m = MUZ[t.t] || [30, 30], up = this.stage.up; return [v.x + v.dir * m[0] * HS, v.y + up.z * m[1] * HS + 2, v.h + 9 * (v.air ? 0 : 1) + up.y * m[1] * HS]; }
+  muzzle(t, v) { const m = MUZ[t.t] || [30, 30], up = this.stage.up; return [v.x + v.dir * m[0] * HS, v.y + up.z * m[1] * HS + 2, v.h + (v.air ? 0 : TOWERS[t.t].r * 0.38) + up.y * m[1] * HS]; }
   shoot(sim, id, spr, idx) {
     const t = sim.byT.get(id); if (!t) return; const v = this.strike(sim, id, idx), F = this, [mx, my, mh] = F.muzzle(t, v), an = atan2(t.ay, t.ax), sr = atan2(-t.ay * 0.8, abs(t.ax)) * v.dir, few = F.part.length > 300;
     if (!F.warmed(3)) return;
@@ -347,7 +347,7 @@ export class View {
     if (F.lat.length) { const due = F.lat.filter(l => l[0] <= F.now); if (due.length) { F.lat = F.lat.filter(l => l[0] > F.now); for (const l of due) l[1](); } }
     st.shake *= Math.pow(0.0016, dt); if (st.shake < 0.3) st.shake = 0;
     for (const i of [0, 1]) { const q = F.parT[i] - F.par[i]; F.par[i] = abs(q) < 0.002 ? F.parT[i] : F.par[i] + q * min(1, dt * 3); } st.sway[0] = F.q.sway ? F.par[0] * 0.035 : 0; st.sway[1] = F.q.sway ? F.par[1] * 0.02 : 0;
-    F.dim = max(0, F.dim - g); const dm = 1 - min(1, F.dim * 3) * 0.55; st.amb.intensity = F.amb0 * dm; st.sun.intensity = F.sun0 * dm;
+    st.flug(dt); F.dim = max(0, F.dim - g); const dm = 1 - min(1, F.dim * 3) * 0.55; st.amb.intensity = F.amb0 * dm; st.sun.intensity = F.sun0 * dm;
     if (F.world.setCake(S.maxLives > 1 ? S.lives / S.maxLives : S.lives > 0 ? 1 : 0)) F.dirty = 1;
     const wechsel = F.moving; for (const b of wechsel) b.begin();
     F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a); F.fxDraw(g, sp); F.lifeDraw(); F.torDraw(S, g); F.placeDraw(sim);
@@ -424,19 +424,19 @@ export class View {
       if (v.fl > 0) v.fl -= g * 1.4; let q = v.sq; if (L.s > 2 && !stun) { // wenige Zwischenbilder: Atmen, Ausholen und Ausfallschritt kommen aus der Bewegung statt aus dem Bild
         if (f[0] !== 'a') { const u = F.bob * 5 + v.ph * 3; q -= sin(u) * 0.014; rot += sin(u * 0.5) * 0.018; } else if (L.s > 4) { const u = v.at < 0 ? -1 : 1 - min(1, v.at / (POST * v.k)); rot -= u < 0 ? -0.07 : 0.13 * u * u; } }
       const wf = max(0, v.fl), base = fly && !home ? 0 : D.water && F.world.field.at(F.world.field.water, t.x, t.y) < 0 ? 2 : 1;
-      const hh = fly ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : 9.4), al = 1;
+      const hh = fly ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : D.r * 0.39), al = 1;
       (fly ? F.air : F.heroes).put(e, x - CX, hh, y - CY + (base && !fly ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up), sc * (1 - q) * up, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, fly ? h : hh - h, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
-      if (stun) { const l = F.bitImg('leim'); if (l) { F.over.put(l, x - CX, hh + 46, y - CY + 2, 1.7, 1.7, 1, 0.3, 1, 0); F.over.put(l, x - CX - 14, hh + 16, y - CY + 2, 1.25, 1.25, 1, 2, 1, 0); } }
+      if (stun) { const l = F.bitImg('leim'); if (l) { F.over.put(l, x - CX, hh + 53, y - CY + 2, 1.7, 1.7, 1, 0.3, 1, 0); F.over.put(l, x - CX - 14, hh + 16, y - CY + 2, 1.25, 1.25, 1, 2, 1, 0); } }
       if (buff && !stun && !fly && (v.bp = (v.bp || 0) - g) < 0) { v.bp = 0.42; F.decal('welle', t.x, t.y, 0.22, 0.4, { gr: 1.2, u: 1, r: 0 }); } // im Takt pulsierender Boden
-      if (buff && !stun && rnd() < g * 3) F.bit(rnd() < 0.5 ? 'note1' : 'note2', x + (rnd() - 0.5) * 40, y, hh + 50, { vh: 50, g: 0, vr: 0, r: (rnd() - 0.5) * 0.6, s: 0.75, l: 0.9, sway: 1 });
-      if (home) { const k = 43 / max(e.w, e.h) * (born < 1 ? min(1, born * 3) : 1), c = (0.5 - e.oy) * e.h * k, up = F.stage.up; F.heroes.put(e, t.x - CX - (0.5 - e.ox) * e.w * k, bh + 65 + 12 - up.y * c, t.y - CY - 13 + 7 - up.z * c, k, k, 1, 0, 1, 0, 1, stun ? 0.82 : 0.98, 0.9, 0); } // Bild auf dem Schild
-      if (base === 2) F.inst(F.pad, t.x, bh + 1.5 + sin(F.bob * 1.4 + v.ph) * 0.8, t.y, 0, v.ph, 0, born < 1 ? min(1, born * 3) : 1);
+      if (buff && !stun && rnd() < g * 3) F.bit(rnd() < 0.5 ? 'note1' : 'note2', x + (rnd() - 0.5) * 40, y, hh + 58, { vh: 50, g: 0, vr: 0, r: (rnd() - 0.5) * 0.6, s: 0.75, l: 0.9, sway: 1 });
+      if (home) { const nk = D.r / 27, k = 43 * nk / max(e.w, e.h) * (born < 1 ? min(1, born * 3) : 1), c = (0.5 - e.oy) * e.h * k, up = F.stage.up; F.heroes.put(e, t.x - CX - (0.5 - e.ox) * e.w * k, bh + 77 * nk - up.y * c, t.y - CY - 6 * nk - up.z * c, k, k, 1, 0, 1, 0, 1, stun ? 0.82 : 0.98, 0.9, 0); } // Bild auf dem Schild
+      if (base === 2) F.inst(F.pad, t.x, bh + 1.5 + sin(F.bob * 1.4 + v.ph) * 0.8, t.y, 0, v.ph, 0, (born < 1 ? min(1, born * 3) : 1) * D.r / 27);
       if (base && fest) {
         const st = born < 1 ? min(1, born * 3) : 1;
         if (base !== 2 && t.t !== 'mini') F.inst(F.stump, t.x, bh - 0.6, t.y, 0, v.ph, 0, st * D.r / 24);
-        if (t.t !== 'mini') { const k = D.r / 24, yy = base === 2 ? bh - 2 : bh; if (home) F.inst(F.nest, t.x, yy, t.y, 0, 0, 0, st); if (S.pl.length > 1) F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.cols[t.p]); else F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.neutral);
-          const lk = sim.lern && sim.lern[t.p][t.t], n = punkte(lk); if (n) F.inst(F.orden, t.x, yy + 6.2, t.y + 21.4 * k, -0.25, 0, 0, st * (n > 9 ? 1.25 : 1), ORDEN[n > 9 ? 2 : n > 4 ? 1 : 0]);
-          for (let i = 0; i < t.a; i++) { const an = PI / 2 + 0.62 + i * 0.27; F.inst(F.leaf, t.x + cos(an) * 20 * k, yy + 6.5, t.y + sin(an) * 20 * k, 0, -an + PI / 2, 0.2, st); } for (let i = 0; i < t.b; i++) { const an = PI / 2 - 0.62 - i * 0.27; F.inst(F.berry, t.x + cos(an) * 20 * k, yy + 6.5, t.y + sin(an) * 20 * k, 0, 0, 0, st); } }
+        if (t.t !== 'mini') { const k = D.r / 24, yy = base === 2 ? bh - 2 : bh; if (home) F.inst(F.nest, t.x, yy, t.y, 0, 0, 0, st * D.r / 27); if (S.pl.length > 1) F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.cols[t.p]); else F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.neutral);
+          const lk = sim.lern && sim.lern[t.p][t.t], n = punkte(lk); if (n) F.inst(F.orden, t.x, yy + 6.2 * k, t.y + 21.4 * k, -0.25, 0, 0, st * (n > 9 ? 1.25 : 1), ORDEN[n > 9 ? 2 : n > 4 ? 1 : 0]);
+          for (let i = 0; i < t.a; i++) { const an = PI / 2 + 0.62 + i * 0.27; F.inst(F.leaf, t.x + cos(an) * 20 * k, yy + 6.5 * k, t.y + sin(an) * 20 * k, 0, -an + PI / 2, 0.2, st); } for (let i = 0; i < t.b; i++) { const an = PI / 2 - 0.62 - i * 0.27; F.inst(F.berry, t.x + cos(an) * 20 * k, yy + 6.5 * k, t.y + sin(an) * 20 * k, 0, 0, 0, st); } }
       }
     }
     if (fest) { F.built = F.rev; for (const b of fixed) b.end(); }
@@ -590,7 +590,7 @@ export class View {
     F.top.n < 0; F.air.put(im, p.x - CX, h + 8 + bob, p.y - CY, HS, HS, p.x > CX ? -1 : 1, 0, 0.92, 8 + bob, 1, 0.25, 0.25, p.ok ? 0 : 0.5);
   }
   /** Turm unter dem Finger: sucht am Fuß und auf Körperhöhe, danach unter den fliegenden */
-  towerAt(sim, px, py, touch) { let b = 0, q = touch ? 46 : 36; for (const h of [8, 34, 58]) { const [x, y] = this.stage.pick(px, py, h); for (const t of sim.S.tw) { if (t.t === 'mini' || t.t === 'phoenix') continue; const d = hypot((t.x - x), (t.y - y) * 1.15) + h * 0.12; if (d < q) { q = d; b = t.id; } } }
+  towerAt(sim, px, py, touch) { let b = 0, q = touch ? 46 : 36; for (const h of [8, 38, 66]) { const [x, y] = this.stage.pick(px, py, h); for (const t of sim.S.tw) { if (t.t === 'mini' || t.t === 'phoenix') continue; const d = hypot((t.x - x), (t.y - y) * 1.15) + h * 0.12; if (d < q) { q = d; b = t.id; } } }
     if (!b) for (const t of sim.S.tw) { const v = this.tv.get(t.id); if (!v || !v.air || t.t === 'mini' || t.t === 'phoenix') continue; const [x, y] = this.stage.pick(px, py, v.h + 34), [fx, fy] = toField(v.x, v.y), d = hypot(fx - x, fy - y); if (d < q) { q = d; b = t.id; } } // in der Luft, aber nur wenn darunter kein Turm steht
     return b; }
 }

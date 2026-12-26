@@ -2,6 +2,8 @@
 import * as T from '../../vendor/three.js';
 import { CX, CY, toView, toField } from './blick.js';
 
+const GANZ = { z: 1, x: 0, y: 0 }; export const NAH = 3; // stärkste Vergrößerung
+
 T.ColorManagement.enabled = false;
 const FOV = 17; // lange Brennweite: Das Feld wird kaum trapezförmig, hinten bleibt es fast so breit wie vorn
 export class Stage {
@@ -13,7 +15,7 @@ export class Stage {
     const amb = this.amb = new T.HemisphereLight(0xffffff, 0xffffff, 1); this.scene.add(amb);
     const sun = this.sun = new T.DirectionalLight(0xffffff, 1); sun.position.set(-620, 900, 330); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.6; sun.shadow.radius = 1.6; this.scene.add(sun, sun.target); for (const l of [amb, sun]) l.layers.enable(1); this.lamp(); // Ebene 1: gemerkter Boden, siehe view.js
-    this.mood(false); this.tilt = 0.93; this.sky = 60; this.sway = [0, 0]; this.zoom = 1; this.shake = 0; this.w = this.h = 1;
+    this.mood(false); this.tilt = 0.93; this.sky = 60; this.sway = [0, 0]; this.nah = { ...GANZ }; this.ziel = null; this.shake = 0; this.w = this.h = 1;
     this.up = new T.Vector3(0, 1, 0); this.ray = new T.Raycaster(); this.v2 = new T.Vector2(); this.plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   }
   mood(dark) { // Schatten sind violett statt grau – wie eine zweite Druckfarbe
@@ -32,7 +34,7 @@ export class Stage {
     if (pad) this.pad = pad; this.cam.aspect = this.w / this.h; this.cam.updateProjectionMatrix(); let best = null;
     // Je steiler der Blick, desto höher wirkt das Feld: die Neigung nehmen, bei der am meisten Fläche herauskommt
     for (const tilt of [0.9, 0.95, 1, 1.05, 1.1, 1.15]) { this.tilt = tilt; this.solve(); const c = [[-CX, -CY], [CX, -CY], [CX, CY], [-CX, CY]].map(q => { this.v.set(q[0], 0, q[1]).project(this.cam); return [this.v.x, this.v.y]; }); let A = 0; for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; A += p[0] * q[1] - q[0] * p[1]; } A = Math.abs(A) * (1 - Math.abs(tilt - 1) * 0.12); if (!best || A > best[0]) best = [A, tilt, this.D, this.cx, this.cz]; }
-    [, this.tilt, this.D, this.cx, this.cz] = best; this.place(true);
+    [, this.tilt, this.D, this.cx, this.cz] = best; this.grenze(); this.place(2);
   }
   solve() {
     const p = this.pad || [0, 0, 0, 0], cam = this.cam, pts = [[-CX - 16, 0, -CY - 12], [CX + 16, 0, -CY - 12], [-CX - 4, 0, CY + 22], [CX + 4, 0, CY + 22], [0, this.sky, -CY - 44]];
@@ -46,13 +48,28 @@ export class Stage {
     }
     this.D = D; this.cz = cz; this.cx = cx; this.place(true);
   }
+  /** still: true = ganze Karte (zum Einpassen), 2 = aktueller Ausschnitt; beides ohne Wackeln und Schwenken */
   place(still) {
-    const t = this.tilt + (still ? 0 : this.sway[1]), a = still ? 0 : this.sway[0], D = this.D / this.zoom, s = still ? 0 : this.shake;
+    const n = still === true ? GANZ : this.nah, t = this.tilt + (still ? 0 : this.sway[1]), a = still ? 0 : this.sway[0], D = this.D / n.z, s = still ? 0 : this.shake, cx = this.cx / n.z + n.x, cz = this.cz / n.z + n.y;
     const x = Math.sin(a) * Math.cos(t) * D, y = Math.sin(t) * D, z = Math.cos(a) * Math.cos(t) * D; const jx = s ? (Math.random() - 0.5) * s : 0, jy = s ? (Math.random() - 0.5) * s : 0;
-    this.cam.position.set(this.cx + x + jx, y + jy, this.cz + z); this.cam.lookAt(this.cx + jx, jy, this.cz); this.cam.updateMatrixWorld();
+    this.cam.position.set(cx + x + jx, y + jy, cz + z); this.cam.lookAt(cx + jx, jy, cz); this.cam.updateMatrixWorld();
     // Aufsteller lehnen sich leicht zur Kamera
     this.up.set(0, Math.cos(t) * 0.62 + 0.62, -Math.sin(t) * 0.55).normalize(); this.up.multiplyScalar(1.0);
   }
+  // ---------- Heranzoomen: nah.z = Vergrößerung, nah.x/y = Punkt des Feldes in der Bildmitte ----------
+  /** Punkt am Boden unter einem Bildpunkt, in Ansichtskoordinaten */
+  grund(px, py) { this.v2.set(px / this.w * 2 - 1, 1 - py / this.h * 2); this.ray.setFromCamera(this.v2, this.cam); this.plane.constant = 0; const q = this.ray.ray.intersectPlane(this.plane, this.v); return q ? [q.x, q.z] : null; }
+  /** nicht über den Rand des Feldes hinaus */
+  grenze(n = this.nah) { const k = (1 - 1 / n.z) * 1.05; n.x = Math.max(-CX * k, Math.min(CX * k, n.x)); n.y = Math.max(-CY * k, Math.min(CY * k, n.y)); return n; }
+  /** Was unter dem Bildpunkt von lag, liegt danach unter nach */
+  zoomen(z, von, nach = von) {
+    const n = this.nah; this.ziel = null; this.place(2); const a = this.grund(...von); n.z = Math.max(1, Math.min(NAH, z)); this.place(2); const b = this.grund(...nach);
+    if (a && b) { n.x += a[0] - b[0]; n.y += a[1] - b[1]; } this.grenze(); this.place(2);
+  }
+  /** weich zu einer Stelle des Spielfelds fahren; z = 1 zeigt wieder die ganze Karte */
+  fliegen(z, x, y) { const q = z > 1 ? toView(x, y) : [CX, CY]; this.ziel = this.grenze({ z, x: q[0] - CX, y: q[1] - CY }); }
+  flug(dt) { const q = this.ziel, n = this.nah; if (!q) return; const k = Math.min(1, dt * 11); for (const i in q) n[i] += (q[i] - n[i]) * k; if (Math.abs(n.z - q.z) < 0.004 && Math.abs(n.x - q.x) + Math.abs(n.y - q.y) < 0.6) { Object.assign(n, q); this.ziel = null; } }
+  ganz() { Object.assign(this.nah, GANZ); this.ziel = null; }
   /** Bildschirm (CSS-Pixel relativ zur Leinwand) → Spielfeld */
   pick(px, py, h = 0) { this.v2.set(px / this.w * 2 - 1, 1 - py / this.h * 2); this.ray.setFromCamera(this.v2, this.cam); this.plane.constant = -h; const q = this.ray.ray.intersectPlane(this.plane, this.v); return q ? toField(q.x + CX, q.z + CY) : [-999, -999]; }
   /** Spielfeld → Bildschirm */
