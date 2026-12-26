@@ -60,7 +60,7 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 
 ## Neue Fassung veröffentlichen
 
-Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
+Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
 `npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, Turmschule, Schadensanalyse, Speichern, Geräteabgleich, Schwierigkeit und Fortschritt und unsinnige Befehle, dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 

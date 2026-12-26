@@ -1,5 +1,5 @@
-// Erzeugt von werkzeug/bauen.mjs. Hält das ganze Spiel offline bereit; neue Fassungen warten, bis die Seite neu geladen wird.
-const NAME = 'glibberalarm-cee54f77';
+// Erzeugt von werkzeug/bauen.mjs. Hält das ganze Spiel offline bereit; wann eine neue Fassung übernommen wird, entscheidet js/app/fassung.js.
+const STAND = '59c7a68e', NAME = 'glibberalarm-' + STAND;
 const DATEIEN = [
   "./",
   "css/fonts.css",
@@ -32,6 +32,7 @@ const DATEIEN = [
   "js/app/bot.js",
   "js/app/cloud.js",
   "js/app/demo.js",
+  "js/app/fassung.js",
   "js/app/schaden.js",
   "js/app/session.js",
   "js/app/store.js",
@@ -79,7 +80,11 @@ const DATEIEN = [
   "vendor/firebase.js",
   "vendor/three.js"
 ];
-self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(DATEIEN.map(u => new Request(u, { cache: 'reload' }))))));
+// Der Zusatz ?STAND umgeht jeden Zwischenspeicher, damit nie Dateien aus zwei Fassungen zusammenkommen
+const laden = () => caches.open(NAME).then(c => Promise.all(DATEIEN.map(u => fetch(new Request(u + '?' + STAND, { cache: 'reload' })).then(r => { if (!r.ok) throw new Error(u); return c.put(u, r); }))));
+// Offene Seiten, die sich selbst um das Neuladen kümmern, antworten. Bleibt es still, ist keine offen oder nur eine alte: dann sofort übernehmen
+const gefragt = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => new Promise(f => { if (!l.length) f(0); setTimeout(f, 1200, 0); for (const s of l) { const k = new MessageChannel(); k.port1.onmessage = () => f(1); s.postMessage('da?', [k.port2]); } }));
+self.addEventListener('install', e => e.waitUntil(Promise.all([laden(), gefragt()]).then(([, da]) => da ? 0 : self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('glibberalarm-') && k !== NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'weiter') self.skipWaiting(); });
 self.addEventListener('fetch', e => {

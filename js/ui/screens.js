@@ -1,4 +1,5 @@
 // Alle Menüseiten: Titel, Karten, Baumhaus, Waldbuch, Erfolge, Einstellungen
+import { STAND } from '../version.js';
 import { h, clear, ico, hero, glib, pic, btn, num, short, dialog, ask, layer } from './dom.js';
 import { logoURL } from './icons.js';
 import { store, rankBar, rankTitle, rankOf, ACH, DORD, MEDAL, hasMap, hasTower, hasDiff, goldZahl, ohneGold, buyPerk, refund, stand, lernt, lektionen, meisterZahl } from '../app/store.js';
@@ -30,13 +31,11 @@ export function title(app) {
   const free = kaufbar() && p.spent + p.acorns > 1, lern = lernt().length > 0;
   const open = [btn('holz', [ico('house'), 'Baumhaus'], () => perks(app, !free && lern ? 1 : 0)), btn('rot', [ico('book'), 'Waldbuch'], () => book(app)), btn('lila', [ico('cup'), 'Erfolge'], () => awards(app)), btn('blau', [ico('save'), 'Spielstände'], () => saves(app))];
   if (free || lern) open[0].append(ico('star'));
-  setTimeout(() => updateHint(app), 0); return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns(), btn('grau', ico('gear'), () => settings(app), { 'aria-label': 'Einstellungen', title: 'Einstellungen', className: 'btn grau mini zahn' })),
+  return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns(), btn('grau', ico('gear'), () => settings(app), { 'aria-label': 'Einstellungen', title: 'Einstellungen', className: 'btn grau mini zahn' })),
     app.wipp = h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
     h('.row.wrap.mitte.grosse' + (sv ? '.drei' : ''), sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde\u00a0${sv.S.round}`)], () => app.resume(sv.S, sv.me || 0, sv.cp)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', 'duo', 'Zu zweit', () => app.online())), h('.neben', open)));
 }
 
-/** Hinweis auf eine neue Fassung, nur im Titelbild */
-export function updateHint(app) { const t = document.querySelector('.titel .oben'); if (t && app.update && !t.querySelector('.neu')) { const b = btn('gruen', 'Neue Fassung laden', () => { b.disabled = true; app.update(); }); b.classList.add('mini', 'neu'); t.children[1].style.cssText = 'text-align:center'; t.children[1].append(b); } }
 
 // ---------- Kartenwahl ----------
 export function maps(app, o = {}) {
@@ -91,6 +90,7 @@ const PAGES = {
     line('i:chart', 'Schadensanalyse', 'Die drei Balken oben klappen eine Liste auf und wieder zu: Welcher Turm macht wie viel Schaden, in dieser Runde oder im ganzen Spiel? Die Platznummer steht auch am Turm. Bremser und Helfer lohnen sich auch ohne eigenen Schaden.'),
     line('i:save', 'Speichern', 'Ein Einzelspiel sichert sich nach jeder Runde und beim Schließen von selbst. Dazu gibt es fünf Speicherplätze: im Spiel über die Pause, im Menü unter „Spielstände“. Auch ein Spiel zu zweit lässt sich dort ablegen und später gemeinsam fortsetzen.'),
     line('i:wolke', 'Cloud-Spielstand', 'Unter „Spielstände“ schaltest du ihn ein und bekommst einen Speichercode. Gib ihn auf einem anderen Gerät ein, dann haben beide denselben Fortschritt und dieselben Spiele. Das geht auch, wenn du zwischendurch ohne Internet spielst.'),
+    line('i:gift', 'Neue Fassungen', 'Das Spiel bleibt von selbst auf dem neuesten Stand. Beim Öffnen, im Menü und vor „Zu zweit“ schaut es nach und lädt eine neue Fassung sofort. Läuft gerade ein Spiel, wartet es, bis du wieder im Menü bist. Dein Fortschritt und deine Spielstände bleiben erhalten.'),
     line('i:camo', 'Getarnte Glibber', 'Tragen eine Blättermaske. Nur Türme mit Tarnblick sehen sie. Der Igel lernt ihn auf dem roten Weg, die Eule kann es von Anfang an.'),
     line('i:regen', 'Sprudel-Glibber', 'Wachsen Schicht für Schicht nach, wenn du sie nicht schnell genug platzen lässt.'),
     line('i:crust', 'Verkrustete Glibber', 'Bosse und Krokant-Glibber mit Kruste halten doppelt so viel aus.'),
@@ -142,4 +142,4 @@ export function settings(app) {
   const f = (t, ...x) => h('.feld', h('span', t), h('.grow.row.wrap', x));
   const d = dialog('Einstellungen', [f('Name', name), f('Musik', sl('music', 'Musik')), f('Töne', sl('sound', 'Töne')), f('Grafik', qb), f('Wackeln', sw('shake')), f('Kamera folgt', sw('sway')), h('.row.wrap.mitte', { style: 'margin-top:10px' }, app.installable && app.installable() ? btn('gruen', 'App installieren', () => app.install()) : null, app.ses ? null : btn('blau', [ico('save'), 'Spielstände'], () => { d.close(); saves(app); }), btn('grau', 'Über das Spiel', about))], [btn('gelb', 'Fertig', () => d.close())]); return d;
 }
-function about() { const d = dialog('Glibberalarm', [h('p', 'Ein Turmverteidigungsspiel für eine oder zwei Personen. Ohne Werbung, ohne Käufe, ohne Tracking.'), h('p.klein', 'In der Cloud liegt nur etwas, wenn du es unter „Spielstände“ einschaltest: dein Spielname, dein Fortschritt und deine Spiele. Du kannst alles dort jederzeit löschen.'), h('p.klein', 'Figuren, Karten, Töne und Musik sind eigens für dieses Spiel entstanden. Schriften: Londrina Solid von Marcelo Magalhães und Grandstander von Tyler Finck, beide unter der SIL Open Font License. 3D-Darstellung: three.js, MIT-Lizenz. Mehrspieler: Firebase, Apache-Lizenz 2.0.')], [btn('gelb', 'Schließen', () => d.close())]); }
+function about() { const d = dialog('Glibberalarm', [h('p', 'Ein Turmverteidigungsspiel für eine oder zwei Personen. Ohne Werbung, ohne Käufe, ohne Tracking.'), h('p.klein', 'In der Cloud liegt nur etwas, wenn du es unter „Spielstände“ einschaltest: dein Spielname, dein Fortschritt und deine Spiele. Du kannst alles dort jederzeit löschen.'), h('p.klein', `Fassung ${STAND}. Eine neue lädt das Spiel von selbst, sobald du online und im Menü bist, nie mitten im Spiel.`), h('p.klein', 'Figuren, Karten, Töne und Musik sind eigens für dieses Spiel entstanden. Schriften: Londrina Solid von Marcelo Magalhães und Grandstander von Tyler Finck, beide unter der SIL Open Font License. 3D-Darstellung: three.js, MIT-Lizenz. Mehrspieler: Firebase, Apache-Lizenz 2.0.')], [btn('gelb', 'Schließen', () => d.close())]); }

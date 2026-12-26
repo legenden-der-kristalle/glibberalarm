@@ -154,7 +154,6 @@ img.mini { width: 150px; aspect-ratio: 16/9; object-fit: cover; border: 3px soli
 /* Farbe hinter den Rahmenbildern: Bei krummen Auflösungen (viele Android-Handys) blitzt sonst zwischen den neun Teilen der Hintergrund durch */
 .pap, .card, .btn, .pill, input[type=text], textarea, .dlg, #shop, .ware, .fae, #panel, .ausb, .paar, #vor, .mel, #setz, .emo, #sa { background: linear-gradient(var(--fl), var(--fl)) center / calc(100% - 16px) calc(100% - 16px) no-repeat border-box; }
 @media (prefers-reduced-motion: reduce) { #go.puls { animation: none; } }
-@media (orientation: portrait) and (max-height: 600px) { .titel:has(.neu) { padding-top: calc(122px + var(--t)); } } /* kleinste Handys: Platz für „Neue Fassung laden“ */
 /* Schwierigkeit wählen: im Querformat alle vier auf einen Blick */
 @media (max-height: 520px) and (orientation: landscape) { .stufen { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .stufen > .card { margin: 0; min-height: 0; padding-top: 1px; padding-bottom: 1px; } .goldst { margin-top: 1px; } }
 /* gesperrte Schwierigkeit: Fortschritt bis Albtraum */
