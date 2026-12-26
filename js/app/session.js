@@ -2,7 +2,7 @@
 import { h, clear, ico, hero, glib, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
 import { Sim, TPS, AIR_MODES } from '../sim/sim.js';
 import { TOWERS, BUYABLE, ABILITIES, TARGET_MODES } from '../data/towers.js';
-import { ESS, essLevel, fusionName } from '../data/fusion.js';
+import { ESS, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { roundDef, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H } from '../data/maps.js';
@@ -85,7 +85,7 @@ export class Session {
       case 'place': audio.play('setzen'); if (e[2] === me) { this.pend = null; if (this.tut === 1) this.tutor(2); this.busy = this.t + 1; if (e[3] && this.last !== e[1]) { this.last = e[1]; } } break;
       case 'up': audio.play('ausbau', e[2] === me ? 1 : 0.5); if (this.tut === 3 && e[2] === me) this.tutor(4); break;
       case 'sell': audio.play('muenzen'); break;
-      case 'fuse': { audio.play('kessel'); const t = this.sim.byT.get(e[1]); if (t && (e[2] === me || e[6])) this.mel([hero(t.t, t.a, t.b, t.es), h('div', h('h3', fusionName(t.t, t.es)), h('p', ESS[t.es].t + ': ' + ESS[t.es].d))], 5200); break; }
+      case 'fuse': { audio.play('kessel'); const t = this.sim.byT.get(e[1]); if (t && (e[2] === me || e[6])) { const mx = mixKey(e[9] || '', e[3]); this.mel([hero(t.t, t.a, t.b, mx), h('div', h('h3', fusionName(t.t, mx)), h('p', (e[9] ? 'Dazu ' : '') + ESS[e[3]].t + ': ' + ESS[e[3]].d))], 5200); } break; }
       case 'abil': audio.play(e[1] === 'nuss' ? 'zauber' : e[1] === 'ruelps' ? 'bruellen' : e[1] === 'beute' ? 'muenzen' : 'zauber'); this.cut(e[1], e[5]); break;
       case 'deny': if (e[1] === me) { this.pend = null; this.deny(e[2]); } break;
       case 'gold': audio.play('muenze', 0.7); break;
@@ -196,7 +196,7 @@ export class Session {
     const o = { m, key }; this.msgs.push(o); this.el.hin.append(m); setTimeout(() => { m.classList.add('weg'); setTimeout(() => m.remove(), 320); this.msgs = this.msgs.filter(x => x !== o); }, ms); m.style.pointerEvents = 'auto'; m.onclick = () => m.remove();
   }
   wave(t, s) { const o = document.getElementById('welle'); if (o) o.remove(); const w = h('#welle', t, s && h('small', s)); this.root.append(w); setTimeout(() => w.remove(), 1750); }
-  cut(k, id) { const t = this.sim.byT.get(id); if (!t || this.t < this.cutT) return; this.cutT = this.t + 1.2; this.busy = this.t + 1.2; const c = h('.schnitt', { style: `--c:${TOWERS[t.t].col}` }, hero(t.t, t.a, t.b, t.es), h('b', ABILITIES[k].name)); this.root.append(c); setTimeout(() => c.remove(), 1080); }
+  cut(k, id) { const t = this.sim.byT.get(id); if (!t || this.t < this.cutT) return; this.cutT = this.t + 1.2; this.busy = this.t + 1.2; const c = h('.schnitt', { style: `--c:${TOWERS[t.t].col}` }, hero(t.t, t.a, t.b, mixOf(t)), h('b', ABILITIES[k].name)); this.root.append(c); setTimeout(() => c.remove(), 1080); }
 
   // ---------- laufend aktualisieren ----------
   refresh(all) {
@@ -221,7 +221,7 @@ export class Session {
   }
   abil() {
     const S = this.S, l = new Map(); for (const t of S.tw) if (t.p === this.me && !TOWERS[t.t].hidden) { const s = this.sim.st.get(t.id); if (!s || !s.ab) continue; const o = l.get(s.ab) || { n: 0, min: 1e9, t, k: s.ab }; const r = max(0, t.ab - S.time, t.sn - S.time); if (r <= 0) o.n++; if (r < o.min) { o.min = r; o.t = t; } l.set(s.ab, o); }
-    const sig = [...l.keys()].join(); if (sig !== this.abs) { this.abs = sig; clear(this.el.abil); this.ab = {}; for (const o of l.values()) { const cd = h('.cd'), rest = h('.rest'), anz = h('.anz'), b = h('button.fae', { title: ABILITIES[o.k].name + ': ' + ABILITIES[o.k].d, 'aria-label': ABILITIES[o.k].name, onclick: () => this.fire(o.k) }, hero(o.t.t, o.t.a, o.t.b, o.t.es), cd, rest, anz, h('b', trenn(ABILITIES[o.k].name))); this.ab[o.k] = { b, cd, rest, anz }; this.el.abil.append(b); } } this.abL = l;
+    const sig = [...l].map(([k, o]) => k + o.t.t + mixOf(o.t)).join(); if (sig !== this.abs) { this.abs = sig; clear(this.el.abil); this.ab = {}; for (const o of l.values()) { const cd = h('.cd'), rest = h('.rest'), anz = h('.anz'), b = h('button.fae', { title: ABILITIES[o.k].name + ': ' + ABILITIES[o.k].d, 'aria-label': ABILITIES[o.k].name, onclick: () => this.fire(o.k) }, hero(o.t.t, o.t.a, o.t.b, mixOf(o.t)), cd, rest, anz, h('b', trenn(ABILITIES[o.k].name))); this.ab[o.k] = { b, cd, rest, anz }; this.el.abil.append(b); } } this.abL = l;
     for (const [k, o] of l) { const q = this.ab[k], r = o.n ? 0 : o.min, f = r / ABILITIES[k].cd, ready = o.n > 0 && S.phase === 'run'; const s = Math.ceil(r / TPS); if (q.s !== s) { q.s = s; q.rest.textContent = s || ''; q.cd.style.background = r ? `conic-gradient(rgba(43,29,58,.62) ${f * 360}deg, transparent 0)` : ''; } q.b.classList.toggle('leer', !ready); q.anz.style.display = o.n > 1 ? '' : 'none'; if (q.n !== o.n) { q.n = o.n; q.anz.textContent = o.n; } }
   }
   fire(k) { const S = this.S; if (S.phase !== 'run') return this.deny('Fähigkeiten gehen nur in einer Runde.'); const t = S.tw.find(t => t.p === this.me && (this.sim.st.get(t.id) || {}).ab === k && t.ab <= S.time && t.sn <= S.time); if (t) this.cmd({ k: 'abil', id: t.id }); else audio.play('nein'); }
@@ -229,22 +229,24 @@ export class Session {
 
   // ---------- Turmtafel ----------
   select(id) { this.sel = id; this.fus = 0; this.psig = ''; this.sellT = 0; if (this.pan) { this.pan.remove(); this.pan = null; } this.root.classList.remove('tl', 'tr', 'to', 'tu'); if (id) this.panel(); const v = id && this.view.tv.get(id); if (v) v.sq += 0.25; this.busy = this.t + 0.5; }
-  tname(t) { return t.es ? fusionName(t.t, t.es) : TOWERS[t.t].name; }
+  tname(t) { return t.es ? fusionName(t.t, mixOf(t)) : TOWERS[t.t].name; }
+  /** was die Zutaten bewirken, für die Turmtafel */
+  kraft(t) { return [[t.es, t.el], [t.es2, t.el2]].filter(k => k[0]).map(([k, l]) => h('p.klein.zut', h('b', `${ESS[k].t}, Stufe ${l}: `), ESS[k].d)); }
   panel() {
     const S = this.S, t = this.sim.byT.get(this.sel); if (!t) return; const T = TOWERS[t.t], own = t.p === this.me, s = this.sim.st.get(t.id), gold = this.mine.gold, st = [0, 1].map(p => { const l = p ? T.B : T.A, i = p ? t.b : t.a, can = this.sim.canUp(t, p), c = can ? this.sim.upCost(t, p) : 0; return { l, i, can, c, arm: gold < c }; });
-    const cands = this.fus ? S.tw.filter(u => this.sim.canFuse(t, u)).map(u => u.id + ':' + essLevel(u.a, u.b, u.p !== this.me) + (gold >= this.sim.fuseCost(this.me, essLevel(u.a, u.b, u.p !== this.me)) ? 1 : 0)).join() : '';
-    const sig = [t.id, t.a, t.b, t.es, t.tm, st[0].arm, st[1].arm, st[0].c, st[1].c, this.fus, cands, this.sellT > this.t, own, s && s.supported, S.ask ? 1 : 0].join('|');
+    const cands = this.fus ? S.tw.filter(u => this.sim.canFuse(t, u)).map(u => u.id + ':' + essLevel(u.a, u.b, u.p !== this.me) + (gold >= this.sim.fuseCost(this.me, essLevel(u.a, u.b, u.p !== this.me), t) ? 1 : 0)).join() : '';
+    const sig = [t.id, t.a, t.b, mixOf(t), t.tm, st[0].arm, st[1].arm, st[0].c, st[1].c, this.fus, cands, this.sellT > this.t, own, s && s.supported, S.ask ? 1 : 0].join('|');
     if (this.popEl) this.popTxt(t); if (this.pan && (sig === this.psig || this.hold)) return; const oldTop = this.pan && this.psig.split('|')[9] === '' + this.fus ? (this.pan.querySelector('.inh') || {}).scrollTop : 0; this.psig = sig;
     const at = this.view.stage.project(t.x, t.y), side = this.port ? (at[1] > innerHeight * 0.5 ? 'oben' : 'unten') : at[0] > (innerWidth - 100) / 2 ? 'links' : 'rechts', p = h(`#panel.${side}`, { style: 'pointer-events:auto' + (this.pan ? ';animation:none' : '') }); this.popEl = [h('span'), h('span')]; this.popTxt(t);
-    const kop = h('.kop', hero(t.t, t.a, t.b, t.es), h('.grow', h('h3', this.tname(t)), h('.klein', this.popEl[0], h('br'), this.popEl[1]), S.pl.length > 1 && !own ? h('.klein.leise', 'gehört ' + this.name(t.p)) : null)), zu = btn('grau', ico('x'), () => this.select(0), { 'aria-label': 'Schließen' }); zu.classList.add('rund', 'zu'); p.append(kop, zu);
+    const kop = h('.kop', hero(t.t, t.a, t.b, mixOf(t)), h('.grow', h('h3', this.tname(t)), h('.klein', this.popEl[0], h('br'), this.popEl[1]), S.pl.length > 1 && !own ? h('.klein.leise', 'gehört ' + this.name(t.p)) : null)), zu = btn('grau', ico('x'), () => this.select(0), { 'aria-label': 'Schließen' }); zu.classList.add('rund', 'zu'); p.append(kop, zu);
     if (this.fus) p.append(this.fuseBody(t));
-    else if (!own) p.append(h('.inh', h('p.klein', T.desc), t.es ? h('p.klein', h('b', ESS[t.es].t + ': '), ESS[t.es].d) : null));
+    else if (!own) p.append(h('.inh', h('p.klein', T.desc), this.kraft(t)));
     else {
       const tm = s.air === 1 ? AIR_MODES : s.air ? null : TARGET_MODES, hasT = tm && s.atk.some(a => ['shot', 'hit', 'suck', 'jongl'].includes(a.k)) || s.air === 1; const pf = (d, w) => { const b = btn('blau', d > 0 ? '›' : '‹', () => this.target(d), { 'aria-label': w }); return b; };
       const inh = h('.inh.wege'); if (hasT) inh.append(h('.ziel', pf(-1, 'voriges Ziel'), h('span', s.air === 1 ? tm[t.tm] : 'Ziel: ' + tm[t.tm]), pf(1, 'nächstes Ziel')));
       st.forEach((u, k) => { const U = u.l[u.i], pips = h('.stf', [0, 1, 2, 3].map(i => h('i' + (i < u.i ? '.an' : '')))); inh.append(h('button.ausb' + (k ? '.b' : '') + (u.can && u.arm ? '.arm' : ''), { disabled: !u.can, onclick: () => this.upgrade(k) }, h('.pf', ico(k ? 'berry' : 'leaf'), pips), h('b', u.can ? U.n : u.i >= 4 ? 'Voll ausgebaut' : 'Weg versperrt'), u.can ? h('.geld', ico('coin'), num(u.c)) : h('span'), h('p', u.can ? U.d : u.i >= 4 ? u.l[3].n + ' ist erreicht.' : 'Nur ein Weg geht über Stufe 2 hinaus.'))); });
-      if (t.es) inh.append(h('p.klein', { style: 'margin:6px 2px 2px' }, h('b', ESS[t.es].t + ' '), ESS[t.es].d));
-      const val = this.sim.sellValue(t), sb = btn(this.sellT > this.t ? 'rot' : 'grau', this.sellT > this.t ? ['Sicher?'] : [ico('sell'), num(val)], () => this.sell(), { title: 'Verkaufen' }), fb = btn('lila', [ico('fuse'), 'Mischen'], () => this.fuseList(), { disabled: !!t.es, title: 'Mit einem anderen Turm verschmelzen' }); sb.classList.add('mini', 'grow'); fb.classList.add('mini', 'grow'); p.append(inh, h('.row', { style: 'margin-top:4px;gap:4px' }, sb, fb));
+      if (t.es) inh.append(...this.kraft(t), h('p.klein.leise.zut', t.es2 ? 'Zwei Zutaten: Mehr passt nicht hinein.' : 'Eine zweite Zutat passt noch hinein.'));
+      const val = this.sim.sellValue(t), sb = btn(this.sellT > this.t ? 'rot' : 'grau', this.sellT > this.t ? ['Sicher?'] : [ico('sell'), num(val)], () => this.sell(), { title: 'Verkaufen' }), fb = btn('lila', [ico('fuse'), t.es2 ? 'Voll' : t.es ? 'Nochmal' : 'Mischen'], () => this.fuseList(), { disabled: !!t.es2, title: t.es2 ? 'Dieser Turm hat schon zwei Zutaten' : t.es ? 'Eine zweite Zutat dazumischen' : 'Mit einem anderen Turm verschmelzen' }); sb.classList.add('mini', 'grow'); fb.classList.add('mini', 'grow'); p.append(inh, h('.row', { style: 'margin-top:4px;gap:4px' }, sb, fb));
     }
     if (this.pan) this.pan.replaceWith(p); else this.root.append(p); this.pan = p; for (const [c, k] of [['tl', 'links'], ['tr', 'rechts'], ['to', 'oben'], ['tu', 'unten']]) this.root.classList.toggle(c, side === k); // Hinweise weichen der Tafel aus
     if (oldTop) { const i = p.querySelector('.inh'); if (i) i.scrollTop = oldTop; }
@@ -253,16 +255,18 @@ export class Session {
   upgrade(k) { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me || !this.sim.canUp(t, k)) return; if (this.mine.gold < this.sim.upCost(t, k)) return this.deny('Dafür reicht das Gold noch nicht.'); this.cmd({ k: 'up', id: t.id, path: k }); this.busy = this.t + 1; }
   target(d) { const t = this.sim.byT.get(this.sel); if (t && t.p === this.me) { this.cmd({ k: 'tgt', id: t.id, m: (t.tm + d + 4) % 4 }); this.hud = 0.04; } }
   sell() { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me) return; if (this.sellT > this.t) { this.cmd({ k: 'sell', id: t.id }); this.select(0); } else { this.sellT = this.t + 2.2; this.panel(); } }
-  fuseList() { const t = this.sim.byT.get(this.sel); if (!t || t.es || t.p !== this.me) return; this.fus = this.fus ? 0 : 1; this.panel(); }
+  fuseList() { const t = this.sim.byT.get(this.sel); if (!t || t.es2 || t.p !== this.me) return; this.fus = this.fus ? 0 : 1; this.panel(); }
   fuseBody(t) {
-    const S = this.S, l = S.tw.filter(u => this.sim.canFuse(t, u) && !(this.S.pl[u.p] || {}).gone), b = h('.inh'); b.append(h('p.klein', l.length ? `${TOWERS[t.t].short} nimmt die Kraft eines anderen Turms auf. Der andere Turm verschwindet dabei.` : 'Zum Mischen brauchst du einen zweiten Turm einer anderen Art, der noch nicht gemischt ist.'));
-    l.sort((x, y) => (x.p !== this.me) - (y.p !== this.me) || (y.a + y.b) - (x.a + x.b)); for (const u of l) { const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv), known = store.p.fus[t.t + '+' + u.t]; b.append(h('button.paar' + (this.mine.gold < c ? '.arm' : ''), { onclick: () => { audio.play('klick'); this.fuseAsk(t.id, u.id); }, onpointerenter: () => this.mark(u.id) }, hero(u.t, u.a, u.b), h('.grow', h('h3', { style: 'font-size:17px' }, fusionName(t.t, u.t), known ? '' : ' (neu)'), h('p', `Stufe ${lv}: ${ESS[u.t].t}${fr ? `, Turm von ${this.name(u.p)}` : ''}`)), h('.geld', num(c)))); }
+    const S = this.S, l = S.tw.filter(u => this.sim.canFuse(t, u) && !(this.S.pl[u.p] || {}).gone), b = h('.inh'); b.append(h('p.klein', !l.length ? (t.es ? `Die zweite Zutat muss eine dritte Art sein, also weder ${TOWERS[t.t].short} noch ${TOWERS[t.es].short}, und selbst noch nicht gemischt.` : 'Zum Mischen brauchst du einen zweiten Turm einer anderen Art, der noch nicht gemischt ist.') : t.es ? `Zweite und letzte Zutat für ${this.tname(t)}. Der andere Turm verschwindet.` : `${TOWERS[t.t].short} bekommt die Kraft des anderen Turms, der dabei verschwindet. Zwei Zutaten passen hinein.`));
+    l.sort((x, y) => (x.p !== this.me) - (y.p !== this.me) || (y.a + y.b) - (x.a + x.b)); for (const u of l) { const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv, t), mx = mixKey(t.es, u.t), known = store.p[t.es ? 'fus2' : 'fus'][t.t + '+' + mx]; b.append(h('button.paar' + (this.mine.gold < c ? '.arm' : ''), { onclick: () => { audio.play('klick'); this.fuseAsk(t.id, u.id); }, onpointerenter: () => this.mark(u.id) }, hero(u.t, u.a, u.b), h('.grow', h('h3', { style: 'font-size:16px' }, fusionName(t.t, mx), known ? '' : ' (neu)'), h('p', `Stufe ${lv}: ${ESS[u.t].t}${fr ? `, Turm von ${this.name(u.p)}` : ''}`)), h('.geld', num(c)))); }
     b.append(h('.row', { style: 'margin-top:6px' }, (() => { const z = btn('grau', [ico('back'), 'Zurück'], () => { this.fus = 0; this.panel(); }); z.classList.add('mini'); return z; })())); return b;
   }
+  /** Turm + Zutat = Mischung, als Bilder */
+  formel(t, u, mx) { return h('.row.mitte.formel', hero(t.t, t.a, t.b, mixOf(t), 'fz'), h('h1', '+'), hero(u.t, u.a, u.b, null, 'fz'), h('h1', '='), hero(t.t, t.a, t.b, mx, 'fz')); }
   mark(id) { const v = this.view.tv.get(id); if (v) { v.fl = 0.6; v.sq += 0.2; } }
   fuseAsk(a, b) {
-    const t = this.sim.byT.get(a), u = this.sim.byT.get(b); if (!t || !u) return; const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv); this.mark(b);
-    const d = dialog(fusionName(t.t, u.t), [h('.row.mitte', hero(t.t, t.a, t.b, null, 'fz'), h('h1', '+'), hero(u.t, u.a, u.b, null, 'fz'), h('h1', '='), hero(t.t, t.a, t.b, u.t, 'fz')), h('p', h('b', `${ESS[u.t].t}, Stufe ${lv}. `), ESS[u.t].d), h('p.klein', fr ? `${this.name(u.p)} bekommt den Verkaufswert des Turms. Türme aus der Hand der anderen Person wirken eine Stufe stärker.` : `${TOWERS[u.t].name} verschwindet vom Feld. Je weiter er ausgebaut ist, desto stärker die Mischung.`)], [btn('grau', 'Abbrechen', () => d.close()), btn('lila', [ico('coin'), num(c), fr ? ' Fragen' : ' Mischen'], () => { d.close(); if (this.mine.gold < c) return this.deny('Dafür reicht das Gold noch nicht.'); this.fus = 0; this.cmd(fr ? { k: 'fuseAsk', a, b } : { k: 'fuse', a, b }); this.psig = ''; }, { disabled: this.mine.gold < c })]);
+    const t = this.sim.byT.get(a), u = this.sim.byT.get(b); if (!t || !u) return; const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv, t), mx = mixKey(t.es, u.t); this.mark(b);
+    const d = dialog(fusionName(t.t, mx), [this.formel(t, u, mx), h('p', h('b', `${t.es ? 'Neu dazu: ' : ''}${ESS[u.t].t}, Stufe ${lv}. `), ESS[u.t].d), t.es ? h('p', h('b', `Bleibt: ${ESS[t.es].t}, Stufe ${t.el}. `), ESS[t.es].d) : null, h('p.klein', fr ? `${this.name(u.p)} bekommt den Verkaufswert des Turms. Türme aus der Hand der anderen Person wirken eine Stufe stärker.` : `${TOWERS[u.t].name} verschwindet vom Feld. Je weiter er ausgebaut ist, desto stärker die Mischung.`)], [btn('grau', 'Abbrechen', () => d.close()), btn('lila', [ico('coin'), num(c), fr ? ' Fragen' : ' Mischen'], () => { d.close(); if (this.mine.gold < c) return this.deny('Dafür reicht das Gold noch nicht.'); this.fus = 0; this.cmd(fr ? { k: 'fuseAsk', a, b } : { k: 'fuse', a, b }); this.psig = ''; }, { disabled: this.mine.gold < c })]);
   }
 
   // ---------- zu zweit ----------
@@ -274,7 +278,7 @@ export class Session {
   emote(p, i) { const el = h('.emo', ico(EMO[i] || EMO[0])); audio.play('ruf', 0.8); const l = this.S.tw.filter(t => t.p === p), t = l[l.length - 1], o = { el, x: t ? t.x : p ? W - 120 : 120, y: t ? t.y : 90 }; this.root.append(el); (this.emos = this.emos || []).push(o); el.style.borderImageSource = p === this.me ? 'var(--f-karteg)' : 'var(--f-papier)'; el.style.setProperty('--fl', p === this.me ? 'var(--c-f-karteg)' : 'var(--c-f-papier)'); setTimeout(() => { el.remove(); this.emos = this.emos.filter(x => x !== o); }, 2400); }
   asked() {
     const q = this.S.ask, a = q && this.sim.byT.get(q.a), b = q && this.sim.byT.get(q.b); if (!a || !b) return; audio.play('ruf'); this.closeAsk(); const v = this.sim.sellValue(b), ans = ok => { this.cmd({ k: 'fuseAns', ok }); this.closeAsk(); };
-    this.askD = dialog(`${this.name(q.p)} möchte mischen`, [h('.row.mitte', hero(a.t, a.a, a.b, null, 'fz'), h('h1', '+'), hero(b.t, b.a, b.b, null, 'fz'), h('h1', '='), hero(a.t, a.a, a.b, b.t, 'fz')), h('p', `Dein Turm „${TOWERS[b.t].name}“ geht in „${fusionName(a.t, b.t)}“ auf. Du bekommst ${num(v)} Gold.`)], [btn('grau', 'Lieber nicht', () => ans(0)), btn('gruen', 'Einverstanden', () => ans(1))], { fest: 1 });
+    this.askD = dialog(`${this.name(q.p)} möchte mischen`, [this.formel(a, b, mixKey(a.es, b.t)), h('p', `Dein Turm „${TOWERS[b.t].name}“ geht in „${fusionName(a.t, mixKey(a.es, b.t))}“ auf. Du bekommst ${num(v)} Gold.`)], [btn('grau', 'Lieber nicht', () => ans(0)), btn('gruen', 'Einverstanden', () => ans(1))], { fest: 1 });
   }
   closeAsk() { if (this.askD) { this.askD.close(); this.askD = null; } }
 
@@ -297,7 +301,7 @@ export class Session {
   roomBack() { if (this.over && this.endD && this.ed && this.ed.isConnected) { this.ed.close(); this.endD(); } }
   // ---------- Einführung ----------
   tutor(n, nx = 0) {
-    this.tut = n; if (nx) this.tutN = nx; if (this.tu) this.tu.remove(); this.tu = null; if (!n) return; const T = [0, 'Hallo, ich bin Pieks! Die Glibber wollen unseren Kuchen. Zieh mich aus dem Laden auf die Wiese, am besten an eine Kurve.', 'Hier stehe ich gut. Drück auf „Los!“, dann kommen die ersten Glibber.', 'Für jeden geplatzten Glibber gibt es Gold. Tippe mich an und baue mich aus. Grün und Rot sind zwei verschiedene Wege.', 'Prima! Stell nach und nach andere Tiere dazu. Jedes kann etwas Eigenes.', 'Geheimtipp: Tippe einen Turm an und wähle „Mischen“. Zwei verschiedene Türme werden zu einer neuen, wilden Mischung!'][n];
+    this.tut = n; if (nx) this.tutN = nx; if (this.tu) this.tu.remove(); this.tu = null; if (!n) return; const T = [0, 'Hallo, ich bin Pieks! Die Glibber wollen unseren Kuchen. Zieh mich aus dem Laden auf die Wiese, am besten an eine Kurve.', 'Hier stehe ich gut. Drück auf „Los!“, dann kommen die ersten Glibber.', 'Für jeden geplatzten Glibber gibt es Gold. Tippe mich an und baue mich aus. Grün und Rot sind zwei verschiedene Wege.', 'Prima! Stell nach und nach andere Tiere dazu. Jedes kann etwas Eigenes.', 'Geheimtipp: Tippe einen Turm an und wähle „Mischen“. Zwei verschiedene Türme werden zu einer neuen, wilden Mischung! Danach passt noch eine dritte Art dazu.'][n];
     const zu = btn('gelb', n < 4 ? 'Überspringen' : 'Alles klar', () => { if (n >= 5 || n < 4) { store.p.tut = 1; store.save(); this.tut = 0; this.tutN = 0; } if (this.tu) this.tu.remove(); this.tu = null; }); zu.classList.add('mini'); zu.style.pointerEvents = 'auto'; this.tu = h('#tutor', hero('igel'), h('.pap', T, h('.row', { style: 'justify-content:flex-end' }, zu))); this.root.append(this.tu); if (n === 4) setTimeout(() => { if (this.tut === 4 && this.tu) { this.tu.remove(); this.tu = null; } }, 6000); if (n === 5) { store.p.tut = 1; store.save(); }
   }
   async keepAwake(on) { try { if (on && !this.wl && navigator.wakeLock && document.visibilityState === 'visible') { this.wl = await navigator.wakeLock.request('screen'); this.wl.onrelease = () => { this.wl = null; }; if (this.dead) this.keepAwake(0); } else if (!on && this.wl) { const w = this.wl; this.wl = null; await w.release(); } } catch (e) { /* nicht erlaubt: kein Problem */ } }

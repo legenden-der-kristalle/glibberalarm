@@ -2,6 +2,7 @@
 import { Sim, newGame } from '../sim/sim.js';
 import { BUYABLE, TOWERS } from '../data/towers.js';
 import { ENEMIES } from '../data/enemies.js';
+import { essLevel } from '../data/fusion.js';
 import { STEP } from '../sim/path.js';
 
 export function mulberry(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -52,7 +53,7 @@ export class Bot {
       return { k: 'new', t: this.pick(l) };
     }
     if (r() < this.fuse && mine.length > 5) {
-      const a = mine.filter(t => !t.es && t.a + t.b >= 3), b = mine.filter(t => !t.es && t.a + t.b >= 2);
+      const a = mine.filter(t => !t.es2 && t.a + t.b >= 3), b = mine.filter(t => !t.es && t.a + t.b >= 2);
       if (a.length && b.length) { const x = this.pick(a), y = this.pick(b); if (this.sim.canFuse(x, y)) return { k: 'fuse', a: x.id, b: y.id }; }
     }
     // eher günstige zuerst, aber nicht nur
@@ -71,7 +72,11 @@ export class Bot {
       const t = this.sim.byT.get(n.id);
       if (!t || !this.sim.canUp(t, n.path)) this.next = null;
       else if (P.gold >= this.sim.upCost(t, n.path)) { out.push({ k: 'up', p: this.p, id: n.id, path: n.path }); this.next = null; }
-    } else { out.push({ k: 'fuse', p: this.p, a: n.a, b: n.b }); this.next = null; }
+    } else { // auf eine Mischung wird gespart
+      const a = this.sim.byT.get(n.a), b = this.sim.byT.get(n.b);
+      if (!a || !b || !this.sim.canFuse(a, b)) this.next = null;
+      else if (P.gold >= this.sim.fuseCost(this.p, essLevel(b.a, b.b, 0), a)) { out.push({ k: 'fuse', p: this.p, a: n.a, b: n.b }); this.next = null; }
+    }
     if (S.phase === 'build' && !S.auto) out.push({ k: 'ready', p: this.p });
     if (S.phase === 'run' && S.en.length) {
       const danger = S.en.some(e => ENEMIES[e.t].boss || e.d > this.sim.paths[e.p].len * 0.55);

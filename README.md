@@ -3,7 +3,7 @@
 Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. Waldtiere verteidigen ihren Picknickkuchen gegen Glibber. Läuft im Browser auf Handy, Tablet und Computer und lässt sich als App installieren.
 
 - 18 Türme mit je zwei Ausbauwegen, 17 Fähigkeiten
-- 306 Mischungen: zwei verschiedene Türme verschmelzen zu einem neuen
+- 306 Mischungen: zwei verschiedene Türme verschmelzen zu einem neuen, dazu 2.448 Doppelmischungen aus drei verschiedenen Arten
 - 16 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
 - Zu zweit online über einen Raumcode mit vier Buchstaben
@@ -35,7 +35,7 @@ Die Werte aus Schritt 5 sind keine Geheimnisse. Den Zugriff schützen die Regeln
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, Schadensanalyse und unsinnige Befehle.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, alle Doppelmischungen, Schadensanalyse und unsinnige Befehle.
 
 ## Aufbau
 

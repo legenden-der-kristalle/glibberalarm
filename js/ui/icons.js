@@ -66,8 +66,8 @@ const cache = new Map();
 const url = (k, fn) => { let u = cache.get(k); if (!u) cache.set(k, u = fn().toDataURL('image/png')); return u; };
 export const icoURL = k => url('i' + k, () => cutout(60, 60, 30, 30, 2, ICO[k] || ICO.star, 5, 0, { grain: 0.6, w: 2.6 }));
 
-const fit = (fn, bx, s, seed, bd) => { const p = piece(fn, bx, s, 400, 400, seed, bd); const m = Math.max(p.cv.width, p.cv.height), c = canvas(m, m); c.getContext('2d').drawImage(p.cv, (m - p.cv.width) / 2, m - p.cv.height); return c; };
-export const heroURL = (k, a = 0, b = 0, es = null, s = 1.5) => url(['h', k, a, b, es, s].join(), () => fit(g => { if (es) drawBack(g, k, es); HERO[k](g, a, b, 0); if (es) drawFront(g, k, es); }, [214, 196, 104, 172], s, 3, 2.8));
+const fit = (fn, bx, s, seed, bd, o) => { const p = piece(fn, bx, s, 400, 400, seed, bd, o); const m = Math.max(p.cv.width, p.cv.height), c = canvas(m, m); c.getContext('2d').drawImage(p.cv, (m - p.cv.width) / 2, m - p.cv.height); return c; };
+export const heroURL = (k, a = 0, b = 0, es = null, s = 1.5) => url(['h', k, a, b, es, s].join(), () => fit(g => { if (es) drawBack(g, k, es); HERO[k](g, a, b, 0); if (es) drawFront(g, k, es); }, [214, 196, 104, 172], s, 3, 2.8, { grow: es ? 40 : 0 }));
 export const glibURL = (i, s = 1.3) => { const E = ENEMIES[i]; return url('g' + i + s, () => fit(g => GLIB[E.key](g), E.boss ? [240, 230, 120, 140] : [150, 150, 75, 90], E.boss ? s : s * 1.3, i + 2, 2.4)); };
 export const bitURL = k => url('b' + k, () => fit(g => (BIT[k] ? BIT[k](g) : SHOT[k].d(g, 0)), [80, 80, 40, 40], 2, 3, 0));
 /** Titelschriftzug: handgesetzte Buchstaben, aus denen Glibber tropft */

@@ -24,7 +24,7 @@ export const ANCHOR = {
   pilz: { h: [2, -99, 1.1], e: [3, -28, 1], b: [2, -50, 1.2], n: [2, -14, 0.9] },
 };
 for (const k in ANCHOR) { const A = ANCHOR[k]; for (const n of ['h', 'hb', 'e', 'b', 'n']) if (A[n]) { A[n].j = n !== 'b' && n !== 'n' ? HEADJ[k] : null; A[n].p = BODYP[k] || [0, 0]; } }
-const T = (g, an, fn) => { const c = g.c; g.o('body', an.p[0], an.p[1]); if (an.j) g.o(...an.j); c.save(); c.translate(an[0], an[1]); c.scale(an[2], an[2]); fn(); c.restore(); };
+const T = (g, an, fn) => { const c = g.c; g.o('body', an.p[0], an.p[1]); if (an.j) g.o(...an.j); c.save(); c.translate(an[0], an[1]); c.scale(an[2] * (an[3] || 1), an[2]); fn(); c.restore(); if (an.j) g.q(); g.q(); };
 
 const BACK = {
   igel: (g, A) => T(g, A.b, () => { const p = []; for (let i = 0; i < 22; i++) { const a = Math.PI * (0.92 + i / 21 * 1.16), r = i % 2 ? 58 : 42; p.push([Math.cos(a) * r, Math.sin(a) * r * 0.98 + 6, 1]); } g.shape(p, { fill: '#6d4630', shade: '#4a2b26', s: [5, -8], w: 3 }); }),
@@ -58,5 +58,29 @@ const FRONT = {
   schaf: (g, A) => { T(g, A.h, () => { const p = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = i % 2 ? 1 : 0.8; p.push([Math.cos(a) * 25 * r, -5 + Math.sin(a) * 13 * r]); } g.shape(p, { fill: '#fff8e8', shade: '#d8c6b0', s: [-3, -4], w: 2.6 }); }); T(g, A.n, () => { const p = []; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, r = i % 2 ? 1 : 0.78; p.push([Math.cos(a) * 25 * r, 4 + Math.sin(a) * 10 * r]); } g.shape(p, { fill: '#fff8e8', shade: '#d8c6b0', s: [-3, -4], w: 2.4 }); }); },
   pilz: (g, A) => T(g, A.h, () => { g.shape([[-32, 8], [-27, -9], [-12, -22], [2, -25], [17, -21], [31, -8], [34, 8], [14, 10], [0, 7], [-16, 11]], { fill: '#7e52c4', shade: '#4b2b8c', s: [-5, -5], w: 3, in: q => { const p = []; for (let i = 0; i < 22; i++) { const t = i * 0.5, r = 1 + i * 0.95; p.push([2 + Math.cos(t) * r * 1.1, -8 + Math.sin(t) * r * 0.7]); } q.stroke(p, 3.6, '#ffe9a8', 0.5, 1); } }); }),
 };
-export const drawBack = (g, k, es) => { if (BACK[es]) BACK[es](g, ANCHOR[k]); };
-export const drawFront = (g, k, es) => { if (FRONT[es]) FRONT[es](g, ANCHOR[k]); };
+
+// ---------- Zwei Zutaten auf einmal ----------
+// Kopfschmuck stapelt sich: r = Rang von unten nach oben, t = wo das nächste Stück sitzt [x, y, Größe]. Ohne t überdeckt das nächste Stück nur den Ansatz.
+const HAT = {
+  hase: { r: 0 }, bienen: { r: 1 }, igel: { r: 2 }, stinktier: { r: 3 }, baer: { r: 4, t: [0, -7, 0.94] }, schaf: { r: 5, t: [0, -13, 0.86] }, pilz: { r: 6, t: [2, -20, 0.8] },
+  biber: { r: 7, t: [0, -13, 0.84] }, maulwurf: { r: 8, t: [-3, -13, 0.84] }, hoernchen: { r: 9, t: [0, -10, 0.85] }, krake: { r: 10, t: [2, -23, 0.74] }, fuchs: { r: 11, t: [-18, -34, 0.62] }, ente: { r: 12 },
+};
+const BACKR = { igel: 0, ente: 1, eule: 2, bienen: 3, krake: 4, dachs: 5, hirsch: 6, biber: 7, hoernchen: 8, stinktier: 9 }, FACE = { hamster: 0, waschbaer: 1, eule: 2 };
+const move = (a, x, y, s, m) => Object.assign([a[0] + x * a[2], a[1] + y * a[2], a[2] * s, m || 1], { j: a.j, p: a.p });
+const pairs = new Map();
+/** Ankerpunkte und Zeichenreihenfolge für ein Paar */
+function pair(k, mix) {
+  const key = k + mix; let P = pairs.get(key); if (P) return P; const [x, y] = mix.split('+'), A = ANCHOR[k], a = { [x]: { ...A }, [y]: { ...A } }, has = (...l) => l.every(q => q === x || q === y), rank = (R, q) => (R[q] === undefined ? 99 : R[q]);
+  const hats = [x, y].filter(q => HAT[q]).sort((p, q) => HAT[p].r - HAT[q].r); if (hats.length === 2 && HAT[hats[0]].t) a[hats[1]].h = move(A.h, ...HAT[hats[0]].t);
+  if (has('eule', 'waschbaer')) a.waschbaer.e = move(A.e, 0, -21, 0.95); // Schutzbrille auf die Stirn geschoben
+  if (has('eule', 'ente')) { a.ente.b = move(A.b, 0, -14, 1.05); a.eule.b = move(A.b, 0, 16, 0.95); }
+  if (has('bienen', 'ente') || has('bienen', 'eule')) a.bienen.b = move(A.b, 0, 20, 0.95);
+  if (has('hoernchen', 'stinktier')) a.stinktier.b = move(A.b, 0, 0, 1, -1);
+  if (has('hoernchen', 'biber')) a.hoernchen.b = move(A.b, 0, 0, 1, -1); if (has('stinktier', 'biber')) a.stinktier.b = move(A.b, 0, 0, 1, -1); // zwei Schwänze: einer nach links, einer nach rechts
+  if (has('dachs', 'schaf')) a.dachs.n = move(A.n, 0, 7, 0.95);
+  P = { a, back: [x, y].sort((p, q) => rank(BACKR, p) - rank(BACKR, q)), front: [x, y].sort((p, q) => rank(FACE, p) - rank(FACE, q) || (HAT[p] ? HAT[p].r : 50) - (HAT[q] ? HAT[q].r : 50)) }; if (x === 'hirsch' || y === 'hirsch') P.front.sort((p, q) => (p === 'hirsch') - (q === 'hirsch'));
+  pairs.set(key, P); return P;
+}
+/** es: Schlüssel aus mixKey, also eine Zutat oder zwei */
+export const drawBack = (g, k, es) => { if (es.includes('+')) { const P = pair(k, es); for (const q of P.back) if (BACK[q]) BACK[q](g, P.a[q]); } else if (BACK[es]) BACK[es](g, ANCHOR[k]); };
+export const drawFront = (g, k, es) => { if (es.includes('+')) { const P = pair(k, es); for (const q of P.front) if (FRONT[q]) FRONT[q](g, P.a[q]); } else if (FRONT[es]) FRONT[es](g, ANCHOR[k]); };

@@ -14,6 +14,7 @@ import { INK, PAPER } from '../art/ink.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
 import { TPS } from '../sim/sim.js';
+import { mixOf } from '../data/fusion.js';
 import { TURN, FW, FH, CX, CY, setTurn, toView, toField, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
 import { pathAt } from '../sim/path.js';
 
@@ -115,7 +116,7 @@ export class View {
     const t = performance.now(), n = atlas.get(key, make); this.budget -= performance.now() - t; return n;
   }
   heroImg(t, a, b, es, f, must) {
-    return this.paint(this.hero, t + a + b + (es || '') + f, () => { const [p, act] = frame(t, f); return piece(g => { g.pose = p; if (es) drawBack(g, t, es); HERO[t](g, a, b, act); if (es) drawFront(g, t, es); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6); }, must);
+    return this.paint(this.hero, t + a + b + (es || '') + f, () => { const [p, act] = frame(t, f); return piece(g => { g.pose = p; if (es) drawBack(g, t, es); HERO[t](g, a, b, act); if (es) drawFront(g, t, es); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: es ? 100 : 0 }); }, must);
   }
   /** Bild f oder das nächstbeste bereits gezeichnete */
   heroBest(t, a, b, es, f) { return this.heroImg(t, a, b, es, f) || this.heroImg(t, a, b, es, 'i0', 1); }
@@ -356,7 +357,7 @@ export class View {
         if (any && (v.tg || fly) && atk && rem > 0 && rem < PRE * v.k && F.now - v.lf < v.iv * 1.6 + 0.2) f = rem * 1000 > ATK_MS[1] * v.k ? 'a0' : 'a1';
         else { v.bl -= g; if (v.bl < 0) { f = 'b'; if (v.bl < -0.13) v.bl = 2 + rnd() * 5; } else { const n = idleN(t.t), rate = fly ? 13 : n > 6 ? 8 : 6.4; f = 'i' + floor((F.bob * rate * (buff ? 1.8 : 1) + v.ph * 3) % n); } }
       }
-      v.f = f; const e = F.heroBest(t.t, t.a, t.b, t.es, f), born = clamp((F.now - v.born) / 0.42, 0, 1), up = born < 1 ? backOut(born) : 1, q = v.sq, mini = t.t === 'mini' ? 0.62 : 1, sc = HS * mini * (1 + min(8, t.a + t.b) * 0.012);
+      v.f = f; const e = F.heroBest(t.t, t.a, t.b, mixOf(t), f), born = clamp((F.now - v.born) / 0.42, 0, 1), up = born < 1 ? backOut(born) : 1, q = v.sq, mini = t.t === 'mini' ? 0.62 : 1, sc = HS * mini * (1 + min(8, t.a + t.b) * 0.012);
       if (v.fl > 0) v.fl -= g * 1.4; const wf = max(0, v.fl), base = fly ? 0 : D.water && F.world.field.at(F.world.field.water, t.x, t.y) < 0 ? 2 : 1;
       const hh = fly ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : 9.4), al = F.sel && F.sel !== t.id && 0 ? 0.6 : 1;
       (fly ? F.air : F.heroes).put(e, x - CX, hh, y - CY + (base ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up), sc * (1 - q) * up, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, fly ? h : hh - h, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);

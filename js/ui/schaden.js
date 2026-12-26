@@ -3,6 +3,7 @@ import { h, ico, hero, btn, num, short, dialog } from './dom.js';
 import { TOWERS } from '../data/towers.js';
 import { damage, dmgRound, share } from '../app/schaden.js';
 import { PCOL } from '../gfx/view.js';
+import { mixOf } from '../data/fusion.js';
 
 /** Türme ohne eigenen Schaden: was sie stattdessen tun */
 const HELP = { Bremser: 'bremst', Wirtschaft: 'bringt Gold', Unterstützung: 'hilft mit' };
@@ -29,7 +30,7 @@ export class DamageList {
       const z = this.z.get(key) || this.row(key); seen.add(key); if (z.sig !== sig) { z.sig = sig; z.im.replaceChildren(im()); put(z.na, name); z.el.title = name; }
       put(z.rg, rg); if (z.g !== rg) { z.g = rg; z.rg.dataset.g = rg; } put(z.n, note || short(d)); put(z.p, note ? '' : share(d, sum)); z.el.classList.toggle('null', !d); const w = top > 0 ? Math.round(d / top * 200) / 2 : 0; if (z.w !== w) { z.w = w; z.i.style.width = w + '%'; } if (z.y !== y) { z.y = y; z.el.style.transform = `translateY(${y * 100}%)`; } y++;
     };
-    this.order = []; for (const { t, d } of rows) { const own = duo ? PCOL[t.p] : ''; if (d > 0) this.order.push(t); set(t.id, d, d > 0 ? this.order.length : '', [t.t, t.a, t.b, t.es, t.p].join(), s.tname(t), () => hero(t.t, t.a, t.b, t.es), d > 0 ? '' : HELP[TOWERS[t.t].kind]); const z = this.z.get(t.id); if (z.own !== own) { z.own = own; z.im.style.setProperty('--pc', own || 'transparent'); z.im.classList.toggle('wer', !!own); z.i.style.background = own; } }
+    this.order = []; for (const { t, d } of rows) { const own = duo ? PCOL[t.p] : ''; if (d > 0) this.order.push(t); set(t.id, d, d > 0 ? this.order.length : '', [t.t, t.a, t.b, t.es, t.es2, t.p].join(), s.tname(t), () => hero(t.t, t.a, t.b, mixOf(t)), d > 0 ? '' : HELP[TOWERS[t.t].kind]); const z = this.z.get(t.id); if (z.own !== own) { z.own = own; z.im.style.setProperty('--pc', own || 'transparent'); z.im.classList.toggle('wer', !!own); z.i.style.background = own; } }
     if (rest >= 1) set('rest', rest, '', 'rest', 'Verkaufte Türme', () => ico('sell'));
     for (const [k, z] of this.z) if (!seen.has(k)) { z.el.remove(); this.z.delete(k); }
     if (this.y !== y) { this.y = y; this.zl.style.setProperty('--n', y); } const l = !y ? 'Stell zuerst einen Turm auf.' : !sum ? (r < 1 && S.phase === 'build' ? 'Hier siehst du ab der ersten Runde, welcher Turm wie viel schafft.' : 'Noch kein Schaden.') : ''; put(this.leer, l); this.leer.hidden = !l; this.rand();

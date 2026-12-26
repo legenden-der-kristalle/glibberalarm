@@ -2,7 +2,7 @@
 // Alles Veränderliche liegt in S (reines JSON), damit Speichern, Wiederverbinden und Abgleich einfach bleiben.
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, GI, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, BUYABLE, ABILITIES } from '../data/towers.js';
-import { ESS, essLevel, FUSE_COST } from '../data/fusion.js';
+import { applyMix, essLevel, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
 import { roundDef, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
@@ -36,11 +36,11 @@ const pathCache = {};
 export function mapPaths(key) { return pathCache[key] || (pathCache[key] = MAPS[key].paths.map(buildPath)); }
 
 /** Werte eines Turms aus Grundwerten, Ausbaustufen und Essenz – ohne Unterstützung von außen */
-export function towerStats(type, a, b, es, el) {
+export function towerStats(type, a, b, es, el, es2, el2) {
   const T = TOWERS[type], s = T.base();
   for (let i = 0; i < a; i++) if (T.A[i]) T.A[i].f(s);
   for (let i = 0; i < b; i++) if (T.B[i]) T.B[i].f(s);
-  if (es) ESS[es].f(s, el);
+  applyMix(s, es, el, es2, el2);
   return s;
 }
 
@@ -67,6 +67,7 @@ export class Sim {
     this.paths = mapPaths(S.map);
     this.ev = [];
     for (const x of [...S.tw, ...S.pl]) if (x.r0 === undefined) x.r0 = x.pops; // Spielstände von früher
+    for (const t of S.tw) if (t.es2 === undefined) t.es2 = t.el2 = 0;
     this.st = new Map();
     this.byE = new Map(); this.byT = new Map();
     for (const e of S.en) this.byE.set(e.id, e);
@@ -97,7 +98,7 @@ export class Sim {
     this.st.clear();
     this.supT = [];
     for (const t of S.tw) {
-      const s = towerStats(t.t, t.a, t.b, t.es, t.el);
+      const s = towerStats(t.t, t.a, t.b, t.es, t.el, t.es2, t.el2);
       const pk = S.pl[t.p].pk;
       if (pk.range && s.range < 900) s.range *= 1 + pk.range * 0.03;
       this.st.set(t.id, s);
@@ -148,7 +149,8 @@ export class Sim {
     const pk = this.S.pl[p].pk;
     return round5(base * this.D.cost * (1 - (pk.cost || 0) * 0.02) * (1 - (x === undefined ? 0 : this.offAt(x, y))));
   }
-  fuseCost(p, lv) { return round5(FUSE_COST[lv] * this.D.cost * (1 - (this.S.pl[p].pk.fuse || 0) * 0.1)); }
+  /** Preis einer Zutat der Stufe lv für den Turm a; die zweite Zutat kostet mehr */
+  fuseCost(p, lv, a) { return round5((a.es ? FUSE_COST2 : FUSE_COST)[lv] * this.D.cost * (1 - (this.S.pl[p].pk.fuse || 0) * 0.1)); }
   sellValue(t) { return Math.floor(t.inv * (0.75 + (this.S.pl[t.p].pk.sell || 0) * 0.04)); }
   /** Ausbauregel: ein Pfad bis 4, der andere bis 2 */
   canUp(t, path) {
@@ -224,7 +226,7 @@ export class Sim {
       case 'tgt': { const t = own(c.id); if (t) t.tm = ((c.m | 0) % 4 + 4) % 4; break; }
       case 'fuse': {
         const a = own(c.a), b = own(c.b); if (!a || !b || over) return;
-        const lv = essLevel(b.a, b.b, 0), cost = this.fuseCost(p, lv);
+        const lv = essLevel(b.a, b.b, 0), cost = this.fuseCost(p, lv, a);
         if (!this.canFuse(a, b)) return;
         if (P.gold < cost) return this.emit('deny', p, 'Nicht genug Gold');
         P.gold -= cost; a.inv += cost + b.inv;
@@ -233,10 +235,10 @@ export class Sim {
       }
       case 'fuseAsk': {
         const a = own(c.a), b = this.byT.get(c.b); if (!a || !b || b.p === p || over || S.ask) return;
-        const lv = essLevel(b.a, b.b, 1), cost = this.fuseCost(p, lv);
+        const lv = essLevel(b.a, b.b, 1), cost = this.fuseCost(p, lv, a);
         if (!this.canFuse(a, b) || S.pl[b.p].gone) return;
         if (P.gold < cost) return this.emit('deny', p, 'Nicht genug Gold');
-        S.ask = { p, a: a.id, b: b.id, till: S.tick + 30 * TPS };
+        S.ask = { p, a: a.id, b: b.id, m: a.es ? 1 : 0, till: S.tick + 30 * TPS };
         this.emit('ask', p);
         break;
       }
@@ -246,7 +248,8 @@ export class Sim {
         const a = this.byT.get(q.a), b = this.byT.get(q.b), Q = S.pl[q.p];
         if (!c.ok) return this.emit('askNo', p);
         if (!a || !b || !this.canFuse(a, b) || over) return;
-        const lv = essLevel(b.a, b.b, 1), cost = this.fuseCost(q.p, lv);
+        if ((a.es ? 1 : 0) !== (q.m | 0)) return this.emit('askEnd'); // inzwischen anders gemischt: Preis und Ergebnis wären nicht mehr die abgesprochenen
+        const lv = essLevel(b.a, b.b, 1), cost = this.fuseCost(q.p, lv, a);
         if (Q.gold < cost) return this.emit('deny', q.p, 'Nicht genug Gold');
         Q.gold -= cost; a.inv += cost;
         P.gold += this.sellValue(b);
@@ -292,7 +295,7 @@ export class Sim {
   }
 
   addTower(type, p, x, y, inv) {
-    const t = { id: this.S.nid++, t: type, p, x, y, a: 0, b: 0, es: 0, el: 0, cd: [], tm: 0, inv, pops: 0, r0: 0, sn: 0, ab: 0, bf: 0, bm: 1, ax: 0, ay: 1, lf: 0, bag: 0, fm: 0, exp: 0, par: 0, by: -1, fin: 0 };
+    const t = { id: this.S.nid++, t: type, p, x, y, a: 0, b: 0, es: 0, el: 0, es2: 0, el2: 0, cd: [], tm: 0, inv, pops: 0, r0: 0, sn: 0, ab: 0, bf: 0, bm: 1, ax: 0, ay: 1, lf: 0, bag: 0, fm: 0, exp: 0, par: 0, by: -1, fin: 0 };
     this.S.tw.push(t); this.byT.set(t.id, t);
     this.recalc();
     return t;
@@ -302,13 +305,16 @@ export class Sim {
     this.byT.delete(t.id);
     this.recalc();
   }
-  canFuse(a, b) { return a !== b && a.t !== b.t && !a.es && !b.es && !TOWERS[a.t].hidden && !TOWERS[b.t].hidden; }
+  /** Ein Turm nimmt bis zu zwei Zutaten auf. Alle drei Arten müssen verschieden sein, eine Zutat darf selbst nicht gemischt sein. */
+  canFuse(a, b) { return a !== b && a.t !== b.t && a.es !== b.t && !a.es2 && !b.es && !TOWERS[a.t].hidden && !TOWERS[b.t].hidden; }
   doFuse(a, b, lv, p, partner) {
-    const from = [b.x, b.y];
-    a.es = b.t; a.el = lv; a.by = partner ? b.p : -1; a.pops += b.pops; a.r0 += b.r0;
+    const from = [b.x, b.y], vor = a.es;
+    if (vor) { a.es2 = b.t; a.el2 = lv; } else { a.es = b.t; a.el = lv; }
+    a.cd = []; // neue Angriffe verschieben die alten Plätze
+    a.by = partner ? b.p : -1; a.pops += b.pops; a.r0 += b.r0;
     this.S.pl[p].fus++;
     this.dropTower(b);
-    this.emit('fuse', a.id, p, b.t, from[0], from[1], partner ? 1 : 0, b.id, b.pops);
+    this.emit('fuse', a.id, p, b.t, from[0], from[1], partner ? 1 : 0, b.id, b.pops, vor);
   }
 
   // ---------- Ein Zeitschritt ----------

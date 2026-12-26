@@ -18,11 +18,13 @@ export function cutout(w, h, ox, oy, s, fn, seed = 1, border = 2.6, o = {}) {
 }
 
 /** Zeichnet fn auf eine große Fläche, schneidet den leeren Rand weg und passt das Ergebnis in ein Fach sw×sh ein.
+ *  o.grow: stößt die Figur an den Rand (hohe Hüte, ausgestreckte Arme), wird sie mit so viel mehr Platz auf dieser Seite noch einmal gezeichnet.
  *  Ergebnis: {cv, w, h} Größe in Kunst-Einheiten, {ox, oy} Ursprung als Anteil (von links / von unten) */
 export function piece(fn, box, s, sw, sh, seed, border, o) {
   const [w, h, X, Y] = box, a = cutout(w, h, X, Y, s, fn, seed, border, { ...o, read: 1 }), W = a.width, H = a.height, d = a.getContext('2d').getImageData(0, 0, W, H).data;
   let x0 = W, x1 = 0, y0 = H, y1 = 0;
   for (let y = 0; y < H; y++) for (let x = 0, i = y * W * 4 + 3; x < W; x++, i += 4) if (d[i] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (o && o.grow && x1 >= x0) { const q = o.grow, l = x0 ? 0 : q, t = y0 ? 0 : q, r = x1 < W - 1 ? 0 : q, u = y1 < H - 1 ? 0 : q; if (l + t + r + u) return piece(fn, [w + l + r, h + t + u, X + l, Y + t], s, sw, sh, seed, border, { ...o, grow: 0 }); }
   if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 1; }
   x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W, x1 + 2); y1 = Math.min(H, y1 + 2);
   const bw = x1 - x0, bh = y1 - y0, P = 2, k = Math.min(1, (sw - P * 2) / bw, (sh - P * 2) / bh), cw = Math.ceil(bw * k), ch = Math.ceil(bh * k), cv = canvas(cw + P * 2, ch + P * 2);

@@ -1,6 +1,7 @@
 // Verschmelzen: Ein Turm (Träger) nimmt die Essenz eines anderen Turms (Spender) in sich auf.
 // Der Spender verschwindet vom Feld, der Träger bekommt neue Angriffe oder Eigenschaften – je weiter der Spender ausgebaut war, desto stärker.
-// 18 Träger × 17 Spender = 306 Kombinationen.
+// 18 Träger × 17 Spender = 306 Mischungen. Ein Träger darf zweimal gemischt werden, alle drei Arten müssen verschieden sein:
+// 18 Träger × 136 Paare = 2448 Doppelmischungen. In welcher Reihenfolge die Zutaten in den Kessel kommen, ist egal.
 import { SP, KN, MA, GI, WU, ALL } from './enemies.js';
 
 const L = (l, a, b, c, d) => (l <= 1 ? a : l === 2 ? b : l === 3 ? c : d);
@@ -85,14 +86,50 @@ const SPECIAL = {
   'bienen+ente': 'Luftschloss', 'bienen+hirsch': 'Bernsteinpalast', 'bienen+fuchs': 'Glühwürmchenhaus', 'bienen+baer': 'Schlaraffenland',
   'hirsch+pilz': 'Waldorakel', 'hirsch+ente': 'Flugrentier', 'hirsch+fuchs': 'Sternenhirsch', 'hirsch+schaf': 'Mufflon', 'hirsch+dachs': 'Röhrender Hirsch',
 };
-export function fusionName(carrier, donor) {
-  const sp = SPECIAL[carrier + '+' + donor];
-  if (sp) return sp;
-  return ESS[donor].pre + ESS[carrier].suf;
+// Dasselbe für drei Arten: Träger + zwei Zutaten in beliebiger Reihenfolge
+const SPECIAL2 = {
+  'igel+hase+hirsch': 'Eiszapfenigel', 'igel+ente+hoernchen': 'Stachelbomber', 'igel+baer+bienen': 'Wabenigel', 'igel+fuchs+krake': 'Magier Piks', 'igel+biber+maulwurf': 'Straßensperre', 'igel+ente+hase': 'Nordpolflieger',
+  'baer+ente+hase': 'Polarflieger', 'baer+dachs+krake': 'Tanzbär', 'baer+bienen+hamster': 'Nimmersatt', 'baer+pilz+schaf': 'Kuschelbär', 'baer+eule+hirsch': 'Großer Bär', 'baer+biber+waschbaer': 'Baubär',
+  'stinktier+fuchs+hoernchen': 'Zauberstinkbombe', 'stinktier+ente+hoernchen': 'Stinkbomber', 'stinktier+hase+pilz': 'Blauschimmel', 'stinktier+baer+hamster': 'Müllschlucker',
+  'hoernchen+ente+fuchs': 'Gewitterhörnchen', 'hoernchen+ente+hase': 'Schneegleiter', 'hoernchen+fuchs+hirsch': 'Sternschnuppe', 'hoernchen+biber+maulwurf': 'Sprengplatz', 'hoernchen+baer+hamster': 'Nussnougat',
+  'eule+fuchs+hirsch': 'Sternwarte', 'eule+fuchs+hase': 'Nordlicht', 'eule+pilz+schaf': 'Sandmännchen', 'eule+dachs+krake': 'Nachtclub',
+  'hase+ente+hirsch': 'Echter Wolpertinger', 'hase+fuchs+krake': 'Hase aus dem Hut', 'hase+ente+hoernchen': 'Osterhase', 'hase+ente+fuchs': 'Schneegestöber', 'hase+baer+hamster': 'Eisdiele', 'hase+pilz+schaf': 'Winterschlaf',
+  'biber+ente+stinktier': 'Giftschnabeltier', 'biber+maulwurf+waschbaer': 'Großbaustelle', 'biber+dachs+fuchs': 'Poltergeist', 'biber+hase+hirsch': 'Eispalast',
+  'bienen+baer+hamster': 'Honigmanufaktur', 'bienen+ente+schaf': 'Wolkenkuckucksheim', 'bienen+dachs+krake': 'Hummelflug', 'bienen+baer+hirsch': 'Goldgrube',
+  'maulwurf+hirsch+waschbaer': 'Edelsteinmine', 'maulwurf+biber+hoernchen': 'Tiefbauamt', 'maulwurf+hamster+pilz': 'Trüffelschwein', 'maulwurf+eule+fuchs': 'Grubenlampe',
+  'fuchs+hase+hirsch': 'Polarstern', 'fuchs+ente+hase': 'Schneesturm', 'fuchs+krake+pilz': 'Hokuspokus', 'fuchs+eule+stinktier': 'Hexenküche',
+  'waschbaer+dachs+krake': 'Drehorgel', 'waschbaer+ente+hoernchen': 'Raketenwerkstatt', 'waschbaer+fuchs+hirsch': 'Laserlabor', 'waschbaer+hamster+hase': 'Kühlschrank', 'waschbaer+hamster+stinktier': 'Kompostanlage',
+  'ente+hase+hirsch': 'Eisvogel', 'ente+dachs+hase': 'Tanzpinguin', 'ente+fuchs+hirsch': 'Feuerwerk', 'ente+hoernchen+igel': 'Bombenstimmung', 'ente+biber+stinktier': 'Giftschnabel', 'ente+baer+bienen': 'Honigkuckuck', 'ente+hase+schaf': 'Daunenjacke',
+  'dachs+bienen+krake': 'Blaskapelle', 'dachs+fuchs+hoernchen': 'Donnerwetter', 'dachs+krake+pilz': 'Discofieber', 'dachs+fuchs+hirsch': 'Rockkonzert', 'dachs+eule+pilz': 'Schlaflied',
+  'hirsch+fuchs+hase': 'Polarlicht', 'hirsch+ente+hase': 'Weihnachtsrentier', 'hirsch+eule+fuchs': 'Sternbild', 'hirsch+fuchs+pilz': 'Waldgeist', 'hirsch+dachs+hoernchen': 'Platzhirsch',
+  'hamster+ente+hoernchen': 'Hamsterkanone', 'hamster+dachs+waschbaer': 'Hamsterrad', 'hamster+baer+bienen': 'Naschkatze', 'hamster+hase+schaf': 'Wattebausch', 'hamster+biber+maulwurf': 'Hamsterbau',
+  'krake+hase+hirsch': 'Eisrevue', 'krake+dachs+ente': 'Trapeznummer', 'krake+fuchs+hirsch': 'Zaubershow', 'krake+hoernchen+igel': 'Knallbonbon', 'krake+pilz+stinktier': 'Tintenfass', 'krake+biber+waschbaer': 'Karussell',
+  'schaf+ente+fuchs': 'Gewitterwolke', 'schaf+ente+hase': 'Schneewolke', 'schaf+eule+pilz': 'Tiefschlaf', 'schaf+hase+igel': 'Norwegerpulli', 'schaf+fuchs+hoernchen': 'Funkenwolle', 'schaf+bienen+ente': 'Zuckerwattewolke',
+  'pilz+eule+fuchs': 'Geisterstunde', 'pilz+hoernchen+stinktier': 'Stinkbovist', 'pilz+hase+hirsch': 'Schneekugel', 'pilz+dachs+krake': 'Zauberwald', 'pilz+baer+bienen': 'Honigtopf',
+};
+/** Reihenfolge, in der zwei Essenzen wirken: erst neue Angriffe, dann Zusatzwirkungen für alle Angriffe, zuletzt das Tempo */
+export const ESS_ORDER = ['hirsch', 'fuchs', 'biber', 'maulwurf', 'krake', 'schaf', 'ente', 'igel', 'bienen', 'stinktier', 'hoernchen', 'baer', 'hase', 'pilz', 'hamster', 'eule', 'dachs', 'waschbaer'];
+/** Schlüssel für eine oder zwei Essenzen, unabhängig von der Reihenfolge: '' | 'hase' | 'hirsch+hase' */
+export const mixKey = (x, y) => (!x ? y || '' : !y ? x : ESS_ORDER.indexOf(x) < ESS_ORDER.indexOf(y) ? x + '+' + y : y + '+' + x);
+export const mixOf = t => (t.es2 ? mixKey(t.es, t.es2) : t.es || '');
+for (const k in SPECIAL2) { const [c, x, y] = k.split('+'), k2 = c + '+' + mixKey(x, y); if (k2 !== k) { SPECIAL2[k2] = SPECIAL2[k]; delete SPECIAL2[k]; } }
+/** Name einer Mischung: Träger und Schlüssel aus mixKey */
+export function fusionName(carrier, mix) {
+  const k = carrier + '+' + mix, sp = SPECIAL[k] || SPECIAL2[k]; if (sp) return sp;
+  const [x, y] = mix.split('+'); if (!y) return ESS[x].pre + ESS[carrier].suf;
+  // zwei Zutaten: möglichst auf einem schönen Namen aufbauen, die andere Zutat kommt davor
+  let best = null; for (const [p, q] of [[x, y], [y, x]]) { const b = SPECIAL[carrier + '+' + q]; if (b && !b.includes(' ') && (!best || b.length < best[1].length)) best = [ESS[p].pre, b]; }
+  return best ? best.join('-') : ESS[x].pre + '-' + ESS[y].pre + ESS[carrier].suf;
+}
+/** wendet eine oder zwei Essenzen auf die Turmwerte an */
+export function applyMix(s, es, el, es2, el2) {
+  if (!es) return;
+  if (!es2) return ESS[es].f(s, el);
+  if (ESS_ORDER.indexOf(es) < ESS_ORDER.indexOf(es2)) { ESS[es].f(s, el); ESS[es2].f(s, el2); } else { ESS[es2].f(s, el2); ESS[es].f(s, el); }
 }
 /** Kraft der Essenz: abhängig davon, wie weit der Spender ausgebaut war (1–3), +1 wenn er vom Mitspieler kommt */
 export const essLevel = (a, b, partner) => (a + b >= 5 ? 3 : a + b >= 3 ? 2 : 1) + (partner ? 1 : 0);
-export const FUSE_COST = [0, 250, 900, 2800, 2800];
+export const FUSE_COST = [0, 250, 900, 2800, 2800], FUSE_COST2 = [0, 400, 1400, 4200, 4200]; // erste und zweite Zutat
 
 // Elementreaktionen: entstehen, wenn verschiedene Türme denselben Glibber treffen
 export const REACTIONS = {

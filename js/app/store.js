@@ -5,12 +5,13 @@ import { TOWERS, BUYABLE } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
+import { mixKey, mixOf } from '../data/fusion.js';
 import { damage } from './schaden.js';
 
 const KEY = 'glibberalarm.v1', SAVE = 'glibberalarm.spiel';
 const fresh = () => ({
-  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, medals: {}, best: {}, seen: {}, fus: {}, ach: {}, tut: 0,
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, tut: 0,
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, words: 1, sway: 1, auto: 0, hold: 0 },
 });
 const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
@@ -72,6 +73,9 @@ export const ACH = [
   ['fu2', 'Der Kessel brodelt', 'Entdecke 25 verschiedene Mischungen.', 4, 25, p => cnt(p.fus), 'f:baer.hase'],
   ['fu3', 'Verrückte Wissenschaft', 'Entdecke 100 verschiedene Mischungen.', 10, 100, p => cnt(p.fus), 'f:ente.hase'],
   ['fu4', 'Kombi-Buch komplett', 'Entdecke alle 306 Mischungen.', 40, 306, p => cnt(p.fus), 'f:hase.hirsch'],
+  ['fd1', 'Aller guten Dinge sind drei', 'Mische einen Turm ein zweites Mal.', 3, 1, p => p.st.fuse2, 'f:hase.hirsch+ente'],
+  ['fd2', 'Wildes Dreierlei', 'Entdecke 20 verschiedene Doppelmischungen.', 6, 20, p => cnt(p.fus2), 'f:baer.fuchs+eule'],
+  ['fd3', 'Darf es noch etwas mehr sein?', 'Entdecke 100 verschiedene Doppelmischungen.', 15, 100, p => cnt(p.fus2), 'f:pilz.krake+igel'],
   ['fup', 'Geteilte Zutaten', 'Verschmelze mit einem Turm der anderen Person.', 3, 1, p => p.st.fuseP, 'i:duo'],
   ['bau', 'Fleißig gebaut', 'Stelle 250 Türme auf.', 2, 250, p => sum(p.st.built), 'h:biber'],
   ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 4, 18, p => cnt(p.st.built), 'h:eule'],
@@ -102,7 +106,7 @@ export class Tally {
       case 'bossDead': { const k = ENEMIES[e[1]].key; st.boss[k] = (st.boss[k] || 0) + 1; break; }
       case 'place': if (e[2] === this.me) { const t = sim.byT.get(e[1]); if (t) st.built[t.t] = (st.built[t.t] || 0) + 1; this.by[e[1]] = 0; } break;
       case 'up': if (e[2] === this.me) { st.ups++; const t = sim.byT.get(e[1]); if (t && (e[3] ? t.b : t.a) === 4) st.max++; } break;
-      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { store.p.fus[t.t + '+' + e[3]] = 1; if (e[2] === this.me) st.fuse++; if (e[6]) st.fuseP++; const mein = e[2] === this.me; if (mein !== !!e[6]) this.add(e[3], e[8] - (this.by[e[7]] || 0)); delete this.by[e[7]]; if (mein) this.by[e[1]] = (this.by[e[1]] || 0) + e[8]; } break; } // Schaden der Zutat bleibt bei ihrer Art
+      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { if (e[9]) store.p.fus2[t.t + '+' + mixKey(e[9], e[3])] = 1; else store.p.fus[t.t + '+' + e[3]] = 1; if (e[2] === this.me) { st.fuse++; if (e[9]) st.fuse2++; } if (e[6]) st.fuseP++; const mein = e[2] === this.me; if (mein !== !!e[6]) this.add(e[3], e[8] - (this.by[e[7]] || 0)); delete this.by[e[7]]; if (mein) this.by[e[1]] = (this.by[e[1]] || 0) + e[8]; } break; } // Schaden der Zutat bleibt bei ihrer Art
       case 'abil': if (e[4] === this.me) st.abil++; break;
       case 'rx': st.rx++; break;
       case 'leak': this.leak += e[1]; st.leaks += e[1]; break;
@@ -110,7 +114,7 @@ export class Tally {
       case 'sell': if (e[3] === this.me) st.sold++; break;
       case 'stun': st.stuns++; break;
       case 'leave': if (e[1] !== this.me) for (const t of sim.S.tw) if (this.by[t.id] === undefined) this.by[t.id] = t.pops; break; // übernommene Türme: nur zählen, was sie ab jetzt schaffen
-      case 'roundEnd': st.rounds++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: o.t.es || 0, r: e[1] }; } this.flush(); break;
+      case 'roundEnd': st.rounds++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
     }
   }
   add(k, d) { const o = store.p.st.tpops; if (d > 0) o[k] = (o[k] || 0) + d; }
