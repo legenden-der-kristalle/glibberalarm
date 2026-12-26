@@ -27,7 +27,7 @@ export function newGame({ map, diff, seed, players }) {
   return {
     v: 1, map, diff, seed, rng: seed | 0, tick: 0, time: 0, coop: coop ? 1 : 0,
     lives, maxLives: lives, round: 1, phase: 'build', speed: 1, paused: 0, auto: 0, free: 0, wait: 0,
-    pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.66) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, fus: 0, built: 0, abil: 0, gave: 0 })),
+    pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.66) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, r0: 0, fus: 0, built: 0, abil: 0, gave: 0 })),
     nid: 1, spn: 0, grp: [], en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0,
   };
 }
@@ -66,6 +66,7 @@ export class Sim {
     this.D = DIFFS[S.diff];
     this.paths = mapPaths(S.map);
     this.ev = [];
+    for (const x of [...S.tw, ...S.pl]) if (x.r0 === undefined) x.r0 = x.pops; // Spielstände von früher
     this.st = new Map();
     this.byE = new Map(); this.byT = new Map();
     for (const e of S.en) this.byE.set(e.id, e);
@@ -291,7 +292,7 @@ export class Sim {
   }
 
   addTower(type, p, x, y, inv) {
-    const t = { id: this.S.nid++, t: type, p, x, y, a: 0, b: 0, es: 0, el: 0, cd: [], tm: 0, inv, pops: 0, sn: 0, ab: 0, bf: 0, bm: 1, ax: 0, ay: 1, lf: 0, bag: 0, fm: 0, exp: 0, par: 0, by: -1, fin: 0 };
+    const t = { id: this.S.nid++, t: type, p, x, y, a: 0, b: 0, es: 0, el: 0, cd: [], tm: 0, inv, pops: 0, r0: 0, sn: 0, ab: 0, bf: 0, bm: 1, ax: 0, ay: 1, lf: 0, bag: 0, fm: 0, exp: 0, par: 0, by: -1, fin: 0 };
     this.S.tw.push(t); this.byT.set(t.id, t);
     this.recalc();
     return t;
@@ -304,10 +305,10 @@ export class Sim {
   canFuse(a, b) { return a !== b && a.t !== b.t && !a.es && !b.es && !TOWERS[a.t].hidden && !TOWERS[b.t].hidden; }
   doFuse(a, b, lv, p, partner) {
     const from = [b.x, b.y];
-    a.es = b.t; a.el = lv; a.by = partner ? b.p : -1; a.pops += b.pops;
+    a.es = b.t; a.el = lv; a.by = partner ? b.p : -1; a.pops += b.pops; a.r0 += b.r0;
     this.S.pl[p].fus++;
     this.dropTower(b);
-    this.emit('fuse', a.id, p, b.t, from[0], from[1], partner ? 1 : 0);
+    this.emit('fuse', a.id, p, b.t, from[0], from[1], partner ? 1 : 0, b.id, b.pops);
   }
 
   // ---------- Ein Zeitschritt ----------
@@ -347,9 +348,9 @@ export class Sim {
     const S = this.S;
     this.def = roundDef(S.round);
     S.phase = 'run'; S.wait = 0;
-    for (const p of S.pl) p.ready = 0;
+    for (const p of S.pl) { p.ready = 0; p.r0 = p.pops; } // r0 = Schaden bis zum Rundenbeginn
     S.grp = this.def.map(g => ({ i: 0, n: g.n, nx: S.time + g.at }));
-    for (const t of S.tw) t.fm = 0;
+    for (const t of S.tw) { t.fm = 0; t.r0 = t.pops; }
     this.emit('round', S.round);
   }
 

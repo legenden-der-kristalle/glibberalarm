@@ -5,11 +5,12 @@ import { TOWERS, BUYABLE } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
+import { damage } from './schaden.js';
 
 const KEY = 'glibberalarm.v1', SAVE = 'glibberalarm.spiel';
 const fresh = () => ({
   v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, medals: {}, best: {}, seen: {}, fus: {}, ach: {}, tut: 0,
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, rx: 0, stuns: 0 },
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, words: 1, sway: 1, auto: 0, hold: 0 },
 });
 const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
@@ -75,6 +76,8 @@ export const ACH = [
   ['bau', 'Fleißig gebaut', 'Stelle 250 Türme auf.', 2, 250, p => sum(p.st.built), 'h:biber'],
   ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 4, 18, p => cnt(p.st.built), 'h:eule'],
   ['max', 'Ausgereizt', 'Baue 20 Türme bis zur höchsten Stufe aus.', 4, 20, p => p.st.max, 'h:fuchs'],
+  ['kr1', 'Kraftpaket', 'Ein einzelner Turm von dir macht in einer Runde 1.000 Schaden.', 3, 1e3, p => p.st.topT.n, 'i:chart'],
+  ['kr2', 'Urgewalt', 'Ein einzelner Turm von dir macht in einer Runde 10.000 Schaden.', 6, 1e4, p => p.st.topT.n, 'h:hirsch'],
   ['fae', 'Großes Kino', 'Setze 100 Fähigkeiten ein.', 3, 100, p => p.st.abil, 'i:bolt'],
   ['bos', 'Bosse weggeputzt', 'Besiege 50 Bosse.', 3, 50, p => sum(p.st.boss), 'g:11'],
   ['dra', 'Drache gezähmt', 'Besiege den Glibberdrachen.', 3, 1, p => p.st.boss.D || 0, 'g:15'],
@@ -97,18 +100,20 @@ export class Tally {
     switch (e[0]) {
       case 'pop': st.pops++; this.pops++; { const k = ENEMIES[e[3]].key; st.kinds[k] = (st.kinds[k] || 0) + 1; } break;
       case 'bossDead': { const k = ENEMIES[e[1]].key; st.boss[k] = (st.boss[k] || 0) + 1; break; }
-      case 'place': if (e[2] === this.me) { const t = sim.byT.get(e[1]); if (t) st.built[t.t] = (st.built[t.t] || 0) + 1; } break;
+      case 'place': if (e[2] === this.me) { const t = sim.byT.get(e[1]); if (t) st.built[t.t] = (st.built[t.t] || 0) + 1; this.by[e[1]] = 0; } break;
       case 'up': if (e[2] === this.me) { st.ups++; const t = sim.byT.get(e[1]); if (t && (e[3] ? t.b : t.a) === 4) st.max++; } break;
-      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { store.p.fus[t.t + '+' + e[3]] = 1; if (e[2] === this.me) st.fuse++; if (e[6]) st.fuseP++; } break; }
+      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { store.p.fus[t.t + '+' + e[3]] = 1; if (e[2] === this.me) st.fuse++; if (e[6]) st.fuseP++; const mein = e[2] === this.me; if (mein !== !!e[6]) this.add(e[3], e[8] - (this.by[e[7]] || 0)); delete this.by[e[7]]; if (mein) this.by[e[1]] = (this.by[e[1]] || 0) + e[8]; } break; } // Schaden der Zutat bleibt bei ihrer Art
       case 'abil': if (e[4] === this.me) st.abil++; break;
       case 'rx': st.rx++; break;
       case 'leak': this.leak += e[1]; st.leaks += e[1]; break;
       case 'gift': if (e[1] === this.me) st.gift += e[2]; break;
       case 'sell': if (e[3] === this.me) st.sold++; break;
       case 'stun': st.stuns++; break;
-      case 'roundEnd': st.rounds++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } this.flush(); break;
+      case 'leave': if (e[1] !== this.me) for (const t of sim.S.tw) if (this.by[t.id] === undefined) this.by[t.id] = t.pops; break; // übernommene Türme: nur zählen, was sie ab jetzt schaffen
+      case 'roundEnd': st.rounds++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: o.t.es || 0, r: e[1] }; } this.flush(); break;
     }
   }
-  /** Abschüsse je Turmart nachtragen */
-  flush() { const st = store.p.st; for (const t of this.sim.S.tw) if (t.p === this.me) { const d = t.pops - (this.by[t.id] || 0); if (d > 0) st.tpops[t.t] = (st.tpops[t.t] || 0) + d; this.by[t.id] = t.pops; } }
+  add(k, d) { const o = store.p.st.tpops; if (d > 0) o[k] = (o[k] || 0) + d; }
+  /** Schaden je Turmart nachtragen */
+  flush() { for (const t of this.sim.S.tw) if (t.p === this.me && !TOWERS[t.t].hidden) { this.add(t.t, t.pops - (this.by[t.id] || 0)); this.by[t.id] = t.pops; } }
 }

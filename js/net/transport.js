@@ -41,7 +41,7 @@ class LocalNet {
   push(p, v) { return this.set(p + '/' + String(Date.now()).padStart(15, '0') + String(this.n++).padStart(5, '0'), v); }
   del(p) { return this.set(p, null); }
   on(p, f) { const s = { p, f: () => { const v = this.at(p), j = JSON.stringify(v); if (j !== s.j) { s.j = j; f(v); } } }; this.subs.add(s); queueMicrotask(s.f); return () => this.subs.delete(s); }
-  onAdd(p, f) { const seen = new Set(), s = { p, f: () => { const o = this.at(p) || {}; for (const k of Object.keys(o).sort()) if (!seen.has(k)) { seen.add(k); f(o[k], k); } } }; this.subs.add(s); queueMicrotask(s.f); return () => this.subs.delete(s); }
+  onAdd(p, f) { const seen = new Set(), s = { p, f: () => { const o = this.at(p) || {}; for (const k of seen) if (!(k in o)) seen.delete(k); /* gelöscht: darf neu kommen, wie bei Firebase */ for (const k of Object.keys(o).sort()) if (!seen.has(k)) { seen.add(k); f(o[k], k); } } }; this.subs.add(s); queueMicrotask(s.f); return () => this.subs.delete(s); }
   async gone(p, v) { this.goneL.set(p, v); }
   async ungone(p) { this.goneL.delete(p); }
   link(f) { queueMicrotask(() => f(true)); return () => {}; }

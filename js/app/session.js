@@ -8,6 +8,8 @@ import { roundDef, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H } from '../data/maps.js';
 import { store, Tally, roundXP, addXP, hasTower, win, checkAch, MEDAL } from './store.js';
 import { audio } from './audio.js';
+import { damage, dmgOf, dmgRound, share } from './schaden.js';
+import { Analyse, damageDialog } from '../ui/schaden.js';
 import { PCOL } from '../gfx/view.js';
 
 const { max, min, hypot, floor } = Math, STEP_MAX = 8;
@@ -51,14 +53,14 @@ export class Session {
     this.t += dt; this.drv.advance(dt, this); const S = this.S; const p = this.pl; if (p && p.show) { p.ok = this.sim.canPlace(p.t, p.x, p.y) && this.mine.gold >= this.price(p.t, p.x, p.y); this.view.place = p; } else { if (this.pend && this.t > this.pend.t1) this.pend = null; this.view.place = this.pend; } // Gast: Vorschau bleibt stehen, bis der Gastgeber bestätigt
     this.view.sel = this.sel; this.view.draw(this.sim, this.drv.frac, dt, S.paused || S.phase === 'lost' ? 0 : S.speed);
     if ((this.hud -= dt) <= 0) { this.hud = 0.12; this.refresh(); }
-    for (const e of this.emos || []) { const [x, y] = this.view.stage.project(e.x, e.y, 100); e.el.style.left = x - 36 + 'px'; e.el.style.top = y - 60 + 'px'; }
+    this.ana.tick(dt); for (const e of this.emos || []) { const [x, y] = this.view.stage.project(e.x, e.y, 100); e.el.style.left = x - 36 + 'px'; e.el.style.top = y - 60 + 'px'; }
   }
   /** gewünschte Bilder pro Sekunde: im Bau und in der Pause spart das Spiel Strom */
   get fps() { const S = this.S; if (this.pl || this.t < this.busy) return 60; if (S.paused) return 15; return S.phase === 'run' ? (store.p.set.q === 'spar' ? 30 : 60) : 30; }
   price(k, x, y) { return this.sim.cost(this.me, TOWERS[k].cost, x, y); }
   keep() { if (this.link) { if (this.me === 0) store.saveCoop({ code: this.link.code, S: this.S }); return; } if (this.S.phase === 'build' || !this.cp) this.cp = this.sim.serialize(); store.saveGame({ S: this.S, cp: this.S.phase === 'build' ? undefined : this.cp, me: this.me, t: Date.now() }); } // cp = Stand vor der Runde, für „Runde wiederholen“
   /** neuer Spielstand vom Gastgeber: Ansicht darauf umstellen */
-  swap(sim, drv) { this.sim = sim; this.drv = drv; this.tally.sim = sim; const v = this.view; v.reset(); for (const t of sim.S.tw) v.towerView(t).born = -9; this.select(sim.byT.has(this.sel) ? this.sel : 0); this.gs = ''; this.abs = null; this.hud = 0; this.closeAsk(); const ph = sim.S.phase; if (ph === 'build' || ph === 'run') { this.over = 0; if (this.ed) this.ed.close(); } else if (!this.over) this.finish(ph === 'won'); this.duoBar(); }
+  swap(sim, drv) { this.sim = sim; this.drv = drv; this.tally.sim = sim; const v = this.view; v.reset(); for (const t of sim.S.tw) v.towerView(t).born = -9; this.select(sim.byT.has(this.sel) ? this.sel : 0); this.gs = ''; this.abs = null; this.hud = 0; this.ana.reset(); this.closeAsk(); const ph = sim.S.phase; if (ph === 'build' || ph === 'run') { this.over = 0; if (this.ed) this.ed.close(); } else if (!this.over) this.finish(ph === 'won'); this.duoBar(); }
   /** Mitspieler nicht erreichbar */
   away(on) {
     if (this.aw) { this.aw.close(); this.aw = null; } if (!on || this.dead) return; const n = this.link.mateName, self = !this.link.up_; this.aw = dialog(self ? 'Keine Verbindung' : 'Warte auf ' + n, h('p', self ? 'Deine Internetverbindung ist weg. Sobald sie wieder da ist, geht es weiter.' : `${n} ist gerade nicht erreichbar. Sobald die Verbindung steht, geht es von selbst weiter.`), [btn('gelb', 'Allein weiterspielen', () => this.alone()), btn('grau', 'Zum Menü', () => this.app.leaveGame())], { fest: 1 });
@@ -116,6 +118,7 @@ export class Session {
     setTimeout(() => { if (!this.dead && this.S.phase === 'build') this.keep(); }, 60);
     if (this.bonus) { this.mel([ico('coin'), h('p', `Runde ${r} geschafft: +${num(this.bonus)} Gold`)], 1900, 'r'); this.bonus = 0; }
     if (this.tut === 0 && this.tutN === 1) { this.tutN = 2; this.tutor(3); } else if (this.tut === 4 && r >= 4 && new Set(S.tw.map(t => t.t)).size > 1) this.tutor(5);
+    if (r > 1 && !this.tut && !this.tutN && !store.p.seen.ana && !this.ana.on) { store.p.seen.ana = 1; this.mel([ico('chart'), h('div', h('h3', 'Schadensanalyse'), h('p', 'Tippe oben auf die drei Balken. Dann klappt eine Liste auf, welcher Turm wie viel Schaden macht. Noch ein Tipp, und sie ist wieder weg.'))], 6500); }
     this.keepAwake(S.auto);
   }
   rankUp(u) { audio.play('neu'); this.mel([h('span.zahl', { style: 'font:900 30px Londrina Solid' }, u.r), h('div', h('h3', 'Neuer Rang!'), h('p', [u.t.length ? `Neu im Laden: ${u.t.map(k => TOWERS[k].name).join(', ')}. ` : '', u.m.length ? `Neue Karte: ${u.m.map(k => MAPS[k].name).join(', ')}. ` : '', 'Dazu 1 Goldeichel.'])), ...u.t.map(k => hero(k))], 5200); if (u.t.length) this.paintShop(); }
@@ -129,7 +132,7 @@ export class Session {
     E.lives = h('span'); E.gold = h('span'); E.round = h('span'); E.cake = h('.pill', { title: 'Kuchen' }, ico('cake'), E.lives);
     E.hl = h('.hud#hl', E.cake, h('.pill', { title: 'Gold' }, ico('coin'), E.gold), h('.pill', { title: 'Runde' }, ico('clock'), E.round));
     E.speed = btn('gelb', ico('fast1'), () => this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }), { title: 'Tempo', 'aria-label': 'Tempo ändern' }); E.auto = btn('grau', 'Auto', () => { const v = this.S.auto ? 0 : 1; if (!this.link) store.p.set.auto = v; this.cmd({ k: 'auto', v }); }, { title: 'Runden automatisch starten' }); E.auto.classList.add('mini'); E.pause = btn('blau', ico('pause'), () => this.pauseMenu(), { title: 'Pause', 'aria-label': 'Pause' }); for (const b of [E.speed, E.pause]) b.classList.add('rund');
-    E.hr = h('.hud#hr', E.auto, E.speed, E.pause);
+    this.ana = new Analyse(this); E.hr = h('.hud#hr', this.ana.btn, E.auto, E.speed, E.pause);
     E.waren = h('.roll'); E.shop = h('#shop', E.waren); E.go = btn('gruen', '', () => this.start(), { id: 'go', ton: 'klick' });
     E.vor = h('#vor'); E.abil = h('#abil'); E.hin = h('#hin', { 'aria-live': 'polite' }); E.duo = h('#duo'); r.append(E.hl, E.hr, E.duo, E.vor, E.abil, E.shop, E.go, E.hin); for (const x of r.children) if (!['hin', 'abil', 'hl', 'hr'].includes(x.id)) x.style.pointerEvents = 'auto';
     document.getElementById('ui').append(r); this.paintShop(); this.duoBar(); this.refresh(1); if (this.tut) this.tutor(1);
@@ -158,12 +161,13 @@ export class Session {
       if (this.pingM) { this.pingM = 0; this.duoBar(); if (x > 0 && y > 0 && x < W && y < H) this.cmd({ k: 'ping', x: Math.round(x), y: Math.round(y) }); return; }
       const id = this.view.towerAt(this.sim, e.clientX, e.clientY, e.pointerType !== 'mouse'); audio.play('klick', 0.6); this.select(id === this.sel ? 0 : id);
     });
+    on(cv, 'touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // sonst trifft derselbe Fingertipp noch einen Knopf, der gerade erst unter dem Finger erscheint
     on(cv, 'pointercancel', e => { if (d && d.id === e.pointerId) { d = null; if (this.pl && !this.pl.drag) this.pl.show = 0; } }); on(cv, 'contextmenu', e => { e.preventDefault(); if (this.pl) this.unplace(); else this.select(0); });
     on(window, 'keydown', e => this.key(e)); on(this.root, 'pointerdown', () => { this.hold = 1; }, true); for (const k of ['pointerup', 'pointercancel']) on(window, k, () => { this.hold = 0; }, true); // während eines Fingerdrucks nichts unter dem Finger austauschen
   }
   key(e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key; if (topDialog()) { if (k === 'Escape' && !topDialog().fest) topDialog().close(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (k === ' ') { e.preventDefault(); if (this.S.phase === 'build') this.start(); else this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }); } else if (k === 'Escape') { if (this.pl) this.unplace(); else if (this.sel) this.select(0); else this.pauseMenu(); } else if (k === 'p') this.pauseMenu();
+    if (k === ' ') { e.preventDefault(); if (this.S.phase === 'build') this.start(); else this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }); } else if (k === 'Escape') { if (this.pl) this.unplace(); else if (this.sel) this.select(0); else this.pauseMenu(); } else if (k === 'p') this.pauseMenu(); else if (k === 's') this.ana.toggle();
     else if (/^[1-9]$/.test(k)) { const l = BUYABLE.filter(hasTower)[+k - 1]; if (l) this.pick(l); } else if (this.sel && (k === 'q' || k === 'w')) this.upgrade(k === 'w' ? 1 : 0); else if (this.sel && (k === 'Delete' || k === 'x')) this.sell(); else if (this.sel && k === 'Tab') { e.preventDefault(); this.target(1); } else if (this.sel && k === 'f') this.fuseList(); else if (k === 'a') this.useAb(0);
   }
   /** Turm aus dem Laden: antippen und Platz wählen, oder direkt aufs Feld ziehen */
@@ -230,9 +234,9 @@ export class Session {
     const S = this.S, t = this.sim.byT.get(this.sel); if (!t) return; const T = TOWERS[t.t], own = t.p === this.me, s = this.sim.st.get(t.id), gold = this.mine.gold, st = [0, 1].map(p => { const l = p ? T.B : T.A, i = p ? t.b : t.a, can = this.sim.canUp(t, p), c = can ? this.sim.upCost(t, p) : 0; return { l, i, can, c, arm: gold < c }; });
     const cands = this.fus ? S.tw.filter(u => this.sim.canFuse(t, u)).map(u => u.id + ':' + essLevel(u.a, u.b, u.p !== this.me) + (gold >= this.sim.fuseCost(this.me, essLevel(u.a, u.b, u.p !== this.me)) ? 1 : 0)).join() : '';
     const sig = [t.id, t.a, t.b, t.es, t.tm, st[0].arm, st[1].arm, st[0].c, st[1].c, this.fus, cands, this.sellT > this.t, own, s && s.supported, S.ask ? 1 : 0].join('|');
-    if (this.popEl) { const v = short(t.pops); if (this.popEl.__v !== v) { this.popEl.__v = v; this.popEl.textContent = v; } } if (this.pan && (sig === this.psig || this.hold)) return; const oldTop = this.pan && this.psig.split('|')[9] === '' + this.fus ? (this.pan.querySelector('.inh') || {}).scrollTop : 0; this.psig = sig;
-    const at = this.view.stage.project(t.x, t.y), side = this.port ? (at[1] > innerHeight * 0.5 ? 'oben' : 'unten') : at[0] > (innerWidth - 100) / 2 ? 'links' : 'rechts', p = h(`#panel.${side}`, { style: 'pointer-events:auto' + (this.pan ? ';animation:none' : '') }); this.popEl = h('span', short(t.pops));
-    const kop = h('.kop', hero(t.t, t.a, t.b, t.es), h('.grow', h('h3', this.tname(t)), h('.row.klein', { style: 'gap:4px' }, h('span', 'Geplatzt:'), this.popEl), S.pl.length > 1 && !own ? h('.klein.leise', 'gehört ' + this.name(t.p)) : null)), zu = btn('grau', ico('x'), () => this.select(0), { 'aria-label': 'Schließen' }); zu.classList.add('rund', 'zu'); p.append(kop, zu);
+    if (this.popEl) this.popTxt(t); if (this.pan && (sig === this.psig || this.hold)) return; const oldTop = this.pan && this.psig.split('|')[9] === '' + this.fus ? (this.pan.querySelector('.inh') || {}).scrollTop : 0; this.psig = sig;
+    const at = this.view.stage.project(t.x, t.y), side = this.port ? (at[1] > innerHeight * 0.5 ? 'oben' : 'unten') : at[0] > (innerWidth - 100) / 2 ? 'links' : 'rechts', p = h(`#panel.${side}`, { style: 'pointer-events:auto' + (this.pan ? ';animation:none' : '') }); this.popEl = [h('span'), h('span')]; this.popTxt(t);
+    const kop = h('.kop', hero(t.t, t.a, t.b, t.es), h('.grow', h('h3', this.tname(t)), h('.klein', this.popEl[0], h('br'), this.popEl[1]), S.pl.length > 1 && !own ? h('.klein.leise', 'gehört ' + this.name(t.p)) : null)), zu = btn('grau', ico('x'), () => this.select(0), { 'aria-label': 'Schließen' }); zu.classList.add('rund', 'zu'); p.append(kop, zu);
     if (this.fus) p.append(this.fuseBody(t));
     else if (!own) p.append(h('.inh', h('p.klein', T.desc), t.es ? h('p.klein', h('b', ESS[t.es].t + ': '), ESS[t.es].d) : null));
     else {
@@ -245,6 +249,7 @@ export class Session {
     if (this.pan) this.pan.replaceWith(p); else this.root.append(p); this.pan = p; for (const [c, k] of [['tl', 'links'], ['tr', 'rechts'], ['to', 'oben'], ['tu', 'unten']]) this.root.classList.toggle(c, side === k); // Hinweise weichen der Tafel aus
     if (oldTop) { const i = p.querySelector('.inh'); if (i) i.scrollTop = oldTop; }
   }
+  popTxt(t) { const S = this.S, r = dmgOf(t, 0), a = ['Schaden: ' + short(t.pops), `Runde ${max(1, dmgRound(S))}: ${short(r)} (${share(r, S.pl.reduce((n, p) => n + dmgOf(p, 0), 0))})`]; a.forEach((v, i) => { const e = this.popEl[i]; if (e.__v !== v) { e.__v = v; e.textContent = v; } }); }
   upgrade(k) { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me || !this.sim.canUp(t, k)) return; if (this.mine.gold < this.sim.upCost(t, k)) return this.deny('Dafür reicht das Gold noch nicht.'); this.cmd({ k: 'up', id: t.id, path: k }); this.busy = this.t + 1; }
   target(d) { const t = this.sim.byT.get(this.sel); if (t && t.p === this.me) { this.cmd({ k: 'tgt', id: t.id, m: (t.tm + d + 4) % 4 }); this.hud = 0.04; } }
   sell() { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me) return; if (this.sellT > this.t) { this.cmd({ k: 'sell', id: t.id }); this.select(0); } else { this.sellT = this.t + 2.2; this.panel(); } }
@@ -276,14 +281,14 @@ export class Session {
   // ---------- Pause, Ende ----------
   pauseMenu() {
     if (this.over && this.endD) return this.endD(); if (this.pm) return; this.unplace(); this.cmd({ k: 'pause', v: 1 }); const S = this.S, M = MAPS[S.map];
-    const d = this.pm = dialog('Pause', [h('p.mitte', `${M.name} · ${DIFFS[S.diff].name} · Runde ${S.round}`), h('.col.pm', btn('gruen', [ico('play'), 'Weiter'], () => d.close()), btn('blau', [ico('gear'), 'Einstellungen'], () => this.app.settings()), btn('lila', [ico('book'), 'Waldbuch'], () => this.app.book()), this.link ? btn('rot', [ico('back'), 'Spiel verlassen'], async () => { if (await ask('Spiel verlassen?', `${this.name(1 - this.me)} kann allein weiterspielen. Alle Türme bleiben stehen.`, 'Verlassen')) { d.stay = 1; d.close(); this.app.leaveGame(); } }) : btn('gelb', [ico('save'), 'Speichern und beenden'], () => { d.stay = 1; d.close(); this.app.quitGame(); }), this.link ? null : btn('rot', 'Neu starten', async () => { if (await ask('Neu starten?', 'Der aktuelle Stand geht verloren.', 'Neu starten')) { d.stay = 1; d.close(); this.app.restart(); } }))], [], { zu: () => { this.pm = null; if (!d.stay && !this.dead && this.S.paused) this.cmd({ k: 'pause', v: 0 }); } });
+    const d = this.pm = dialog('Pause', [h('p.mitte', `${M.name} · ${DIFFS[S.diff].name} · Runde ${S.round}`), h('.col.pm', btn('gruen', [ico('play'), 'Weiter'], () => d.close()), btn('blau', [ico('gear'), 'Einstellungen'], () => this.app.settings()), btn('lila', [ico('book'), 'Waldbuch'], () => this.app.book()), btn('blau', [ico('chart'), 'Schaden'], () => damageDialog(this, 0), { title: 'Schadensanalyse' }), this.link ? btn('rot', [ico('back'), 'Spiel verlassen'], async () => { if (await ask('Spiel verlassen?', `${this.name(1 - this.me)} kann allein weiterspielen. Alle Türme bleiben stehen.`, 'Verlassen')) { d.stay = 1; d.close(); this.app.leaveGame(); } }) : btn('gelb', [ico('save'), 'Speichern und beenden'], () => { d.stay = 1; d.close(); this.app.quitGame(); }), this.link ? null : btn('rot', 'Neu starten', async () => { if (await ask('Neu starten?', 'Der aktuelle Stand geht verloren.', 'Neu starten')) { d.stay = 1; d.close(); this.app.restart(); } }))], [], { zu: () => { this.pm = null; if (!d.stay && !this.dead && this.S.paused) this.cmd({ k: 'pause', v: 0 }); } });
   }
   /** Spielende; wieder = nur anzeigen (nach Neuladen oder Wiedereinstieg), nichts noch einmal gutschreiben */
   finish(won, wieder) {
-    const S = this.S, D = DIFFS[S.diff], st = store.p.st; this.over = 1; this.unplace(); this.select(0); this.keepAwake(0); store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop); st.wins++; if (coop) st.coopWins++; } for (const a of checkAch()) this.achieved(a); store.save(); const r = won ? S.round - 1 : S.round, pops = S.pl.map((p, i) => S.tw.filter(t => t.p === i).reduce((n, t) => n + t.pops, 0)), best = [...S.tw].sort((a, b) => b.pops - a.pops)[0];
+    const S = this.S, D = DIFFS[S.diff], st = store.p.st; this.over = 1; this.unplace(); this.select(0); this.keepAwake(0); store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop); st.wins++; if (coop) st.coopWins++; } for (const a of checkAch()) this.achieved(a); store.save(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0];
     this.endD = () => {
       if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); };
-      const body = [won ? h('.row.mitte', h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal })) : h('.row.mitte', glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross')), h('p.mitte', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), won && rw ? h('.row.mitte', h('.pill', ico('acorn'), '+' + rw.n), rw.first ? h('span', `Neue Medaille: ${D.medal}`) : null) : null, h('.row.mitte.wrap.klein', h('span', `Erfahrung: +${num(this.xp)}`), ...S.pl.map((p, i) => h('span', `${S.pl.length > 1 ? p.name || 'Person ' + (i + 1) : 'Geplatzt'}: ${short(pops[i])}`)), best ? h('span', `Bester Turm: ${this.tname(best)}`) : null)];
+      const body = [won ? h('.row.mitte', h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal })) : h('.row.mitte', glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross')), h('p.mitte', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), won && rw ? h('.row.mitte', h('.pill', ico('acorn'), '+' + rw.n), rw.first ? h('span', `Neue Medaille: ${D.medal}`) : null) : null, h('.row.mitte.wrap.klein', h('span', `Erfahrung: +${num(this.xp)}`), ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null), h('.row.mitte', (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];
       const bs = [], raum = this.link && this.link.st === 'lobby'; if (raum) body.push(h('p.mitte', `${this.name(1 - this.me)} wartet schon im Raum.`)); if (won && !raum) bs.push(btn('gruen', [ico('play'), 'Freispiel'], go(() => { this.cmd({ k: 'free' }); this.gs = ''; }))); else if (!this.link && S.diff !== 'albtraum' && this.cp) bs.push(btn('gruen', 'Runde wiederholen', go(() => this.app.resume(JSON.parse(this.cp), this.me))));
       if (!this.link) bs.push(btn('gelb', 'Neues Spiel', go(() => this.app.restart()))); if (this.link) bs.push(btn('gelb', 'Zurück in den Raum', go(() => this.app.toLobby()))); bs.push(btn('grau', this.link ? 'Beenden' : 'Zum Menü', go(() => (this.link ? this.app.leaveGame() : this.app.quitGame())))); this.ed = dialog(won ? 'Gewonnen!' : 'Alles weggeglibbert!', body, bs, { fest: 1 });
     }; setTimeout(() => { if (!this.dead) this.endD(); }, wieder ? 200 : won ? 1500 : 1900); this.gs = '';
