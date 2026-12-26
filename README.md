@@ -10,7 +10,9 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 
 ## Spielen
 
-Auf GitHub: *Settings → Pages → Deploy from a branch → `main` / `(root)`*. Nach ein, zwei Minuten liegt das Spiel unter `https://<konto>.github.io/<repository>/`.
+**<https://legenden-der-kristalle.github.io/glibberalarm/>**
+
+Die Seite kommt direkt aus diesem Repository: *Settings → Pages → Deploy from a branch → `main` / `(root)`*. Jede hochgeladene Änderung ist nach ein, zwei Minuten online.
 
 Auf dem eigenen Rechner: `npm start`, dann `http://localhost:8123` öffnen. Es gibt keinen Bauschritt und keine Abhängigkeiten.
 
