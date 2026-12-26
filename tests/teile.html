@@ -1,0 +1,5 @@
+<!doctype html><meta charset=utf8><canvas id=c></canvas><script type=module>
+// Zählt die Dreiecke je Modell und Karte, damit keine Deko unnötig Akku kostet
+import { Build, PROPS } from '../js/gfx/props.js'; import '../js/gfx/deko.js'; import { THEMES } from '../js/gfx/themen.js';
+const th = { moos: ['#5cbf45', '#a5ea74'], ...THEMES.grotte, ...THEMES.wiese }, out = []; for (const k in PROPS) { if (k === 'gate') continue; const b = new Build(3); b.spins = []; PROPS[k](b, 0, 0, 0, 20, th); out.push([k, b.ix.length / 3, b.ih.length / 3]); } window.teile = out.sort((a, b) => b[1] - a[1]);
+</script>

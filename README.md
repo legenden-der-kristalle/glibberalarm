@@ -4,7 +4,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 
 - 18 Türme mit je zwei Ausbauwegen, 17 Fähigkeiten
 - 306 Mischungen: zwei verschiedene Türme verschmelzen zu einem neuen
-- 8 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende
+- 16 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende
 - Zu zweit online über einen Raumcode mit vier Buchstaben
 - Keine Käufe, keine Werbung, kein Tracking. Alles wird erspielt.
 

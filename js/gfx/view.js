@@ -13,8 +13,8 @@ import { SHOT, splat, SPLAT_N, puddle, drop, BOOM, BOOM_N, boom, FX, BIT, DECAL 
 import { INK, PAPER } from '../art/ink.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
-import { W, H, MAPS } from '../data/maps.js';
-import { airPos, mapPaths, TPS } from '../sim/sim.js';
+import { TPS } from '../sim/sim.js';
+import { TURN, FW, FH, CX, CY, setTurn, toView, toField, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
 import { pathAt } from '../sim/path.js';
 
 const HS = 0.76, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2, sqrt } = Math, P2 = PI * 2;
@@ -64,7 +64,7 @@ class RangeRing {
     this.m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: 'uniform float r; varying vec2 q; void main(){ q = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * vec3(r + 5., 1., r + 5.), 1.); }', fragmentShader: `uniform vec3 c; uniform float r; uniform float uT; uniform float a; varying vec2 q; void main(){ float d = length(q) * (r + 5.), f = fwidth(d), k = abs(d - r); float an = atan(q.y, q.x) * r / 13. + uT * 1.6; float dash = smoothstep(-.1, .1, sin(an * 3.14159) + .35);
       float ink = 1. - smoothstep(4., 4. + f, k), li = (1. - smoothstep(2.2, 2.2 + f, k)); vec4 o = vec4(c, d < r ? .17 : 0.); o = mix(o, vec4(.169,.114,.227,.85), ink * dash); o = mix(o, vec4(c, 1.), li * dash); o.a *= a; if (o.a < .01) discard; gl_FragColor = o; }` })); this.m.renderOrder = 6; this.m.visible = false; scene.add(this.m);
   }
-  set(x, y, h, r, col, a = 1) { this.m.visible = true; this.m.position.set(x - W / 2, h + 1.2, y - H / 2); this.u.r.value = r; this.u.c.value.set(col); this.u.a.value = a; }
+  set(x, y, h, r, col, a = 1) { this.m.visible = true; this.m.position.set(x - CX, h + 1.2, y - CY); this.u.r.value = r; this.u.c.value.set(col); this.u.a.value = a; }
   off() { this.m.visible = false; }
 }
 
@@ -76,6 +76,8 @@ class Inst {
   end() { this.a.count = this.c; this.a.visible = this.c > 0; this.a.instanceMatrix.needsUpdate = true; if (this.a.instanceColor) this.a.instanceColor.needsUpdate = true; if (this.b) { this.b.count = this.c; this.b.visible = this.c > 0; } }
 }
 
+/** wie viele Falter, Blätter, Flocken … je Karte unterwegs sind */
+const LEBEN = { falter: 7, libelle: 5, laub: 11, bluete: 15, konfetti: 13, moewe: 3, flocke: 26, stern: 13, funke: 15, blase: 15 };
 export class View {
   constructor(cv, o = {}) {
     this.q = { hi: 1, particles: 1, sway: 1, words: 1, shake: 1, ...o };
@@ -133,10 +135,12 @@ export class View {
 
   // ---------- Karte ----------
   setMap(key) {
-    if (this.world && this.world.key === key) return this.reset();
+    if (this.world && this.world.key === key && this.world.turn === TURN) return this.reset();
     if (this.world) { this.stage.scene.remove(this.world.group); this.world.dispose(); }
     this.world = buildWorld(key); this.stage.scene.add(this.world.group); this.stage.mood(this.world.th.dark); this.amb0 = this.stage.amb.intensity; this.sun0 = this.stage.sun.intensity; this.reset();
   }
+  /** Hochformat: Buch gedreht aufschlagen. Das Spiel läuft dabei weiter, nur die Welt wird neu gebaut */
+  turn(on) { if (!!on === !!TURN) return; const { sel, place } = this; setTurn(on); this.stage.lamp(); if (this.world) { this.setMap(this.world.key); this.sel = sel; this.place = place; } }
   reset() { for (const a of [this.fx, this.part, this.pud, this.beam, this.txt, this.lat, this.ghosts]) a.length = 0; this.tv.clear(); this.ev.clear(); this.sv.clear(); this.sel = 0; this.place = null; this.cake = 0; this.dim = 0; this.stage.shake = 0; this.world.setCake(1); this.dirty = 1; }
   hgt(x, y) { return this.world.height(x, y); }
 
@@ -152,7 +156,7 @@ export class View {
 
   // ---------- Ereignisse der Simulation ----------
   event(sim, e) {
-    const S = sim.S, F = this;
+    sim = seenSim(sim, e[0] === 'abil' ? 2 : 0); e = seenEvent(e); const F = this;
     switch (e[0]) {
       case 'shoot': F.shoot(sim, e[1], e[2], e[3]); break;
       case 'nova': F.strike(sim, e[5], 0); F.nova(sim, e[1], e[2], e[3], e[4], e[5]); break;
@@ -183,7 +187,7 @@ export class View {
     }
   }
   near(x, y) { let b = null, q = 900; for (const v of this.tv.values()) { const d = (v.x - x) ** 2 + (v.y - y) ** 2; if (d < q) { q = d; b = v; } } return b; }
-  towerView(t) { let v = this.tv.get(t.id); if (!v) { v = { id: t.id, x: t.x, y: t.y, h: this.hgt(t.x, t.y), dir: t.x > W / 2 ? -1 : 1, turn: 0, at: -1, k: 1, sq: 0, vs: 0, born: -9, fl: 0, ph: rnd() * 9, bl: 2 + rnd() * 5, lf: -9, lean: 0, air: 0, iv: 1, seen: 0 }; v.turn = v.dir; this.tv.set(t.id, v); } return v; }
+  towerView(t) { t = tower(t); let v = this.tv.get(t.id); if (!v) { v = { id: t.id, x: t.x, y: t.y, h: this.hgt(t.x, t.y), dir: t.x > CX ? -1 : 1, turn: 0, at: -1, k: 1, sq: 0, vs: 0, born: -9, fl: 0, ph: rnd() * 9, bl: 2 + rnd() * 5, lf: -9, lean: 0, air: 0, iv: 1, seen: 0 }; v.turn = v.dir; this.tv.set(t.id, v); } return v; }
 
   // ---------- Angriffe ----------
   strike(sim, id, idx) { // Schlagbild auslösen
@@ -266,7 +270,7 @@ export class View {
     if (i >= 7 && rnd() < 0.05) F.word(rnd() < 0.5 ? 'PLOPP' : 'ZACK', x, y, 0.55);
   }
   /** läuft in Wellen über den ganzen Weg */
-  sweep(key, x, y, step, sp, fn) { mapPaths(key).forEach(p => { for (let i = 8; i < p.xs.length - 4; i += step) { const X = p.xs[i], Y = p.ys[i]; if (X < 0 || X > W || Y < 0 || Y > H) continue; const d = hypot(X - x, Y - y) / sp; this.later(d, () => fn(X + (rnd() - 0.5) * 14, Y + (rnd() - 0.5) * 14)); } }); }
+  sweep(key, x, y, step, sp, fn) { paths(key).forEach(p => { for (let i = 8; i < p.xs.length - 4; i += step) { const X = p.xs[i], Y = p.ys[i]; if (X < 0 || X > CX * 2 || Y < 0 || Y > CY * 2) continue; const d = hypot(X - x, Y - y) / sp; this.later(d, () => fn(X + (rnd() - 0.5) * 14, Y + (rnd() - 0.5) * 14)); } }); }
   abilityFx(sim, k, x, y, id) {
     const F = this, m = sim.S.map, v = F.near(x, y); if (v) { v.sq += 0.7; v.fl = 0.5; }
     F.decal('welle', x, y, 0.3, 0.7, { gr: 5, u: 1, r: 0 }); F.shake(6);
@@ -276,11 +280,11 @@ export class View {
       case 'stinkbombe': F.sweep(m, x, y, 14, 800, (X, Y) => { F.anim('dunstg', X, Y, 16, 1.1 + rnd() * 0.5, { fps: 8 }); F.decal('gift', X, Y, 0.6, 5, { u: 2, a: 0.7 }); }); break;
       case 'beute': for (let i = 0; i < 42; i++) F.later(i * 0.018, () => F.bit(i % 3 ? 'muenze' : 'muenze2', x, y, 40, { vx: (rnd() - 0.5) * 260, vy: (rnd() - 0.5) * 160, vh: 330 + rnd() * 190, s: 0.95, l: 1.5 })); break;
       case 'winter': F.sweep(m, x, y, 13, 1100, (X, Y) => { F.decal('eisfleck', X, Y, 0.7, 5.2, { u: 2 }); F.anim('frost', X, Y, 26, 1.4, { fps: 10 }); }); F.snow = F.now + 5; break;
-      case 'flut': F.shake(14); mapPaths(m).forEach(p => { const n = p.xs.length; for (let i = n - 6; i > 6; i -= 9) F.later((n - i) / n * 0.8, () => { F.anim('*frost', p.xs[i], p.ys[i], 14, 0.62, { fps: 15 }); F.spray('wasser', p.xs[i], p.ys[i], 12, 4, 120, 230, { s: 1 }); }); }); break;
+      case 'flut': F.shake(14); paths(m).forEach(p => { const n = p.xs.length; for (let i = n - 6; i > 6; i -= 9) F.later((n - i) / n * 0.8, () => { F.anim('*frost', p.xs[i], p.ys[i], 14, 0.62, { fps: 15 }); F.spray('wasser', p.xs[i], p.ys[i], 12, 4, 120, 230, { s: 1 }); }); }); break;
       case 'phoenix': F.anim('*feuer', x, y, 40, 1.5, { fps: 13 }); for (let i = 0; i < 14; i++) F.anim('flammchen', x + (rnd() - 0.5) * 90, y + (rnd() - 0.5) * 60, 10 + rnd() * 80, 1.4, { d: rnd() * 0.4, fps: 10 }); break;
       case 'turbo': case 'wirbel': { const all = k === 'wirbel'; if (all) { F.word('TRUMM', x - 70, y + 10, 1.4); F.later(0.22, () => F.word('TRUMM', x + 70, y - 20, 1.4)); F.later(0.44, () => F.word('TRUMM', x, y - 60, 1.7)); } else F.word('WRUMM', x, y, 1.6); for (let i = 0; i < (all ? 5 : 2); i++) F.later(i * 0.2, () => { F.decal('welle', x, y, 0.5, 0.7, { gr: all ? 9 : 5, u: 1, r: 0 }); F.shake(5); }); // die Druckwelle läuft von Turm zu Turm
         for (const t of sim.S.tw) { const d = hypot(t.x - x, t.y - y); if (all || d < 260) F.later(d / 800, () => { F.anim('*licht', t.x, t.y, 34, 0.85); F.spray(all ? ['note1', 'note2'] : 'pfeil', t.x, t.y, 44, 9, 110, 190, { s: 1.15, g: 90, l: 1.2, vr: 1, r: 0 }); F.towerView(t).sq += 0.55; }); } break; }
-      case 'teppich': for (let i = 0; i < 46; i++) { const ps = mapPaths(m), p = ps[i % ps.length], q = floor(rnd() * p.xs.length), X = p.xs[q], Y = p.ys[q]; F.later(i * 0.022, () => { F.ghosts.push({ shot: 'ei', x: X, y: Y, x1: X, y1: Y, h0: 460, h1: 8, t: 0, l: 0.3, s: 1.5, fall: 1 }); F.later(0.3, () => { F.anim('*ei', X, Y, 12, 0.95, {}); F.decal('honig', X, Y, 0.55, 3, { u: 2 }); }); }); } break;
+      case 'teppich': for (let i = 0; i < 46; i++) { const ps = paths(m), p = ps[i % ps.length], q = floor(rnd() * p.xs.length), X = p.xs[q], Y = p.ys[q]; F.later(i * 0.022, () => { F.ghosts.push({ shot: 'ei', x: X, y: Y, x1: X, y1: Y, h0: 460, h1: 8, t: 0, l: 0.3, s: 1.5, fall: 1 }); F.later(0.3, () => { F.anim('*ei', X, Y, 12, 0.95, {}); F.decal('honig', X, Y, 0.55, 3, { u: 2 }); }); }); } break;
       case 'ruelps': F.word('RÜLPS', x, y, 1.6); F.shake(18); for (let i = 0; i < 4; i++) F.decal(i % 2 ? 'ring' : 'welle', x, y, 0.4, 0.9, { gr: 9, u: 1, d: i * 0.1, r: 0, c: [0.75, 0.84, 0.36] }); for (let i = 0; i < 26; i++) { const a = rnd() * P2, q = 40 + rnd() * 200; F.anim('dunstg', x + cos(a) * q, y + sin(a) * q, 20, 1 + rnd() * 0.5, { d: q / 700, fps: 10, vx: cos(a) * 160, vy: sin(a) * 160 }); } break;
       case 'verkehrt': F.sweep(m, x, y, 16, 900, (X, Y) => F.bit('spirale', X, Y, 24, { vh: 26, g: 0, vr: -10, s: 1.6, l: 1.4 })); break;
       case 'mond': F.dim = 1.6; F.ghosts.push({ moon: 1, x: x, y: y, x1: x, y1: y, h0: 300, h1: 330, t: 0, l: 1.5, s: 1 }); F.sweep(m, x, y, 12, 700, (X, Y) => F.anim('*lila', X, Y, 18, 0.6, { d: 0.35, fps: 13 })); F.shake(10); break;
@@ -292,24 +296,43 @@ export class View {
   // ---------- Bild zusammensetzen ----------
   /** a = Anteil zwischen zwei Simulationsschritten, dt = vergangene Zeit in s, sp = Spieltempo (0 = Pause) */
   draw(sim, a, dt, sp = 1) {
-    const S = sim.S, F = this, st = F.stage, g = dt * min(3, max(sp, 0)); F.now += g; TIME.value += sp ? dt : dt * 0.3; F.tick++; F.budget = sp && S.en.length > 60 ? 4 : 9; F.bob = TIME.value;
+    sim = seenSim(sim, 1); const S = sim.S, F = this, st = F.stage, g = dt * min(3, max(sp, 0)); F.now += g; TIME.value += sp ? dt : dt * 0.3; F.tick++; F.budget = sp && S.en.length > 60 ? 4 : 9; F.bob = TIME.value;
     if (F.lat.length) { const due = F.lat.filter(l => l[0] <= F.now); if (due.length) { F.lat = F.lat.filter(l => l[0] > F.now); for (const l of due) l[1](); } }
     st.shake *= Math.pow(0.0016, dt); if (st.shake < 0.3) st.shake = 0;
     F.par[0] += (F.parT[0] - F.par[0]) * min(1, dt * 3); F.par[1] += (F.parT[1] - F.par[1]) * min(1, dt * 3); st.sway[0] = F.q.sway ? F.par[0] * 0.035 : 0; st.sway[1] = F.q.sway ? F.par[1] * 0.02 : 0;
     F.dim = max(0, F.dim - g); const dm = 1 - min(1, F.dim * 3) * 0.55; st.amb.intensity = F.amb0 * dm; st.sun.intensity = F.sun0 * dm;
     if (F.world.setCake(S.maxLives > 1 ? S.lives / S.maxLives : S.lives > 0 ? 1 : 0)) F.dirty = 1;
     for (const b of [F.dec, F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air, F.stump, F.band, F.pad, F.leaf, F.berry, F.trap, F.logs, F.rib, F.grd]) b.begin();
-    F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a); F.fxDraw(g, sp); F.placeDraw(sim);
+    F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a); F.fxDraw(g, sp); F.lifeDraw(); F.placeDraw(sim);
     for (const b of [F.dec, F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air, F.stump, F.band, F.pad, F.leaf, F.berry, F.trap, F.logs, F.rib, F.grd]) b.end();
     if (F.warm.length && F.budget > 0) { const t = performance.now(); while (F.warm.length && performance.now() - t < 5) { F.budget = 9; F.warm.shift()(); } }
     F.hero.flush(); F.fxa.flush(); F.boss.flush();
-    st.place(); for (const b of [F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air]) b.u.uUp.value.copy(st.up);
+    st.place(); F.world.tick(TIME.value); for (const b of [F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air]) b.u.uUp.value.copy(st.up);
     if (F.skip) return;
     if (F.dirty) { F.dirty = 0; st.shadows(); }
     st.r.render(st.scene, st.cam);
   }
-  inst(I, x, h, y, rx, ry, rz, s, col, sy) { this.qt.setFromEuler(this.eu.set(rx, ry, rz)); this.v1.set(x - W / 2, h, y - H / 2); this.v2.set(s, sy === undefined ? s : sy, s); I.add(this.m4.compose(this.v1, this.qt, this.v2), col); }
+  inst(I, x, h, y, rx, ry, rz, s, col, sy) { this.qt.setFromEuler(this.eu.set(rx, ry, rz)); this.v1.set(x - CX, h, y - CY); this.v2.set(s, sy === undefined ? s : sy, s); I.add(this.m4.compose(this.v1, this.qt, this.v2), col); }
 
+  /** Leben in der Landschaft: Schmetterlinge, Blütenblätter, Schnee … Rein aus der Uhrzeit berechnet, darum kostet es fast nichts */
+  lifeDraw() {
+    const F = this, k = F.world.th.life, N = LEBEN[k], T0 = TIME.value, n = F.q.particles ? N : Math.ceil(N / 3), sd = (i, j) => { const v = sin(i * 127.1 + j * 311.7) * 43758.5453; return v - floor(v); };
+    const put = (img, x, y, h, s, sx, r, al, set) => { const o = F.bitImg(img); if (o) (set || F.over).put(o, x - CX, h, y - CY, s * sx, s, 1, r, al, 0); };
+    for (let i = 0; i < n; i++) {
+      const t = T0 + i * 7.3;
+      if (k === 'falter' || k === 'libelle') {
+        const hx = FW * (0.08 + 0.84 * sd(i, 1)), hy = FH * (0.1 + 0.8 * sd(i, 2)), q = k === 'libelle' ? 1.6 : 1, at = u => [hx + sin(u * 0.23 * q + i) * 105 + sin(u * 0.71 * q) * 34, hy + cos(u * 0.19 * q + i * 2) * 74 + sin(u * 0.83 * q + 1) * 22], [x, y] = at(t), [x1] = at(t + 0.2), lean = clamp((x1 - x) * 0.05, -0.5, 0.5);
+        if (k === 'falter') put('falter' + i % 4, x, y, 40 + sin(t * 2.3) * 9, 0.62, 0.28 + 0.72 * abs(sin(t * 8.5)), lean, 1); else put('libelle' + (floor(t * 16) & 1), x, y, 34 + sin(t * 1.7) * 6, 0.62, 1, lean * 1.6 + 0.2, 1);
+      } else if (k === 'moewe') {
+        const u = (t * 0.035) % 1, c = floor(t * 0.035), d = sd(i, c) < 0.5 ? 1 : -1, x = FW / 2 + d * (u - 0.5) * (FW + 420), y = FH * (0.1 + 0.75 * sd(i + 9, c)) + sin(t * 0.5) * 26; put('moewe', x, y, 120 + sin(t * 0.9) * 10, 1.05 + 0.18 * sin(t * 4) * (sin(t * 0.7) > 0 ? 1 : 0.1), 1, d * 0.1, 0.95, F.top);
+      } else if (k === 'stern' || k === 'funke') {
+        const u = t * (k === 'stern' ? 0.22 : 0.13), c = floor(u), f = sin((u - c) * PI), x = FW * sd(i, c), y = FH * sd(i + 5, c); if (k === 'stern') put('glanz', x, y, 16 + 50 * sd(i + 3, c), 0.62 * f, 1, (u - c) * 1.2, 1); else put('funke', x + sin(t * 0.9) * 26, y + cos(t * 0.7) * 18, 22 + sin(t * 1.3) * 10, 0.6, 1, 0, f * (0.6 + 0.4 * sin(t * 5)));
+      } else {
+        const up = k === 'blase', sp = { flocke: 0.13, blase: 0.12, konfetti: 0.15 }[k] || 0.11, u = t * sp, c = floor(u), f = u - c, x = FW * (1.1 * sd(i, c) - 0.05) + sin(t * 1.2) * 20 + (up ? 0 : f * 46), y = FH * sd(i + 5, c), h = up ? 6 + f * 150 : 150 * (1 - f) + 2, al = min(1, f * 7, (1 - f) * 7), tw = up || k === 'flocke' ? 1 : 0.35 + 0.65 * abs(cos(t * 2.1));
+        put(k === 'laub' ? 'herbst' + i % 3 : k === 'konfetti' ? 'konf' + i % 4 : k, x, y, h, (0.42 + 0.28 * sd(i, 8)) * (up ? 0.9 : 1), tw, up ? 0 : t * (i % 2 ? 0.9 : -0.8), al);
+      }
+    }
+  }
   towersDraw(sim, a, g, sp) {
     const F = this, S = sim.S, T0 = S.time + a, any = S.en.length > 0, mark = F.tick, out = {};
     for (const t of S.tw) {
@@ -336,8 +359,8 @@ export class View {
       v.f = f; const e = F.heroBest(t.t, t.a, t.b, t.es, f), born = clamp((F.now - v.born) / 0.42, 0, 1), up = born < 1 ? backOut(born) : 1, q = v.sq, mini = t.t === 'mini' ? 0.62 : 1, sc = HS * mini * (1 + min(8, t.a + t.b) * 0.012);
       if (v.fl > 0) v.fl -= g * 1.4; const wf = max(0, v.fl), base = fly ? 0 : D.water && F.world.field.at(F.world.field.water, t.x, t.y) < 0 ? 2 : 1;
       const hh = fly ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : 9.4), al = F.sel && F.sel !== t.id && 0 ? 0.6 : 1;
-      (fly ? F.air : F.heroes).put(e, x - W / 2, hh, y - H / 2 + (base ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up), sc * (1 - q) * up, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, fly ? h : hh - h, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
-      if (stun) { const l = F.bitImg('leim'); if (l) { F.over.put(l, x - W / 2, hh + 46, y - H / 2 + 2, 1.7, 1.7, 1, 0.3, 1, 0); F.over.put(l, x - W / 2 - 14, hh + 16, y - H / 2 + 2, 1.25, 1.25, 1, 2, 1, 0); } }
+      (fly ? F.air : F.heroes).put(e, x - CX, hh, y - CY + (base ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up), sc * (1 - q) * up, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, fly ? h : hh - h, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
+      if (stun) { const l = F.bitImg('leim'); if (l) { F.over.put(l, x - CX, hh + 46, y - CY + 2, 1.7, 1.7, 1, 0.3, 1, 0); F.over.put(l, x - CX - 14, hh + 16, y - CY + 2, 1.25, 1.25, 1, 2, 1, 0); } }
       if (buff && !stun && !fly && (v.bp = (v.bp || 0) - g) < 0) { v.bp = 0.42; F.decal('welle', t.x, t.y, 0.22, 0.4, { gr: 1.2, u: 1, r: 0 }); } // im Takt pulsierender Boden
       if (buff && !stun && rnd() < g * 3) F.bit(rnd() < 0.5 ? 'note1' : 'note2', x + (rnd() - 0.5) * 40, y, hh + 50, { vh: 50, g: 0, vr: 0, r: (rnd() - 0.5) * 0.6, s: 0.75, l: 0.9, sway: 1 });
       if (base) {
@@ -364,7 +387,7 @@ export class View {
       const sq = v.sq + land * 0.13, gz = F.hgt(x, y), k = E.r * 2.45 / 80 * (0.3 + 0.7 * born), hh = gz + hop * amp, cy = E.boss ? 0.36 : 0.36;
       const f = v.hu > 0 ? 'h' : (F.bob * 0.7 + v.ph) % 4 < 0.12 ? 'b' : 'n', img = F.glibImg(e.t, f) || F.glibImg(e.t, 'n'), sx = k * (1 + sq * 0.8), sy = k * (1 - sq);
       let r = 1, gg = 1, b = 1, ta = v.hu > 0.05 ? 0.62 : 0; if (!ta) { if (frz) { r = 0.6; gg = 0.86; b = 1; ta = 0.35; } else if (chm) { r = 0.85; gg = 0.5; b = 1; ta = 0.3; } else if (e.hn > T) { r = 0.96; gg = 0.7; b = 0.18; ta = 0.24; } else if (e.pd) { r = 0.6; gg = 0.8; b = 0.2; ta = 0.24; } }
-      const camo = e.f & CAMO, lean = mv ? sin(ph) * 0.06 : 0, X = x - W / 2, Z = y - H / 2, oy = 30 * k * (1 - sq);
+      const camo = e.f & CAMO, lean = mv ? sin(ph) * 0.06 : 0, X = x - CX, Z = y - CY, oy = 30 * k * (1 - sq);
       // Ursprung der Zeichnung liegt in der Mitte: um den halben Körper anheben
       (E.boss ? F.bosss : F.glib).put(img, X, hh + oy, Z, sx, sy, v.turn, lean, camo ? 0.62 : 1, hh - gz + oy, r, gg, b, ta);
       if (many && !E.boss) continue;
@@ -397,7 +420,7 @@ export class View {
       // Start an der Waffe, dann weich auf die echte Flugbahn
       let X = x, Y = y; if (v.mx) { const w = 1 - clamp(l / min(v.dist, 150), 0, 1); X = x + (v.mx[0] - v.x0) * w; Y = y + (v.mx[1] - v.y0) * w; }
       const f = SPIN[q.spr] ? floor(F.now * SPIN[q.spr] + v.ph) : floor(F.now * 14 + v.ph), im = F.shotImg(q.spr, f), rot = SPIN[q.spr] ? 0 : atan2(-q.vy * 0.8 + (lob ? lob * 4 * (1 - 2 * u) / v.dist * 6 : 0), abs(q.vx)), fl = q.vx < 0 ? -1 : 1, sz = q.spr === 'ball' ? 1.15 : q.r > 11 ? 1.2 : 1;
-      F.shots.put(im, X - W / 2, h, Y - H / 2 + 1, sz, sz, fl, rot * 1, 1, h - gz);
+      F.shots.put(im, X - CX, h, Y - CY + 1, sz, sz, fl, rot * 1, 1, h - gz);
       // Flugspuren
       v.tr -= g; if (v.tr <= 0 && sp && !few) { v.tr = 0.045; const bx = X - q.vx, by = Y - q.vy;
         switch (q.spr) {
@@ -411,7 +434,7 @@ export class View {
           case 'ball': F.bit('#0', bx, by, h, { g: 300, s: 0.6, l: 0.4 }); break;
           case 'gas': F.bit('spore', bx, by, h, { g: 20, s: 0.5, l: 0.4 }); break;
         } }
-      if (!few && (q.spr === 'dorn' || q.spr === 'nagel' || q.spr === 'feder' || q.spr === 'licht' || q.spr === 'daune')) { const vv = hypot(q.vx, q.vy) || 1, L = min(l, q.spr === 'licht' ? 44 : 26), dx = q.vx / vv, dy = q.vy / vv, A = [X - W / 2 - dx * (L + 10), h, Y - H / 2 - dy * (L + 10)], B = [X - W / 2 - dx * 8, h, Y - H / 2 - dy * 8]; if (L > 8) F.rib.strip([A, B], t => t * 2.4, 1, 0.99, 0.92, 0.62); }
+      if (!few && (q.spr === 'dorn' || q.spr === 'nagel' || q.spr === 'feder' || q.spr === 'licht' || q.spr === 'daune')) { const vv = hypot(q.vx, q.vy) || 1, L = min(l, q.spr === 'licht' ? 44 : 26), dx = q.vx / vv, dy = q.vy / vv, A = [X - CX - dx * (L + 10), h, Y - CY - dy * (L + 10)], B = [X - CX - dx * 8, h, Y - CY - dy * 8]; if (L > 8) F.rib.strip([A, B], t => t * 2.4, 1, 0.99, 0.92, 0.62); }
       v.px = X; v.py = Y; v.hh = h; v.spr = q.spr; v.fl = fl; v.rot = rot;
     }
     if (F.sv.size > S.sh.length) for (const [k, v] of F.sv) if (v.seen !== mark) { F.sv.delete(k); if (v.spr && !few && !LOB[v.spr] && F.fx.length < 90) { F.anim('hit', v.px, v.py, v.hh, 0.42, { fps: 22 }); if (v.spr === 'nagel' || v.spr === 'dorn') F.bit('span', v.px, v.py, v.hh, { vx: (rnd() - 0.5) * 120, vy: (rnd() - 0.5) * 90, vh: 120, s: 0.45, l: 0.4 }); } }
@@ -420,8 +443,8 @@ export class View {
     const F = this; let X = x, Y = y, h = gz + 10, sheep = q.roll === 2;
     if (q.fly > 0) { const u = clamp(1 - (q.fly - a) / 9, 0, 1); X = lerp(q.sx, q.x, u); Y = lerp(q.sy, q.y, u); h = lerp(sheep ? 70 : 44, gz + 10, u) + 4 * u * (1 - u) * (sheep ? 90 : 46); v.rr += g * 14; }
     else if (!sheep) v.rr += hypot(X - v.px, Y - v.py) / 10;
-    if (sheep) { const c = q.fly > 0 ? 0 : clamp((q.hp + q.v * a) / 62, 0, 1), up = q.fly > 0 ? 0 : 4 * c * (1 - c) * 44, ld = q.fly > 0 ? 0 : max(0, 1 - up / 14) * 0.22; const f = q.fly > 0 ? floor(F.now * 10) : up > 26 ? 2 : up < 8 ? 1 : 0, im = F.shotImg(q.fx && q.fx.stun ? 'schafs' : 'schaf', f), d = X - v.px; if (abs(d) > 0.2) v.fl = d > 0 ? 1 : -1; F.shots.put(im, X - W / 2, h + up + 8, Y - H / 2, 0.86 * (1 + ld), 0.86 * (1 - ld), v.fl || 1, q.fly > 0 ? F.now * 9 : 0, 1, h + up + 8 - gz); if (ld > 0.17 && !v.la) { v.la = 1; F.anim('staub', X, Y + 5, gz + 5, 0.9, { fps: 16 }); } else if (up > 20) v.la = 0; }
-    else { const dx = X - v.px, dy = Y - v.py; if (hypot(dx, dy) > 0.3 && q.fly <= 0) v.an = atan2(dy, dx); if (v.an === undefined) { const o1 = {}, o2 = {}, P = sim.paths[q.p]; pathAt(P, q.d, o1); pathAt(P, q.d - 6, o2); v.an = atan2(o2.y - o1.y, o2.x - o1.x); } const an = v.an; this.qt.setFromEuler(this.eu.set(0, -an, 0)); const q2 = new T.Quaternion().setFromAxisAngle(this.v2.set(0, 0, 1), -v.rr); this.qt.multiply(q2); F.logs.add(this.m4.compose(this.v1.set(X - W / 2, h, Y - H / 2), this.qt, this.v2.set(1, 1, 1))); if (q.fly <= 0 && rnd() < g * 9) F.anim('staub', X - cos(an) * 12, Y - sin(an) * 12 + 4, gz + 3, 0.5, { fps: 15 }); if (q.fx && q.fx.fire) for (let i = 0; i < 3; i++) { const o = F.fxImg('flammchen', (floor(F.bob * 11) + i) % 4); if (o) F.over.put(o, X - W / 2 - sin(an) * (i - 1) * 15, h + 16, Y - H / 2 + cos(an) * (i - 1) * 15 + 6, 0.95, 0.95, 1, 0, 1, 0); } }
+    if (sheep) { const c = q.fly > 0 ? 0 : clamp((q.hp + q.v * a) / 62, 0, 1), up = q.fly > 0 ? 0 : 4 * c * (1 - c) * 44, ld = q.fly > 0 ? 0 : max(0, 1 - up / 14) * 0.22; const f = q.fly > 0 ? floor(F.now * 10) : up > 26 ? 2 : up < 8 ? 1 : 0, im = F.shotImg(q.fx && q.fx.stun ? 'schafs' : 'schaf', f), d = X - v.px; if (abs(d) > 0.2) v.fl = d > 0 ? 1 : -1; F.shots.put(im, X - CX, h + up + 8, Y - CY, 0.86 * (1 + ld), 0.86 * (1 - ld), v.fl || 1, q.fly > 0 ? F.now * 9 : 0, 1, h + up + 8 - gz); if (ld > 0.17 && !v.la) { v.la = 1; F.anim('staub', X, Y + 5, gz + 5, 0.9, { fps: 16 }); } else if (up > 20) v.la = 0; }
+    else { const dx = X - v.px, dy = Y - v.py; if (hypot(dx, dy) > 0.3 && q.fly <= 0) v.an = atan2(dy, dx); if (v.an === undefined) { const o1 = {}, o2 = {}, P = sim.paths[q.p]; pathAt(P, q.d, o1); pathAt(P, q.d - 6, o2); v.an = atan2(o2.y - o1.y, o2.x - o1.x); } const an = v.an; this.qt.setFromEuler(this.eu.set(0, -an, 0)); const q2 = new T.Quaternion().setFromAxisAngle(this.v2.set(0, 0, 1), -v.rr); this.qt.multiply(q2); F.logs.add(this.m4.compose(this.v1.set(X - CX, h, Y - CY), this.qt, this.v2.set(1, 1, 1))); if (q.fly <= 0 && rnd() < g * 9) F.anim('staub', X - cos(an) * 12, Y - sin(an) * 12 + 4, gz + 3, 0.5, { fps: 15 }); if (q.fx && q.fx.fire) for (let i = 0; i < 3; i++) { const o = F.fxImg('flammchen', (floor(F.bob * 11) + i) % 4); if (o) F.over.put(o, X - CX - sin(an) * (i - 1) * 15, h + 16, Y - CY + cos(an) * (i - 1) * 15 + 6, 0.95, 0.95, 1, 0, 1, 0); } }
     v.px = X; v.py = Y; v.spr = 0;
   }
   trapsDraw(sim, a) {
@@ -430,7 +453,7 @@ export class View {
   }
 
   fxDraw(g, sp) {
-    const F = this, W2 = W / 2, H2 = H / 2;
+    const F = this, W2 = CX, H2 = CY;
     // Bodenbilder. u: 1 = Schockwelle (wächst, verblasst), 2 = Lache (ploppt auf, trocknet), 3 = Ruß
     for (const d of F.pud) { d.t += g; if (d.t < 0) continue; if (d.u === 1 && (d.k === 'welle' || d.k === 'ring')) { const u = d.t / d.l; if (u >= 1) { d.x0 = 1; continue; } const R = (d.s + d.gr * ease(u)) * 60, w = (d.k === 'ring' ? 2.6 : 6.5) * (1 - u) * min(1.8, 0.6 + d.gr * 0.24), h = F.hgt(d.x, d.y) + 1.3; F.grd.hoop(d.x - W2, h, d.y - H2, R, w + 2.2 * (1 - u), d.k === 'ring' ? 0 : 0.03, d.r + d.x, IR, IG, IB, 0.9 * (1 - u * u)); F.grd.hoop(d.x - W2, h + 0.2, d.y - H2, R, w, d.k === 'ring' ? 0 : 0.03, d.r + d.x, d.c ? d.c[0] : 1, d.c ? d.c[1] : 0.99, d.c ? d.c[2] : 0.94, 1 - u * u * u); continue; } const o = F.decImg(d.k); if (!o) continue; const u = d.t / d.l; if (u >= 1) { d.x0 = 1; continue; } let s = d.s, al = d.a; if (d.u === 1) { s = d.s + d.gr * ease(u); al *= 1 - u * u; } else { const p = min(1, d.t / 0.16); s *= p < 1 ? backOut(p) : 1; al *= u > 0.7 ? (1 - u) / 0.3 : 1; } F.dec.put(o, d.x - W2, F.hgt(d.x, d.y) + 0.9, d.y - H2, s, s, 1, d.r, al, 0); }
     if (F.pud.some(d => d.x0)) F.pud = F.pud.filter(d => !d.x0);
@@ -454,10 +477,10 @@ export class View {
     dead = 0; for (const t of F.txt) { t.t += g || 0.016 * (sp ? 0 : 1); if (t.t >= t.l) { t.x0 = dead = 1; continue; } const u = t.t / t.l, p = min(1, t.t / 0.14), s = t.k * (p < 1 ? backOut(p) : 1) * (u > 0.8 ? (1 - u) / 0.2 : 1), hh = t.h + (t.big ? 0 : ease(u) * 34), im = [...t.s].map(c => F.charImg(c, t.col)); let w = 0; for (const i of im) w += i.w - 11; let cx = -w / 2; const r = t.r || 0;
       im.forEach((i, j) => { const x = (cx + (i.w - 11) / 2) * s, yy = t.big ? sin(t.t * 22 + j) * 1.6 : 0; F.top.put(i, t.x - W2 + x * cos(r), hh + x * sin(r) + yy, t.y - H2 + 30, s, s, 1, r, 1, 0); cx += i.w - 11; }); }
     if (dead) F.txt = F.txt.filter(t => !t.x0);
-    if (F.snow > F.now) for (let i = 0; i < 3; i++) if (rnd() < 0.7) F.bit(rnd() < 0.5 ? 'wolle' : 'eis', rnd() * W, rnd() * H, 260, { vh: -90 - rnd() * 60, vx: 30, g: 0, s: 0.45, l: 2.4 });
+    if (F.snow > F.now) for (let i = 0; i < 3; i++) if (rnd() < 0.7) F.bit(rnd() < 0.5 ? 'wolle' : 'eis', rnd() * CX * 2, rnd() * CY * 2, 260, { vh: -90 - rnd() * 60, vx: 30, g: 0, s: 0.45, l: 2.4 });
   }
   beamDraw(b) {
-    const F = this, u = b.t / b.l, W2 = W / 2, H2 = H / 2, P = b.pts;
+    const F = this, u = b.t / b.l, W2 = CX, H2 = CY, P = b.pts;
     for (let i = 0; i + 1 < P.length; i++) {
       const A = P[i], B = P[i + 1], L = hypot(B[0] - A[0], B[2] - A[2]), n = max(3, floor(L / 17)), q = [];
       if (b.spr === 'blitz') { // dreimal neu gezackt, dann weg
@@ -474,9 +497,9 @@ export class View {
   }
   /** Platzhalter beim Setzen eines Turms: place = {t, x, y, ok, r, es} */
   placeDraw(sim) {
-    const F = this, p = F.place; if (!p) { F.ring2.off(); return; }
+    const F = this; let p = F.place; if (!p) { F.ring2.off(); return; } if (TURN) { const [x, y] = toView(p.x, p.y); p = { ...p, x, y }; }
     const h = F.hgt(p.x, p.y), im = F.heroImg(p.t, p.a || 0, p.b || 0, p.es || null, 'i' + floor(F.bob * 6.4 % idleN(p.t)), 1), bob = abs(sin(F.bob * 5)) * 5; F.ring2.set(p.x, p.y, h, p.r > 900 ? 40 : p.r, p.ok ? '#c8f7a0' : '#ff6a6a');
-    F.top.n < 0; F.air.put(im, p.x - W / 2, h + 8 + bob, p.y - H / 2, HS, HS, p.x > W / 2 ? -1 : 1, 0, 0.92, 8 + bob, 1, 0.25, 0.25, p.ok ? 0 : 0.5);
+    F.top.n < 0; F.air.put(im, p.x - CX, h + 8 + bob, p.y - CY, HS, HS, p.x > CX ? -1 : 1, 0, 0.92, 8 + bob, 1, 0.25, 0.25, p.ok ? 0 : 0.5);
   }
   /** Turm unter dem Finger: sucht am Fuß und auf Körperhöhe */
   towerAt(sim, px, py, touch) { let b = 0, q = touch ? 46 : 36; for (const h of [8, 34, 58]) { const [x, y] = this.stage.pick(px, py, h); for (const t of sim.S.tw) { if (t.t === 'mini' || t.t === 'phoenix') continue; const d = hypot((t.x - x), (t.y - y) * 1.15) + h * 0.12; if (d < q) { q = d; b = t.id; } } } return b; }

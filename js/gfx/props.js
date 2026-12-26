@@ -6,7 +6,7 @@ const M = new T.Matrix4(), Q = new T.Quaternion(), E3 = new T.Euler(), V = new T
 export const mat = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E3.set(rx, ry, rz)), S3.set(sx, sy, sz));
 
 export class Build {
-  constructor(seed = 1) { this.p = []; this.nm = []; this.hn = []; this.c = []; this.sw = []; this.ix = []; this.r = rand(seed); }
+  constructor(seed = 1) { this.p = []; this.nm = []; this.hn = []; this.c = []; this.sw = []; this.ix = []; this.ih = []; this.r = rand(seed); }
   /** o.top: Farbe oben (Verlauf in y), o.sway: Windstärke, o.hull: Konturbreite (0 = keine) */
   add(geo, m, col, o = {}) {
     const g = geo, pa = g.attributes.position, na = g.attributes.normal, n = pa.count, base = this.p.length / 3;
@@ -23,15 +23,18 @@ export class Build {
       this.p.push(...P[i]); this.nm.push(...N[i]); this.hn.push(a[0] / l * hull, a[1] / l * hull, a[2] / l * hull);
       this.c.push(C1.r + (C2.r - C1.r) * t, C1.g + (C2.g - C1.g) * t, C1.b + (C2.b - C1.b) * t); this.sw.push((o.sway || 0) * (o.swayTop ? t : 1));
     }
-    if (g.index) for (let i = 0; i < g.index.count; i++) this.ix.push(base + g.index.getX(i)); else for (let i = 0; i < n; i++) this.ix.push(base + i);
+    const from = this.ix.length; if (g.index) for (let i = 0; i < g.index.count; i++) this.ix.push(base + g.index.getX(i)); else for (let i = 0; i < n; i++) this.ix.push(base + i);
+    if (hull) for (let i = from; i < this.ix.length; i++) this.ih.push(this.ix[i]);
   }
   geometry() {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(this.nm), 3));
     g.setAttribute('hn', new T.BufferAttribute(new Float32Array(this.hn), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(this.c), 3)); g.setAttribute('sw', new T.BufferAttribute(new Float32Array(this.sw), 1));
-    g.setIndex(this.p.length / 3 > 65000 ? new T.BufferAttribute(new Uint32Array(this.ix), 1) : new T.BufferAttribute(new Uint16Array(this.ix), 1));
+    const ix = l => new T.BufferAttribute(this.p.length / 3 > 65000 ? new Uint32Array(l) : new Uint16Array(l), 1); g.setIndex(ix(this.ix)); this.hullIndex = ix(this.ih);
     return g;
   }
+  /** nur die Teile mit Tuschekontur, teilt sich die Punkte mit dem Hauptnetz */
+  outline(g) { const h = new T.BufferGeometry(); for (const k of ['position', 'normal', 'hn', 'sw']) h.setAttribute(k, g.attributes[k]); h.setIndex(this.hullIndex); return h; }
 }
 
 // ---------- Materialien ----------
@@ -105,7 +108,7 @@ export const PROPS = {
     for (let i = 0; i < 7; i++) { const t = i / 6 * 3.3, r = s * 0.3, cx = r - Math.cos(t) * r, cy = Math.sin(t) * r; b.add(cyl(0.13, 0.13, 1, 9), mat(x + Math.cos(a) * cx, y + s * 1.46 + cy, z + Math.sin(a) * cx, 0, -a, -t, s, s * 0.19, s), i % 2 ? '#fff6ec' : '#e0445a'); }
   },
   rock(b, x, y, z, s, pal) {
-    const c = pal.rock || ['#8a8fa3', '#c3c8d6'], n = 1 + Math.floor(b.r() * 2);
+    const c = pal.rock || ['#a2a6bc', '#e0e4ee'], n = 1 + Math.floor(b.r() * 2);
     for (let i = 0; i <= n; i++) { const q = i ? 0.45 : 1, a = b.r() * 6.28; b.add(blob(40 + Math.floor(b.r() * 6), 0.13, 1), mat(x + (i ? Math.cos(a) * s * 0.9 : 0), y + s * q * 0.42, z + (i ? Math.sin(a) * s * 0.6 : 0), b.r(), a, 0, s * q, s * q * 0.78, s * q * 0.86), c[0], { top: c[1] }); }
   },
   crystal(b, x, y, z, s, pal) {
@@ -125,7 +128,7 @@ export const PROPS = {
     const g = cache.lp ||= new T.CylinderGeometry(1, 1, 0.12, 18, 1, false, 0.3, 5.7); b.add(g, mat(x, y, z, 0, b.r() * 6, 0, s, s, s * 0.9), '#3f8f4a', { top: '#6cc05a' });
     if (b.r() < 0.45) for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28; b.add(cone(0.16, 0.6, 5), mat(x + Math.cos(a) * s * 0.22, y + s * 0.3, z + Math.sin(a) * s * 0.22, Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6, s), '#f58ab4', { top: '#ffe0ee', hull: 0.7 }); }
   },
-  reed(b, x, y, z, s) { for (let i = 0; i < 4; i++) { const a = b.r() * 0.3 - 0.15, dx = (i - 1.5) * s * 0.18; b.add(cyl(0.03, 0.04, 1, 5), mat(x + dx, y + s * 0.6, z + b.r() * 4, 0, 0, a, s, s * 1.2, s), '#5f8f3c', { sway: 1, hull: 0.6 }); if (i % 2) b.add(cyl(0.08, 0.08, 0.34, 7), mat(x + dx - a * s, y + s * 1.2, z + 2, 0, 0, a, s), '#7a4a2c', { sway: 1 }); } },
+  reed(b, x, y, z, s) { for (let i = 0; i < 4; i++) { const a = b.r() * 0.3 - 0.15, dx = (i - 1.5) * s * 0.18; b.add(cyl(0.03, 0.04, 1, 5), mat(x + dx, y + s * 0.6, z + b.r() * 4, 0, 0, a, s, s * 1.2, s), '#5fb04a', { top: '#a8dc6a', sway: 1, hull: 0.4 }); if (i % 2) b.add(cyl(0.08, 0.08, 0.34, 7), mat(x + dx - a * s, y + s * 1.2, z + 2, 0, 0, a, s), '#b0683a', { top: '#dc9660', sway: 1, hull: 0.7 }); } },
   shell(b, x, y, z, s) { b.add(blob(3, 0.05, 1), mat(x, y + s * 0.2, z, 0.5, b.r() * 6, 0, s, s * 0.35, s * 0.8), pick(b, ['#f7a48f', '#ffd9a8', '#f2b8d2']), { hull: 0.8 }); },
   parasol(b, x, y, z, s) { b.add(cyl(0.04, 0.04, 2, 6), mat(x, y + s, z, 0, 0, 0.12, s), '#f3e2c0'); const g = k => cache['ps' + k] ||= new T.ConeGeometry(1, 0.5, 4, 1, false, k * 0.785, 0.785); for (let k = 0; k < 8; k++) b.add(g(k), mat(x - s * 0.24, y + s * 2.1, z, 0, 0, 0.12, s), k % 2 ? '#fff6e4' : '#e0525a', { hull: k ? 1 : 1 }); },
   fence(b, x, y, z, s) { for (let i = -1; i < 2; i++) { b.add(cyl(0.09, 0.09, 1, 5), mat(x + i * s * 0.7, y + s * 0.42, z, 0, 0, (b.r() - 0.5) * 0.12, s), '#b98350'); } for (const h of [0.35, 0.68]) b.add(new T.BoxGeometry(1, 1, 1), mat(x, y + s * h, z, 0, 0, (b.r() - 0.5) * 0.06, s * 1.9, s * 0.13, s * 0.08), '#cf9a62'); },
@@ -135,8 +138,8 @@ export const PROPS = {
     const ry = Math.atan2(dx, dz), R = 38, col = pal.rock || ['#7a7f95', '#b9bfd0'];
     for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI, X = Math.cos(t) * R, Y = Math.sin(t) * R * 1.12, s = 13.5 + (i % 3) * 2.2; b.add(blob(50 + i % 5, 0.12, 1), mat(x + Math.cos(ry) * X, y + Y + 4, z - Math.sin(ry) * X, 0.3 * i, i, 0, s, s, s * 1.15), col[0], { top: col[1] }); }
     const g = cache.gd ||= new T.CircleGeometry(1, 20, 0, Math.PI); for (const e of [0, Math.PI]) b.add(g, mat(x - dx * 6, y, z - dz * 6, 0, ry + e, 0, R - 3, R * 1.1, 1), '#1d1430', { hull: 0 });
-    for (const [q, l, w] of [[-0.62, 17, 5], [-0.2, 27, 6.5], [0.24, 14, 5], [0.6, 22, 5.6]]) { const X = q * R, Y = Math.sqrt(1 - q * q) * R * 1.12 - 5; for (const f of [1]) { b.add(ball(), mat(x + Math.cos(ry) * X + dx * 9 * f, y + Y - l * 0.25, z - Math.sin(ry) * X + dz * 9 * f, 0, ry, 0, w, l * 0.62, w * 0.8), '#4fae3c', { top: '#9be36a' }); } }
-    b.add(blob(9, 0.08), mat(x, y + R * 1.22 + 9, z, 0, 0, 0, 25, 8, 17), '#5cbf45', { top: '#a5ea74' });
+    for (const [q, l, w] of [[-0.62, 17, 5], [-0.2, 27, 6.5], [0.24, 14, 5], [0.6, 22, 5.6]]) { const X = q * R, Y = Math.sqrt(1 - q * q) * R * 1.12 - 5; for (const f of [1]) { b.add(ball(), mat(x + Math.cos(ry) * X + dx * 9 * f, y + Y - l * 0.25, z - Math.sin(ry) * X + dz * 9 * f, 0, ry, 0, w, l * 0.62, w * 0.8), pal.moos[0], { top: pal.moos[1] }); } }
+    b.add(blob(9, 0.08), mat(x, y + R * 1.22 + 9, z, 0, 0, 0, 25, 8, 17), pal.moos[0], { top: pal.moos[1] });
   },
 };
 

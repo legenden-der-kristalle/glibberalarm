@@ -1,5 +1,6 @@
 // Spielfeld: 1280 × 720. paths = Wege (Start außerhalb oder am Glibberloch, Ende am Picknick).
-// block = Hindernisse: ['water'|'rock'|'tree'|'lava'|'log', x, y, rx, ry?]
+// block = Hindernisse: [Art, x, y, rx, ry?]. 'water' und 'lava' sind Flächen, alles andere steht als Modell auf dem Feld
+// (tree und rock sehen je nach Thema anders aus, die übrigen Namen stehen in js/gfx/props.js).
 export const W = 1280, H = 720, PATH_R = 27;
 
 export const MAPS = {
@@ -9,11 +10,23 @@ export const MAPS = {
     paths: [[[-50, 190], [150, 185], [320, 110], [500, 150], [560, 290], [430, 390], [250, 400], [150, 510], [260, 625], [480, 625], [650, 540], [740, 390], [700, 220], [800, 95], [980, 105], [1080, 220], [1010, 360], [900, 450], [930, 590], [1080, 620], [1170, 540]]],
     block: [['tree', 330, 250, 34], ['tree', 80, 330, 38], ['rock', 580, 60, 30], ['water', 860, 240, 62, 44], ['tree', 1200, 120, 40], ['rock', 1190, 330, 26], ['tree', 400, 510, 32], ['tree', 60, 660, 36], ['log', 1235, 650, 26]],
   },
+  garten: {
+    name: 'Blumengarten', level: 'Anfänger', rank: 1, theme: 'garten',
+    desc: 'Trittsteine schlängeln sich zwischen den Beeten hindurch. Viel Platz zum Aufstellen.',
+    paths: [[[165, -50], [165, 120], [160, 400], [190, 580], [310, 630], [405, 540], [410, 260], [450, 120], [570, 80], [665, 170], [670, 450], [715, 590], [830, 630], [930, 540], [935, 270], [985, 120], [1105, 100], [1180, 220], [1165, 430]]],
+    block: [['beet', 288, 330, 40], ['gewaechshaus', 540, 330, 44], ['beet', 802, 330, 40], ['tree', 60, 330, 34], ['gnom', 1052, 330, 24], ['tree', 60, 650, 36], ['water', 1110, 620, 78, 46], ['tree', 300, 60, 34], ['tree', 800, 60, 32], ['blume', 540, 560, 28]],
+  },
   teich: {
     name: 'Seerosenteich', level: 'Anfänger', rank: 1, theme: 'teich',
     desc: 'Der Weg umrundet den großen Teich. Biber und Enten dürfen ins Wasser.',
     paths: [[[-50, 110], [140, 105], [380, 80], [640, 75], [900, 85], [1100, 170], [1185, 340], [1110, 520], [900, 630], [640, 650], [370, 630], [170, 520], [110, 370], [200, 250], [360, 215], [500, 290], [520, 400]]],
     block: [['water', 790, 360, 225, 165], ['tree', 60, 230, 32], ['tree', 40, 640, 40], ['rock', 1230, 90, 34], ['tree', 1230, 640, 40], ['rock', 300, 420, 30]],
+  },
+  hof: {
+    name: 'Bauernhof', level: 'Anfänger', rank: 2, theme: 'hof',
+    desc: 'Eine große Acht um Scheune und Windmühle. An der Kreuzung kommt alles zweimal vorbei.',
+    paths: [[[-50, 610], [150, 610], [330, 560], [450, 440], [560, 290], [720, 160], [920, 120], [1090, 210], [1120, 380], [1010, 530], [830, 570], [670, 490], [550, 340], [420, 200], [260, 150], [130, 240], [140, 390], [270, 400]]],
+    block: [['scheune', 860, 345, 74], ['tree', 60, 480, 32], ['muehle', 560, 100, 40], ['heu', 330, 290, 28], ['water', 470, 640, 80, 38], ['heu', 1190, 580, 30], ['tree', 1210, 120, 38], ['tree', 60, 70, 40], ['heu', 700, 650, 26], ['tree', 1080, 650, 34]],
   },
   herbst: {
     name: 'Herbstschnecke', level: 'Anfänger', rank: 3, theme: 'herbst',
@@ -21,17 +34,35 @@ export const MAPS = {
     paths: [[[1330, 640], [1130, 640], [800, 655], [420, 650], [150, 590], [90, 380], [150, 170], [380, 80], [700, 70], [1000, 90], [1150, 220], [1140, 420], [990, 530], [700, 540], [420, 520], [270, 400], [330, 240], [520, 185], [760, 190], [900, 280], [860, 390], [680, 410], [600, 340]]],
     block: [['tree', 40, 60, 42], ['tree', 1235, 90, 38], ['rock', 440, 340, 28], ['tree', 1010, 320, 34], ['tree', 30, 690, 36], ['log', 1240, 540, 26]],
   },
+  kirsch: {
+    name: 'Kirschblütenpark', level: 'Fortgeschritten', rank: 4, theme: 'kirsch',
+    desc: 'Der Weg malt ein großes Herz unter blühenden Bäumen. In der Mitte wartet der Kuchen.',
+    paths: [[[640, -50], [635, 50], [555, 125], [420, 75], [270, 95], [165, 215], [200, 385], [370, 530], [640, 650], [910, 530], [1080, 385], [1115, 215], [1010, 95], [860, 75], [735, 150], [655, 270], [640, 395]]],
+    block: [['water', 395, 285, 96, 60], ['tree', 885, 270, 40], ['laterne', 520, 440, 22], ['laterne', 765, 440, 22], ['tree', 70, 80, 42], ['tree', 1210, 80, 42], ['tree', 90, 560, 44], ['tree', 1190, 560, 44], ['rock', 300, 640, 30], ['tree', 960, 660, 36], ['tree', 640, 545, 26]],
+  },
   kuerbis: {
     name: 'Kürbisacker', level: 'Fortgeschritten', rank: 5, theme: 'kuerbis',
     desc: 'Im Zickzack durch die Felder. Eine große Kreuzung lädt zum Aufstellen ein.',
     paths: [[[-50, 610], [170, 600], [330, 480], [400, 290], [490, 130], [650, 110], [740, 240], [700, 420], [760, 590], [930, 630], [1070, 530], [1050, 390], [900, 330], [640, 320], [420, 380], [200, 350], [120, 220], [180, 95], [320, 70]]],
     block: [['rock', 560, 230, 30], ['tree', 60, 430, 36], ['water', 560, 520, 74, 50], ['tree', 910, 180, 40], ['tree', 1190, 140, 44], ['rock', 1200, 420, 34], ['tree', 1190, 660, 38], ['log', 890, 470, 28]],
   },
+  rummel: {
+    name: 'Jahrmarkt', level: 'Fortgeschritten', rank: 6, theme: 'rummel',
+    desc: 'Rauf, runter und dreimal im Kreis: Der Weg fährt Achterbahn.',
+    paths: [[[-50, 560], [90, 565], [260, 520], [385, 390], [400, 220], [285, 120], [165, 200], [185, 370], [330, 510], [520, 560], [690, 490], [790, 340], [775, 185], [655, 110], [545, 200], [570, 370], [710, 510], [890, 560], [1050, 490], [1140, 340], [1110, 190], [990, 130], [900, 230], [945, 370]]],
+    block: [['zelt', 660, 268, 40], ['zelt', 288, 250, 40], ['ballons', 1020, 270, 22], ['zelt', 470, 660, 34], ['ballons', 60, 420, 24], ['tree', 60, 80, 38], ['karussell', 1190, 620, 50], ['tree', 1230, 60, 36], ['ballons', 480, 60, 24], ['ballons', 860, 60, 24], ['tree', 160, 670, 30]],
+  },
   strand: {
     name: 'Muschelstrand', level: 'Fortgeschritten', rank: 7, theme: 'strand',
     desc: 'Schmaler Strand, viel Meer. Gute Plätze sind rar.',
     paths: [[[420, -50], [410, 90], [250, 170], [110, 280], [170, 420], [360, 430], [520, 330], [640, 190], [830, 130], [990, 210], [960, 370], [790, 440], [720, 560], [840, 640], [1060, 600], [1180, 470]]],
     block: [['water', 300, 640, 330, 100], ['water', 1190, 60, 170, 130], ['rock', 560, 510, 30], ['tree', 90, 90, 44], ['tree', 660, 60, 34], ['rock', 820, 280, 34], ['tree', 1230, 300, 34], ['rock', 340, 300, 26]],
+  },
+  keks: {
+    name: 'Lebkuchendorf', level: 'Fortgeschritten', rank: 8, theme: 'keks',
+    desc: 'Vier lange Dorfstraßen aus Keks. Zwischen den Häuschen ist es eng.',
+    paths: [[[-50, 95], [280, 95], [880, 90], [1120, 115], [1195, 200], [1110, 280], [860, 285], [360, 275], [150, 295], [80, 385], [165, 465], [400, 475], [900, 465], [1120, 490], [1195, 575], [1100, 650], [860, 655], [500, 650]]],
+    block: [['lebhaus', 300, 185, 36], ['lebhaus', 760, 188, 36], ['lebhaus', 480, 375, 36], ['lebhaus', 930, 375, 36], ['lutscher', 540, 185, 20], ['lutscher', 700, 378, 20], ['water', 690, 562, 84, 34], ['lebhaus', 290, 575, 38], ['lutscher', 980, 190, 20], ['tree', 90, 610, 40], ['tree', 1235, 385, 30], ['lutscher', 1010, 570, 20]],
   },
   schnee: {
     name: 'Schneegipfel', level: 'Schwierig', rank: 9, theme: 'schnee',
@@ -42,6 +73,15 @@ export const MAPS = {
     ],
     block: [['tree', 60, 230, 40], ['water', 240, 440, 66, 38], ['tree', 460, 80, 40], ['water', 560, 220, 96, 60], ['tree', 1235, 210, 40], ['rock', 1010, 370, 34], ['tree', 1200, 640, 42], ['tree', 60, 650, 44], ['rock', 260, 650, 34], ['rock', 760, 490, 34]],
   },
+  wolken: {
+    name: 'Wolkenwiese', level: 'Schwierig', rank: 10, theme: 'wolken',
+    desc: 'Zwei Regenbogenwege drehen sich um dieselbe Mitte. Beide Seiten brauchen Schutz.',
+    paths: [
+      [[-50, 75], [200, 70], [640, 64], [1000, 72], [1160, 150], [1212, 330], [1150, 480], [1000, 540], [800, 545], [560, 535], [420, 470], [400, 375], [500, 325], [640, 360]],
+      [[1330, 645], [1080, 650], [640, 656], [280, 648], [120, 570], [68, 390], [130, 240], [280, 180], [480, 175], [720, 185], [860, 250], [880, 345], [780, 395], [640, 360]],
+    ],
+    block: [['wolke', 1045, 290, 46], ['wolke', 235, 430, 46], ['stern', 640, 275, 26], ['stern', 640, 445, 26], ['water', 1015, 420, 66, 44], ['water', 265, 300, 66, 44], ['regenbogen', 1236, 60, 34], ['regenbogen', 44, 660, 34], ['tree', 740, 285, 24], ['tree', 540, 435, 24]],
+  },
   grotte: {
     name: 'Pilzgrotte', level: 'Schwierig', rank: 11, theme: 'grotte',
     desc: 'Zwei getrennte Wege im Schein der Leuchtpilze. Perfekt, um sich zu zweit aufzuteilen.',
@@ -51,11 +91,30 @@ export const MAPS = {
     ],
     block: [['water', 570, 365, 86, 58], ['rock', 320, 60, 34], ['rock', 320, 665, 32], ['tree', 1075, 160, 32], ['tree', 1075, 565, 32], ['rock', 60, 365, 40], ['tree', 60, 240, 32], ['tree', 60, 500, 32], ['rock', 810, 200, 28], ['rock', 815, 530, 28], ['tree', 570, 190, 30], ['tree', 565, 545, 30]],
   },
+  riff: {
+    name: 'Korallenriff', level: 'Schwierig', rank: 12, theme: 'riff',
+    desc: 'Zwei Strömungen kreuzen sich wie ein geflochtener Zopf. An den Knoten trefft ihr beide.',
+    paths: [
+      [[-50, 360], [40, 356], [105, 240], [205, 120], [310, 135], [385, 250], [425, 360], [465, 470], [550, 590], [655, 590], [730, 470], [765, 360], [800, 250], [870, 150], [950, 170], [1005, 290], [1065, 360], [1150, 380], [1205, 460], [1190, 560], [1110, 615]],
+      [[-50, 360], [40, 364], [105, 480], [205, 600], [310, 585], [385, 470], [425, 360], [465, 250], [550, 130], [655, 130], [730, 250], [765, 360], [800, 470], [870, 570], [950, 550], [1005, 430], [1065, 360], [1150, 380], [1205, 460], [1190, 560], [1110, 615]],
+    ],
+    block: [['water', 245, 360, 84, 70], ['muschel', 595, 360, 44], ['koralle', 425, 85, 38], ['koralle', 425, 635, 38], ['koralle', 60, 110, 40], ['koralle', 60, 610, 40], ['rock', 915, 350, 34], ['koralle', 1210, 110, 46], ['koralle', 765, 85, 36], ['koralle', 765, 640, 36], ['rock', 1090, 210, 32]],
+  },
   vulkan: {
     name: 'Zuckervulkan', level: 'Experte', rank: 13, theme: 'vulkan',
     desc: 'Kurzer Weg, wenig Platz, überall Lava. Nur für eingespielte Teams.',
     paths: [[[640, -50], [630, 90], [470, 190], [300, 240], [210, 380], [330, 510], [540, 500], [660, 380], [830, 300], [1010, 360], [1060, 510], [950, 620]]],
     block: [['lava', 640, 230, 78, 44], ['lava', 860, 480, 110, 70], ['rock', 130, 170, 50], ['lava', 110, 600, 130, 80], ['rock', 440, 340, 40], ['lava', 1130, 150, 150, 90], ['rock', 700, 600, 38], ['rock', 1210, 420, 40], ['rock', 360, 90, 32]],
+  },
+  mond: {
+    name: 'Käsemond', level: 'Experte', rank: 15, theme: 'mond',
+    desc: 'Der Mond ist wirklich aus Käse! Drei Wege, viele Krater. Hier zählt jeder Platz.',
+    paths: [
+      [[-50, 130], [150, 130], [330, 170], [440, 290], [390, 430], [440, 560], [580, 606], [690, 585], [690, 500], [615, 430], [580, 335], [660, 255]],
+      [[1330, 130], [1130, 130], [960, 165], [900, 290], [980, 400], [950, 540], [820, 600], [690, 585], [690, 500], [615, 430], [580, 335], [660, 255]],
+      [[690, -50], [680, 50], [570, 150], [440, 290], [390, 430], [440, 560], [580, 606], [690, 585], [690, 500], [615, 430], [580, 335], [660, 255]],
+    ],
+    block: [['krater', 230, 300, 58], ['krater', 1120, 290, 62], ['rakete', 140, 540, 44], ['krater', 1130, 560, 60], ['water', 285, 625, 86, 50], ['krater', 800, 130, 44], ['krater', 480, 80, 40], ['krater', 800, 400, 46], ['rock', 960, 60, 28], ['rock', 1230, 420, 28], ['rock', 500, 480, 26]],
   },
 };
 export const MAP_ORDER = Object.keys(MAPS);

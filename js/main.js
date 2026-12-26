@@ -23,7 +23,7 @@ const app = window.glibberalarm = {
   rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link, cp: s.cp }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); this.ses = new Session(this, o); if (s.link) { s.link.ses = this.ses; } } else { this.makeView(); this.startDemo(); } },
   resize() {
     const w = innerWidth, hh = innerHeight, s = store.p.set.q; if (!this.view || !w || !hh) return; let d = Math.min(devicePixelRatio || 1, 2); const lim = s === 'spar' ? 0.9e6 : s === 'hoch' ? 5e6 : 2.8e6; d = Math.min(d, Math.sqrt(lim / (w * hh))) * (s === 'auto' ? this.scale : 1);
-    this.view.stage.pad = [4, 4, 4, 4]; this.view.stage.size(w, hh, Math.max(0.5, d)); if (this.ses) this.ses.layout(); else this.view.stage.fit([-w * 0.03, -hh * 0.05, -w * 0.03, -hh * 0.09]);
+    this.view.turn(hh > w); this.view.stage.pad = [4, 4, 4, 4]; this.view.stage.size(w, hh, Math.max(0.5, d)); if (this.ses) this.ses.layout(); else this.view.stage.fit(hh > w ? [-w * 0.12, hh * 0.02, -w * 0.12, 0] : [-w * 0.03, -hh * 0.05, -w * 0.03, -hh * 0.09]);
   },
   apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.words = s.words; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
   // ---------- Wege durch das Spiel ----------

@@ -20,18 +20,18 @@ export function trace(map, seed, ticks, reloadAt) {
 globalThis.trace = trace;
 if (process.argv[2] !== 'lib') {
   let bad = 0;
-  for (const [m, s] of [['wiese', 3], ['grotte', 8], ['schnee', 21], ['vulkan', 5]]) {
+  for (const [m, s] of [['wiese', 3], ['grotte', 8], ['schnee', 21], ['vulkan', 5], ['wolken', 4], ['riff', 9], ['mond', 2], ['rummel', 6]]) {
     const a = trace(m, s, 14000), b = trace(m, s, 14000, 777);
     const ok = a === b; if (!ok) bad++;
     console.log('Laden', m, ok ? 'ok' : 'ABWEICHUNG', a.slice(-14));
     if (!ok) { const x = a.split(','), y = b.split(','); console.log('  ab Eintrag', x.findIndex((v, i) => v !== y[i])); }
   }
-  const { getQuickJS } = require('quickjs-emscripten');
-  const esb = require('esbuild');
+  // zweite JavaScript-Maschine nur, wenn die Hilfspakete da sind (TOOLS=Ordner mit quickjs-emscripten und esbuild)
+  let getQuickJS, esb; try { ({ getQuickJS } = require('quickjs-emscripten')); esb = require('esbuild'); } catch { console.log('QuickJS-Vergleich übersprungen (Pakete fehlen)'); console.log(bad ? 'FEHLER' : 'alles gleich'); process.exit(bad ? 1 : 0); }
   const js = esb.buildSync({ stdin: { contents: "import {Bot} from './tests/bot.mjs'; import {Sim,newGame} from './js/sim/sim.js';" + trace.toString() + ';globalThis.trace=trace;', resolveDir: new URL('..', import.meta.url).pathname }, bundle: true, format: 'iife', write: false }).outputFiles[0].text;
   const Q = await getQuickJS(), vm = Q.newContext();
   let r = vm.evalCode(js); if (r.error) { console.log(vm.dump(r.error)); process.exit(1); }
-  for (const [m, s, n] of [['wiese', 3, 9000], ['schnee', 21, 7500]]) {
+  for (const [m, s, n] of [['wiese', 3, 9000], ['schnee', 21, 7500], ['mond', 2, 6000]]) {
     const a = trace(m, s, n); r = vm.evalCode(`trace('${m}',${s},${n})`);
     const b = r.error ? JSON.stringify(vm.dump(r.error)) : vm.dump(r.value);
     const ok = a === b; if (!ok) bad++;

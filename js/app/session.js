@@ -69,7 +69,7 @@ export class Session {
 
   // ---------- Ereignisse: Ton, Anzeige, Fortschritt ----------
   event(e) {
-    const S = this.S, me = this.me, pan = x => x / W * 2 - 1; this.tally.event(e);
+    const S = this.S, me = this.me, pan = x => this.port ? 0 : x / W * 2 - 1; this.tally.event(e);
     switch (e[0]) {
       case 'shoot': { const k = SHOT_SND[e[2]]; if (k) { const t = this.sim.byT.get(e[1]); audio.play(k, 0.8, t ? pan(t.x) : 0); } break; }
       case 'nova': audio.play(e[4] === 'frost' ? 'schnee' : e[4] === 'aurora' ? 'magie' : 'dunst', 0.9, pan(e[1])); break;
@@ -138,8 +138,8 @@ export class Session {
     const E = this.el; clear(E.waren); this.ware = {}; for (const k of BUYABLE) { const T = TOWERS[k], ok = hasTower(k), pr = h('span'); const b = h('button.ware' + (ok ? '' : '.zu'), { title: ok ? `${T.name}: ${T.desc}` : `Ab Rang ${T.rank}`, 'aria-label': ok ? T.name : 'Gesperrt bis Rang ' + T.rank }, hero(k), ok ? h('.preis', ico('coin'), pr) : h('.ab', 'Rang ' + T.rank)); this.ware[k] = { b, pr, ok, c: -1 }; if (ok) this.dragFrom(b, k); else b.onclick = () => { audio.play('nein'); this.deny(`${T.name} gibt es ab Rang ${T.rank}.`); }; E.waren.append(b); } this.hud = 0;
   }
   layout() {
-    const w = innerWidth, hh = innerHeight, sh = this.el.shop.getBoundingClientRect(), port = hh > w; this.port = port; const cs = getComputedStyle(document.documentElement), px = v => parseFloat(cs.getPropertyValue(v)) || 0; void px;
-    this.view.stage.fit(port ? [2, 98, 2, hh - sh.top + 44] : [6, 4, w - sh.left + 4, 6]);
+    const w = innerWidth, hh = innerHeight, sh = this.el.shop.getBoundingClientRect(), port = hh > w, bar = this.el.cake.getBoundingClientRect().bottom; this.port = port;
+    this.view.stage.fit(port ? [0, bar + 2, 0, hh - sh.top + 2] : [2, Math.min(bar - 10, 34), w - sh.left + 2, 2]);
   }
   bind() {
     const cv = this.cv; let d = null; this.off = [];
@@ -176,7 +176,7 @@ export class Session {
   }
   can(k) { if (this.mine.gold >= this.price(k)) return true; if (this.S.tw.some(t => t.t === 'dachs') && this.mine.gold >= this.price(k) * 0.75) return true; this.deny('Dafür reicht das Gold noch nicht.'); return false; }
   pick(k, drag = 0) {
-    if (this.over || !this.can(k)) return; audio.play('klick'); this.select(0); const T = TOWERS[k]; this.pl = { t: k, x: W / 2, y: H / 2, r: T.base().range, ok: false, show: 0, lift: 0, drag }; for (const j in this.ware) this.ware[j].b.classList.toggle('wahl', j === k);
+    if (this.over || !this.can(k)) return; audio.play('klick'); this.select(0); const T = TOWERS[k]; this.root.classList.add('setzt'); this.pl = { t: k, x: W / 2, y: H / 2, r: T.base().range, ok: false, show: 0, lift: 0, drag }; for (const j in this.ware) this.ware[j].b.classList.toggle('wahl', j === k);
     if (this.setz) this.setz.remove(); this.setz = drag ? null : h('#setz', { style: 'pointer-events:auto' }, h('div', h('h3', T.name), h('p', T.desc)), btn('rot', ico('x'), () => this.unplace(), { 'aria-label': 'Abbrechen' })); if (this.setz) this.root.append(this.setz); this.el.vor.style.display = drag ? '' : 'none';
   }
   ghost(px, py) { const p = this.pl; if (!p) return; const [x, y] = this.view.stage.pick(px, py - (p.lift || 0), 6), r = TOWERS[p.t].r; p.x = Math.round(min(W - r, max(r, x))); p.y = Math.round(min(H - r, max(r + 4, y))); p.show = x > -60 && x < W + 60 && y > -60 && y < H + 60 ? 1 : 0; }
@@ -185,7 +185,7 @@ export class Session {
     if (this.mine.gold < this.price(p.t, p.x, p.y)) { this.deny('Dafür reicht das Gold nicht.'); this.unplace(); return; }
     this.cmd({ k: 'place', t: p.t, x: p.x, y: p.y }); if (this.link && this.me) this.pend = { ...p, ok: true, t1: this.t + 2 }; if (!multi) this.unplace(); else p.show = 0;
   }
-  unplace() { this.pl = null; if (this.setz) this.setz.remove(); this.setz = null; this.el.vor.style.display = ''; for (const j in this.ware) this.ware[j].b.classList.remove('wahl'); }
+  unplace() { this.pl = null; this.root.classList.remove('setzt'); if (this.setz) this.setz.remove(); this.setz = null; this.el.vor.style.display = ''; for (const j in this.ware) this.ware[j].b.classList.remove('wahl'); }
   deny(t) { audio.play('nein'); if (this.dn) this.dn.remove(); const m = this.dn = h('.mel.rotm', t); this.el.hin.prepend(m); clearTimeout(this.dnT); this.dnT = setTimeout(() => m.remove(), 1500); }
   mel(ch, ms = 3000, key) {
     const m = h('.mel', ch); if (key) { for (const x of this.msgs) if (x.key === key) x.m.remove(); this.msgs = this.msgs.filter(x => x.key !== key); } while (this.msgs.length > (min(innerHeight, innerWidth) < 520 ? 1 : 2)) this.msgs.shift().m.remove();
@@ -224,25 +224,26 @@ export class Session {
   useAb() { for (const [k, o] of this.abL || []) if (o.n) return this.fire(k); }
 
   // ---------- Turmtafel ----------
-  select(id) { this.sel = id; this.fus = 0; this.psig = ''; this.sellT = 0; if (this.pan) { this.pan.remove(); this.pan = null; } this.root.classList.remove('tl', 'tr'); if (id) this.panel(); const v = id && this.view.tv.get(id); if (v) v.sq += 0.25; this.busy = this.t + 0.5; }
+  select(id) { this.sel = id; this.fus = 0; this.psig = ''; this.sellT = 0; if (this.pan) { this.pan.remove(); this.pan = null; } this.root.classList.remove('tl', 'tr', 'to', 'tu'); if (id) this.panel(); const v = id && this.view.tv.get(id); if (v) v.sq += 0.25; this.busy = this.t + 0.5; }
   tname(t) { return t.es ? fusionName(t.t, t.es) : TOWERS[t.t].name; }
   panel() {
     const S = this.S, t = this.sim.byT.get(this.sel); if (!t) return; const T = TOWERS[t.t], own = t.p === this.me, s = this.sim.st.get(t.id), gold = this.mine.gold, st = [0, 1].map(p => { const l = p ? T.B : T.A, i = p ? t.b : t.a, can = this.sim.canUp(t, p), c = can ? this.sim.upCost(t, p) : 0; return { l, i, can, c, arm: gold < c }; });
     const cands = this.fus ? S.tw.filter(u => this.sim.canFuse(t, u)).map(u => u.id + ':' + essLevel(u.a, u.b, u.p !== this.me) + (gold >= this.sim.fuseCost(this.me, essLevel(u.a, u.b, u.p !== this.me)) ? 1 : 0)).join() : '';
     const sig = [t.id, t.a, t.b, t.es, t.tm, st[0].arm, st[1].arm, st[0].c, st[1].c, this.fus, cands, this.sellT > this.t, own, s && s.supported, S.ask ? 1 : 0].join('|');
     if (this.popEl) { const v = short(t.pops); if (this.popEl.__v !== v) { this.popEl.__v = v; this.popEl.textContent = v; } } if (this.pan && (sig === this.psig || this.hold)) return; const oldTop = this.pan && this.psig.split('|')[9] === '' + this.fus ? (this.pan.querySelector('.inh') || {}).scrollTop : 0; this.psig = sig;
-    const p = h(`#panel.${this.view.stage.project(t.x, t.y)[0] > (innerWidth - 150) / 2 ? 'links' : 'rechts'}`, { style: 'pointer-events:auto' + (this.pan ? ';animation:none' : '') }); this.popEl = h('span', short(t.pops));
+    const at = this.view.stage.project(t.x, t.y), side = this.port ? (at[1] > innerHeight * 0.5 ? 'oben' : 'unten') : at[0] > (innerWidth - 100) / 2 ? 'links' : 'rechts', p = h(`#panel.${side}`, { style: 'pointer-events:auto' + (this.pan ? ';animation:none' : '') }); this.popEl = h('span', short(t.pops));
     const kop = h('.kop', hero(t.t, t.a, t.b, t.es), h('.grow', h('h3', this.tname(t)), h('.row.klein', { style: 'gap:4px' }, h('span', 'Geplatzt:'), this.popEl), S.pl.length > 1 && !own ? h('.klein.leise', 'gehört ' + this.name(t.p)) : null)), zu = btn('grau', ico('x'), () => this.select(0), { 'aria-label': 'Schließen' }); zu.classList.add('rund', 'zu'); p.append(kop, zu);
     if (this.fus) p.append(this.fuseBody(t));
     else if (!own) p.append(h('.inh', h('p.klein', T.desc), t.es ? h('p.klein', h('b', ESS[t.es].t + ': '), ESS[t.es].d) : null));
     else {
       const tm = s.air === 1 ? AIR_MODES : s.air ? null : TARGET_MODES, hasT = tm && s.atk.some(a => ['shot', 'hit', 'suck', 'jongl'].includes(a.k)) || s.air === 1; const pf = (d, w) => { const b = btn('blau', d > 0 ? '›' : '‹', () => this.target(d), { 'aria-label': w }); return b; };
-      const inh = h('.inh'); if (hasT) inh.append(h('.ziel', pf(-1, 'voriges Ziel'), h('span', s.air === 1 ? tm[t.tm] : 'Ziel: ' + tm[t.tm]), pf(1, 'nächstes Ziel')));
+      const inh = h('.inh.wege'); if (hasT) inh.append(h('.ziel', pf(-1, 'voriges Ziel'), h('span', s.air === 1 ? tm[t.tm] : 'Ziel: ' + tm[t.tm]), pf(1, 'nächstes Ziel')));
       st.forEach((u, k) => { const U = u.l[u.i], pips = h('.stf', [0, 1, 2, 3].map(i => h('i' + (i < u.i ? '.an' : '')))); inh.append(h('button.ausb' + (k ? '.b' : '') + (u.can && u.arm ? '.arm' : ''), { disabled: !u.can, onclick: () => this.upgrade(k) }, h('.pf', ico(k ? 'berry' : 'leaf'), pips), h('b', u.can ? U.n : u.i >= 4 ? 'Voll ausgebaut' : 'Weg versperrt'), u.can ? h('.geld', ico('coin'), num(u.c)) : h('span'), h('p', u.can ? U.d : u.i >= 4 ? u.l[3].n + ' ist erreicht.' : 'Nur ein Weg geht über Stufe 2 hinaus.'))); });
       if (t.es) inh.append(h('p.klein', { style: 'margin:6px 2px 2px' }, h('b', ESS[t.es].t + ' '), ESS[t.es].d));
       const val = this.sim.sellValue(t), sb = btn(this.sellT > this.t ? 'rot' : 'grau', this.sellT > this.t ? ['Sicher?'] : [ico('sell'), num(val)], () => this.sell(), { title: 'Verkaufen' }), fb = btn('lila', [ico('fuse'), 'Mischen'], () => this.fuseList(), { disabled: !!t.es, title: 'Mit einem anderen Turm verschmelzen' }); sb.classList.add('mini', 'grow'); fb.classList.add('mini', 'grow'); p.append(inh, h('.row', { style: 'margin-top:4px;gap:4px' }, sb, fb));
     }
-    if (this.pan) this.pan.replaceWith(p); else this.root.append(p); this.pan = p; this.root.classList.toggle('tl', p.classList.contains('links')); this.root.classList.toggle('tr', p.classList.contains('rechts')); // Hinweise weichen der Tafel aus if (oldTop) { const i = p.querySelector('.inh'); if (i) i.scrollTop = oldTop; }
+    if (this.pan) this.pan.replaceWith(p); else this.root.append(p); this.pan = p; for (const [c, k] of [['tl', 'links'], ['tr', 'rechts'], ['to', 'oben'], ['tu', 'unten']]) this.root.classList.toggle(c, side === k); // Hinweise weichen der Tafel aus
+    if (oldTop) { const i = p.querySelector('.inh'); if (i) i.scrollTop = oldTop; }
   }
   upgrade(k) { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me || !this.sim.canUp(t, k)) return; if (this.mine.gold < this.sim.upCost(t, k)) return this.deny('Dafür reicht das Gold noch nicht.'); this.cmd({ k: 'up', id: t.id, path: k }); this.busy = this.t + 1; }
   target(d) { const t = this.sim.byT.get(this.sel); if (t && t.p === this.me) { this.cmd({ k: 'tgt', id: t.id, m: (t.tm + d + 4) % 4 }); this.hud = 0.04; } }
@@ -292,9 +293,9 @@ export class Session {
   // ---------- Einführung ----------
   tutor(n, nx = 0) {
     this.tut = n; if (nx) this.tutN = nx; if (this.tu) this.tu.remove(); this.tu = null; if (!n) return; const T = [0, 'Hallo, ich bin Pieks! Die Glibber wollen unseren Kuchen. Zieh mich aus dem Laden auf die Wiese, am besten an eine Kurve.', 'Hier stehe ich gut. Drück auf „Los!“, dann kommen die ersten Glibber.', 'Für jeden geplatzten Glibber gibt es Gold. Tippe mich an und baue mich aus. Grün und Rot sind zwei verschiedene Wege.', 'Prima! Stell nach und nach andere Tiere dazu. Jedes kann etwas Eigenes.', 'Geheimtipp: Tippe einen Turm an und wähle „Mischen“. Zwei verschiedene Türme werden zu einer neuen, wilden Mischung!'][n];
-    const zu = btn('gelb', n < 4 ? 'Überspringen' : 'Alles klar', () => { if (n >= 5 || n < 4) { store.p.tut = 1; store.save(); this.tut = 0; this.tutN = 0; } if (this.tu) this.tu.remove(); this.tu = null; }); zu.classList.add('mini'); this.tu = h('#tutor', { style: 'pointer-events:auto' }, hero('igel'), h('.pap', T, h('.row', { style: 'justify-content:flex-end' }, zu))); this.root.append(this.tu); if (n === 4) setTimeout(() => { if (this.tut === 4 && this.tu) { this.tu.remove(); this.tu = null; } }, 6000); if (n === 5) { store.p.tut = 1; store.save(); }
+    const zu = btn('gelb', n < 4 ? 'Überspringen' : 'Alles klar', () => { if (n >= 5 || n < 4) { store.p.tut = 1; store.save(); this.tut = 0; this.tutN = 0; } if (this.tu) this.tu.remove(); this.tu = null; }); zu.classList.add('mini'); zu.style.pointerEvents = 'auto'; this.tu = h('#tutor', hero('igel'), h('.pap', T, h('.row', { style: 'justify-content:flex-end' }, zu))); this.root.append(this.tu); if (n === 4) setTimeout(() => { if (this.tut === 4 && this.tu) { this.tu.remove(); this.tu = null; } }, 6000); if (n === 5) { store.p.tut = 1; store.save(); }
   }
   async keepAwake(on) { try { if (on && !this.wl && navigator.wakeLock && document.visibilityState === 'visible') { this.wl = await navigator.wakeLock.request('screen'); this.wl.onrelease = () => { this.wl = null; }; if (this.dead) this.keepAwake(0); } else if (!on && this.wl) { const w = this.wl; this.wl = null; await w.release(); } } catch (e) { /* nicht erlaubt: kein Problem */ } }
-  hidden() { if (this.over) return; if (this.link) { if (this.S.phase === 'run' && !this.S.paused) { this.pauseMenu(); this.drv.advance(0, this); if (this.drv.flush) this.drv.flush(1); } this.keep(); return; } if (this.S.phase === 'run' && !this.S.paused) { this.pauseMenu(); this.drv.advance(0, this); } this.keep(); }
+  hidden() { if (this.over) return; if (this.link) { if (this.S.phase === 'run' && !this.S.paused) { this.pauseMenu(); this.drv.advance(0, this); if (this.drv.flush) this.drv.flush(1); } this.keep(); return; } if (this.S.phase === 'run' && !this.S.paused) { this.pauseMenu(); this.drv.acc = max(this.drv.acc, 1); this.drv.advance(0, this); } this.keep(); } // acc: die Pause muss noch vor dem Speichern greifen
   end() { this.dead = 1; this.tally.flush(); store.save(); this.keepAwake(0); closeDialogs(); this.drv.close(); for (const f of this.off) f(); this.root.remove(); this.view.place = null; this.view.sel = 0; this.view.parT = [0, 0]; }
 }

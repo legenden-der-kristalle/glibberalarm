@@ -120,7 +120,22 @@ export const BIT = {
   laub: g => { for (const [x, y, r, c] of [[-15, -5, -0.9, '#5a9a3c'], [14, -7, 0.8, '#4c8a34'], [-7, -14, -0.4, '#6da544'], [7, -15, 0.4, '#5a9a3c'], [0, -9, 0, '#7fb850']]) { g.c.save(); g.c.translate(x, y); g.c.rotate(r); g.shape([[0, 7, 1], [-6, 0], [-4, -8], [0, -13, 1], [4, -8], [6, 0]], { fill: c, shade: '#2f5a22', s: [-2, 0], w: 1.9 }); g.stroke([[0, 6], [0, -8]], 1.2, '#2f5a22'); g.c.restore(); } },
   plus: g => g.shape([[-3, -9, 1], [3, -9, 1], [3, -3, 1], [9, -3, 1], [9, 3, 1], [3, 3, 1], [3, 9, 1], [-3, 9, 1], [-3, 3, 1], [-9, 3, 1], [-9, -3, 1], [-3, -3, 1]], { fill: '#ff8fb0', shade: '#d04a78', s: [-2, -2], w: 2 }),
   leim: g => g.shape(burst(6, 13, 9, 0.3, 14, 0, 0.8), { fill: '#fff3e0', shade: '#f7a3bc', s: [-3, -3], w: 2.2 }),
+  // ---------- Leben in der Landschaft ----------
+  falter0: g => falter(g, '#ff9ab4', '#ffe0ea'), falter1: g => falter(g, '#ffc24a', '#fff2b8'), falter2: g => falter(g, '#7cb8ff', '#dcf0ff'), falter3: g => falter(g, '#ffffff', '#ffe9a0'),
+  libelle0: g => libelle(g, 0), libelle1: g => libelle(g, 1),
+  moewe: g => { g.shape([[-24, -5, 1], [-13, -11], [-3, -2], [0, 0], [3, -2], [13, -11], [24, -5, 1], [13, -5], [5, 4], [0, 7], [-5, 4], [-13, -5]], { fill: '#ffffff', shade: '#cfdcec', s: [0, -2], w: 2 }); g.dot(0, 2, 1.8, '#ffb03a'); },
+  bluete: g => g.shape([[0, -7], [5, -2], [4, 5], [0, 7, 1], [-4, 5], [-5, -2]], { fill: '#ffc4da', shade: '#f59ac0', s: [-2, -1], w: 1.4, ink: '#b85c88' }),
+  herbst0: g => ahorn(g, '#f07a3c', '#c84a34'), herbst1: g => ahorn(g, '#ffc24a', '#e0903a'), herbst2: g => ahorn(g, '#e8564c', '#b03a40'),
+  konf0: g => konf(g, '#ff6f91'), konf1: g => konf(g, '#5cc4e8'), konf2: g => konf(g, '#ffd34d'), konf3: g => konf(g, '#b48cff'),
+  flocke: g => { for (let i = 0; i < 3; i++) { const a = i * PI / 3; g.stroke([[cos(a) * -9, sin(a) * -9], [cos(a) * 9, sin(a) * 9]], 4.6, '#8fb4e4', 1, 1); } for (let i = 0; i < 3; i++) { const a = i * PI / 3; g.stroke([[cos(a) * -9, sin(a) * -9], [cos(a) * 9, sin(a) * 9]], 2.6, '#ffffff', 1, 1); } g.dot(0, 0, 3, '#ffffff'); },
+  glanz: g => g.shape([[0, -13, 1], [2.6, -2.6], [13, 0, 1], [2.6, 2.6], [0, 13, 1], [-2.6, 2.6], [-13, 0, 1], [-2.6, -2.6]], { fill: '#fffbe0', w: 1.5, ink: '#e8b84a' }),
+  funke: g => { g.c.globalAlpha = 0.35; g.dot(0, 0, 11, '#fff0a0'); g.c.globalAlpha = 1; g.dot(0, 0, 5, '#fff3b0'); g.dot(-1, -1, 2.2, '#ffffff'); },
+  blase: g => { const c = g.c; c.globalAlpha = 0.35; g.dot(0, 0, 11, '#ffffff'); c.globalAlpha = 1; c.lineWidth = 2.2; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.stroke(); g.dot(-4, -4, 2.6, '#ffffff'); },
 };
+const konf = (g, c) => g.shape([[-5, -3, 1], [5, -4, 1], [5, 3, 1], [-5, 4, 1]], { fill: c, line: 0 });
+function falter(g, a, b) { for (const e of [-1, 1]) { g.shape([[e * 1, 0], [e * 5, -12], [e * 15, -14], [e * 17, -5], [e * 9, 1]], { fill: a, w: 1.8 }); g.shape([[e * 1, 1], [e * 10, 1], [e * 13, 8], [e * 7, 13], [e * 2, 6]], { fill: a, w: 1.8 }); g.dot(e * 11, -8, 2.8, b); g.dot(e * 8, 6, 2, b); g.stroke([[0, -8], [e * 4, -15]], 1.3, INK, 0.7, 0.7); } g.stroke([[0, -8], [0, 9]], 4, INK, 0.7, 0.5); }
+function libelle(g, f) { for (const e of [-1, 1]) for (const y of [-5, 0]) { const a = f ? -0.5 : 0.25; g.shape([[0, y], [e * 9, y - 5 + a * 9], [e * 19, y - 5 + a * 15], [e * 19, y + a * 15], [e * 9, y + 1 + a * 6]], { fill: '#e4faffd0', w: 1.4, ink: '#5a98b8' }); } g.stroke([[0, -8], [0, 17]], 5, INK, 0.8, 0.5); g.stroke([[0, -7], [0, 15]], 2.8, '#46b8c8', 0.8, 0.5); g.dot(0, -10, 4, INK); g.dot(0, -10, 2.7, '#7ae0d8'); }
+function ahorn(g, a, b) { g.shape([[0, 9, 1], [-7, 6, 1], [-5, 2], [-10, -2, 1], [-4, -4], [0, -11, 1], [4, -4], [10, -2, 1], [5, 2], [7, 6, 1]], { fill: a, shade: b, s: [-2, -2], w: 1.6 }); g.stroke([[0, -6], [0, 13]], 1.4, '#7c3a2c', 1, 1); }
 /** flach auf dem Boden liegende Bilder */
 export const DECAL = {
   ring: g => { const c = g.c; c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.arc(0, 0, 56, 0, 7); c.stroke(); c.lineWidth = 5; c.strokeStyle = '#fffdf0'; c.stroke(); },
