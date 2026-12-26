@@ -1,19 +1,22 @@
 // Turmschule: dauerhafte Verbesserungen je Turmart, außerhalb des Spiels.
 // Türme sammeln Übung, wenn sie mitspielen. Übung bringt Klassen, jede Klasse einen Lernpunkt.
-// Drei Lektionen mit je drei Stufen, danach die Meisterprüfung: zusammen genau zehn Lernpunkte.
+// Grundschule: drei Lektionen mit je drei Stufen, danach die Meisterprüfung, zusammen zehn Lernpunkte.
+// Oberstufe: zwei Lektionen mit je drei Stufen, danach der Großmeister, noch einmal sieben.
 import { SP, KN, WU, ALL } from './enemies.js';
 
-/** Übung, ab der Klasse 1 bis 10 erreicht ist */
-export const KLASSEN = [15, 50, 110, 200, 330, 510, 750, 1060, 1470, 2000];
+/** Übung, ab der Klasse 1 bis 17 erreicht ist */
+export const KLASSEN = [15, 50, 110, 200, 330, 510, 750, 1060, 1470, 2000, 2650, 3400, 4250, 5200, 6300, 7500, 8800];
 export const klasse = u => { let k = 0; while (k < KLASSEN.length && u >= KLASSEN[k]) k++; return k; };
-export const STUFEN = [3, 3, 3, 1];
+export const STUFEN = [3, 3, 3, 1, 3, 3, 1], ALLES = 17; // ALLES = Lernpunkte für alle Lektionen
 
 const a0 = s => s.atk[0], fx = a => a.fx || (a.fx = {});
 // Bausteine für Lektionen, die mehrere Türme haben
 const tempo = (p, w) => ({ d: l => w.replace('#', l * p + ' %'), f: (s, l) => { for (const a of s.atk) a.rate /= 1 + p * l / 100; } });
 const weit = (p, w = 'mehr Reichweite') => ({ d: l => `${l * p} % ${w}.`, f: (s, l) => { const k = 1 + p * l / 100; if (s.range < 900) s.range *= k; for (const a of s.atk) if (a.rng && a.rng < 900) a.rng *= k; } });
-const boss = p => ({ d: l => `Treffer machen ${l * p} % mehr Schaden an Bossen.`, f: (s, l) => { for (const a of s.atk) fx(a).bk = p * l / 100; } });
+const boss = p => ({ d: l => `Treffer machen ${l * p} % mehr Schaden an Bossen.`, f: (s, l) => { for (const a of s.atk) fx(a).bk = (a.fx.bk || 0) + p * l / 100; } });
 const durch = (n, w) => ({ d: l => `${w} ${n * l} Glibber mehr.`, f: (s, l) => { a0(s).pc += n * l; } });
+const kruste = p => ({ d: l => `Treffer machen ${l * p} % mehr Schaden an verkrusteten Glibbern.`, f: (s, l) => { for (const a of s.atk) fx(a).kk = p * l / 100; } });
+const lampe = p => ({ d: l => `Die Fähigkeit vom Ende des Weges lädt ${l * p} % schneller.`, f: (s, l) => { s.abk = p * l / 100; } });
 const billig = p => ({ d: l => `Kauf und Ausbauten kosten ${l * p} % weniger.`, f: () => {}, off: l => p * l / 100 });
 
 // Je Turm: drei Lektionen und die Meisterprüfung. n = Name, d(l) = Wirkung auf Stufe l, f(s, l) verändert die Werte
@@ -124,26 +127,63 @@ export const SCHULE = {
     { n: 'Verstärkung', d: () => 'Ein Gardist mehr steht auf dem Weg.', f: s => { a0(s).n += 1; } }],
 };
 
-/** Werte eines Turms um das Gelernte ergänzen. lk = [l1, l2, l3, Meister] */
-export function lerne(s, art, lk) { const L = SCHULE[art]; if (L && lk) for (let i = 0; i < 4; i++) if (lk[i]) L[i].f(s, lk[i]); }
-/** Rabatt auf Kauf und Ausbau */
-export function rabatt(art, lk) { const L = SCHULE[art]; let r = 0; if (L && lk) for (let i = 0; i < 4; i++) if (lk[i] && L[i].off) r += L[i].off(lk[i]); return r; }
+// Oberstufe je Turm: zwei Lektionen und der Großmeister
+const OBER = {
+  igel: [{ n: 'Lampenfieber', ...lampe(6) }, { n: 'Frisch gespitzt', ...durch(1, 'Stacheln durchbohren') }, { n: 'Dicke Haut, spitze Stacheln', d: () => 'Stacheln treffen Bosse zusätzlich mit 2 Schaden.', f: s => { const o = fx(a0(s)); o.boss = (o.boss || 0) + 2; } }],
+  baer: [{ n: 'Volle Vorratskammer', ...lampe(6) }, { n: 'Honig in Großpackung', ...billig(3) }, { n: 'Beidhändig', d: () => 'Wirft einen Honigklecks mehr auf einmal.', f: s => { a0(s).n += 1; } }],
+  stinktier: [{ n: 'Tief Luft holen', ...lampe(6) }, { n: 'Beißender Geruch', d: l => `Treffer machen noch einmal ${l * 5} % mehr Schaden an Bossen.`, f: boss(5).f }, { n: 'Zäher Dunst', d: () => 'Der Gestank bremst Glibber von Anfang an und nach dem Ausbau noch stärker.', f: s => { const o = fx(a0(s)); o.slow = (o.slow || 0.88) * 0.9; o.slowT = Math.max(o.slowT || 0, 36); } }],
+  hoernchen: [{ n: 'Nussvorrat', ...lampe(6) }, { n: 'Knackpunkt', ...kruste(8) }, { n: 'Splitternde Schalen', d: () => 'Jede Nuss schickt beim Platzen 4 Splitter mehr los.', f: s => { const a = a0(s); if (a.frag) a.frag.n += 4; else a.frag = { n: 4, dmg: 1, pc: 1, ty: SP, spd: 13, life: 90, spr: 'splitter', r: 6 }; } }],
+  eule: [{ n: 'Lautloser Start', ...lampe(6) }, { n: 'Harter Schnabel', ...kruste(8) }, { n: 'Meisterschützin', d: () => 'Jede Feder macht 1 Schaden mehr.', f: s => { a0(s).dmg += 1; } }],
+  hase: [{ n: 'Eisige Ruhe', ...lampe(6) }, { n: 'Eigenes Eisfach', ...billig(3) }, { n: 'Kalte Füße', d: () => 'Wer auftaut, bleibt eine Weile langsam. Mit Eiswind bremst der Frost noch stärker.', f: s => { const o = fx(a0(s)); o.slow = (o.slow || 0.85) * 0.9; o.slowT = Math.max(o.slowT || 0, 60) + 15; } }],
+  biber: [{ n: 'Volles Becken', ...lampe(6) }, { n: 'Dicke Brocken', ...boss(6) }, { n: 'Kein Halten mehr', d: () => 'Stämme rollen ein Viertel länger und überrollen 6 Glibber mehr.', f: s => { const a = a0(s); a.life = Math.round(a.life * 1.25); a.pc += 6; } }],
+  bienen: [{ n: 'Zweite Blüte', d: l => `Jedes Honigglas bringt weitere ${3 * l} % mehr Gold.`, f: (s, l) => { s.farm.g = Math.round(s.farm.g * (1 + 0.03 * l) * 10) / 10; } }, { n: 'Großes Revier', ...weit(5, 'mehr Umkreis für die Wachbienen') }, { n: 'Königinnenhonig', d: () => 'Jedes Honigglas bringt noch einmal 8 % mehr Gold.', f: s => { s.farm.g = Math.round(s.farm.g * 1.08 * 10) / 10; } }],
+  maulwurf: [{ n: 'Unterirdischer Vorrat', ...lampe(6) }, { n: 'Tief vergraben', d: l => `Haufen bleiben ${10 * l} % länger liegen.`, f: (s, l) => { a0(s).life = Math.round(a0(s).life * (1 + 0.1 * l)); } }, { n: 'Dornenkönig', d: () => 'Jeder Haufen hat 4 Spitzen mehr.', f: s => { a0(s).ch += 4; } }],
+  fuchs: [{ n: 'Schnelle Formel', ...lampe(6) }, { n: 'Bannspruch', ...boss(6) }, { n: 'Irrlichter', d: () => 'Lichtkugeln fliegen ein Drittel länger und treffen 2 Glibber mehr.', f: s => { const a = a0(s); a.life = Math.round(a.life * 1.33); a.pc += 2; } }],
+  waschbaer: [{ n: 'Griffbereit', ...lampe(6) }, { n: 'Gute Wartung', d: l => `Kleine Geschütze halten ${8 * l} % länger.`, f: (s, l) => { for (const a of s.atk) if (a.k === 'mini') a.life = Math.round(a.life * (1 + 0.08 * l)); } }, { n: 'Fließband', d: () => 'Baut kleine Geschütze ein Fünftel schneller.', f: s => { for (const a of s.atk) if (a.k === 'mini') a.rate /= 1.2; } }],
+  ente: [{ n: 'Startklar', ...lampe(6) }, { n: 'Zielanflug', ...boss(6) }, { n: 'Rückenwind', d: () => 'Federn fliegen ein Drittel weiter und durchbohren 1 Glibber mehr.', f: s => { const a = a0(s); a.life = Math.round(a.life * 1.33); a.pc += 1; } }],
+  dachs: [{ n: 'Trommelwirbel', ...lampe(6) }, { n: 'Mitreißend', d: l => `Türme in der Nähe schießen noch einmal ${l} % schneller.`, f: (s, l) => { s.sup.rate += 0.01 * l; } }, { n: 'Wacher Blick', d: () => 'Türme in der Nähe erkennen getarnte Glibber. Können sie das schon, schießen sie 2 % schneller.', f: s => { if (s.sup.camo) s.sup.rate += 0.02; else s.sup.camo = 1; } }],
+  hirsch: [{ n: 'Zunehmender Mond', ...lampe(6) }, { n: 'Gebündeltes Licht', ...kruste(6) }, { n: 'Prisma', d: () => 'Das Licht durchdringt 2 Glibber mehr.', f: s => { a0(s).pc += 2; } }],
+  hamster: [{ n: 'Tiefer Rülpser', ...lampe(6) }, { n: 'Dehnbare Backen', d: l => `In die Backen passt ${10 * l} % mehr hinein.`, f: (s, l) => { a0(s).cap = Math.round(a0(s).cap * (1 + 0.1 * l)); } }, { n: 'Riesenhunger', d: () => 'Verschluckt Glibber mit einem Viertel mehr Schichten.', f: s => { a0(s).lim = Math.round(a0(s).lim * 1.25); } }],
+  krake: [{ n: 'Applaus', ...lampe(6) }, { n: 'Schwungvoll', ...durch(1, 'Alles Geworfene durchbohrt') }, { n: 'Volles Programm', d: () => 'Jongliert von Anfang an mit allem, was es gibt. Kann er das schon, macht jeder Wurf 1 Schaden mehr.', f: s => { const a = a0(s); if (a.els > 6) a.dmg += 1; else a.els = 7; } }],
+  schaf: [{ n: 'Frisch geschoren', ...lampe(6) }, { n: 'Dichte Wolle', d: l => `Jede Landung trifft ${3 * l} Glibber mehr.`, f: (s, l) => { a0(s).smax += 3 * l; } }, { n: 'Wucht', d: () => 'Jede Landung schubst Glibber ein Stück zurück.', f: s => { const o = fx(a0(s)); o.kb = (o.kb || 0) + 14; } }],
+  pilz: [{ n: 'Sporenwolke', ...lampe(6) }, { n: 'Gutes Moos', ...billig(3) }, { n: 'Rempelei', d: () => 'Verzauberte Glibber machen anderen beim Zusammenstoßen 2 Schaden.', f: s => { const o = fx(a0(s)); o.traitor = (o.traitor || 0) + 2; } }],
+  kaenguru: [{ n: 'Federnde Knie', ...lampe(6) }, { n: 'Fester Schlag', ...boss(6) }, { n: 'Große Klappe', d: () => 'Bumerangs sind ein Viertel größer und treffen 6 Glibber mehr.', f: s => { a0(s).r *= 1.25; a0(s).pc += 6; } }],
+  spinne: [{ n: 'Fadenspiel', ...lampe(6) }, { n: 'Große Maschen', d: l => `Netze sind ${5 * l} % breiter.`, f: (s, l) => { a0(s).r *= 1 + 0.05 * l; } }, { n: 'Kratzige Wolle', d: () => 'Netze zwicken mit 1 Schaden mehr und fangen 6 Glibber mehr.', f: s => { a0(s).dmg += 1; a0(s).ch += 6; } }],
+  guertel: [{ n: 'Alle Neune', ...lampe(6) }, { n: 'Schwerer Brocken', ...boss(6) }, { n: 'Frisch poliert', d: () => 'Rollt ein Zehntel schneller und prallt 2 Mal öfter ab.', f: s => { a0(s).spd *= 1.1; a0(s).fl += 2; } }],
+  frosch: [{ n: 'Wetterwechsel', ...lampe(6) }, { n: 'Dicke Wolken', d: l => `Wolken sind ${5 * l} % größer.`, f: (s, l) => { a0(s).r *= 1 + 0.05 * l; } }, { n: 'Platzregen', d: () => 'Es regnet dichter: Wolken treffen ein Sechstel öfter.', f: s => { a0(s).takt = Math.round(a0(s).takt * 0.86); } }],
+  ameise: [{ n: 'Schnell geputzt', ...lampe(6) }, { n: 'Nachglühen', d: l => `Angesengte Glibber brennen ${10 * l} % länger.`, f: (s, l) => { const o = fx(a0(s)); o.dotT = Math.round((o.dotT || 0) * (1 + 0.1 * l)); } }, { n: 'Weißglut', d: () => 'Der Strahl heizt sich ein Viertel schneller auf und wird um 1 heißer.', f: s => { a0(s).ha *= 1.25; a0(s).hmax += 1; } }],
+  chamaeleon: [{ n: 'Farbenrausch', ...lampe(6) }, { n: 'Gebrauchte Kostüme', ...billig(3) }, { n: 'Doppelrolle', d: () => 'Alles, was sie nachmacht, durchbohrt 2 Glibber mehr.', f: s => { s.nach.pc = 2; for (const a of s.atk) if (a.pc) a.pc += 2; } }],
+  elster: [{ n: 'Auf zum Beutezug', ...lampe(6) }, { n: 'Schnabelhieb', ...kruste(8) }, { n: 'Blick für Wertvolles', d: () => 'Jedes Beutestück ist ein Fünftel mehr wert.', f: s => { a0(s).g = Math.round(a0(s).g * 1.2 * 10) / 10; } }],
+  elefant: [{ n: 'Großer Schluck', ...lampe(6) }, { n: 'Harter Strahl', ...boss(6) }, { n: 'Feuerwehrschlauch', d: () => 'Jeder Strahl trifft 2 Glibber mehr.', f: s => { a0(s).max += 2; } }],
+  faultier: [{ n: 'Noch ein Lied', ...lampe(6) }, { n: 'Ansteckend', d: l => `Jedes Gähnen erwischt ${2 * l} Glibber mehr.`, f: (s, l) => { a0(s).max += 2 * l; } }, { n: 'Bleierne Müdigkeit', d: () => 'Müde Bosse werden noch langsamer.', f: s => { const o = fx(a0(s)); o.bossSlow *= 0.9; } }],
+  aal: [{ n: 'Voll aufgeladen', ...lampe(6) }, { n: 'Dicke Kabel', d: l => `Jede Leitung trifft ${2 * l} Glibber mehr.`, f: (s, l) => { a0(s).max += 2 * l; } }, { n: 'Muskelkater', d: () => 'Jeder Schlag lähmt Glibber für einen Moment.', f: s => { const o = fx(a0(s)); o.stun = (o.stun || 0) + 2; } }],
+  garde: [{ n: 'Fahnenappell', ...lampe(6) }, { n: 'Kurze Pause', d: l => `Erschöpfte Gardisten sind ${7 * l} % schneller wieder da.`, f: (s, l) => { a0(s).ruh = Math.round(a0(s).ruh / (1 + 0.07 * l)); } }, { n: 'Fester Griff', d: () => 'Jeder Gardist hält einen Glibber mehr fest.', f: s => { a0(s).halt += 1; } }],
+};
+for (const k in SCHULE) SCHULE[k].push(...OBER[k]);
 
-export const punkte = lk => (lk ? lk[0] + lk[1] + lk[2] + lk[3] : 0);
-export const meister = lk => !!(lk && lk[3]);
-/** auf erlaubte Werte bringen: höchstens k Lernpunkte, Meisterprüfung nur nach allen Lektionen. Kürzt immer gleich, damit alle Geräte dasselbe sehen */
+/** Werte eines Turms um das Gelernte ergänzen. lk = [l1, l2, l3, Meister, l4, l5, Großmeister] */
+export function lerne(s, art, lk) { const L = SCHULE[art]; if (L && lk) for (let i = 0; i < L.length; i++) if (lk[i]) L[i].f(s, lk[i]); }
+/** Rabatt auf Kauf und Ausbau */
+export function rabatt(art, lk) { const L = SCHULE[art]; let r = 0; if (L && lk) for (let i = 0; i < L.length; i++) if (lk[i] && L[i].off) r += L[i].off(lk[i]); return r; }
+
+export const punkte = lk => (lk ? lk.reduce((a, b) => a + b, 0) : 0);
+export const meister = lk => !!(lk && lk[3]), grossmeister = lk => !!(lk && lk[6]);
+/** Ist Lektion i schon an der Reihe? Die Meisterprüfung kommt nach der Grundschule, dann die Oberstufe, zuletzt der Großmeister */
+export const offen = (lk, i) => (i < 3 ? true : i === 3 ? lk[0] + lk[1] + lk[2] === 9 : i < 6 ? lk[3] > 0 : lk[4] + lk[5] === 6);
+/** auf erlaubte Werte bringen: höchstens k Lernpunkte, jede Lektion nur, wenn sie an der Reihe war. Kürzt immer gleich und von oben her, damit alle Geräte dasselbe sehen */
 export function stimmig(lk, k) {
   const r = STUFEN.map((m, i) => Math.min(m, Math.max(0, Math.floor(+(lk && lk[i])) || 0)));
-  if (r[0] + r[1] + r[2] < 9) r[3] = 0;
-  for (let i = 3; punkte(r) > k;) { if (r[i] > 0) r[i]--; i = i > 0 ? i - 1 : 3; }
-  if (r[0] + r[1] + r[2] < 9) r[3] = 0;
+  for (const i of [3, 4, 5, 6]) if (!offen(r, i)) r[i] = 0;
+  for (let i = 2; punkte(r) > k;) { if (r[6]) r[6] = 0; else if (r[4] + r[5]) r[r[4] > r[5] ? 4 : 5]--; else if (r[3]) r[3] = 0; else { if (r[i] > 0) r[i]--; i = i > 0 ? i - 1 : 2; } }
   return r;
 }
 // Neue Türme in SCHULE nur hinten anfügen, sonst verrutscht diese Reihenfolge
-const ARTEN = Object.keys(SCHULE);
-/** Kurzform für Spielstand und Netz: vier Ziffern je Turm in fester Reihenfolge, '' = nichts gelernt */
-export const packe = tw => { const s = ARTEN.map(k => stimmig(tw && tw[k], 10).join('')).join(''); return /[1-9]/.test(s) ? s : ''; };
+const ARTEN = Object.keys(SCHULE), Z = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', FAK = [1, 4, 16, 64, 128, 512, 2048]; // sieben Lektionen: 4·4·4·2·4·4·2 = 64 · 64 Möglichkeiten
+/** Kurzform für Spielstand und Netz: ein Punkt, dann zwei Zeichen je Turm in fester Reihenfolge; '' = nichts gelernt */
+export const packe = tw => { const s = ARTEN.map(k => { const v = stimmig(tw && tw[k], ALLES).reduce((a, n, i) => a + n * FAK[i], 0); return Z[v >> 6] + Z[v & 63]; }).join('').replace(/(AA)+$/, ''); return s ? '.' + s : ''; };
 export function entpacke(s) {
-  const o = {}; if (typeof s !== 'string' || s.length % 4 || s.length > ARTEN.length * 4 || !/^[0-3]+$/.test(s)) return o;
-  ARTEN.forEach((k, i) => { const l = stimmig(s.slice(i * 4, i * 4 + 4).split('').map(Number), 10); if (punkte(l)) o[k] = l; }); return o;
+  const o = {}; if (typeof s !== 'string') return o; const an = (k, l) => { const r = stimmig(l, ALLES); if (k && punkte(r)) o[k] = r; };
+  if (/^\.([\w-]{2})+$/.test(s) && s.length <= ARTEN.length * 2 + 1) for (let i = 0; i < (s.length - 1) / 2; i++) { const v = Z.indexOf(s[i * 2 + 1]) * 64 + Z.indexOf(s[i * 2 + 2]); an(ARTEN[i], STUFEN.map((m, j) => Math.floor(v / FAK[j]) % (m + 1))); }
+  else if (s.length % 4 === 0 && s.length <= ARTEN.length * 4 && /^[0-3]+$/.test(s)) for (let i = 0; i < s.length / 4; i++) an(ARTEN[i], s.slice(i * 4, i * 4 + 4).split('').map(Number)); // Spiele von früher: vier Ziffern je Turm
+  return o;
 }

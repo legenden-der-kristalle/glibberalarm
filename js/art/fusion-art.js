@@ -125,19 +125,9 @@ const NEBEN = { ente: [-44, -14, 0.46], schaf: [-46, 8, 0.4] };
 function zwilling(g, k, a, b, act) {
   const c = g.c, [x, y, m] = NEBEN[k] || [-45, 7, 0.46]; c.save(); c.translate(x, y); c.scale(m, m); HERO[k](g, a >= b ? 0 : a, a >= b ? b : 0, act); c.restore();
 }
-/** Beide Wege voll: goldener Lorbeer zu Füßen */
-function lorbeer(g, k) {
-  const B = [[25, 10, 0.05], [38, 8.5, -0.2], [50, 2.5, -0.65], [58, -8, -1.05], [62.5, -20.5, -1.35], [64, -33, -1.57]], c = g.c; c.save(); if (k === 'ente') c.translate(8, -20); // die Ente fliegt, ihr Kranz auch
-  for (const s of [-1, 1]) {
-    g.stroke(B.map(([x, y]) => [s * x, y]), 2.6, '#a9701c', 1, 0.7);
-    B.forEach(([x, y, r], i) => { const q = 8.2 - i * 0.45; for (const o of i < 5 ? [1, -1] : [0]) { const w = r + o * 0.72; g.shape(ell(s * (x + Math.cos(w) * q * 0.8), y + Math.sin(w) * q * 0.8, q, 3.6, s * w, 9), { fill: o < 0 ? '#ffdc6e' : '#f4b832', shade: '#cf8c1c', s: [0, -2], w: 1.5 }); } });
-  }
-  c.restore();
-}
 /** Die ganze Figur: Ausbau, Verkleidung (es: Schlüssel aus mixKey, also eine Zutat oder zwei) und act = Schlag */
 export function figur(g, k, a, b, es, act) {
   const l = es ? es.split('+') : [], ich = l.includes(k), z = ich ? l.filter(q => q !== k).join() : es, weg = g.v('weg');
-  if (a > 3 && b > 3) lorbeer(g, k);
   if (z && !weg) drawBack(g, k, z);
   HERO[k](g, a, b, act);
   if (z && weg) { const c = g.c; c.save(); c.translate(0, 38); c.scale(0.72, 0.72); drawFront(g, k, z); c.restore(); } else if (z) drawFront(g, k, z); // unterwegs: Hut und Kette bleiben auf der Feder oder im Nest liegen

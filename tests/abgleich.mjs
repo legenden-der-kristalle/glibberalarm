@@ -2,13 +2,17 @@
 import { mergeProgress, mergeParts, stable, sameGame, PARTS, SLOTS } from '../js/app/abgleich.js';
 import { Cloud } from '../js/app/cloud.js';
 import { PERKS } from '../js/data/perks.js';
+import { EICHELN } from '../js/data/missionen.js';
 import { SCHULE, klasse, punkte, stimmig } from '../js/data/schule.js';
 let n = 0, bad = 0; const ok = (v, ...a) => { n++; if (!v && ++bad < 25) console.log('FEHLER', ...a.map(x => (typeof x === 'string' ? x : JSON.stringify(x)))); };
 let s = 77; const r = () => (s = (s * 48271) % 2147483647) / 2147483647, ri = m => Math.floor(r() * m), cl = x => JSON.parse(JSON.stringify(x));
-const neu = () => ({ v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: {}, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, st: { games: 0, wins: 0, pops: 0, kinds: {}, built: {}, maxRound: 0, topT: { n: 0, t: '', es: 0, r: 0 } } });
+const neu = () => ({ v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: {}, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, mis: null, mb: {}, st: { games: 0, wins: 0, pops: 0, kinds: {}, built: {}, maxRound: 0, topT: { n: 0, t: '', es: 0, r: 0 } } });
 const kosten = p => Object.keys(p).reduce((a, k) => a + PERKS[k].cost.slice(0, p[k]).reduce((x, y) => x + y, 0), 0), EICH = { a: 1, b: 2, c: 3 };
 const ART = Object.keys(SCHULE), plus = (o, k) => { o[k] = (o[k] || 0) + 1; };
-const spiel = p => { for (let i = 0, m = ri(12); i < m; i++) switch (ri(11)) {
+const liste = () => [['pop', 800], ['bau', 5, 'igel'], ['art', 6]].map(([k, z, x]) => ({ k, z, n: 0, f: 0, ...(x ? { x } : {}), ...(k === 'art' ? { l: [] } : {}) }));
+const spiel = p => { for (let i = 0, m = ri(14); i < m; i++) switch (ri(13)) {
+  case 11: { const k = 'dw'[ri(2)] + '2026-01-0' + (1 + ri(4)); if (!p.mb[k]) { p.mb[k] = 1; p.acorns += EICHELN[k[0]]; } break; }
+  case 12: { const M = p.mis || (p.mis = { t: '2026-01-01', w: '2025-12-29', d: liste(), s: liste(), n: 0 }), q = M[r() < 0.5 ? 'd' : 's'][ri(3)]; if (r() < 0.1) { M.t = '2026-01-0' + (+M.t.slice(-1) + 1); M.d = liste(); break; } if (q.f) break; if (q.l) { const x = ART[ri(8)]; if (!q.l.includes(x)) q.l = [...q.l, x].sort(); q.n = q.l.length; } else q.n = Math.min(q.z, q.n + 1 + ri(q.z / 3)); if (q.n >= q.z) q.f = 1; break; }
   case 0: p.xp += ri(500); break; case 1: p.acorns += ri(6); break; case 2: { const k = Object.keys(PERKS)[ri(10)], l = p.perks[k] || 0, c = PERKS[k].cost[l]; if (l < PERKS[k].max && p.acorns >= c) { p.acorns -= c; p.spent += c; p.perks[k] = l + 1; } break; }
   case 3: plus(p.medals, 'm' + ri(9)); break; case 4: p.fus2['x' + ri(40)] = 1; p.done[ri(1e6)] = 1000 + ri(1000); break; case 5: { const k = 'abc'[ri(3)]; if (!p.ach[k]) { p.ach[k] = 1000 + ri(1000); p.acorns += EICH[k]; } break; }
   case 9: { const k = ART[ri(5)]; p.ueb[k] = (p.ueb[k] || 0) + 1 + ri(300); break; } case 10: { const k = ART[ri(5)]; if (r() < 0.2) { delete p.tw[k]; break; } const l = [...(p.tw[k] || [0, 0, 0, 0])]; l[ri(4)]++; const z = stimmig(l, klasse(p.ueb[k] || 0)); if (punkte(z)) p.tw[k] = z; break; }
@@ -21,6 +25,7 @@ for (let i = 0; i < 6000; i++) {
   for (const k of ['medals', 'fus2', 'ach', 'done']) for (const x of [a, b]) ok(Object.keys(x[k]).every(q => m[k][q]), 'fehlt', k);
   ok(stable(mergeProgress(o, b, a, EICH)) === stable(m), 'Reihenfolge der Geräte', stable(m).slice(0, 200), stable(mergeProgress(o, b, a, EICH)).slice(0, 200));
   ok(stable(mergeProgress(o, a, o, EICH)) === stable(a), 'nur hier geändert'); ok(stable(mergeProgress(o, o, b, EICH)) === stable(b), 'nur dort geändert'); ok(stable(mergeProgress(null, a, a, EICH)) === stable(a), 'gleich mit gleich', stable(a), stable(mergeProgress(null, a, a, EICH)));
+  for (const k of Object.keys({ ...a.mb, ...b.mb })) ok(m.mb[k] === 1, 'Beleg fehlt', k); if (a.mis && b.mis) { const t = a.mis.t > b.mis.t ? a.mis.t : b.mis.t; ok(m.mis.t === t, 'Tag'); for (const x of [a, b]) if (x.mis.t === t) x.mis.d.forEach((q, i) => { const v = m.mis.d[i]; ok(v.n >= q.n && v.n <= v.z && v.f >= q.f, 'Mission verloren', q, v); if (a.mis.t === b.mis.t && o.mis && o.mis.t === t && !q.l && !v.f) ok(v.n === Math.min(v.z, a.mis.d[i].n + b.mis.d[i].n - o.mis.d[i].n), 'Mission falsch gezählt', v); }); } else ok(stable(m.mis) === stable(a.mis || b.mis), 'Missionen', m.mis);
   const f = mergeProgress(null, a, b, EICH); ok(f.xp === Math.max(a.xp, b.xp) && f.acorns >= 0 && f.spent === kosten(f.perks), 'ohne gemeinsamen Stand');
 }
 // Teile

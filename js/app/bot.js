@@ -46,7 +46,7 @@ export class Bot {
       const pl = this.plan.get(t.id);
       const main = pl ? t.b : t.a, side = pl ? t.a : t.b;
       if (main < 4) ups.push({ k: 'up', id: t.id, path: pl, c: this.sim.upCost(t, pl) });
-      if (side < (t.es ? 4 : 2) && main >= 1) ups.push({ k: 'up', id: t.id, path: 1 - pl, c: this.sim.upCost(t, 1 - pl) });
+      if (side < 2 && main >= 1) ups.push({ k: 'up', id: t.id, path: 1 - pl, c: this.sim.upCost(t, 1 - pl) });
     }
     if (mine.length < 3 || !ups.length || r() < (mine.length < 8 ? 0.35 : 0.14)) {
       let l = this.pool.filter(t => TOWERS[t].cost < (S.round < 5 ? 600 : S.round < 15 ? 1300 : 1e9) && (t !== 'bienen' || S.round < 25) && (mine.length || !['baer', 'dachs', 'bienen', 'spinne', 'chamaeleon', 'faultier', 'aal'].includes(t)) && mine.filter(q => q.t === t).length < ({ baer: 1, dachs: 2, bienen: 3, hase: 2, pilz: 2, spinne: 2, frosch: 3, chamaeleon: 2, elster: 2, elefant: 3, faultier: 2, aal: 2, garde: 2 }[t] || 5));

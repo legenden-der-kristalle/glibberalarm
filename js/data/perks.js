@@ -9,5 +9,10 @@ export const PERKS = {
   boss: { name: 'Bosskunde', max: 5, cost: [3, 6, 10, 15, 22], d: l => `+${l * 6} % Schaden gegen Bosse` },
   cool: { name: 'Pfefferminztee', max: 4, cost: [3, 6, 10, 16], d: l => `Fähigkeiten laden ${l * 6} % schneller` },
   fuse: { name: 'Zauberkessel', max: 4, cost: [3, 6, 10, 16], d: l => `Verschmelzen kostet ${l * 10} % weniger` },
+  back: { name: 'Backstube', max: 4, cost: [3, 6, 10, 15], d: l => `Nach jeder 10. Runde backst du ${l * 3} verlorene Kuchenstücke nach (außer Albtraum)` },
+  erst: { name: 'Frühaufsteher', max: 4, cost: [2, 4, 7, 11], d: l => `Dein erster Turm in jedem Spiel kostet ${l * 10} % weniger` },
+  beet: { name: 'Kräuterbeet', max: 4, cost: [3, 6, 10, 16], d: l => `Bremsen, Frost und Schlaf halten ${l * 4} % länger` },
+  hilf: { name: 'Nachhilfe', max: 3, cost: [2, 5, 9], d: l => `Türme unter Klasse 8 üben ${l * 20} % schneller` },
+  brett: { name: 'Schwarzes Brett', max: 3, cost: [2, 4, 7], d: l => `Tausche jeden Tag ${l === 1 ? 'eine Tagesmission' : l + ' Tagesmissionen'} gegen andere` },
   xp: { name: 'Abendschule', max: 4, cost: [3, 6, 10, 15], d: l => `+${l * 10} % Erfahrung und Übung für die Turmschule` },
 };

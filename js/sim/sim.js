@@ -34,12 +34,12 @@ export function newGame({ map, diff, seed, players }) {
   };
 }
 
-/** Aufschlag für Stufe 3 und 4 auf dem zweiten Weg eines gemischten Turms */
-const ZWEITER_WEG = 1.5;
 /** Angriffe, die nasse und gefrorene Glibber besonders treffen */
 const BLITZ = { blitz: 1, strom: 1 };
 /** Blitztempo: fünffach */
 export const TURBO = 5;
+/** Wirkungen, die mit dem Kräuterbeet länger halten */
+const DAUER = ['slowT', 'freeze', 'frzT', 'schl', 'mdT'];
 const pathCache = {};
 export function mapPaths(key) { return pathCache[key] || (pathCache[key] = MAPS[key].paths.map(buildPath)); }
 
@@ -122,6 +122,7 @@ export class Sim {
       const s = towerStats(t.t, t.a, t.b, t.es, t.el, t.es2, t.el2, this.lern[t.p][t.t], q => this.nachahmen(t, q));
       const pk = S.pl[t.p].pk;
       if (pk.range && s.range < 900) s.range *= 1 + pk.range * 0.03;
+      if (pk.beet) for (const a of s.atk) for (const q of [a, a.frag]) if (q && q.fx) for (const z of DAUER) if (q.fx[z]) q.fx[z] = Math.round(q.fx[z] * (1 + pk.beet * 0.04));
       this.st.set(t.id, s);
       if (s.sup) this.supT.push(t);
     }
@@ -197,7 +198,7 @@ export class Sim {
       arten.push(u.t); if (v.leit) s.leit = Math.max(s.leit || 0, v.leit);
       for (const a of z) {
         const o = { ...a, rate: (a.rate + (a.eig ? 70 : 0)) / N.v, rng: Math.min(a.rng || v.range, s.range * 1.35) }; if (a.fx) o.fx = { ...a.fx };
-        if (a.eig) o.eig = 0; if (a.k === 'ring') { o.near = s.range; if (a.dmg && v.air) o.life = Math.min(a.life, 300); } if (N.bk) (o.fx || (o.fx = {})).bk = N.bk;
+        if (a.eig) o.eig = 0; if (a.k === 'ring') { o.near = s.range; if (a.dmg && v.air) o.life = Math.min(a.life, 300); } if (N.bk) (o.fx || (o.fx = {})).bk = N.bk; if (N.pc && o.pc) o.pc += N.pc;
         atk.push(o);
       }
     }
@@ -220,19 +221,19 @@ export class Sim {
     return round5(base * this.D.cost * (1 - (pk.cost || 0) * 0.02) * (1 - (x === undefined ? 0 : this.offAt(x, y))));
   }
   /** Kaufpreis einer Turmart an dieser Stelle */
-  price(p, k, x, y) { return this.cost(p, TOWERS[k].cost * (1 - rabatt(k, this.lern[p][k])), x, y); }
+  price(p, k, x, y) { const P = this.S.pl[p]; return this.cost(p, TOWERS[k].cost * (1 - rabatt(k, this.lern[p][k])) * (P.built ? 1 : 1 - (P.pk.erst || 0) * 0.1), x, y); }
   /** Reichweite eines neu aufgestellten Turms */
   reach(p, k) { const r = towerStats(k, 0, 0, '', 0, '', 0, this.lern[p][k]).range; return r < 900 ? r * (1 + (this.S.pl[p].pk.range || 0) * 0.03) : r; }
   /** Preis einer Zutat der Stufe lv für den Turm a; die zweite Zutat kostet mehr */
   fuseCost(p, lv, a) { return round5((a.es ? FUSE_COST2 : FUSE_COST)[lv] * this.D.cost * (1 - (this.S.pl[p].pk.fuse || 0) * 0.1)); }
   sellValue(t) { return Math.floor(t.inv * (0.75 + (this.S.pl[t.p].pk.sell || 0) * 0.04)); }
-  /** Ausbauregel: ein Pfad bis 4, der andere bis 2 */
+  /** Ausbauregel: ein Weg bis 4, der andere bis 2. Das gilt auch für gemischte Türme */
   canUp(t, path) {
     const own = path ? t.b : t.a, other = path ? t.a : t.b;
     const list = path ? TOWERS[t.t].B : TOWERS[t.t].A;
-    return own < 4 && own < list.length && (!!t.es || !(own >= 2 && other > 2)); // gemischte Türme dürfen beide Wege ganz gehen
+    return own < 4 && own < list.length && !(own >= 2 && other > 2);
   }
-  upCost(t, path) { const l = path ? TOWERS[t.t].B : TOWERS[t.t].A, i = path ? t.b : t.a; const doppelt = i > 1 && (path ? t.a : t.b) > 2 ? ZWEITER_WEG : 1; return l[i] ? this.cost(t.p, l[i].c * doppelt * (1 - rabatt(t.t, this.lern[t.p][t.t])), t.x, t.y) : 0; }
+  upCost(t, path) { const l = path ? TOWERS[t.t].B : TOWERS[t.t].A, i = path ? t.b : t.a; return l[i] ? this.cost(t.p, l[i].c * (1 - rabatt(t.t, this.lern[t.p][t.t])), t.x, t.y) : 0; }
 
   canPlace(type, x, y) {
     const T = TOWERS[type], r = T.r;
@@ -340,7 +341,7 @@ export class Sim {
         if (S.phase !== 'run') return;
         const t = own(c.id); if (!t) return;
         const s = this.st.get(t.id); if (!s.ab || t.ab > S.time || t.sn > S.time) return;
-        t.ab = S.time + Math.round(ABILITIES[s.ab].cd * (1 - (P.pk.cool || 0) * 0.06) * (s.ab === 'beute' && this.lang ? 2.6 : 1)); // Gold gibt es je Runde, nicht je Minute: in langen Runden lädt der Beutezug entsprechend langsamer
+        t.ab = S.time + Math.round(ABILITIES[s.ab].cd * (1 - (P.pk.cool || 0) * 0.06) * (1 - (s.abk || 0)) * (s.ab === 'beute' && this.lang ? 2.6 : 1)); // Gold gibt es je Runde, nicht je Minute: in langen Runden lädt der Beutezug entsprechend langsamer
         P.abil++;
         this.emit('abil', s.ab, t.x, t.y, p, t.id);
         this.ability(s.ab, t);
@@ -395,7 +396,9 @@ export class Sim {
   canFuse(a, b) { return a !== b && a.es !== b.t && !a.es2 && !b.es && !TOWERS[a.t].hidden && !TOWERS[b.t].hidden; }
   doFuse(a, b, lv, p, partner) {
     const from = [b.x, b.y], vor = a.es;
-    if (a.t === b.t) { a.a = Math.max(a.a, b.a); a.b = Math.max(a.b, b.b); } // zwei Gleiche: je Weg zählt die höhere Stufe
+    if (a.t === b.t) { // zwei Gleiche: je Weg zählt die höhere Stufe, aber nur einer geht über 2 hinaus, und zwar der des Turms, der bleibt
+      const x = Math.max(a.a, b.a), y = Math.max(a.b, b.b), rot = a.b > a.a || (a.a === a.b && y > x), eng = x > 2 && y > 2; a.a = eng && rot ? 2 : x; a.b = eng && !rot ? 2 : y;
+    }
     if (vor) { a.es2 = b.t; a.el2 = lv; } else { a.es = b.t; a.el = lv; }
     this.S.tr = this.S.tr.filter(q => !q.gd || q.o !== a.id); a.cd = []; a.fk = {}; // neue Angriffe verschieben die alten Plätze
     a.by = partner ? b.p : -1; a.pops += b.pops; a.r0 += b.r0;
@@ -468,6 +471,7 @@ export class Sim {
     S.tr = S.tr.filter(q => q.keep);
     S.sh = [];
     S.haste = 0;
+    if (r % 10 === 0 && this.D.lives > 1 && S.lives < S.maxLives) { const n = Math.min(S.maxLives - S.lives, Math.round(S.pl.reduce((a, p) => a + (p.gone ? 0 : (p.pk.back || 0) * 3), 0) / this.active())); if (n > 0) { S.lives += n; this.emit('back', n); } }
     this.emit('roundEnd', r, m > 1 ? 1 : 0, S.lang ? waves(this.def) : 0);
     S.round++;
     S.phase = 'build';
@@ -660,6 +664,7 @@ export class Sim {
     if (dmg > 0) {
       if (fx && fx.boss && (E.boss || (fx.krok && e.t === EI.o))) dmg += fx.boss;
       if (fx && fx.bk && E.boss) dmg *= 1 + fx.bk;
+      if (fx && fx.kk && (e.f & CRUST)) dmg *= 1 + fx.kk;
       if (fx && fx.fest && (e.st > T || e.fz > T || (E.boss && e.su > T))) dmg += fx.fest;
       if (e.bt > T) dmg += 1;
       if (e.sl > T) { dmg *= e.wk; e.sl = 0; this.emit('wach', e.x, e.y, e.wk); }

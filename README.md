@@ -5,10 +5,11 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - 29 Türme mit je zwei Ausbauwegen, 28 Fähigkeiten
 - Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
 - 841 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 11.774 Doppelmischungen mit zwei Zutaten
-- Gemischte Türme dürfen beide Ausbauwege bis Stufe 4 gehen
 - Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
 - 31 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich erst mit Gold auf allen Karten
 - 50, 70, 90 oder 110 Runden je nach Schwierigkeit
+- Jeden Tag drei Missionen, jede Woche drei größere, mit Erfahrung, Übung und Goldeicheln als Lohn. Wer eine auslässt, verliert nichts
+- Baumhaus mit 15 Vorteilen und einer Turmschule mit 17 Klassen je Turm
 - Heranzoomen mit zwei Fingern, Mausrad oder Lupe, um in dichten Gruppen den richtigen Turm zu treffen
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
 - Zu zweit online über einen Raumcode mit vier Buchstaben, mit längeren Runden in mehreren Schüben und doppeltem Gold
@@ -60,17 +61,25 @@ Sobald es etwas zu sichern gibt, legt das Spiel von selbst einen Eintrag unter `
 
 ## Turmschule
 
-Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Turmart, die eine Runde lang auf der Karte steht, sammelt Übung, je weiter ausgebaut, desto mehr. Zehn Klassen bringen zehn Lernpunkte für drei Lektionen mit je drei Stufen und eine Meisterprüfung. Alles steht in `js/data/schule.js`.
+Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Turmart, die eine Runde lang auf der Karte steht, sammelt Übung, je weiter ausgebaut, desto mehr. Siebzehn Klassen bringen siebzehn Lernpunkte. Zehn davon gehen in die Grundschule: drei Lektionen mit je drei Stufen und die Meisterprüfung. Danach öffnet sich die Oberstufe mit zwei weiteren Lektionen und dem Großmeister. Alles steht in `js/data/schule.js`.
 
 - Übung und Lektionen liegen im Fortschritt (`ueb`, `tw`) und wandern mit in die Cloud.
-- Ein Spiel merkt sich beim Start als kurze Ziffernfolge, was beide Personen gelernt haben. Später Gelerntes gilt erst im nächsten Spiel, so rechnen beide Geräte gleich.
-- Neue Türme in `SCHULE` nur hinten anfügen, sonst passt die Ziffernfolge in alten Spielständen nicht mehr.
+- Ein Spiel merkt sich beim Start als kurze Zeichenfolge, was beide Personen gelernt haben. Später Gelerntes gilt erst im nächsten Spiel, so rechnen beide Geräte gleich.
+- Neue Türme in `SCHULE` nur hinten anfügen, sonst passt die Zeichenfolge in alten Spielständen nicht mehr. Die ältere Form mit vier Ziffern je Turm wird weiter gelesen.
+
+## Missionen
+
+Drei Aufgaben für den Tag und drei für die Woche (ab Montag). Welche es sind, ergibt sich aus dem Datum, bei gleichem Fortschritt sind es für alle dieselben. Aufgaben und Ziele stehen in `js/data/missionen.js`, Auswahl, Zählen und Belohnung in `js/app/missionen.js`.
+
+- Der Stand liegt im Fortschritt (`mis`) und wandert mit in die Cloud. Zwei Geräte am selben Tag zählen zusammen.
+- `mb` merkt sich, für welche Tage und Wochen es schon Goldeicheln gab, damit nichts doppelt ausgezahlt wird.
+- Mit dem Vorteil „Schwarzes Brett“ lassen sich Tagesmissionen tauschen.
 
 ## Neue Fassung veröffentlichen
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt und unsinnige Befehle, dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt und unsinnige Befehle, dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

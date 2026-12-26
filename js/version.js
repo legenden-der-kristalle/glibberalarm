@@ -1,4 +1,4 @@
 // Erzeugt von werkzeug/bauen.mjs. Beide brauchen dieselbe Fassung, sonst rechnen die Geräte verschieden.
-export const VERSION = '1.0.0-e26c48df';
+export const VERSION = '1.0.0-add41f62';
 /** Kennung aller Dateien, zum Nachschauen unter „Über das Spiel“ */
-export const STAND = '4192bab9';
+export const STAND = 'ae3ba210';

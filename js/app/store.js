@@ -1,7 +1,7 @@
 // Spielstand auf diesem Gerät: Rang, Goldeicheln, Baumhaus, Medaillen, Erfolge, Statistik, laufendes Spiel.
 // Alles hier wird ausschließlich erspielt. Es gibt nichts zu kaufen.
 import { PERKS } from '../data/perks.js';
-import { SCHULE, STUFEN, KLASSEN, klasse, stimmig, punkte, meister, packe } from '../data/schule.js';
+import { SCHULE, STUFEN, KLASSEN, klasse, stimmig, punkte, meister, grossmeister, offen, packe } from '../data/schule.js';
 import { TOWERS, BUYABLE, PAARE } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
@@ -13,9 +13,9 @@ import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
 
 const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
-  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, // konto: Anmeldung, siehe konto.js
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, // konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, voll: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0 },
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, mis: 0, misw: 0, wochen: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, auto: 0, hold: 0 },
 });
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
@@ -47,7 +47,7 @@ export const store = {
   fremd: 0,
   save() { if (this.fremd) return; try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } this.on(); },
   /** Werte prüfen, damit ein beschädigter Spielstand nichts kaputt macht */
-  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; fixSchule(p); },
+  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; const mb = Object.keys(p.mb).filter(k => /^[dw]\d{4}-\d\d-\d\d$/.test(k) && p.mb[k] > 0).sort((a, b) => (a.slice(1) < b.slice(1) ? 1 : -1)); p.mb = Object.fromEntries(mb.slice(0, 60).map(k => [k, 1])); fixSchule(p); },
   /** von vorn anfangen, nur die Einstellungen bleiben. Vorher muss der alte Stand sicher abgelegt sein: cloud.frei() */
   reset() { const s = this.p.set; this.p = fresh(); this.p.set = s; this.fix(); try { localStorage.removeItem(ALT); } catch (e) { /* egal */ } for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
   // Gespeicherte Spiele: g = laufendes Spiel, s1 bis s5 = feste Plätze, s0 = Sicherung aus dem Abgleich
@@ -97,26 +97,28 @@ export const buyPerk = k => { const p = store.p, l = p.perks[k] || 0, P = PERKS[
 export const refund = () => { const p = store.p; p.acorns += p.spent; p.spent = 0; p.perks = {}; store.save(); };
 
 // ---------- Turmschule ----------
-export const stand = k => { const u = store.p.ueb[k] || 0, c = klasse(u), a = c ? KLASSEN[c - 1] : 0, b = KLASSEN[c] || 0, lk = store.p.tw[k] || [0, 0, 0, 0]; return { u, k: c, lk, frei: c - punkte(lk), have: u - a, need: b - a, f: b ? (u - a) / (b - a) : 1 }; };
+export const stand = k => { const u = store.p.ueb[k] || 0, c = klasse(u), a = c ? KLASSEN[c - 1] : 0, b = KLASSEN[c] || 0, lk = store.p.tw[k] || STUFEN.map(() => 0); return { u, k: c, lk, frei: c - punkte(lk), have: u - a, need: b - a, f: b ? (u - a) / (b - a) : 1 }; };
 /** darf Lektion i jetzt gelernt werden? */
-export const lernbar = (k, i) => { const s = stand(k); return s.frei > 0 && s.lk[i] < STUFEN[i] && (i < 3 || s.lk[0] + s.lk[1] + s.lk[2] === 9); };
+export const lernbar = (k, i) => { const s = stand(k); return s.frei > 0 && s.lk[i] < STUFEN[i] && offen(s.lk, i); };
 export function lernen(k, i) { if (!lernbar(k, i)) return false; const l = [...stand(k).lk]; l[i]++; store.p.tw[k] = l; store.save(); return true; }
 export const verlernen = k => { delete store.p.tw[k]; store.save(); };
 /** Türme, die gerade etwas lernen könnten */
 export const lernt = () => BUYABLE.filter(k => hasTower(k) && stand(k).frei > 0);
 /** Vorteile für den Spielstart: Baumhaus und Turmschule zusammen, so gehen sie auch zur anderen Person */
 export const vorteile = () => { const u = packe(store.p.tw); return u ? { ...store.p.perks, u } : { ...store.p.perks }; };
+/** Übung gutschreiben. Liefert die neue Klasse, falls eine erreicht ist: [[Turm, Klasse]] oder [] */
+export function uebeZu(k, n) { const p = store.p, u = p.ueb[k] || 0, a = klasse(u); p.ueb[k] = u + Math.max(1, Math.round(n * (a < 8 ? 1 + 0.2 * (p.perks.hilf || 0) : 1))); const b = klasse(p.ueb[k]); return b > a ? [[k, b]] : []; }
 /** Nach jeder Runde: Übung für alle Turmarten, die auf der Karte stehen. Der am weitesten ausgebaute Turm zählt, Zutaten üben mit. Liefert neue Klassen */
 export function uebe(S, me, lang) {
   const p = store.p, best = {}, out = []; const an = (k, n) => { if (SCHULE[k] && n > (best[k] || 0)) best[k] = n; };
   for (const t of S.tw) if (t.p === me) { an(t.t, 1 + Math.max(t.a, t.b)); if (t.es) an(t.es, t.el); if (t.es2) an(t.es2, t.el2); }
-  for (const k in best) { const a = klasse(p.ueb[k] || 0); p.ueb[k] = (p.ueb[k] || 0) + Math.max(1, Math.round(best[k] * DIFFS[S.diff].xp * (1 + 0.1 * (p.perks.xp || 0)) * (lang ? LANG : 1) * TEMPO)); const b = klasse(p.ueb[k]); if (b > a) out.push([k, b]); }
+  for (const k in best) out.push(...uebeZu(k, best[k] * DIFFS[S.diff].xp * (1 + 0.1 * (p.perks.xp || 0)) * (lang ? LANG : 1) * TEMPO));
   return out;
 }
 
 // ---------- Erfolge ----------
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0), cnt = o => Object.keys(o).filter(k => o[k]).length;
-export const lektionen = p => Object.values(p.tw).reduce((a, l) => a + punkte(l), 0), meisterZahl = p => Object.values(p.tw).filter(meister).length;
+export const lektionen = p => Object.values(p.tw).reduce((a, l) => a + punkte(l), 0), meisterZahl = p => Object.values(p.tw).filter(meister).length, grossZahl = p => Object.values(p.tw).filter(grossmeister).length;
 const medals = (p, d) => MAP_ORDER.filter(m => p.medals[m + '.' + d]).length;
 // [Schlüssel, Name, Text, Goldeicheln, Ziel, Fortschritt(p), Bild]
 export const ACH = [
@@ -141,7 +143,6 @@ export const ACH = [
   ['fd2', 'Wildes Dreierlei', 'Entdecke 20 verschiedene Doppelmischungen.', 3, 20, p => cnt(p.fus2), 'f:baer.fuchs+eule'],
   ['fd3', 'Darf es noch etwas mehr sein?', 'Entdecke 100 verschiedene Doppelmischungen.', 8, 100, p => cnt(p.fus2), 'f:pilz.krake+igel'],
   ['zwi', 'Doppelt hält besser', 'Mische zwei Türme derselben Art.', 1, 1, p => Object.keys(p.fus).filter(k => k.split('+')[0] === k.split('+')[1]).length, 'f:igel.igel'],
-  ['weg', 'Beide Wege, ein Ziel', 'Baue bei einem gemischten Turm beide Wege bis Stufe 4 aus.', 2, 1, p => p.st.voll, 'i:leaf'],
   ['fup', 'Geteilte Zutaten', 'Verschmelze mit einem Turm der anderen Person.', 2, 1, p => p.st.fuseP, 'i:duo'],
   ['bau', 'Fleißig gebaut', 'Stelle 250 Türme auf.', 1, 250, p => sum(p.st.built), 'h:biber'],
   ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 2, BUYABLE.length, p => cnt(p.st.built), 'h:eule'],
@@ -165,6 +166,10 @@ export const ACH = [
   ['tu2', 'Fleißige Klasse', 'Verteile 50 Lernpunkte in der Turmschule.', 3, 50, p => lektionen(p), 'i:hut'],
   ['tu3', 'Meisterstück', 'Bringe einen Turm durch die Meisterprüfung.', 3, 1, p => meisterZahl(p), 'i:gold'],
   ['tu4', 'Lauter Naturtalente', `Bringe alle ${BUYABLE.length} Türme durch die Meisterprüfung.`, 13, BUYABLE.length, p => meisterZahl(p), 'i:kristall'],
+  ['tu5', 'Hohe Schule', 'Mache einen Turm in der Oberstufe zum Großmeister.', 4, 1, p => grossZahl(p), 'i:hut'],
+  ['mi1', 'Fleißige Biene', 'Schaffe 10 Tagesmissionen.', 1, 10, p => p.st.mis, 'i:mission'],
+  ['mi2', 'Auf dich ist Verlass', 'Schaffe 100 Tagesmissionen.', 3, 100, p => p.st.mis, 'i:mission'],
+  ['mi3', 'Rundum gelungene Wochen', 'Schaffe in 8 Wochen alle Wochenmissionen.', 5, 8, p => p.st.wochen, 'i:mission'],
   ['bmh', 'Ausgebaut', 'Kaufe 15 Verbesserungen im Baumhaus.', 2, 15, p => sum(p.perks), 'i:house'],
 ];
 /** prüft alle Erfolge und liefert die neu geschafften */
@@ -172,14 +177,15 @@ export function checkAch() { const p = store.p, out = []; for (const a of ACH) i
 
 /** Ereignisse der Simulation in die Statistik übernehmen. me = eigener Platz */
 export class Tally {
-  constructor(sim, me) { this.sim = sim; this.me = me; this.leak = 0; this.pops = 0; this.by = {}; for (const t of sim.S.tw) if (t.p === me) this.by[t.id] = t.pops; }
+  /** mis = Zähler für Missionen, siehe missionen.js */
+  constructor(sim, me, mis = null) { this.sim = sim; this.me = me; this.mis = mis; this.leak = 0; this.pops = 0; this.by = {}; for (const t of sim.S.tw) if (t.p === me) this.by[t.id] = t.pops; }
   event(e) {
-    const st = store.p.st, sim = this.sim;
+    const st = store.p.st, sim = this.sim; if (this.mis) this.mis.event(e);
     switch (e[0]) {
       case 'pop': st.pops++; this.pops++; { const k = ENEMIES[e[3]].key; st.kinds[k] = (st.kinds[k] || 0) + 1; } break;
       case 'bossDead': { const k = ENEMIES[e[1]].key; st.boss[k] = (st.boss[k] || 0) + 1; break; }
       case 'place': if (e[2] === this.me) { const t = sim.byT.get(e[1]); if (t) st.built[t.t] = (st.built[t.t] || 0) + 1; this.by[e[1]] = 0; } break;
-      case 'up': if (e[2] === this.me) { st.ups++; const t = sim.byT.get(e[1]); if (t && (e[3] ? t.b : t.a) === 4) st.max++; if (t && t.a === 4 && t.b === 4) st.voll++; } break;
+      case 'up': if (e[2] === this.me) { st.ups++; const t = sim.byT.get(e[1]); if (t && (e[3] ? t.b : t.a) === 4) st.max++; } break;
       case 'fuse': { const t = sim.byT.get(e[1]); if (t) { if (e[9]) store.p.fus2[t.t + '+' + mixKey(e[9], e[3])] = 1; else store.p.fus[t.t + '+' + e[3]] = 1; if (e[2] === this.me) { st.fuse++; if (e[9]) st.fuse2++; } if (e[6]) st.fuseP++; const mein = e[2] === this.me; if (mein !== !!e[6]) this.add(e[3], e[8] - (this.by[e[7]] || 0)); delete this.by[e[7]]; if (mein) this.by[e[1]] = (this.by[e[1]] || 0) + e[8]; } break; } // Schaden der Zutat bleibt bei ihrer Art
       case 'abil': if (e[4] === this.me) st.abil++; break;
       case 'rx': st.rx++; break;
@@ -193,7 +199,7 @@ export class Tally {
       case 'roundEnd': st.rounds++; if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
     }
   }
-  add(k, d) { const o = store.p.st.tpops; if (d > 0) o[k] = (o[k] || 0) + d; }
+  add(k, d) { const o = store.p.st.tpops; if (d > 0) { o[k] = (o[k] || 0) + d; if (this.mis) this.mis.schaden(k, d); } }
   /** Schaden je Turmart nachtragen */
-  flush() { for (const t of this.sim.S.tw) if (t.p === this.me && !TOWERS[t.t].hidden) { this.add(t.t, t.pops - (this.by[t.id] || 0)); this.by[t.id] = t.pops; } }
+  flush() { if (this.mis) this.mis.ende(); for (const t of this.sim.S.tw) if (t.p === this.me && !TOWERS[t.t].hidden) { this.add(t.t, t.pops - (this.by[t.id] || 0)); this.by[t.id] = t.pops; } }
 }

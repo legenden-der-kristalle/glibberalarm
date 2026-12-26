@@ -89,7 +89,7 @@ export const ESS = {
 };
 
 /** Zwei Türme derselben Art: keine neue Kraft, dafür mehr von der eigenen. Die Ausbaustufen beider Wege führt sim.doFuse zusammen */
-const ZWILLING = { pre: 'Doppel', t: 'Zwillingskraft', d: 'Zwei Gleiche: Auf jedem Weg zählt die höhere Stufe. Dazu greift der Turm schneller an und schaut weiter.',
+const ZWILLING = { pre: 'Doppel', t: 'Zwillingskraft', d: 'Zwei Gleiche: Der Turm greift schneller an und schaut weiter. Auf jedem Weg zählt die höhere Stufe, über Stufe 2 geht aber nur einer.',
   f: (s, l) => { const v = L(l, 1.08, 1.12, 1.18, 1.24); s.atk.forEach(a => { a.rate = Math.max(2, a.rate / v); if (a.rng && a.rng < 900) a.rng = Math.round(a.rng * (1 + 0.03 * l)); }); if (s.range < 900) s.range = Math.round(s.range * (1 + 0.03 * l)); if (s.sup) s.sup.rate += 0.03 * l; if (s.farm) s.farm.n += l; if (s.nach) s.nach.v *= v; if (s.leit) s.leit += 1; for (const a of s.atk) if (a.um) a.um /= v; } };
 /** Kraft der Zutat x in einem Turm der Art k */
 export const essenz = (k, x) => (k === x ? ZWILLING : ESS[x]);
