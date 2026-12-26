@@ -5,7 +5,7 @@ import * as scr from './ui/screens.js';
 import { View } from './gfx/view.js';
 import { Session, SoloDriver } from './app/session.js';
 import { Demo } from './app/demo.js';
-import { store, checkAch, hasMap, okGame, ACH } from './app/store.js';
+import { store, checkAch, hasMap, okGame, ACH, vorteile } from './app/store.js';
 import { Cloud, tidy } from './app/cloud.js';
 import { speicher } from './net/speicher.js';
 import { online } from './net/transport.js';
@@ -36,7 +36,7 @@ const app = window.glibberalarm = {
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
   begin(o) { this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
-  start(map, diff) { const p = store.p; this.last = [map, diff]; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: { ...p.perks } }] }); S.auto = p.set.auto ? 1 : 0; this.begin({ S, tut: !p.tut && p.st.games <= 2 }); },
+  start(map, diff) { const p = store.p; this.last = [map, diff]; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }] }); S.auto = p.set.auto ? 1 : 0; this.begin({ S, tut: !p.tut && p.st.games <= 2 }); },
   resume(S, me = 0, cp = null) { this.last = [S.map, S.diff]; this.begin({ S, me, cp }); },
   restart() { this.start(...this.last); },
   quitGame() { if (this.ses && !this.ses.over) this.ses.keep(); this.home(); },
@@ -44,7 +44,7 @@ const app = window.glibberalarm = {
   leaveGame() { if (this.net) this.net.leave(); this.home(); },
   async online(code, laden) { const m = await import('./net/lobby.js'); m.lobby(this, code, laden); },
   settings() { return scr.settings(this); }, book() { return scr.book(this, 'anl', { over: 1 }); },
-  awards() { for (const a of checkAch()) this.toast(ico('cup'), `${a[1]}: +${a[3]} Goldeicheln`); store.save(); },
+  awards() { for (const a of checkAch()) this.toast(ico('cup'), `${a[1]}: +${a[3]} ${a[3] === 1 ? 'Goldeichel' : 'Goldeicheln'}`); store.save(); },
   toast(i, t, ms = 3000) { const m = h('.mel', { style: 'position:fixed;left:50%;top:calc(14px + var(--t));transform:translateX(-50%);z-index:80;animation:auf .2s' }, i, h('p', t)); $('ui').append(m); setTimeout(() => m.remove(), ms); },
   installable() { return !!this.ip; }, async install() { if (!this.ip) return; const p = this.ip; this.ip = null; p.prompt(); },
 };

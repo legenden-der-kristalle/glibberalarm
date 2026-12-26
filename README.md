@@ -46,18 +46,26 @@ Wer unter *Spielstände* den Cloud-Spielstand einschaltet, bekommt einen **Speic
 - Einstellungen wie Lautstärke und Grafik bleiben auf dem Gerät.
 - Löschen: *Spielstände → Mehr → In der Cloud löschen*.
 
+## Turmschule
+
+Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Turmart, die eine Runde lang auf der Karte steht, sammelt Übung, je weiter ausgebaut, desto mehr. Zehn Klassen bringen zehn Lernpunkte für drei Lektionen mit je drei Stufen und eine Meisterprüfung. Alles steht in `js/data/schule.js`.
+
+- Übung und Lektionen liegen im Fortschritt (`ueb`, `tw`) und wandern mit in die Cloud.
+- Ein Spiel merkt sich beim Start als kurze Ziffernfolge, was beide Personen gelernt haben. Später Gelerntes gilt erst im nächsten Spiel, so rechnen beide Geräte gleich.
+- Neue Türme in `SCHULE` nur hinten anfügen, sonst passt die Ziffernfolge in alten Spielständen nicht mehr.
+
 ## Neue Fassung veröffentlichen
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, alle Doppelmischungen, Schadensanalyse, Speichern, Geräteabgleich und unsinnige Befehle.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, alle Doppelmischungen, Turmschule, Schadensanalyse, Speichern, Geräteabgleich und unsinnige Befehle.
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
-| `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus |
+| `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus, Turmschule |
 | `js/gfx`, `js/art` | 3D-Bühne und alle gezeichneten Figuren (werden beim Start im Gerät gezeichnet) |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |

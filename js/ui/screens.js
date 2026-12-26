@@ -1,7 +1,7 @@
 // Alle Menüseiten: Titel, Karten, Baumhaus, Waldbuch, Erfolge, Einstellungen
 import { h, clear, ico, hero, glib, pic, btn, num, short, dialog, ask, layer } from './dom.js';
 import { logoURL } from './icons.js';
-import { store, rankBar, rankTitle, rankOf, ACH, DORD, MEDAL, hasMap, hasTower, buyPerk, refund } from '../app/store.js';
+import { store, rankBar, rankTitle, rankOf, ACH, DORD, MEDAL, hasMap, hasTower, buyPerk, refund, stand, lernt, lektionen, meisterZahl } from '../app/store.js';
 import { PERKS } from '../data/perks.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
@@ -10,6 +10,8 @@ import { ENEMIES, TYPE_NAMES, CAMO } from '../data/enemies.js';
 import { ESS, REACTIONS, fusionName, mixKey } from '../data/fusion.js';
 import { audio } from '../app/audio.js';
 import { saves } from './staende.js';
+import { schulSeite, gelernt, klassenName } from './schule.js';
+import { klasse } from '../data/schule.js';
 
 const ui = () => document.getElementById('ui');
 let cur = null;
@@ -23,9 +25,9 @@ const medals = k => h('.med', DORD.filter(d => store.p.medals[k + '.' + d]).map(
 // ---------- Titel ----------
 export function title(app) {
   const p = store.p, b = rankBar(p.xp), sv = store.loadGame(), big = (a, i, t, f, x) => { const q = btn(a, [ico(i), t], f, x); q.classList.add('gross'); return q; };
-  const free = MAP_ORDER.some(() => p.acorns >= Math.min(...Object.keys(PERKS).filter(k => (p.perks[k] || 0) < PERKS[k].max).map(k => PERKS[k].cost[p.perks[k] || 0]).concat(99)));
-  const open = [btn('holz', [ico('house'), 'Baumhaus'], () => perks(app)), btn('rot', [ico('book'), 'Waldbuch'], () => book(app)), btn('lila', [ico('cup'), 'Erfolge'], () => awards(app)), btn('blau', [ico('save'), 'Spielstände'], () => saves(app))];
-  if (free && p.spent + p.acorns > 1) open[0].append(ico('star'));
+  const free = kaufbar() && p.spent + p.acorns > 1, lern = lernt().length > 0;
+  const open = [btn('holz', [ico('house'), 'Baumhaus'], () => perks(app, !free && lern ? 1 : 0)), btn('rot', [ico('book'), 'Waldbuch'], () => book(app)), btn('lila', [ico('cup'), 'Erfolge'], () => awards(app)), btn('blau', [ico('save'), 'Spielstände'], () => saves(app))];
+  if (free || lern) open[0].append(ico('star'));
   setTimeout(() => updateHint(app), 0); return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns(), btn('grau', ico('gear'), () => settings(app), { 'aria-label': 'Einstellungen', title: 'Einstellungen', className: 'btn grau mini zahn' })),
     h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
     h('.row.wrap.mitte.grosse' + (sv ? '.drei' : ''), sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde\u00a0${sv.S.round}`)], () => app.resume(sv.S, sv.me || 0, sv.cp)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', 'duo', 'Zu zweit', () => app.online())), h('.neben', open)));
@@ -45,11 +47,14 @@ export function diff(app, k, o = {}) {
 }
 
 // ---------- Baumhaus ----------
-export function perks(app) {
-  const p = store.p, r = show(h('.scr.seite', head('Baumhaus', () => app.home(), acorns()), h('.roll', h('p', { style: 'color:#fff6df' }, 'Goldeicheln gibt es für Medaillen, neue Ränge und Erfolge. Tausche sie hier gegen dauerhafte Verbesserungen.'), h('.liste', Object.keys(PERKS).map(k => {
-    const P = PERKS[k], l = p.perks[k] || 0, c = P.cost[l], full = l >= P.max; const b = btn(full ? 'grau' : 'gelb', full ? 'Fertig' : [ico('acorn'), c], () => { if (buyPerk(k)) { audio.play('ausbau'); app.awards(); const y = r.querySelector('.roll').scrollTop; perks(app).querySelector('.roll').scrollTop = y; } }, { disabled: full || p.acorns < c }); b.classList.add('mini'); b.style.minWidth = '78px';
+/** reichen die Eicheln für irgendeinen Vorteil? */
+const kaufbar = () => Object.keys(PERKS).some(k => { const l = store.p.perks[k] || 0; return l < PERKS[k].max && store.p.acorns >= PERKS[k].cost[l]; });
+export function perks(app, tab = 0) {
+  const p = store.p, neu = () => { const y = r.querySelector('.roll').scrollTop; perks(app, tab).querySelector('.roll').scrollTop = y; }, tabs = [['Vorteile', kaufbar()], ['Turmschule', lernt().length]].map(([t, x], i) => { const b = btn('grau', [t, x ? ico('star') : null], () => perks(app, i)); b.classList.toggle('an', i === tab); return b; });
+  const r = show(h('.scr.seite', head('Baumhaus', () => app.home(), acorns()), h('.tabs', tabs), h('.roll', tab ? schulSeite(app, neu) : [h('p', { style: 'color:#fff6df' }, 'Goldeicheln gibt es für Medaillen, neue Ränge und Erfolge. Tausche sie hier gegen dauerhafte Verbesserungen.'), h('.liste', Object.keys(PERKS).map(k => {
+    const P = PERKS[k], l = p.perks[k] || 0, c = P.cost[l], full = l >= P.max; const b = btn(full ? 'grau' : 'gelb', full ? 'Fertig' : [ico('acorn'), c], () => { if (buyPerk(k)) { audio.play('ausbau'); app.awards(); neu(); } }, { disabled: full || p.acorns < c }); b.classList.add('mini'); b.style.minWidth = '78px';
     return h('.card.perk', h('.grow', h('h3', P.name), h('.stf', Array.from({ length: P.max }, (_, i) => h('i' + (i < l ? '.an' : '')))), h('.klein', { style: 'margin-top:4px' }, full ? P.d(l) : l ? [P.d(l), h('br'), h('span.leise', 'Als Nächstes: ' + P.d(l + 1))] : P.d(1))), b);
-  })), p.spent ? h('.row.mitte', { style: 'margin:12px' }, btn('grau', 'Alles zurückgeben', async () => { if (await ask('Alles zurückgeben?', `Du bekommst alle ${p.spent} ausgegebenen Goldeicheln zurück und kannst sie neu verteilen.`, 'Zurückgeben', 'Abbrechen', 'gelb')) { refund(); perks(app); } })) : null))); return r;
+  })), p.spent ? h('.row.mitte', { style: 'margin:12px' }, btn('grau', 'Alles zurückgeben', async () => { if (await ask('Alles zurückgeben?', `Du bekommst alle ${p.spent} ausgegebenen Goldeicheln zurück und kannst sie neu verteilen.`, 'Zurückgeben', 'Abbrechen', 'gelb')) { refund(); perks(app); } })) : null]))); return r;
 }
 
 // ---------- Waldbuch ----------
@@ -75,6 +80,7 @@ const PAGES = {
     line('i:crust', 'Verkrustete Glibber', 'Bosse und Krokant-Glibber mit Kruste halten doppelt so viel aus.'),
     line('i:duo', 'Zu zweit', 'Ihr verteidigt denselben Kuchen, jeder mit eigenem Gold und eigenen Türmen. Ihr könnt euch Gold schenken, Stellen zeigen und sogar eure Türme miteinander mischen. Solche Mischungen sind eine Stufe stärker.'),
     line('i:acorn', 'Goldeicheln', 'Gibt es für Medaillen, Ränge und Erfolge. Im Baumhaus tauschst du sie gegen dauerhafte Vorteile. Im ganzen Spiel gibt es nichts zu kaufen.'),
+    line('i:hut', 'Turmschule', 'Auch im Baumhaus. Türme, die mitspielen, sammeln mit jeder geschafften Runde Übung und steigen in Klassen auf. Je Klasse darf eine Turmart etwas lernen: schneller werden, weiter treffen und einiges mehr. Nach neun Lektionen folgt die Meisterprüfung. Beim Mischen zählt, was der Turm gelernt hat, der bleibt. Zu zweit bringen beide ihre eigenen Lektionen mit.'),
     line('i:play', 'Tasten am PC', 'Leertaste: Runde starten und Tempo. 1 bis 9: Turm wählen. Q und W: ausbauen. F: mischen. X: verkaufen. Tab: Ziel. A: Fähigkeit. S: Schadensanalyse. Umschalt beim Setzen: gleich noch einen.'),
   ]),
   tue: () => h('.liste', BUYABLE.map(k => { const T = TOWERS[k], ok = hasTower(k); return h('button.card' + (ok ? '' : '.aus'), { style: 'text-align:left', onclick: () => { audio.play('klick'); towerPage(k); } }, hero(k), h('.grow', h('h3', T.name), h('.klein', ok ? T.kind + ' · ' + num(T.cost) + ' Gold' : 'Ab Rang ' + T.rank), h('.klein.leise', T.desc))); })),
@@ -96,7 +102,7 @@ const PAGES = {
 };
 function towerPage(k) {
   const T = TOWERS[k], st = store.p.st, path = (l, i, n) => h('.card', { style: 'display:block' }, h('.row', ico(i), h('h3', { style: 'margin:0' }, n)), h('ol', { style: 'margin:4px 0 0;padding-left:20px' }, l.map(u => h('li.klein', { style: 'margin-bottom:3px' }, h('b', `${u.n} (${num(u.c)}): `), u.d))));
-  const d = dialog(T.name, [h('.row', h('.col', hero(k, 0, 0, null, 'fz')), h('.grow', h('p', T.desc), h('p.klein.leise', `${T.kind} · ${num(T.cost)} Gold · aufgestellt: ${num(st.built[k] || 0)} · Schaden: ${short(st.tpops[k] || 0)}`))), h('.row.mitte', { style: 'align-items:flex-end' }, hero(k, 4, 2, null, 'fz'), hero(k, 2, 4, null, 'fz')), h('.col', path(T.A, 'leaf', 'Grüner Weg'), path(T.B, 'berry', 'Roter Weg'), h('.card', { style: 'display:block' }, h('.row', ico('fuse'), h('h3', { style: 'margin:0' }, ESS[k].t)), h('p.klein', { style: 'margin:4px 0 0' }, 'Als Zutat beim Mischen: ' + ESS[k].d)))], [btn('gelb', 'Schließen', () => d.close())]);
+  const d = dialog(T.name, [h('.row', h('.col', hero(k, 0, 0, null, 'fz')), h('.grow', h('p', T.desc), h('p.klein.leise', `${T.kind} · ${num(T.cost)} Gold · aufgestellt: ${num(st.built[k] || 0)} · Schaden: ${short(st.tpops[k] || 0)}`))), h('.row.mitte', { style: 'align-items:flex-end' }, hero(k, 4, 2, null, 'fz'), hero(k, 2, 4, null, 'fz')), h('.col', path(T.A, 'leaf', 'Grüner Weg'), path(T.B, 'berry', 'Roter Weg'), h('.card', { style: 'display:block' }, h('.row', ico('hut'), h('h3', { style: 'margin:0' }, `Turmschule: ${klassenName(stand(k).k)}`)), h('p.klein', { style: 'margin:4px 0 0' }, gelernt(k, stand(k).lk).join(' ') || 'Noch nichts gelernt. Lektionen gibt es im Baumhaus.')), h('.card', { style: 'display:block' }, h('.row', ico('fuse'), h('h3', { style: 'margin:0' }, ESS[k].t)), h('p.klein', { style: 'margin:4px 0 0' }, 'Als Zutat beim Mischen: ' + ESS[k].d)))], [btn('gelb', 'Schließen', () => d.close())]);
 }
 
 // ---------- Erfolge und Statistik ----------
@@ -106,7 +112,7 @@ export function awards(app, tab = 0) {
 }
 function stats() {
   const p = store.p, s = p.st, sum = o => Object.values(o).reduce((a, b) => a + b, 0), top = Object.entries(s.tpops).filter(([k]) => TOWERS[k] && !TOWERS[k].hidden).sort((a, b) => b[1] - a[1]).slice(0, 5), fav = Object.entries(s.built).sort((a, b) => b[1] - a[1])[0], t = Math.floor(s.time / 60);
-  const z = [['i:star', 'Rang', `${rankOf(p.xp)} · ${rankTitle(rankOf(p.xp))}`], ['i:clock', 'Spielzeit', t < 60 ? `${t} Min.` : `${Math.floor(t / 60)} Std. ${t % 60} Min.`], ['i:play', 'Spiele', `${num(s.games)} gespielt, ${num(s.wins)} gewonnen`], ['i:duo', 'Zu zweit', `${num(s.coop)} gespielt, ${num(s.coopWins)} gewonnen`], ['g:0', 'Geplatzte Glibber', num(s.pops)], ['g:11', 'Besiegte Bosse', num(sum(s.boss))], ['i:cup', 'Runden überstanden', `${num(s.rounds)}, höchste: ${s.maxRound}`], ['i:cake', 'Verlorene Kuchenstücke', num(s.leaks)], ['i:ok', 'Runden ohne Verlust', num(s.clean)], ['h:biber', 'Türme aufgestellt', num(sum(s.built))], ['i:leaf', 'Ausbauten', `${num(s.ups)}, davon ${num(s.max)} auf Stufe 4`], s.topT.n && TOWERS[s.topT.t] ? ['i:chart', 'Stärkster Turm in einer Runde', `${s.topT.es ? fusionName(s.topT.t, s.topT.es) : TOWERS[s.topT.t].name}: ${num(s.topT.n)} Schaden in Runde ${s.topT.r}`] : null, ['i:fuse', 'Verschmelzungen', `${num(s.fuse)}, ${Object.keys(p.fus).length} verschiedene`], ['f:hase.hirsch+ente', 'Doppelmischungen', `${num(s.fuse2)}, ${num(Object.keys(p.fus2).length)} verschiedene`], ['i:bolt', 'Fähigkeiten', num(s.abil)], ['b:tropfen', 'Reaktionen', num(s.rx)], ['i:gift', 'Verschenktes Gold', num(s.gift)], fav ? ['h:' + fav[0], 'Lieblingsturm', `${TOWERS[fav[0]].name}, ${num(fav[1])} Mal`] : null].filter(Boolean);
+  const z = [['i:star', 'Rang', `${rankOf(p.xp)} · ${rankTitle(rankOf(p.xp))}`], ['i:clock', 'Spielzeit', t < 60 ? `${t} Min.` : `${Math.floor(t / 60)} Std. ${t % 60} Min.`], ['i:play', 'Spiele', `${num(s.games)} gespielt, ${num(s.wins)} gewonnen`], ['i:duo', 'Zu zweit', `${num(s.coop)} gespielt, ${num(s.coopWins)} gewonnen`], ['g:0', 'Geplatzte Glibber', num(s.pops)], ['g:11', 'Besiegte Bosse', num(sum(s.boss))], ['i:cup', 'Runden überstanden', `${num(s.rounds)}, höchste: ${s.maxRound}`], ['i:cake', 'Verlorene Kuchenstücke', num(s.leaks)], ['i:ok', 'Runden ohne Verlust', num(s.clean)], ['h:biber', 'Türme aufgestellt', num(sum(s.built))], ['i:leaf', 'Ausbauten', `${num(s.ups)}, davon ${num(s.max)} auf Stufe 4`], s.topT.n && TOWERS[s.topT.t] ? ['i:chart', 'Stärkster Turm in einer Runde', `${s.topT.es ? fusionName(s.topT.t, s.topT.es) : TOWERS[s.topT.t].name}: ${num(s.topT.n)} Schaden in Runde ${s.topT.r}`] : null, ['i:fuse', 'Verschmelzungen', `${num(s.fuse)}, ${Object.keys(p.fus).length} verschiedene`], ['f:hase.hirsch+ente', 'Doppelmischungen', `${num(s.fuse2)}, ${num(Object.keys(p.fus2).length)} verschiedene`], ['i:hut', 'Turmschule', `${num(BUYABLE.reduce((a, k) => a + klasse(p.ueb[k] || 0), 0))} Klassen erreicht, ${num(lektionen(p))} Lernpunkte verteilt, ${num(meisterZahl(p))} Meisterprüfungen bestanden`], ['i:bolt', 'Fähigkeiten', num(s.abil)], ['b:tropfen', 'Reaktionen', num(s.rx)], ['i:gift', 'Verschenktes Gold', num(s.gift)], fav ? ['h:' + fav[0], 'Lieblingsturm', `${TOWERS[fav[0]].name}, ${num(fav[1])} Mal`] : null].filter(Boolean);
   return h('div', h('.liste', z.map(([i, n, v]) => line(i, n, v))), top.length ? h('h2', { style: 'color:#fff6df;margin:14px 0 6px' }, 'Stärkste Türme nach Schaden') : null, h('.col', top.map(([k, n]) => h('.card.row', hero(k), h('.grow', h('h3', TOWERS[k] ? TOWERS[k].name : k), h('.balken', h('i', { style: `width:${n / top[0][1] * 100}%` }))), h('b', short(n))))));
 }
 export const statsPage = app => awards(app, 1);

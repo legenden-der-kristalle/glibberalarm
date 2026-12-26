@@ -9,7 +9,7 @@ export function h(sel, at, ...ch) {
   for (const k in at) { const v = at[k]; if (v === null || v === undefined || v === false) continue; if (k === 'style') el.style.cssText = v; else if (k.startsWith('on')) el[k] = v; else if (k in el && k !== 'list' && k !== 'role') el[k] = v; else el.setAttribute(k, v === true ? '' : v); }
   add(el, ch); if (el.tagName === 'BUTTON' && !el.hasAttribute('type')) el.type = 'button'; return el;
 }
-const add = (el, c) => { for (const x of c) if (Array.isArray(x)) add(el, x); else if (x !== null && x !== undefined && x !== false) el.append(x.nodeType ? x : document.createTextNode(x)); };
+const add = (el, c) => { for (const x of c) if (Array.isArray(x)) add(el, x); else if (x !== null && x !== undefined && x !== false) el.append(x.nodeType ? x : document.createTextNode(typeof x === 'string' ? x.replace(/ %/g, '\u00a0%') : x)); }; // Zahl und Prozentzeichen bleiben in einer Zeile
 export const clear = el => { el.replaceChildren(); return el; };
 const img = (u, c, alt = '') => { const i = new Image(); i.src = u; i.alt = alt; i.className = c; i.draggable = false; return i; };
 export const ico = (k, c = '') => img(icoURL(k), 'ico ' + c);

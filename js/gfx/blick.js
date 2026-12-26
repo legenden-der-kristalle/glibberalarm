@@ -31,7 +31,7 @@ const sims = new WeakMap(), byT = { get(id) { const t = this.m.get(id); return t
 export function seenSim(sim, all) {
   if (!TURN) return sim; let r = sims.get(sim); const S = sim.S;
   if (!r || r.S.__o !== S) { const Z = Object.create(S); Z.__o = S; Z.tw = []; Z.en = []; Z.sh = []; Z.tr = []; r = { __o: sim, S: Z, st: sim.st, byT: Object.assign(Object.create(byT), { m: sim.byT }) }; sims.set(sim, r); }
-  r.st = sim.st; r.byT.m = sim.byT; r.paths = paths(S.map); if (all) list(S.tw, r.S.tw); if (all === 1) { list(S.en, r.S.en); list(S.sh, r.S.sh); list(S.tr, r.S.tr); } return r;
+  r.st = sim.st; r.lern = sim.lern; r.byT.m = sim.byT; r.paths = paths(S.map); if (all) list(S.tw, r.S.tw); if (all === 1) { list(S.en, r.S.en); list(S.sh, r.S.sh); list(S.tr, r.S.tr); } return r;
 }
 export function air(t, s, time, out) { airPos(t.__o || t, s, time, out); if (TURN) { const x = out.x; out.x = H - out.y; out.y = x; } return out; }
 

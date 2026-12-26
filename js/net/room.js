@@ -2,7 +2,7 @@
 // Übertragen werden nur Befehle, nicht das Spielfeld. Regelmäßige Prüfsummen decken Abweichungen auf, dann kommt ein voller Spielstand.
 import { TPS, Sim, newGame } from '../sim/sim.js';
 import { VERSION } from '../version.js';
-import { store, rankOf, hasMap } from '../app/store.js';
+import { store, rankOf, hasMap, vorteile } from '../app/store.js';
 import { MAP_ORDER } from '../data/maps.js';
 import { timeout } from './transport.js';
 import { duoStart } from '../app/abgleich.js';
@@ -50,7 +50,7 @@ export class Room {
   put(p, v) { return this.net.set(this.path + '/' + p, v).catch(e => this.fail(e)); }
   up(o) { return this.net.up(this.path, o).catch(e => this.fail(e)); }
   fail(e) { if (!this.closed) console.warn('Raum:', e && (e.code || e.message)); }
-  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(p.perks), r: rankOf(p.xp), m: MAP_ORDER.filter(hasMap).join(), on: true, rdy: 0 }; }
+  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(vorteile()), r: rankOf(p.xp), m: MAP_ORDER.filter(hasMap).join(), on: true, rdy: 0 }; }
 
   static async create(app, net) {
     const old = remembered(); if (old && old.me === 0) await timeout(net.del('rooms/' + old.code), 3000).catch(() => {}); // eigenen alten Raum aufräumen

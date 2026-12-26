@@ -1,6 +1,7 @@
 // Zwei Spielstände zusammenführen, ohne dass etwas verloren geht. Reine Rechnung: kein Speicher, kein Netz.
 // Vergleich zu dritt: base = letzter gemeinsamer Stand, a = dieses Gerät, b = Cloud. Ohne base zählt jeweils das Beste aus beiden.
 import { PERKS } from '../data/perks.js';
+import { SCHULE, klasse, stimmig, punkte } from '../data/schule.js';
 
 /** JSON mit fester Reihenfolge der Schlüssel, damit sich gleiche Stände auch als Text gleichen */
 export const stable = v => (Array.isArray(v) ? '[' + v.map(x => stable(x === undefined ? null : x)).join() + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join() + '}' : JSON.stringify(v) || 'null');
@@ -22,6 +23,9 @@ export function mergeProgress(base, a, b, rewards = {}) {
   const T = x => num(x.acorns) + num(x.spent), total = max(T(a), T(b), count(o ? T(o) : null, T(a), T(b)) - twice), pj = x => stable(x.perks || {});
   let perks = o && pj(a) === pj(o) ? b.perks : o && pj(b) === pj(o) ? a.perks : best(a.perks, b.perks); if (spent(perks || {}) > total) perks = T(a) > T(b) || (T(a) === T(b) && pj(a) >= pj(b)) ? a.perks : b.perks; // reicht nicht für beides: bei Gleichstand entscheidet die Schreibweise, damit alle Geräte dasselbe wählen
   r.perks = { ...perks }; r.spent = min(spent(r.perks), total); r.acorns = total - r.spent;
+  // Turmschule: Übung zählt zusammen; Lektionen je Turm wie zuletzt geändert, sonst die weiter gelernten, soweit die Klasse reicht
+  r.ueb = counts(o && o.ueb ? o.ueb : null, a.ueb, b.ueb); r.tw = {};
+  for (const k of keys(a.tw, b.tw)) { if (!SCHULE[k]) continue; const x = a.tw && a.tw[k], y = b.tw && b.tw[k], z = o && o.tw && o.tw[k], jx = stable(x || 0), jy = stable(y || 0), jz = stable(z || 0); const l = stimmig(o && jx === jz ? y : o && jy === jz ? x : [0, 1, 2, 3].map(i => max(num(x && x[i]), num(y && y[i]))), klasse(r.ueb[k] || 0)); if (punkte(l)) r.tw[k] = l; }
   r.tut = max(num(a.tut), num(b.tut)); r.name = a.name || b.name || '';
   const s = o ? o.st || {} : null, x = a.st || {}, y = b.st || {}, st = r.st = {};
   for (const k of keys(x, y)) { const u = x[k], v = y[k], w = u === undefined ? v : u; if (k === 'topT') st[k] = num(u && u.n) >= num(v && v.n) ? u || v : v; else if (HIGH.includes(k)) st[k] = max(num(u), num(v)); else if (w && typeof w === 'object') st[k] = counts(s ? s[k] || {} : null, u, v); else if (typeof w === 'number') st[k] = count(s ? num(s[k]) : null, u, v); else st[k] = w; }

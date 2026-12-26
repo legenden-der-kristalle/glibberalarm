@@ -66,7 +66,7 @@ export class Bot {
     if (!this.next) this.next = this.choose();
     const n = this.next;
     if (n.k === 'new') {
-      const c = this.sim.cost(this.p, TOWERS[n.t].cost);
+      const c = this.sim.price(this.p, n.t);
       if (P.gold >= c) { const s = this.spot(n.t); if (s) out.push({ k: 'place', p: this.p, t: n.t, x: s[0], y: s[1] }); this.next = null; }
     } else if (n.k === 'up') {
       const t = this.sim.byT.get(n.id);

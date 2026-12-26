@@ -6,6 +6,7 @@ import { applyMix, essLevel, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
 import { roundDef, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
+import { lerne, rabatt, entpacke, packe } from '../data/schule.js';
 import { buildPath, pathAt, STEP } from './path.js';
 import { rnd, dsin, dcos, TAU, hashStr } from './math.js';
 
@@ -16,7 +17,7 @@ const tmp = { x: 0, y: 0 };
 const round5 = v => Math.max(0, Math.round(v / 5) * 5);
 
 /** nur bekannte Verbesserungen in erlaubter Höhe übernehmen (kommen beim Koop über das Netz) */
-const okPerks = pk => { const o = {}; for (const k in PERKS) { const n = Math.min(PERKS[k].max, Math.max(0, Math.floor(+(pk && pk[k])) || 0)); if (n) o[k] = n; } return o; };
+const okPerks = pk => { const o = {}; for (const k in PERKS) { const n = Math.min(PERKS[k].max, Math.max(0, Math.floor(+(pk && pk[k])) || 0)); if (n) o[k] = n; } const u = packe(entpacke(pk && pk.u)); if (u) o.u = u; return o; }; // u = Turmschule
 
 export function newGame({ map, diff, seed, players }) {
   players = players.map(p => ({ name: String(p.name || '').slice(0, 14), pk: okPerks(p.pk) }));
@@ -35,11 +36,12 @@ export function newGame({ map, diff, seed, players }) {
 const pathCache = {};
 export function mapPaths(key) { return pathCache[key] || (pathCache[key] = MAPS[key].paths.map(buildPath)); }
 
-/** Werte eines Turms aus Grundwerten, Ausbaustufen und Essenz – ohne Unterstützung von außen */
-export function towerStats(type, a, b, es, el, es2, el2) {
+/** Werte eines Turms aus Grundwerten, Ausbaustufen, Turmschule (lk) und Essenz – ohne Unterstützung von außen */
+export function towerStats(type, a, b, es, el, es2, el2, lk) {
   const T = TOWERS[type], s = T.base();
   for (let i = 0; i < a; i++) if (T.A[i]) T.A[i].f(s);
   for (let i = 0; i < b; i++) if (T.B[i]) T.B[i].f(s);
+  if (lk) lerne(s, type, lk);
   applyMix(s, es, el, es2, el2);
   return s;
 }
@@ -74,6 +76,7 @@ export class Sim {
     for (const t of S.tw) this.byT.set(t.id, t);
     this.grid = Array.from({ length: GW * GH }, () => []);
     this.born = [];
+    this.lern = S.pl.map(p => entpacke(p.pk.u)); // was die Türme beider Seiten in der Turmschule gelernt haben
     this.inc = 0;
     this.def = S.phase === 'run' ? roundDef(S.round) : null;
     this.recalc();
@@ -98,7 +101,7 @@ export class Sim {
     this.st.clear();
     this.supT = [];
     for (const t of S.tw) {
-      const s = towerStats(t.t, t.a, t.b, t.es, t.el, t.es2, t.el2);
+      const s = towerStats(t.t, t.a, t.b, t.es, t.el, t.es2, t.el2, this.lern[t.p][t.t]);
       const pk = S.pl[t.p].pk;
       if (pk.range && s.range < 900) s.range *= 1 + pk.range * 0.03;
       this.st.set(t.id, s);
@@ -149,6 +152,10 @@ export class Sim {
     const pk = this.S.pl[p].pk;
     return round5(base * this.D.cost * (1 - (pk.cost || 0) * 0.02) * (1 - (x === undefined ? 0 : this.offAt(x, y))));
   }
+  /** Kaufpreis einer Turmart an dieser Stelle */
+  price(p, k, x, y) { return this.cost(p, TOWERS[k].cost * (1 - rabatt(k, this.lern[p][k])), x, y); }
+  /** Reichweite eines neu aufgestellten Turms */
+  reach(p, k) { const r = towerStats(k, 0, 0, '', 0, '', 0, this.lern[p][k]).range; return r < 900 ? r * (1 + (this.S.pl[p].pk.range || 0) * 0.03) : r; }
   /** Preis einer Zutat der Stufe lv für den Turm a; die zweite Zutat kostet mehr */
   fuseCost(p, lv, a) { return round5((a.es ? FUSE_COST2 : FUSE_COST)[lv] * this.D.cost * (1 - (this.S.pl[p].pk.fuse || 0) * 0.1)); }
   sellValue(t) { return Math.floor(t.inv * (0.75 + (this.S.pl[t.p].pk.sell || 0) * 0.04)); }
@@ -158,7 +165,7 @@ export class Sim {
     const list = path ? TOWERS[t.t].B : TOWERS[t.t].A;
     return own < 4 && own < list.length && !(own >= 2 && other > 2);
   }
-  upCost(t, path) { const l = path ? TOWERS[t.t].B : TOWERS[t.t].A, i = path ? t.b : t.a; return l[i] ? this.cost(t.p, l[i].c, t.x, t.y) : 0; }
+  upCost(t, path) { const l = path ? TOWERS[t.t].B : TOWERS[t.t].A, i = path ? t.b : t.a; return l[i] ? this.cost(t.p, l[i].c * (1 - rabatt(t.t, this.lern[t.p][t.t])), t.x, t.y) : 0; }
 
   canPlace(type, x, y) {
     const T = TOWERS[type], r = T.r;
@@ -197,7 +204,7 @@ export class Sim {
     switch (c.k) {
       case 'place': {
         const T = BUYABLE.includes(c.t) && TOWERS[c.t]; if (!T || over) return;
-        const x = Math.round(+c.x), y = Math.round(+c.y); if (!Number.isFinite(x + y)) return; const cost = this.cost(p, T.cost, x, y);
+        const x = Math.round(+c.x), y = Math.round(+c.y); if (!Number.isFinite(x + y)) return; const cost = this.price(p, c.t, x, y);
         if (P.gold < cost) return this.emit('deny', p, 'Nicht genug Gold');
         if (!this.canPlace(c.t, x, y)) return this.emit('deny', p, 'Hier ist kein Platz');
         P.gold -= cost; P.built++;
@@ -423,7 +430,7 @@ export class Sim {
       if (e.d < 0) e.d = 0;
       const path = this.paths[e.p];
       if (e.d >= path.len) {
-        const dmg = this.total(e);
+        const dmg = Math.ceil(this.total(e)); // angeschlagene Bosse haben krumme Lebenspunkte, der Kuchen nur ganze Stücke
         S.lives -= dmg; S.leaked += dmg; e.dead = 1;
         this.emit('leak', dmg, path.xs[path.xs.length - 1], path.ys[path.ys.length - 1]);
         continue;
@@ -566,6 +573,7 @@ export class Sim {
     }
     if (dmg > 0) {
       if (fx && fx.boss && (E.boss || (fx.krok && e.t === EI.o))) dmg += fx.boss;
+      if (fx && fx.bk && E.boss) dmg *= 1 + fx.bk;
       if (e.bt > T) dmg += 1;
       if (e.fz > T) {
         if (ty === KN || ty === WU) { dmg *= 2; this.react(e, 1, w); }

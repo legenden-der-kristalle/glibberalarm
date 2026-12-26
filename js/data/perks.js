@@ -9,5 +9,5 @@ export const PERKS = {
   boss: { name: 'Bosskunde', max: 5, cost: [3, 6, 10, 15, 22], d: l => `+${l * 6} % Schaden gegen Bosse` },
   cool: { name: 'Pfefferminztee', max: 4, cost: [3, 6, 10, 16], d: l => `Fähigkeiten laden ${l * 6} % schneller` },
   fuse: { name: 'Zauberkessel', max: 4, cost: [3, 6, 10, 16], d: l => `Verschmelzen kostet ${l * 10} % weniger` },
-  xp: { name: 'Abendschule', max: 4, cost: [3, 6, 10, 15], d: l => `+${l * 10} % Erfahrung` },
+  xp: { name: 'Abendschule', max: 4, cost: [3, 6, 10, 15], d: l => `+${l * 10} % Erfahrung und Übung für die Turmschule` },
 };

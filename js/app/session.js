@@ -6,7 +6,8 @@ import { ESS, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { roundDef, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H } from '../data/maps.js';
-import { store, Tally, roundXP, addXP, hasTower, win, checkAch, MEDAL } from './store.js';
+import { store, Tally, roundXP, addXP, hasTower, win, checkAch, uebe, MEDAL } from './store.js';
+import { gelernt } from '../ui/schule.js';
 import { audio } from './audio.js';
 import { damage, dmgOf, dmgRound, share } from './schaden.js';
 import { Analyse, damageDialog } from '../ui/schaden.js';
@@ -59,7 +60,7 @@ export class Session {
   }
   /** gewünschte Bilder pro Sekunde: im Bau und in der Pause spart das Spiel Strom */
   get fps() { const S = this.S; if (this.pl || this.t < this.busy) return 60; if (S.paused) return 15; return S.phase === 'run' ? (store.p.set.q === 'spar' ? 30 : 60) : 30; }
-  price(k, x, y) { return this.sim.cost(this.me, TOWERS[k].cost, x, y); }
+  price(k, x, y) { return this.sim.price(this.me, k, x, y); }
   /** Stand für einen Speicherplatz */
   snapshot() { const S = JSON.parse(this.sim.serialize()); if (!this.link) S.paused = 0; return { S, cp: this.link || S.phase === 'build' ? undefined : this.cp || undefined, me: this.me, t: Date.now() }; }
   keep() { if (!this.link && this.wasDuo) { this.wasDuo = 0; const c = store.loadGame(), f = store.free(); if (c && f && !sameGame(c, { S: this.S }) && store.put(f, { ...c, ab: 1 })) this.mel([ico('save'), h('p', `Dein angefangenes Einzelspiel liegt jetzt auf Platz ${f[1]}.`)], 5000); } if (this.link) { if (this.me === 0) store.saveCoop({ code: this.link.code, S: this.S }); return; } if (this.S.phase === 'build' || !this.cp) this.cp = this.sim.serialize(); store.saveGame({ S: this.S, cp: this.S.phase === 'build' ? undefined : this.cp, me: this.me, t: Date.now() }); } // cp = Stand vor der Runde, für „Runde wiederholen“
@@ -118,7 +119,7 @@ export class Session {
   }
   name(p) { return p === this.me && !this.duo ? 'Du' : (this.S.pl[p] && this.S.pl[p].name) || 'Dein Gegenüber'; }
   endRound(r) {
-    const S = this.S, d = roundXP(r, S.diff, store.p.perks); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); for (const a of checkAch()) this.achieved(a); store.save(); this.music();
+    const S = this.S, d = roundXP(r, S.diff, store.p.perks); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); this.klassen(uebe(S, this.me)); for (const a of checkAch()) this.achieved(a); store.save(); this.music();
     setTimeout(() => { if (!this.dead && this.S.phase === 'build') this.keep(); }, 60);
     if (this.bonus) { this.mel([ico('coin'), h('p', `Runde ${r} geschafft: +${num(this.bonus)} Gold`)], 1900, 'r'); this.bonus = 0; }
     if (this.tut === 0 && this.tutN === 1) { this.tutN = 2; this.tutor(3); } else if (this.tut === 4 && r >= 4 && new Set(S.tw.map(t => t.t)).size > 1) this.tutor(5);
@@ -126,6 +127,11 @@ export class Session {
     this.keepAwake(S.auto);
   }
   rankUp(u) { audio.play('neu'); this.mel([h('span.zahl', { style: 'font:900 30px Londrina Solid' }, u.r), h('div', h('h3', 'Neuer Rang!'), h('p', [u.t.length ? `Neu im Laden: ${u.t.map(k => TOWERS[k].name).join(', ')}. ` : '', u.m.length ? `Neue Karte: ${u.m.map(k => MAPS[k].name).join(', ')}. ` : '', 'Dazu 1 Goldeichel.'])), ...u.t.map(k => hero(k))], 5200); if (u.t.length) this.paintShop(); }
+  /** Turmarten, die eine Klasse aufgestiegen sind */
+  klassen(l) {
+    if (!l.length) return; const neu = !store.p.seen.schule; store.p.seen.schule = 1; audio.play('neu', 0.6); const eine = l.length === 1;
+    this.mel([ico('hut'), h('div', h('h3', eine ? `${TOWERS[l[0][0]].short}: Klasse ${l[0][1]}` : 'Neue Klassen'), h('p', [eine ? '' : l.map(([k, n]) => `${TOWERS[k].short}: Klasse ${n}`).join(', ') + '. ', neu ? 'Türme lernen durch Mitspielen dazu. Im Baumhaus in der Turmschule bestimmst du, was sie ab dem nächsten Spiel besser können.' : eine ? 'Ein Lernpunkt wartet in der Turmschule.' : 'In der Turmschule warten Lernpunkte.'])), ...l.slice(0, innerWidth < 360 ? 1 : 3).map(([k]) => hero(k))], neu ? 7000 : 3200);
+  }
   achieved(a) { audio.play('neu'); this.mel([ico('cup'), h('div', h('h3', a[1]), h('p', `${a[2]} +${a[3]} ${a[3] === 1 ? 'Goldeichel' : 'Goldeicheln'}`))], 4600); }
   /** neue Glibberarten beim ersten Auftauchen vorstellen */
   fresh(r) { const s = store.p.seen; for (const g of roundDef(r)) { const E = ENEMIES[g.t]; if (!s[E.key]) { s[E.key] = 1; if (g.t > 0) this.mel([glib(g.t), h('div', h('h3', 'Neu: ' + E.name), h('p', E.desc))], 6200); } for (const [f, k, n, d] of [[CAMO, 'camo', 'Getarnte Glibber', 'Nur Türme mit Tarnblick können sie sehen.'], [REGEN, 'regen', 'Sprudel-Glibber', 'Sie wachsen nach, wenn man sie zu lange laufen lässt.'], [CRUST, 'crust', 'Verkrustete Glibber', 'Halten doppelt so viel aus.']]) if (g.f & f && !s['f' + f]) { s['f' + f] = 1; this.mel([ico(k), h('div', h('h3', n), h('p', d))], 6200); } } }
@@ -184,7 +190,7 @@ export class Session {
   }
   can(k) { if (this.mine.gold >= this.price(k)) return true; if (this.S.tw.some(t => t.t === 'dachs') && this.mine.gold >= this.price(k) * 0.75) return true; this.deny('Dafür reicht das Gold noch nicht.'); return false; }
   pick(k, drag = 0) {
-    if (this.over || !this.can(k)) return; audio.play('klick'); this.select(0); const T = TOWERS[k]; this.root.classList.add('setzt'); this.pl = { t: k, x: W / 2, y: H / 2, r: T.base().range, ok: false, show: 0, lift: 0, drag }; for (const j in this.ware) this.ware[j].b.classList.toggle('wahl', j === k);
+    if (this.over || !this.can(k)) return; audio.play('klick'); this.select(0); const T = TOWERS[k]; this.root.classList.add('setzt'); this.pl = { t: k, x: W / 2, y: H / 2, r: this.sim.reach(this.me, k), ok: false, show: 0, lift: 0, drag }; for (const j in this.ware) this.ware[j].b.classList.toggle('wahl', j === k);
     if (this.setz) this.setz.remove(); this.setz = drag ? null : h('#setz', { style: 'pointer-events:auto' }, h('div', h('h3', T.name), h('p', T.desc)), btn('rot', ico('x'), () => this.unplace(), { 'aria-label': 'Abbrechen' })); if (this.setz) this.root.append(this.setz); this.el.vor.style.display = drag ? '' : 'none';
   }
   ghost(px, py) { const p = this.pl; if (!p) return; const [x, y] = this.view.stage.pick(px, py - (p.lift || 0), 6), r = TOWERS[p.t].r; p.x = Math.round(min(W - r, max(r, x))); p.y = Math.round(min(H - r, max(r + 4, y))); p.show = x > -60 && x < W + 60 && y > -60 && y < H + 60 ? 1 : 0; }
@@ -234,6 +240,8 @@ export class Session {
   // ---------- Turmtafel ----------
   select(id) { this.sel = id; this.fus = 0; this.psig = ''; this.sellT = 0; if (this.pan) { this.pan.remove(); this.pan = null; } this.root.classList.remove('tl', 'tr', 'to', 'tu'); if (id) this.panel(); const v = id && this.view.tv.get(id); if (v) v.sq += 0.25; this.busy = this.t + 0.5; }
   tname(t) { return t.es ? fusionName(t.t, mixOf(t)) : TOWERS[t.t].name; }
+  /** was der Turm in der Turmschule gelernt hat, für die Turmtafel */
+  schule(t) { const l = gelernt(t.t, this.sim.lern[t.p][t.t]); return l.length ? h('p.klein.zut', h('b', 'Turmschule: '), l.join(' ')) : null; }
   /** was die Zutaten bewirken, für die Turmtafel */
   kraft(t) { return [[t.es, t.el], [t.es2, t.el2]].filter(k => k[0]).map(([k, l]) => h('p.klein.zut', h('b', `${ESS[k].t}, Stufe ${l}: `), ESS[k].d)); }
   panel() {
@@ -244,12 +252,13 @@ export class Session {
     const at = this.view.stage.project(t.x, t.y), side = this.port ? (at[1] > innerHeight * 0.5 ? 'oben' : 'unten') : at[0] > (innerWidth - 100) / 2 ? 'links' : 'rechts', p = h(`#panel.${side}`, { style: 'pointer-events:auto' + (this.pan ? ';animation:none' : '') }); this.popEl = [h('span'), h('span')]; this.popTxt(t);
     const kop = h('.kop', hero(t.t, t.a, t.b, mixOf(t)), h('.grow', h('h3', this.tname(t)), h('.klein', this.popEl[0], h('br'), this.popEl[1]), S.pl.length > 1 && !own ? h('.klein.leise', 'gehört ' + this.name(t.p)) : null)), zu = btn('grau', ico('x'), () => this.select(0), { 'aria-label': 'Schließen' }); zu.classList.add('rund', 'zu'); p.append(kop, zu);
     if (this.fus) p.append(this.fuseBody(t));
-    else if (!own) p.append(h('.inh', h('p.klein', T.desc), this.kraft(t)));
+    else if (!own) p.append(h('.inh', h('p.klein', T.desc), this.kraft(t), this.schule(t)));
     else {
       const tm = s.air === 1 ? AIR_MODES : s.air ? null : TARGET_MODES, hasT = tm && s.atk.some(a => ['shot', 'hit', 'suck', 'jongl'].includes(a.k)) || s.air === 1; const pf = (d, w) => { const b = btn('blau', d > 0 ? '›' : '‹', () => this.target(d), { 'aria-label': w }); return b; };
       const inh = h('.inh.wege'); if (hasT) inh.append(h('.ziel', pf(-1, 'voriges Ziel'), h('span', s.air === 1 ? tm[t.tm] : 'Ziel: ' + tm[t.tm]), pf(1, 'nächstes Ziel')));
       st.forEach((u, k) => { const U = u.l[u.i], pips = h('.stf', [0, 1, 2, 3].map(i => h('i' + (i < u.i ? '.an' : '')))); inh.append(h('button.ausb' + (k ? '.b' : '') + (u.can && u.arm ? '.arm' : ''), { disabled: !u.can, onclick: () => this.upgrade(k) }, h('.pf', ico(k ? 'berry' : 'leaf'), pips), h('b', u.can ? U.n : u.i >= 4 ? 'Voll ausgebaut' : 'Weg versperrt'), u.can ? h('.geld', ico('coin'), num(u.c)) : h('span'), h('p', u.can ? U.d : u.i >= 4 ? u.l[3].n + ' ist erreicht.' : 'Nur ein Weg geht über Stufe 2 hinaus.'))); });
       if (t.es) inh.append(...this.kraft(t), h('p.klein.leise.zut', t.es2 ? 'Zwei Zutaten: Mehr passt nicht hinein.' : 'Eine zweite Zutat passt noch hinein.'));
+      const sch = this.schule(t); if (sch) inh.append(sch);
       const val = this.sim.sellValue(t), sb = btn(this.sellT > this.t ? 'rot' : 'grau', this.sellT > this.t ? ['Sicher?'] : [ico('sell'), num(val)], () => this.sell(), { title: 'Verkaufen' }), fb = btn('lila', [ico('fuse'), t.es2 ? 'Voll' : t.es ? 'Nochmal' : 'Mischen'], () => this.fuseList(), { disabled: !!t.es2, title: t.es2 ? 'Dieser Turm hat schon zwei Zutaten' : t.es ? 'Eine zweite Zutat dazumischen' : 'Mit einem anderen Turm verschmelzen' }); sb.classList.add('mini', 'grow'); fb.classList.add('mini', 'grow'); p.append(inh, h('.row', { style: 'margin-top:4px;gap:4px' }, sb, fb));
     }
     if (this.pan) this.pan.replaceWith(p); else this.root.append(p); this.pan = p; for (const [c, k] of [['tl', 'links'], ['tr', 'rechts'], ['to', 'oben'], ['tu', 'unten']]) this.root.classList.toggle(c, side === k); // Hinweise weichen der Tafel aus

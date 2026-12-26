@@ -1,6 +1,7 @@
 // Spielstand auf diesem Gerät: Rang, Goldeicheln, Baumhaus, Medaillen, Erfolge, Statistik, laufendes Spiel.
 // Alles hier wird ausschließlich erspielt. Es gibt nichts zu kaufen.
 import { PERKS } from '../data/perks.js';
+import { SCHULE, STUFEN, KLASSEN, klasse, stimmig, punkte, meister, packe } from '../data/schule.js';
 import { TOWERS, BUYABLE } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
@@ -11,7 +12,8 @@ import { PARTS, SLOTS, stable } from './abgleich.js';
 
 const KEY = 'glibberalarm.v1', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
-  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0,
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0,
+  // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
   st: { games: 0, wins: 0, coop: 0, coopWins: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, auto: 0, hold: 0 },
 });
@@ -23,13 +25,21 @@ export const okGame = o => { const S = o && o.S; return !!(S && S.v === 1 && MAP
 export const isDuo = o => o.S.pl.length > 1 && !o.S.pl.some(p => p.gone);
 const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 
+/** Turmschule prüfen. Stände von früher bekommen für aufgestellte Türme etwas Übung angerechnet, höchstens bis Klasse 5 */
+function fixSchule(p) {
+  if (!p.ueb || typeof p.ueb !== 'object') { p.ueb = {}; for (const k in SCHULE) { const n = Math.floor(+p.st.built[k]) || 0; if (n > 0) p.ueb[k] = Math.min(KLASSEN[4], n * 8); } }
+  for (const k in p.ueb) { const v = Math.floor(+p.ueb[k]); if (!SCHULE[k] || !(v > 0)) delete p.ueb[k]; else p.ueb[k] = Math.min(v, 1e9); }
+  if (!p.tw || typeof p.tw !== 'object') p.tw = {};
+  for (const k in p.tw) { const l = SCHULE[k] ? stimmig(p.tw[k], klasse(p.ueb[k] || 0)) : null; if (l && punkte(l)) p.tw[k] = l; else delete p.tw[k]; }
+}
+
 export const store = {
   p: fresh(), ok: true, /** wird nach jeder Änderung gerufen (Cloud) */ on() {},
   load() { try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 1) this.p = merge(fresh(), d); } } catch (e) { this.ok = false; } this.fix(); return this.p; },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } this.on(); },
   /** Werte prüfen, damit ein beschädigter Spielstand nichts kaputt macht */
-  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); },
-  reset() { const s = this.p.set, n = this.p.name; this.p = fresh(); this.p.set = s; this.p.name = n; for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
+  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); fixSchule(p); },
+  reset() { const s = this.p.set, n = this.p.name; this.p = fresh(); this.p.set = s; this.p.name = n; this.fix(); for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
   // Gespeicherte Spiele: g = laufendes Spiel, s1 bis s5 = feste Plätze, s0 = Sicherung aus dem Abgleich
   setRaw(k, t) { try { if (t) localStorage.setItem(at(k), t); else localStorage.removeItem(at(k)); return true; } catch (e) { return false; /* Speicher voll: Spiel läuft trotzdem weiter */ } },
   game(k) { try { const o = JSON.parse(get(at(k)) || 'null'); return okGame(o) ? o : null; } catch (e) { return null; } },
@@ -51,6 +61,8 @@ export const store = {
   import(t) { try { const d = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!d || d.v !== 1 || !d.st) return false; this.p = merge(fresh(), d); this.fix(); this.save(); return true; } catch (e) { return false; } },
 };
 
+store.fix();
+
 // ---------- Rang ----------
 export const needXP = r => Math.round(150 * Math.pow(r - 1, 1.9)); // gesamte Erfahrung für Rang r
 export function rankOf(xp) { let r = 1; while (r < 999 && xp >= needXP(r + 1)) r++; return r; }
@@ -68,8 +80,27 @@ export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + 
 export const buyPerk = k => { const p = store.p, l = p.perks[k] || 0, P = PERKS[k]; if (l >= P.max || p.acorns < P.cost[l]) return false; p.acorns -= P.cost[l]; p.spent += P.cost[l]; p.perks[k] = l + 1; store.save(); return true; };
 export const refund = () => { const p = store.p; p.acorns += p.spent; p.spent = 0; p.perks = {}; store.save(); };
 
+// ---------- Turmschule ----------
+export const stand = k => { const u = store.p.ueb[k] || 0, c = klasse(u), a = c ? KLASSEN[c - 1] : 0, b = KLASSEN[c] || 0, lk = store.p.tw[k] || [0, 0, 0, 0]; return { u, k: c, lk, frei: c - punkte(lk), have: u - a, need: b - a, f: b ? (u - a) / (b - a) : 1 }; };
+/** darf Lektion i jetzt gelernt werden? */
+export const lernbar = (k, i) => { const s = stand(k); return s.frei > 0 && s.lk[i] < STUFEN[i] && (i < 3 || s.lk[0] + s.lk[1] + s.lk[2] === 9); };
+export function lernen(k, i) { if (!lernbar(k, i)) return false; const l = [...stand(k).lk]; l[i]++; store.p.tw[k] = l; store.save(); return true; }
+export const verlernen = k => { delete store.p.tw[k]; store.save(); };
+/** Türme, die gerade etwas lernen könnten */
+export const lernt = () => BUYABLE.filter(k => hasTower(k) && stand(k).frei > 0);
+/** Vorteile für den Spielstart: Baumhaus und Turmschule zusammen, so gehen sie auch zur anderen Person */
+export const vorteile = () => { const u = packe(store.p.tw); return u ? { ...store.p.perks, u } : { ...store.p.perks }; };
+/** Nach jeder Runde: Übung für alle Turmarten, die auf der Karte stehen. Der am weitesten ausgebaute Turm zählt, Zutaten üben mit. Liefert neue Klassen */
+export function uebe(S, me) {
+  const p = store.p, best = {}, out = []; const an = (k, n) => { if (SCHULE[k] && n > (best[k] || 0)) best[k] = n; };
+  for (const t of S.tw) if (t.p === me) { an(t.t, 1 + Math.max(t.a, t.b)); if (t.es) an(t.es, t.el); if (t.es2) an(t.es2, t.el2); }
+  for (const k in best) { const a = klasse(p.ueb[k] || 0); p.ueb[k] = (p.ueb[k] || 0) + Math.round(best[k] * DIFFS[S.diff].xp * (1 + 0.1 * (p.perks.xp || 0))); const b = klasse(p.ueb[k]); if (b > a) out.push([k, b]); }
+  return out;
+}
+
 // ---------- Erfolge ----------
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0), cnt = o => Object.keys(o).filter(k => o[k]).length;
+export const lektionen = p => Object.values(p.tw).reduce((a, l) => a + punkte(l), 0), meisterZahl = p => Object.values(p.tw).filter(meister).length;
 const medals = (p, d) => MAP_ORDER.filter(m => p.medals[m + '.' + d]).length;
 // [Schlüssel, Name, Text, Goldeicheln, Ziel, Fortschritt(p), Bild]
 export const ACH = [
@@ -108,6 +139,10 @@ export const ACH = [
   ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zu zweit.', 6, 5, p => p.st.coopWins, 'i:e_herz'],
   ['ges', 'Großzügig', 'Verschenke 5.000 Gold.', 2, 5e3, p => p.st.gift, 'i:gift'],
   ['rea', 'Chemielehre', 'Löse 200 Reaktionen aus.', 3, 200, p => p.st.rx, 'b:tropfen'],
+  ['tu1', 'Erster Schultag', 'Bringe einem Turm in der Turmschule etwas bei.', 1, 1, p => lektionen(p), 'i:hut'],
+  ['tu2', 'Fleißige Klasse', 'Verteile 50 Lernpunkte in der Turmschule.', 5, 50, p => lektionen(p), 'i:hut'],
+  ['tu3', 'Meisterstück', 'Bringe einen Turm durch die Meisterprüfung.', 5, 1, p => meisterZahl(p), 'i:gold'],
+  ['tu4', 'Lauter Naturtalente', 'Bringe alle 18 Türme durch die Meisterprüfung.', 25, 18, p => meisterZahl(p), 'i:kristall'],
   ['bmh', 'Ausgebaut', 'Kaufe 15 Verbesserungen im Baumhaus.', 3, 15, p => sum(p.perks), 'i:house'],
 ];
 /** prüft alle Erfolge und liefert die neu geschafften */
