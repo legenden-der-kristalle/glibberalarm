@@ -107,6 +107,21 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px;
  .titel .oben .pill { font-size: 25px; } noscript { position: fixed; inset: 40% 10%; color: #fff; }
 .btn .fig { width: 30px; height: 30px; }
 .btn > *, .fae > *, .ausb > *, .paar > *, .ware > * { pointer-events: none; }
+/* Titel: Nebenknöpfe */
+.grosse .btn { white-space: nowrap; } .grosse .btn .klein { white-space: normal; }
+.neben { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .zahn .ico { width: 26px; height: 26px; }
+@media (max-height: 520px) and (orientation: landscape) { .titel .logo { width: min(520px, 47vw, 98vh); } .titel .grosse { flex-wrap: nowrap; } .neben { flex-wrap: nowrap; gap: 5px; } }
+@media (max-height: 520px) and (max-width: 800px) and (orientation: landscape) { .titel .logo { width: min(340px, 44vw, 88vh); } .titel .grosse .btn { font-size: 21px; min-height: 50px; padding: 0 8px 6px; } .neben .btn { font-size: 18px; min-height: 44px; padding: 0 5px 4px; border-width: 9px; border-image-width: 12px; } .neben .ico { width: 22px; height: 22px; } }
+@media (orientation: portrait) and (max-width: 560px) { .titel .oben > .grow { order: 5; flex: 1 0 100%; } .titel .rang { flex: 1 1 0; min-width: 0; max-width: 230px; margin-right: auto; } .titel .rang h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .titel .logo { width: 92vw; } .neben { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(100%, 380px); } .neben .btn { font-size: 20px; padding: 0 2px 4px; } .neben .ico { width: 24px; height: 24px; } }
+@media (orientation: portrait) and (max-height: 700px) { .titel .logo { width: min(92vw, 44vh); } .titel .grosse .btn { font-size: 25px; min-height: 52px; } .neben .btn { min-height: 44px; font-size: 18px; } .grosse.drei { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(100%, 380px); } .grosse.drei .btn { padding: 0 2px 6px; font-size: 20px; } .grosse.drei .btn:not(:first-child) .ico { width: 24px; height: 24px; } .grosse.drei .btn:first-child { grid-column: 1 / 3; font-size: 25px; } }
+/* Raum */
+.raumk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .raumk > .grow { flex: 1 1 170px; } .raumk h3 { margin: 0; } .knopfr { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-left: auto; } .kopf > .grow { white-space: nowrap; } .namf { flex: 0 1 230px; min-width: 100px; } .namf input { width: 100%; }
+@media (orientation: portrait) and (max-width: 560px) { .raumk > img.mini { width: 118px; } .namf { flex-basis: 140px; } }
+/* Spielstände */
+@media (max-width: 370px) { .neben .btn { font-size: 16.5px !important; } .staende .card.stand img.mini, .staende .card.stand .leer { width: 62px; } .staende .card.stand { gap: 7px; } }
+.staende { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); } .stand h3 { margin: 0; } .stand img.mini, .stand .leer { width: 96px; flex: none; } .stand .leer .ico { width: 36px; height: 36px; } .stand .leer { display: grid; place-items: center; aspect-ratio: 16/9; opacity: .55; } .stand .knopfe { display: flex; flex-direction: column; gap: 2px; flex: none; } .stand .btn.mini .ico { width: 20px; height: 20px; } .zz .ico { width: 18px; height: 18px; vertical-align: -4px; margin-right: 3px; }
+.wolke { max-width: 860px; margin: 0 auto 10px; } .wolke h3, .wolke p { margin: 0; } .wolke > .row:first-child > .ico { width: 58px; height: 58px; } .wolke > .wrap { margin-top: 6px; }
+.code.lang { font-size: clamp(27px, 8.2vw, 50px); letter-spacing: .03em; padding: 0; margin: 6px 0 10px; white-space: nowrap; -webkit-user-select: all; user-select: all; } input.codefeld { width: 100%; font: 900 clamp(24px, 7vw, 34px) "Londrina Solid"; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
 img.mini { width: 150px; aspect-ratio: 16/9; object-fit: cover; border: 3px solid var(--ink); border-radius: 9px; }
 #pausiert { position: absolute; left: 50%; top: 38%; transform: translateX(calc(-50% - var(--shop) / 2)); z-index: 9; animation: none; pointer-events: auto; }
 /* ---------- Schadensanalyse ---------- */

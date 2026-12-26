@@ -1,0 +1,63 @@
+// Zwei Spielstände zusammenführen, ohne dass etwas verloren geht. Reine Rechnung: kein Speicher, kein Netz.
+// Vergleich zu dritt: base = letzter gemeinsamer Stand, a = dieses Gerät, b = Cloud. Ohne base zählt jeweils das Beste aus beiden.
+import { PERKS } from '../data/perks.js';
+
+/** JSON mit fester Reihenfolge der Schlüssel, damit sich gleiche Stände auch als Text gleichen */
+export const stable = v => (Array.isArray(v) ? '[' + v.map(x => stable(x === undefined ? null : x)).join() + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join() + '}' : JSON.stringify(v) || 'null');
+const num = v => (Number.isFinite(v) ? v : 0), keys = (...o) => [...new Set(o.flatMap(x => Object.keys(x || {})))].filter(k => k !== '__proto__'), { max, min } = Math;
+/** Zähler: was auf beiden Geräten dazukam, zusammenrechnen */
+const count = (o, a, b) => (o === null ? max(num(a), num(b)) : max(num(a), num(b), num(a) + num(b) - num(o)));
+const counts = (o, a, b) => { const r = {}; for (const k of keys(a, b)) r[k] = count(o ? o[k] || 0 : null, a && a[k], b && b[k]); return r; };
+const best = (a, b) => { const r = {}; for (const k of keys(a, b)) r[k] = max(num(a && a[k]), num(b && b[k])); return r; };
+const spent = perks => Object.keys(perks).reduce((n, k) => n + (PERKS[k] ? PERKS[k].cost.slice(0, perks[k]).reduce((x, y) => x + y, 0) : 0), 0);
+const HIGH = ['maxRound']; // Bestwerte in der Statistik, keine Zähler
+
+/** Fortschritt (Rang, Eicheln, Medaillen, Statistik …). rewards: Eicheln je Erfolg, damit doppelt Geschafftes nicht doppelt zählt */
+export function mergeProgress(base, a, b, rewards = {}) {
+  const o = base || null, r = { ...b, ...a };
+  r.xp = count(o ? num(o.xp) : null, a.xp, b.xp);
+  for (const k of ['medals', 'fus', 'fus2', 'seen', 'best', 'done']) r[k] = best(a[k], b[k]);
+  r.ach = {}; let twice = 0; for (const k of keys(a.ach, b.ach)) { const x = num(a.ach && a.ach[k]), y = num(b.ach && b.ach[k]); r.ach[k] = x && y ? min(x, y) : x || y; if (o && x && y && !(o.ach && o.ach[k])) twice += rewards[k] || 0; }
+  // Eicheln: Kaufen und Zurückgeben ändern die Summe aus Vorrat und Ausgegebenem nicht, sie lässt sich also wie ein Zähler behandeln
+  const T = x => num(x.acorns) + num(x.spent), total = max(T(a), T(b), count(o ? T(o) : null, T(a), T(b)) - twice), pj = x => stable(x.perks || {});
+  let perks = o && pj(a) === pj(o) ? b.perks : o && pj(b) === pj(o) ? a.perks : best(a.perks, b.perks); if (spent(perks || {}) > total) perks = T(a) > T(b) || (T(a) === T(b) && pj(a) >= pj(b)) ? a.perks : b.perks; // reicht nicht für beides: bei Gleichstand entscheidet die Schreibweise, damit alle Geräte dasselbe wählen
+  r.perks = { ...perks }; r.spent = min(spent(r.perks), total); r.acorns = total - r.spent;
+  r.tut = max(num(a.tut), num(b.tut)); r.name = a.name || b.name || '';
+  const s = o ? o.st || {} : null, x = a.st || {}, y = b.st || {}, st = r.st = {};
+  for (const k of keys(x, y)) { const u = x[k], v = y[k], w = u === undefined ? v : u; if (k === 'topT') st[k] = num(u && u.n) >= num(v && v.n) ? u || v : v; else if (HIGH.includes(k)) st[k] = max(num(u), num(v)); else if (w && typeof w === 'object') st[k] = counts(s ? s[k] || {} : null, u, v); else if (typeof w === 'number') st[k] = count(s ? num(s[k]) : null, u, v); else st[k] = w; }
+  return r;
+}
+
+export const parse = t => { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } };
+/** gehören zwei Spielstände zum selben Spiel? */
+export const sameGame = (x, y) => !!(x && y && x.S && y.S && x.S.seed === y.S.seed && x.S.map === y.S.map && x.S.diff === y.S.diff && x.S.pl.length === y.S.pl.length);
+export const SLOTS = ['s1', 's2', 's3', 's4', 's5'], PARTS = ['p', 'g', 's0', ...SLOTS]; // Fortschritt, laufendes Spiel, Sicherung, feste Plätze
+/**
+ * Alle Teile abgleichen. Jeder Teil ist ein Text, '' = leer. play: Das laufende Spiel ist gerade offen und darf nicht ausgetauscht werden.
+ * Ergebnis: { out: neue Teile für dieses Gerät, other: laufendes Spiel aus der Cloud, falls es hier nicht übernommen werden konnte }
+ */
+export function mergeParts(base, a, b, { rewards, play } = {}) {
+  const out = {}, B = base || {}, over = []; let other = null;
+  for (const k of PARTS) {
+    const x = a[k] || '', y = b[k] || '', z = base ? B[k] || '' : null; let r = x;
+    if (x === y || y === z) r = x; // die Cloud bringt nichts Neues
+    else if (k === 'p') r = !x || x === z ? y : !y ? x : stable(mergeProgress(z ? parse(z) : null, parse(x) || {}, parse(y) || {}, rewards));
+    else if (k === 'g' && play) { r = x; const v = parse(y); if (v && x && !sameGame(parse(x), v)) over.push(y); else other = v; } // offenes Spiel bleibt; ob der Stand vom anderen Gerät gilt, entscheidet die Person, die gerade spielt
+    else if (x === z || !x) r = z === null && !y ? x : y;
+    else if (!y) r = x; // dort gelöscht, hier geändert: behalten
+    else { const u = parse(x), v = parse(y), neu = num(v && v.t) > num(u && u.t); r = neu ? y : x; const alt = neu ? u : v; if (alt && !(sameGame(u, v) && k === 'g')) over.push(neu ? x : y); }
+    out[k] = r;
+  }
+  // was beim Abgleich keinen Platz fand, kommt auf einen freien Platz, sonst in die Sicherung. Eine ältere Ablage desselben Spiels wird dabei ersetzt.
+  for (const t of over) {
+    const o = parse(t); if (!o || PARTS.some(k => k !== 'p' && out[k] && (out[k] === t || (sameGame(parse(out[k]), o) && num(parse(out[k]).t) >= num(o.t))))) continue;
+    const alt = SLOTS.find(k => { const q = parse(out[k]); return q && q.ab && sameGame(q, o); }), f = alt || SLOTS.find(k => !out[k] && !b[k]) || SLOTS.find(k => !out[k]) || 's0'; out[f] = stable({ ...o, ab: 1 });
+  }
+  return { out, other };
+}
+
+/** gespeichertes Spiel für den Raum vorbereiten: Wer den Raum eröffnet, sitzt auf Platz 1. Mitten in einer Runde geht es erst weiter, wenn jemand die Pause beendet */
+export function duoStart(o, a, b) {
+  const S = JSON.parse(JSON.stringify(o.S)); if (o.me === 1) { S.pl.reverse(); for (const t of S.tw) t.p = 1 - t.p; for (const l of [S.sh, S.tr]) for (const x of l) if (x.w === 0 || x.w === 1) x.w = 1 - x.w; for (const e of S.en) for (const k of ['pd', 'fd']) if (e[k]) e[k][5] = 1 - e[k][5]; }
+  S.pl[0].name = String(a || '').slice(0, 14); S.pl[1].name = String(b || '').slice(0, 14); for (const p of S.pl) p.ready = 0; S.ask = null; S.paused = S.phase === 'run' ? 2 : 0; return S;
+}

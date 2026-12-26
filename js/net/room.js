@@ -5,6 +5,7 @@ import { VERSION } from '../version.js';
 import { store, rankOf, hasMap } from '../app/store.js';
 import { MAP_ORDER } from '../data/maps.js';
 import { timeout } from './transport.js';
+import { duoStart } from '../app/abgleich.js';
 
 const { min, max } = Math, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ', now = () => performance.now(), key = n => String(n).padStart(8, '0'), HERE = 'glibber.raum';
 const EVERY = 150, IDLE = 1000, CHECK = 150; // ms zwischen Paketen, ms im Leerlauf, Schritte zwischen Prüfsummen
@@ -61,7 +62,8 @@ export class Room {
     await r.put('p/1', r.self()); r.listen(); remember({ code, me: 1 }); return r;
   }
   /** Gastgeber kommt nach Neuladen zurück: letzter gesicherter Stand wird neuer Startpunkt für beide */
-  async back(o) { this.set = o.set || this.set; const sv = store.loadCoop(); await this.put('p/0', this.self()); remember({ code: this.code, me: 0 }); if (o.st === 'spiel' && sv && sv.code === this.code) { this.p = [o.p && o.p[0], o.p && o.p[1]]; this.listen(); await this.launch(sv.S); } else { if (o.st !== 'lobby') await this.put('st', 'lobby'); this.listen(); } }
+  async back(o) { this.set = o.set || this.set; if (this.mode.r && o.st !== 'spiel') { this.set = { m: this.set.m, d: this.mode.d }; await this.put('set', this.set); } // das gewählte gespeicherte Spiel kennt nach einem Neuladen niemand mehr
+    const sv = store.loadCoop(); await this.put('p/0', this.self()); remember({ code: this.code, me: 0 }); if (o.st === 'spiel' && sv && sv.code === this.code) { this.p = [o.p && o.p[0], o.p && o.p[1]]; this.listen(); await this.launch(sv.S); } else { if (o.st !== 'lobby') await this.put('st', 'lobby'); this.listen(); } }
 
   listen() {
     const n = this.net, on = (p, f) => this.off.push(n.on(this.path + '/' + p, f)), o = 1 - this.me;
@@ -72,12 +74,16 @@ export class Room {
   }
   changed() { if (this.onLobby && !this.ses) this.onLobby(); }
   ready(v) { const p = this.p[this.me]; if (p) p.rdy = v; this.put(`p/${this.me}/rdy`, v); this.changed(); if (this.me === 0) this.maybe(); }
-  choose(m, d) { this.set = { m, d }; this.up(this.p[1] ? { set: this.set, 'p/0/rdy': 0, 'p/1/rdy': 0 } : { set: this.set, 'p/0/rdy': 0 }); if (this.p[0]) this.p[0].rdy = 0; this.changed(); }
+  /** gespeichertes Spiel zu zweit weiterspielen: Der Raum zeigt Karte und Runde, los geht es, wenn beide bereit sind */
+  pick(o) { this.choose(o.S.map, `${o.S.diff}@${o.S.round}`); this.saved = o; }
+  /** Schwierigkeit und, bei einem gespeicherten Spiel, die Runde */
+  get mode() { const [d, r] = String(this.set.d).split('@'); return { d, r: +r || 0 }; }
+  choose(m, d) { this.saved = null; this.set = { m, d }; this.up(this.p[1] ? { set: this.set, 'p/0/rdy': 0, 'p/1/rdy': 0 } : { set: this.set, 'p/0/rdy': 0 }); if (this.p[0]) this.p[0].rdy = 0; this.changed(); }
   maps() { const s = new Set(); for (const p of this.p) if (p) for (const m of (p.m || '').split(',')) s.add(m); return s; }
-  maybe() { const [a, b] = this.p; if (this.ses || this.starting || this.st !== 'lobby' || !a || !b || !a.rdy || !b.rdy || !b.on) return; this.starting = 1; const pk = p => { try { return JSON.parse(p.pk) || {}; } catch (e) { return {}; } }; this.launch(newGame({ map: this.set.m, diff: this.set.d, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: a.n, pk: pk(a) }, { name: b.n, pk: pk(b) }] })).finally(() => { this.starting = 0; }); }
+  maybe() { const [a, b] = this.p; if (this.ses || this.starting || this.st !== 'lobby' || !a || !b || !a.rdy || !b.rdy || !b.on) return; this.starting = 1; const pk = p => { try { return JSON.parse(p.pk) || {}; } catch (e) { return {}; } }; this.launch(this.saved ? duoStart(this.saved, a.n, b.n) : newGame({ map: this.set.m, diff: this.mode.d, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: a.n, pk: pk(a) }, { name: b.n, pk: pk(b) }] })).finally(() => { this.starting = 0; }); }
   /** Gastgeber: Spielstand als neuen Startpunkt veröffentlichen und loslegen */
   async launch(S) { const e = Math.random().toString(36).slice(2, 9), d = this.drv = new HostDriver(this, e); this.w = 0; this.seenW = 0; this.ackN = 0; this.ackAt = now(); store.saveCoop({ code: this.code, S }); await this.up({ turns: null, cmds: null, ack: null, snap: { e, n: 0, q: 0, s: JSON.stringify(S) }, st: 'spiel', t: this.net.now(), 'p/0/rdy': 0, 'p/1/rdy': 0 }); if (this.closed) return; this.begin(S, d); }
-  begin(S, drv) { if (!S.tick) { store.p.st.games++; store.p.st.coop++; } this.drv = drv; this.app.net = this; this.app.begin({ S, me: this.me, drv, link: this }); this.ses = this.app.ses; if (S.paused) drv.send({ k: 'pause', p: this.me, v: 0 }); /* wer (wieder) einsteigt, hebt die Pause auf */ }
+  begin(S, drv) { if (!S.tick) { store.p.st.games++; store.p.st.coop++; } this.drv = drv; this.app.net = this; this.app.begin({ S, me: this.me, drv, link: this }); this.ses = this.app.ses; if (S.paused === 1) drv.send({ k: 'pause', p: this.me, v: 0 }); /* wer (wieder) einsteigt, hebt die Pause auf */ }
   acked(v) { const d = this.drv; if (!v || !d || v.e !== d.e) return; this.ackN = v.n; this.ackAt = now(); d.prune(v.q); if (v.w > this.seenW && this.ses) { this.seenW = v.w; this.put('snap', { e: d.e, n: d.n, q: d.seq, w: v.w, s: this.ses.sim.serialize() }); if (d.log.length) d.flush(1); } }
   // ---------- Gast ----------
   /** vollen Spielstand anfordern (nach Lücke, Abweichung oder Wiedereinstieg) */

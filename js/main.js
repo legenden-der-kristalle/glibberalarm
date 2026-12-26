@@ -1,11 +1,15 @@
 // Startpunkt: lädt Schriften, baut die Bühne auf und verbindet Menüs, Spiel und Netz.
 import { frames } from './ui/icons.js';
-import { h, closeDialogs, dialog, btn, ico } from './ui/dom.js';
+import { h, closeDialogs, dialog, btn, ico, ask } from './ui/dom.js';
 import * as scr from './ui/screens.js';
 import { View } from './gfx/view.js';
 import { Session, SoloDriver } from './app/session.js';
 import { Demo } from './app/demo.js';
-import { store, checkAch, hasMap } from './app/store.js';
+import { store, checkAch, hasMap, okGame, ACH } from './app/store.js';
+import { Cloud, tidy } from './app/cloud.js';
+import { speicher } from './net/speicher.js';
+import { online } from './net/transport.js';
+import { joinDialog } from './ui/staende.js';
 import { audio } from './app/audio.js';
 import { newGame } from './sim/sim.js';
 import { MAP_ORDER } from './data/maps.js';
@@ -27,7 +31,8 @@ const app = window.glibberalarm = {
   },
   apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.words = s.words; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
   // ---------- Wege durch das Spiel ----------
-  home() { this.leaveSes(); closeDialogs(); this.startDemo(); scr.title(this); audio.music('menue'); },
+  home() { this.leaveSes(); closeDialogs(); this.startDemo(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); },
+  maps() { return scr.maps(this); },
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
   begin(o) { this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
@@ -37,12 +42,26 @@ const app = window.glibberalarm = {
   quitGame() { if (this.ses && !this.ses.over) this.ses.keep(); this.home(); },
   async toLobby() { const r = this.net; if (!r) return this.home(); this.leaveSes(); r.lobby(); this.startDemo(); audio.music('menue'); const m = await import('./net/lobby.js'); m.roomPage(this, r); },
   leaveGame() { if (this.net) this.net.leave(); this.home(); },
-  async online(code) { const m = await import('./net/lobby.js'); m.lobby(this, code); },
+  async online(code, laden) { const m = await import('./net/lobby.js'); m.lobby(this, code, laden); },
   settings() { return scr.settings(this); }, book() { return scr.book(this, 'anl', { over: 1 }); },
   awards() { for (const a of checkAch()) this.toast(ico('cup'), `${a[1]}: +${a[3]} Goldeicheln`); store.save(); },
   toast(i, t, ms = 3000) { const m = h('.mel', { style: 'position:fixed;left:50%;top:calc(14px + var(--t));transform:translateX(-50%);z-index:80;animation:auf .2s' }, i, h('p', t)); $('ui').append(m); setTimeout(() => m.remove(), ms); },
   installable() { return !!this.ip; }, async install() { if (!this.ip) return; const p = this.ip; this.ip = null; p.prompt(); },
 };
+// ---------- Cloud-Spielstand ----------
+app.cloud = new Cloud({
+  net: speicher, ls: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }, rewards: Object.fromEntries(ACH.map(a => [a[0], a[3]])),
+  read: () => store.parts(), write(o, k) { store.take(o, k); if (app.redraw) app.redraw(k); if (!app.ses && document.querySelector('.scr.titel')) scr.title(app); }, on() { if (app.redraw) app.redraw(); },
+  play: () => !!(app.ses && !app.ses.link && !app.ses.over),
+  /** dasselbe Spiel ist auf einem anderen Gerät schon weiter */
+  async other(o) {
+    const s = app.ses; if (!s || s.link || s.over || !okGame(o) || o.S.tick <= s.S.tick) return; if (!s.S.paused) s.cmd({ k: 'pause', v: 1 });
+    const ja = await ask('Dort weitermachen?', `Auf einem anderen Gerät ist dieses Spiel schon in Runde ${o.S.round}. Hier bist du in Runde ${s.S.round}.`, `Zu Runde ${o.S.round}`, 'Hier bleiben', 'gruen'); if (app.ses !== s || s.over) return; if (ja) app.resume(o.S, o.me || 0, o.cp || null); else if (!s.pm) s.cmd({ k: 'pause', v: 0 });
+  },
+});
+store.on = () => { if (online()) app.cloud.touch(); };
+addEventListener('online', () => app.cloud.check(0));
+
 // ---------- Bildtakt mit Stromsparen ----------
 let last = 0, slow = 0, fast = 0, sec = 0;
 function loop(now) {
@@ -51,8 +70,8 @@ function loop(now) {
   if (document.visibilityState === 'visible' && app.ses) { sec += d; if (sec > 5) { store.p.st.time += sec; sec = 0; } }
   if (store.p.set.q === 'auto' && app.ses && fps === 60) { if (dt > 1 / 42) { slow += dt; fast = 0; } else { fast += dt; slow = Math.max(0, slow - dt * 0.5); } if (slow > 2.5 && app.scale > 0.6) { app.scale *= 0.85; slow = 0; app.resize(); } } // auf schwachen Geräten etwas gröber rechnen statt ruckeln
 }
-document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); } audio.sleep(!v); last = performance.now(); });
-addEventListener('pagehide', () => { if (app.ses) app.ses.hidden(); store.save(); });
+document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); } else app.cloud.check(); audio.sleep(!v); last = performance.now(); });
+addEventListener('pagehide', () => { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); });
 let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => app.resize(), 60); }); addEventListener('orientationchange', () => setTimeout(() => app.resize(), 250));
 addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true); addEventListener('beforeinstallprompt', e => { e.preventDefault(); app.ip = e; });
 document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
@@ -69,6 +88,7 @@ async function boot() {
   frames(); try { app.makeView(); } catch (e) { $('laden').remove(); dialog('Keine 3D-Grafik', h('p', 'Dieses Gerät oder dieser Browser stellt gerade kein WebGL 2 bereit. Bitte aktualisiere den Browser oder schließe andere Programme und lade die Seite neu.'), [btn('gelb', 'Neu laden', () => location.reload())], { fest: 1 }); console.error(e); return; }
   app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } requestAnimationFrame(t => { last = t; loop(t); }); app.ready = 1;
   const r = q.get('raum'); if (r) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]raum=[^&]*/, '').replace(/^&/, '?')); app.online(r.toUpperCase().slice(0, 4)); }
+  const st = /^#stand=([\w-]+)$/.exec(location.hash); if (st) { history.replaceState(null, '', location.pathname + location.search); if (online() && tidy(st[1]) !== app.cloud.code) joinDialog(app, tidy(st[1])); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || q.has('sw'))) offline();
 }
 boot();

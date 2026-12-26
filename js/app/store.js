@@ -7,29 +7,46 @@ import { DIFFS } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
 import { mixKey, mixOf } from '../data/fusion.js';
 import { damage } from './schaden.js';
+import { PARTS, SLOTS, stable } from './abgleich.js';
 
-const KEY = 'glibberalarm.v1', SAVE = 'glibberalarm.spiel';
+const KEY = 'glibberalarm.v1', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
-  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, tut: 0,
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0,
   st: { games: 0, wins: 0, coop: 0, coopWins: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, words: 1, sway: 1, auto: 0, hold: 0 },
 });
 const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
 
+/** Taugt ein gespeichertes Spiel? Ein beschädigter Stand oder einer aus einer neueren Fassung wird nicht geladen */
+export const okGame = o => { const S = o && o.S; return !!(S && S.v === 1 && MAPS[S.map] && DIFFS[S.diff] && Number.isFinite(S.round) && Number.isFinite(S.lives) && Array.isArray(S.pl) && S.pl.length > 0 && S.pl.length < 3 && S.pl[o.me || 0] && Array.isArray(S.tw) && S.tw.every(t => t && TOWERS[t.t]) && Array.isArray(S.en) && S.en.every(e => e && ENEMIES[e.t]) && Array.isArray(S.sh) && Array.isArray(S.tr) && Array.isArray(S.grp)); };
+/** Spiel zu zweit, bei dem beide noch dabei sind */
+export const isDuo = o => o.S.pl.length > 1 && !o.S.pl.some(p => p.gone);
+const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+
 export const store = {
-  p: fresh(), ok: true,
+  p: fresh(), ok: true, /** wird nach jeder Änderung gerufen (Cloud) */ on() {},
   load() { try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 1) this.p = merge(fresh(), d); } } catch (e) { this.ok = false; } this.fix(); return this.p; },
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } },
+  save() { try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } this.on(); },
   /** Werte prüfen, damit ein beschädigter Spielstand nichts kaputt macht */
   fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); },
-  reset() { const s = this.p.set, n = this.p.name; this.p = fresh(); this.p.set = s; this.p.name = n; this.save(); this.dropGame(); },
-  saveGame(o) { try { localStorage.setItem(SAVE, JSON.stringify(o)); } catch (e) { /* Speicher voll: Spiel läuft trotzdem weiter */ } },
-  loadGame() { try { const r = localStorage.getItem(SAVE); if (!r) return null; const o = JSON.parse(r); return o && o.S && o.S.v === 1 && MAPS[o.S.map] && DIFFS[o.S.diff] ? o : null; } catch (e) { return null; } },
+  reset() { const s = this.p.set, n = this.p.name; this.p = fresh(); this.p.set = s; this.p.name = n; for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
+  // Gespeicherte Spiele: g = laufendes Spiel, s1 bis s5 = feste Plätze, s0 = Sicherung aus dem Abgleich
+  setRaw(k, t) { try { if (t) localStorage.setItem(at(k), t); else localStorage.removeItem(at(k)); return true; } catch (e) { return false; /* Speicher voll: Spiel läuft trotzdem weiter */ } },
+  game(k) { try { const o = JSON.parse(get(at(k)) || 'null'); return okGame(o) ? o : null; } catch (e) { return null; } },
+  put(k, o) { const r = this.setRaw(k, o ? JSON.stringify(o) : ''); this.on(); return r; },
+  saveGame(o) { return this.put('g', o); },
+  loadGame() { return this.game('g'); },
+  /** erster freier Speicherplatz */
+  free() { return SLOTS.find(k => !get(at(k))) || ''; },
+  /** alles, was in die Cloud gehört, als Texte. Einstellungen bleiben auf dem Gerät: Ein Handy braucht andere als ein Computer */
+  parts() { const { set, ...p } = this.p; void set; return Object.fromEntries(PARTS.map(k => [k, k === 'p' ? stable(p) : get(at(k))])); },
+  /** Stand aus dem Abgleich übernehmen; keys = geänderte Teile */
+  take(o, keys) { for (const k of keys) if (k !== 'p') this.setRaw(k, o[k]); if (!keys.includes('p')) return; try { const d = JSON.parse(o.p), p = this.p, s = p.set; if (!d || d.v !== 1 || !d.st) return; const q = merge(fresh(), d); q.set = s; for (const k in p) delete p[k]; Object.assign(p, q); this.fix(); this.save(); } catch (e) { /* unlesbar: eigenen Stand behalten */ } },
   // Koop: der Gastgeber sichert den Stand, um nach einem Neuladen weiterzumachen
   saveCoop(o) { try { localStorage.setItem(SAVE + '.koop', JSON.stringify(o)); } catch (e) { /* Speicher voll */ } },
   loadCoop() { try { const o = JSON.parse(localStorage.getItem(SAVE + '.koop')); return o && o.S && o.S.v === 1 ? o : null; } catch (e) { return null; } },
   dropCoop() { try { localStorage.removeItem(SAVE + '.koop'); } catch (e) { /* egal */ } },
-  dropGame() { try { localStorage.removeItem(SAVE); } catch (e) { /* egal */ } },
+  dropGame() { this.put('g', null); },
   export() { return btoa(unescape(encodeURIComponent(JSON.stringify(this.p)))); },
   import(t) { try { const d = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!d || d.v !== 1 || !d.st) return false; this.p = merge(fresh(), d); this.fix(); this.save(); return true; } catch (e) { return false; } },
 };
@@ -46,8 +63,8 @@ export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const
 export const hasTower = k => rankOf(store.p.xp) >= TOWERS[k].rank;
 export const hasMap = k => rankOf(store.p.xp) >= MAPS[k].rank;
 export const DORD = Object.keys(DIFFS), MEDAL = { leicht: 'bronze', mittel: 'silber', schwer: 'gold', albtraum: 'kristall' };
-/** Medaille eintragen; liefert die Belohnung in Goldeicheln */
-export function win(map, diff, coop) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : 1; p.acorns += n; return { n, first }; }
+/** Medaille eintragen; liefert die Belohnung in Goldeicheln. Jedes Spiel zählt einmal, auch wenn es von einem Speicherplatz noch einmal gewonnen wird */
+export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; if (seed && p.done[seed]) return { n: 0, first: false, again: 1 }; if (seed) { p.done[seed] = Date.now(); const a = Object.keys(p.done).sort((x, y) => p.done[x] - p.done[y]); while (a.length > 80) delete p.done[a.shift()]; } p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : 1; p.acorns += n; return { n, first }; }
 export const buyPerk = k => { const p = store.p, l = p.perks[k] || 0, P = PERKS[k]; if (l >= P.max || p.acorns < P.cost[l]) return false; p.acorns -= P.cost[l]; p.spent += P.cost[l]; p.perks[k] = l + 1; store.save(); return true; };
 export const refund = () => { const p = store.p; p.acorns += p.spent; p.spent = 0; p.perks = {}; store.save(); };
 

@@ -2,6 +2,19 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "saves": {
+      "$k": {
+        ".read": "auth != null && $k.length === 12 && $k.matches(/^[A-HJ-NP-Z2-9]*$/)",
+        ".write": "auth != null && $k.length === 12 && $k.matches(/^[A-HJ-NP-Z2-9]*$/) && (!newData.exists() || (!data.exists() && newData.child('r').val() === 1) || (data.exists() && newData.child('r').val() === data.child('r').val() + 1))",
+        ".validate": "newData.hasChildren(['r', 't', 'p'])",
+        "r": { ".validate": "newData.isNumber()" },
+        "t": { ".validate": "newData.val() === now" },
+        "d": { "$g": { ".validate": "newData.isNumber() && $g.length === 6" } },
+        "p": { ".validate": "newData.isString() && newData.val().length < 300000" },
+        "g": { ".validate": "newData.isString() && newData.val().length < 1000000" },
+        "$s": { ".validate": "$s.matches(/^s[0-5]$/) && newData.isString() && newData.val().length < 1000000" }
+      }
+    },
     "rooms": {
       "$c": {
         ".read": "auth != null && (!data.exists() || data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid || !data.child('guest').exists() || data.child('p/1/on').val() === false)",

@@ -7,6 +7,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - 16 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
 - Zu zweit online über einen Raumcode mit vier Buchstaben
+- Fünf Speicherplätze, auch für Spiele zu zweit, und auf Wunsch ein Cloud-Spielstand für mehrere Geräte
 - Keine Käufe, keine Werbung, kein Tracking. Alles wird erspielt.
 
 ## Spielen
@@ -31,11 +32,25 @@ Für dieses Spiel ist das Projekt `glibberalarm` bereits in [`js/net/config.js`]
 
 Die Werte aus Schritt 5 sind keine Geheimnisse. Den Zugriff schützen die Regeln aus Schritt 4.
 
+**Achtung, wenn sich `database.rules.json` ändert:** Die Regeln kommen nicht mit dem Hochladen in die Datenbank. Schritt 4 muss dann wiederholt werden. Der Cloud-Spielstand braucht den Abschnitt `saves`, ohne ihn meldet das Spiel: „Der Cloud-Speicher ist noch nicht freigeschaltet.“
+
+## Spielstände und Cloud
+
+Ein Einzelspiel sichert sich nach jeder Runde und beim Schließen selbst. Zusätzlich gibt es fünf Speicherplätze. Alles liegt zuerst im Browser (`localStorage`).
+
+Wer unter *Spielstände* den Cloud-Spielstand einschaltet, bekommt einen **Speichercode** mit zwölf Zeichen. Unter `saves/<Code>` liegen dann Fortschritt, laufendes Spiel und Speicherplätze. Der Code ist der Schlüssel: Er ist zufällig (32¹² Möglichkeiten), die Datenbank listet keine Codes auf, und ohne ihn kommt niemand an den Stand. Es gibt keine Anmeldung und keine E-Mail-Adresse, ein verlorener Code lässt sich deshalb nicht wiederherstellen.
+
+- Mehrere Geräte: Jede Sicherung trägt eine laufende Nummer. War ein anderes Gerät schneller, lehnt die Datenbank ab, das Spiel holt den neuen Stand und führt beide zusammen (`js/app/abgleich.js`). Fortschritt addiert sich, nichts zählt doppelt.
+- Zwei verschiedene Spiele auf zwei Geräten: Das ältere wandert auf einen freien Speicherplatz.
+- Ohne Internet läuft alles weiter und wird später nachgeholt.
+- Einstellungen wie Lautstärke und Grafik bleiben auf dem Gerät.
+- Löschen: *Spielstände → Mehr → In der Cloud löschen*.
+
 ## Neue Fassung veröffentlichen
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, alle Doppelmischungen, Schadensanalyse und unsinnige Befehle.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, alle Doppelmischungen, Schadensanalyse, Speichern, Geräteabgleich und unsinnige Befehle.
 
 ## Aufbau
 
@@ -44,9 +59,9 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
 | `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus |
 | `js/gfx`, `js/art` | 3D-Bühne und alle gezeichneten Figuren (werden beim Start im Gerät gezeichnet) |
-| `js/app` | Spielablauf, Fortschritt, Ton |
+| `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
-| `js/net` | Räume und Gleichlauf zu zweit |
+| `js/net` | Räume und Gleichlauf zu zweit, Cloud-Speicher |
 | `tests` | Prüfungen und Ansichtsseiten für Figuren, Effekte und Töne |
 
 Zum Ausprobieren ohne Firebase: `http://localhost:8123/?lokal` in zwei Fenstern desselben Browsers öffnen.

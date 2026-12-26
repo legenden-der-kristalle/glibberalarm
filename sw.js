@@ -1,5 +1,5 @@
 // Erzeugt von werkzeug/bauen.mjs. Hält das ganze Spiel offline bereit; neue Fassungen warten, bis die Seite neu geladen wird.
-const NAME = 'glibberalarm-ed2d9a6d';
+const NAME = 'glibberalarm-36ef21d3';
 const DATEIEN = [
   "./",
   "css/fonts.css",
@@ -27,8 +27,10 @@ const DATEIEN = [
   "img/symbol-192.png",
   "img/symbol-512.png",
   "img/symbol-rand-512.png",
+  "js/app/abgleich.js",
   "js/app/audio.js",
   "js/app/bot.js",
+  "js/app/cloud.js",
   "js/app/demo.js",
   "js/app/schaden.js",
   "js/app/session.js",
@@ -59,6 +61,7 @@ const DATEIEN = [
   "js/net/config.js",
   "js/net/lobby.js",
   "js/net/room.js",
+  "js/net/speicher.js",
   "js/net/transport.js",
   "js/sim/math.js",
   "js/sim/path.js",
@@ -67,6 +70,7 @@ const DATEIEN = [
   "js/ui/icons.js",
   "js/ui/schaden.js",
   "js/ui/screens.js",
+  "js/ui/staende.js",
   "js/version.js",
   "manifest.webmanifest",
   "vendor/firebase.js",

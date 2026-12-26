@@ -1,13 +1,14 @@
 // Verbindung zum Raumspeicher. Zwei Ausführungen mit gleicher Bedienung: Firebase und (zum Testen) mehrere Fenster im selben Browser.
 import { FIREBASE } from './config.js';
-const q = new URLSearchParams(location.search), EMU = q.get('emu');
+const q = new URLSearchParams(location.search);
+export const EMU = q.get('emu');
 export const LOCAL = q.has('lokal');
 export const online = () => !!(FIREBASE || EMU || LOCAL);
 export const timeout = (p, ms = 9000) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('Zeitüberschreitung'), { code: 'zeit' })), ms))]);
 
 class FireNet {
   async open() {
-    const F = this.F = await import('../../vendor/firebase.js'), cfg = FIREBASE || { apiKey: 'demo', projectId: 'demo-glibber', databaseURL: `http://${EMU}:9000/?ns=demo-glibber-default-rtdb` };
+    const F = this.F = await import('../../vendor/firebase.js'), cfg = !EMU ? FIREBASE : { apiKey: 'demo', projectId: 'demo-glibber', databaseURL: `http://${EMU}:9000/?ns=demo-glibber-default-rtdb` };
     const app = F.initializeApp(cfg), auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence, F.inMemoryPersistence] }); this.db = F.getDatabase(app); if (EMU) { F.connectAuthEmulator(auth, `http://${EMU}:9099`, { disableWarnings: true }); F.connectDatabaseEmulator(this.db, EMU, 9000); }
     this.uid = (await timeout(F.signInAnonymously(auth))).user.uid; this.live = true;
   }
