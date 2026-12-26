@@ -1,5 +1,5 @@
 // Kleine Helfer für die Oberfläche
-import { icoURL, heroURL, glibURL, bitURL } from './icons.js';
+import { icoURL, heroURL, heroDa, glibURL, bitURL } from './icons.js';
 import { audio } from '../app/audio.js';
 /** h('div.klasse#id', {onclick, ...}, Kinder...) */
 export function h(sel, at, ...ch) {
@@ -14,6 +14,10 @@ export const clear = el => { el.replaceChildren(); return el; };
 const img = (u, c, alt = '') => { const i = new Image(); i.src = u; i.alt = alt; i.className = c; i.draggable = false; return i; };
 export const ico = (k, c = '') => img(icoURL(k), 'ico ' + c);
 export const hero = (k, a = 0, b = 0, es = null, c = '') => img(heroURL(k, a, b, es), 'fig ' + c);
+/** für lange Listen: sofort die Grundfigur, das genaue Bild wird Stück für Stück nachgemalt, damit nichts stockt */
+export function heroBald(k, a = 0, b = 0, es = null, c = '') { if (heroDa(k, a, b, es)) return hero(k, a, b, es, c); const i = hero(k, 0, 0, null, c); warte.push([i, k, a, b, es]); if (warte.length === 1) requestAnimationFrame(malen); return i; }
+const warte = [];
+function malen() { const t = performance.now(); while (warte.length && performance.now() - t < 5) { const [i, ...a] = warte.shift(); if (i.isConnected) i.src = heroURL(...a); } if (warte.length) requestAnimationFrame(malen); }
 export const glib = (i, c = '') => img(glibURL(i), 'fig ' + c);
 export const pic = (s, c = '') => { const [t, k] = s.split(':'); if (t === 'h') return hero(k, 0, 0, null, c); if (t === 'g') return glib(+k, c); if (t === 'b') return img(bitURL(k), 'fig ' + c); if (t === 'f') { const [x, y] = k.split('.'); return hero(x, 2, 2, y, c); } return ico(k, c); };
 export const num = n => Math.floor(n).toLocaleString('de-DE');

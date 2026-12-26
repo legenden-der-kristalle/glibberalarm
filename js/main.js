@@ -20,7 +20,7 @@ const app = window.glibberalarm = {
   // ---------- Grafik ----------
   makeView() {
     const old = this.cv, cv = h('canvas#cv'); if (old) old.replaceWith(cv); else document.body.prepend(cv); this.cv = cv; const s = store.p.set, low = s.q === 'spar' || (navigator.deviceMemory && navigator.deviceMemory < 4);
-    this.view = new View(cv, { hi: low ? 0 : 1, particles: s.q === 'spar' ? 0 : 1, sway: s.sway, words: s.words, shake: s.shake });
+    this.view = new View(cv, { hi: low ? 0 : 1, particles: s.q === 'spar' ? 0 : 1, sway: s.sway, shake: s.shake });
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = 1; }); cv.addEventListener('webglcontextrestored', () => this.rebuild()); this.resize();
   },
   /** nach verlorenem Grafikkontext alles neu aufbauen, das Spiel läuft danach weiter */
@@ -29,7 +29,7 @@ const app = window.glibberalarm = {
     const w = innerWidth, hh = innerHeight, s = store.p.set.q; if (!this.view || !w || !hh) return; let d = Math.min(devicePixelRatio || 1, 2); const lim = s === 'spar' ? 0.9e6 : s === 'hoch' ? 5e6 : 2.8e6; d = Math.min(d, Math.sqrt(lim / (w * hh))) * (s === 'auto' ? this.scale : 1);
     this.view.turn(hh > w); this.view.stage.pad = [4, 4, 4, 4]; this.view.stage.size(w, hh, Math.max(0.5, d)); if (this.ses) this.ses.layout(); else this.view.stage.fit(hh > w ? [-w * 0.12, hh * 0.02, -w * 0.12, 0] : [-w * 0.03, -hh * 0.05, -w * 0.03, -hh * 0.09]);
   },
-  apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.words = s.words; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
+  apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
   // ---------- Wege durch das Spiel ----------
   home() { this.leaveSes(); closeDialogs(); this.startDemo(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); },
   maps() { return scr.maps(this); },

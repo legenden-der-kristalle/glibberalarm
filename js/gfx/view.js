@@ -8,11 +8,13 @@ import { Build, mat, cyl, cone, ball, blob, toonMaterial, hullMaterial, TIME } f
 import { HERO } from '../art/heroes.js';
 import { GLIB } from '../art/glibber.js';
 import { ANIM, frame, idleN, ATK, ATK_MS, WIND } from '../art/pose.js';
+import { verteile, statt } from './bilderplan.js';
 import { drawBack, drawFront } from '../art/fusion-art.js';
 import { SHOT, splat, SPLAT_N, puddle, drop, BOOM, BOOM_N, boom, FX, BIT, DECAL } from '../art/fx-art.js';
 import { INK, PAPER } from '../art/ink.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
+import { roundDef } from '../data/rounds.js';
 import { TPS } from '../sim/sim.js';
 import { mixOf } from '../data/fusion.js';
 import { TURN, FW, FH, CX, CY, setTurn, toView, toField, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
@@ -28,6 +30,7 @@ const BOOMS = { nuss: 'nuss', gnuss: 'nuss', honig: 'honig', schnee: 'frost', fr
 // Austrittshöhe und Abstand der Waffe je Figur (Kunst-Einheiten)
 const MUZ = { igel: [48, 20], baer: [54, 66], stinktier: [48, 34], hoernchen: [40, 60], eule: [50, 56], hase: [44, 40], biber: [44, 34], fuchs: [68, 66], waschbaer: [58, 34], hirsch: [24, 110], hamster: [22, 38], krake: [14, 110], schaf: [18, 86], pilz: [16, 34], mini: [52, 42], ente: [10, 0], phoenix: [20, 0], bienen: [10, 40], maulwurf: [20, 20], dachs: [0, 44] };
 
+const KREIS = Object.fromEntries([28, 44, 72].map(n => [n, Float32Array.from({ length: n * 2 + 2 }, (_, i) => (i & 1 ? sin : cos)((i >> 1) / n * P2))]));
 /** Farbige, sich verjüngende Bänder: Blitze, Lichtstrahlen, Flugspuren */
 class Ribbons {
   constructor(scene, n = 6000, flat = 0) {
@@ -38,19 +41,27 @@ class Ribbons {
   begin() { this.c = 0; }
   /** pts: [x,h,y] in Weltkoordinaten; wf(t) = halbe Breite */
   strip(pts, wf, r, g, b, a) {
-    const n = pts.length; let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;
+    const n = pts.length, P = this.p.array; let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;
     for (let i = 0; i < n; i++) {
-      const A = pts[max(0, i - 1)], B = pts[min(n - 1, i + 1)]; let dx = B[0] - A[0], dz = (B[2] - A[2]) * 0.8 - (B[1] - A[1]) * 0.6; const l = hypot(dx, dz) || 1, w = wf(i / (n - 1)), nx = -dz / l * w, nz = dx / l * w, x = pts[i][0], y = pts[i][1], z = pts[i][2];
+      const A = pts[max(0, i - 1)], B = pts[min(n - 1, i + 1)], dx = B[0] - A[0], dz = (B[2] - A[2]) * 0.8 - (B[1] - A[1]) * 0.6, l = hypot(dx, dz) || 1, w = wf(i / (n - 1)), nx = -dz / l * w, nz = dx / l * w, x = pts[i][0], y = pts[i][1], z = pts[i][2];
       const ax = x + nx, ay = y - nz * 0.6, az = z + nz * 0.8, bx = x - nx, by = y + nz * 0.6, bz = z - nz * 0.8;
-      if (i) { if (this.c + 6 > this.n) return; for (const v of [[px, py, pz], [qx, qy, qz], [ax, ay, az], [ax, ay, az], [qx, qy, qz], [bx, by, bz]]) { this.p.setXYZ(this.c, v[0], v[1], v[2]); this.col.setXYZW(this.c++, r, g, b, a); } }
+      if (i) {
+        if (this.c + 6 > this.n) return; let k = this.c * 3;
+        P[k++] = px; P[k++] = py; P[k++] = pz; P[k++] = qx; P[k++] = qy; P[k++] = qz; P[k++] = ax; P[k++] = ay; P[k++] = az; P[k++] = ax; P[k++] = ay; P[k++] = az; P[k++] = qx; P[k++] = qy; P[k++] = qz; P[k++] = bx; P[k++] = by; P[k] = bz; this.tint(6, r, g, b, a);
+      }
       px = ax; py = ay; pz = az; qx = bx; qy = by; qz = bz;
     }
   }
+  tint(m, r, g, b, a) { const C = this.col.array; for (let k = this.c * 4, e = k + m * 4; k < e; k += 4) { C[k] = r; C[k + 1] = g; C[k + 2] = b; C[k + 3] = a; } this.c += m; }
   /** gewellter Reif auf dem Boden: Mitte, Radius, halbe Breite, Farbe */
   hoop(x, h, y, R, w, wav, ph, r, g, b, a) {
-    const n = R > 90 ? 72 : 44; if (this.c + n * 6 > this.n) return; let ax, ay, bx, by;
-    for (let i = 0; i <= n; i++) { const t = i / n * P2, k = 1 + wav * sin(t * 9 + ph) + wav * 0.6 * sin(t * 4 - ph), q = w * (0.72 + 0.28 * sin(t * 3 + ph)), c = cos(t), s = sin(t), cx = x + c * (R * k + q), cy = y + s * (R * k + q), dx = x + c * max(0, R * k - q), dy = y + s * max(0, R * k - q);
-      if (i) for (const v of [[ax, ay], [bx, by], [cx, cy], [cx, cy], [bx, by], [dx, dy]]) { this.p.setXYZ(this.c, v[0], h, v[1]); this.col.setXYZW(this.c++, r, g, b, a); } ax = cx; ay = cy; bx = dx; by = dy; }
+    const n = R > 90 ? 72 : R > 34 ? 44 : 28; if (this.c + n * 6 > this.n) return; const P = this.p.array, K = KREIS[n]; let j = this.c * 3, ax = 0, ay = 0, bx = 0, by = 0;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n * P2, k = wav ? 1 + wav * sin(t * 9 + ph) + wav * 0.6 * sin(t * 4 - ph) : 1, q = w * (0.72 + 0.28 * sin(t * 3 + ph)), c = K[i * 2], s = K[i * 2 + 1], o = R * k + q, u = max(0, R * k - q), cx = x + c * o, cy = y + s * o, dx = x + c * u, dy = y + s * u;
+      if (i) { P[j++] = ax; P[j++] = h; P[j++] = ay; P[j++] = bx; P[j++] = h; P[j++] = by; P[j++] = cx; P[j++] = h; P[j++] = cy; P[j++] = cx; P[j++] = h; P[j++] = cy; P[j++] = bx; P[j++] = h; P[j++] = by; P[j++] = dx; P[j++] = h; P[j++] = dy; }
+      ax = cx; ay = cy; bx = dx; by = dy;
+    }
+    this.tint(n * 6, r, g, b, a);
   }
   end() { this.g.setDrawRange(0, this.c); this.m.visible = this.c > 0; this.p.clearUpdateRanges(); this.col.clearUpdateRanges(); this.p.addUpdateRange(0, this.c * 3); this.col.addUpdateRange(0, this.c * 4); this.p.needsUpdate = this.col.needsUpdate = true; }
 }
@@ -74,16 +85,16 @@ class Inst {
   constructor(scene, build, n, tm, hm, o = {}) { const g = this.g = build.geometry(); this.n = n; this.a = new T.InstancedMesh(g, tm, n); this.a.castShadow = !!o.cast; this.a.receiveShadow = true; this.a.frustumCulled = false; this.a.count = 0; scene.add(this.a); if (hm) { this.b = new T.InstancedMesh(g, hm, n); this.b.instanceMatrix = this.a.instanceMatrix; this.b.frustumCulled = false; this.b.count = 0; scene.add(this.b); } if (o.col) { this.a.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); } this.c = 0; }
   begin() { this.c = 0; }
   add(m, col) { if (this.c >= this.n) return; this.a.setMatrixAt(this.c, m); if (col) this.a.setColorAt(this.c, col); this.c++; }
-  end() { this.a.count = this.c; this.a.visible = this.c > 0; this.a.instanceMatrix.needsUpdate = true; if (this.a.instanceColor) this.a.instanceColor.needsUpdate = true; if (this.b) { this.b.count = this.c; this.b.visible = this.c > 0; } }
+  end() { this.a.count = this.c; this.a.visible = this.c > 0; for (const [x, k] of [[this.a.instanceMatrix, 16], [this.a.instanceColor, 3]]) if (x && this.c) { x.clearUpdateRanges(); x.addUpdateRange(0, this.c * k); x.needsUpdate = true; } if (this.b) { this.b.count = this.c; this.b.visible = this.c > 0; } }
 }
 
 /** wie viele Falter, Blätter, Flocken … je Karte unterwegs sind */
 const LEBEN = { falter: 7, libelle: 5, laub: 11, bluete: 15, konfetti: 13, moewe: 3, flocke: 26, stern: 13, funke: 15, blase: 15 };
 export class View {
   constructor(cv, o = {}) {
-    this.q = { hi: 1, particles: 1, sway: 1, words: 1, shake: 1, ...o };
+    this.q = { hi: 1, particles: 1, sway: 1, shake: 1, ...o };
     const st = this.stage = new Stage(cv), sc = st.scene, r = st.r, big = this.q.hi && min(r.capabilities.maxTextureSize, 4096) >= 4096, A = big ? 4096 : 2048;
-    this.S1 = big ? 1.18 : 0.95; this.sw = big ? 160 : 136; this.sh = big ? 168 : 146;
+    this.S1 = big ? 1.18 : 0.95; this.sw = big ? 160 : 136; this.sh = big ? 168 : 144;
     this.hero = new Atlas(r, A, big ? 4096 : 4096, this.sw, this.sh);
     this.fxa = new Atlas(r, A, big ? 2048 : 4096, 160, 160);
     this.boss = new Atlas(r, 1536, 1024, 512, 512);
@@ -92,34 +103,55 @@ export class View {
     this.glib = new Sprites(sc, this.fxa, 3600, { shadow: 1, sh, bias: 0 });
     this.bosss = new Sprites(sc, this.boss, 24, { shadow: 1, sh, bias: 0 });
     this.shots = new Sprites(sc, this.fxa, 1800, { shadow: 1, sh, bias: 0.0004, order: 11 });
-    this.heroes = new Sprites(sc, this.hero, 260, { shadow: 1, sh, bias: 0 });
+    this.heroes = new Sprites(sc, this.hero, 900, { shadow: 1, sh, bias: 0 });
     this.over = new Sprites(sc, this.fxa, 2400, { blend: 1, order: 20, bias: 0.0008 });
     this.top = new Sprites(sc, this.fxa, 1600, { blend: 1, order: 30, depthTest: false });
-    this.air = new Sprites(sc, this.hero, 60, { shadow: 1, sh, order: 24, depthTest: false });
+    this.air = new Sprites(sc, this.hero, 240, { shadow: 1, sh, order: 24, depthTest: false });
     this.rib = new Ribbons(sc); this.grd = new Ribbons(sc, 14000, 1); this.ring = new RangeRing(sc); this.ring2 = new RangeRing(sc);
     const tm = this.tm = toonMaterial(), hm = this.hm = hullMaterial(1.3);
-    { const b = new Build(3); b.add(cyl(17, 21, 9, 18), mat(0, 4.5, 0), '#7a4a2e', { top: '#a06a3e' }); b.add(cyl(16.2, 16.2, 0.8, 18), mat(0, 9.2, 0), '#d8ab72', { hull: 0.2 }); for (const [r, c] of [[12, '#c08f58'], [7, '#c08f58']]) { const g = new T.RingGeometry(r - 0.7, r + 0.7, 20); g.rotateX(-PI / 2); b.add(g, mat(0, 9.75, 0), c, { hull: 0 }); } for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; b.add(cone(4.4, 10, 5), mat(cos(a) * 20, 1.6, sin(a) * 20, sin(a) * 0.9, 0, -cos(a) * 0.9), '#6d4128', { hull: 0.8 }); } this.stump = new Inst(sc, b, 160, tm, hm, { cast: 1 }); }
-    { const b = new Build(3); const g = new T.TorusGeometry(18.6, 2, 6, 26); g.rotateX(PI / 2); b.add(g, mat(0, 6.6, 0), '#ffffff', { hull: 0.7 }); this.band = new Inst(sc, b, 160, tm, hm, { col: 1 }); }
-    { const b = new Build(3); const g = new T.CylinderGeometry(24, 24, 3, 24, 1, false, 0.3, 5.75); b.add(g, mat(0, 0, 0), '#3f8f4a', { top: '#6cc05a' }); b.add(cyl(15, 17, 5, 14), mat(0, 3, 0), '#9a6a3e', { top: '#cf9f60' }); this.pad = new Inst(sc, b, 60, tm, hm); }
-    { const b = new Build(3); b.add(ball(2), mat(0, 0, 0, 0.4, 0, 0, 3.8, 5, 1.7), '#4f9a34', { top: '#a5e06a', hull: 0.8 }); this.leaf = new Inst(sc, b, 640, tm, hm); }
-    { const b = new Build(3); b.add(ball(2), mat(0, 0, 0, 0, 0, 0, 3.3), '#c42f45', { top: '#ff7d84', hull: 0.8 }); this.berry = new Inst(sc, b, 640, tm, hm); }
+    { const b = new Build(3); b.add(cyl(17, 21, 9, 18), mat(0, 4.5, 0), '#7a4a2e', { top: '#a06a3e' }); b.add(cyl(16.2, 16.2, 0.8, 18), mat(0, 9.2, 0), '#d8ab72', { hull: 0.2 }); for (const [r, c] of [[12, '#c08f58'], [7, '#c08f58']]) { const g = new T.RingGeometry(r - 0.7, r + 0.7, 20); g.rotateX(-PI / 2); b.add(g, mat(0, 9.75, 0), c, { hull: 0 }); } for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; b.add(cone(4.4, 10, 5), mat(cos(a) * 20, 1.6, sin(a) * 20, sin(a) * 0.9, 0, -cos(a) * 0.9), '#6d4128', { hull: 0.8 }); } this.stump = new Inst(sc, b, 520, tm, hm, { cast: 1 }); }
+    { const b = new Build(3); const g = new T.TorusGeometry(18.6, 2, 6, 26); g.rotateX(PI / 2); b.add(g, mat(0, 6.6, 0), '#ffffff', { hull: 0.7 }); this.band = new Inst(sc, b, 520, tm, hm, { col: 1 }); }
+    { const b = new Build(3); const g = new T.CylinderGeometry(24, 24, 3, 24, 1, false, 0.3, 5.75); b.add(g, mat(0, 0, 0), '#3f8f4a', { top: '#6cc05a' }); b.add(cyl(15, 17, 5, 14), mat(0, 3, 0), '#9a6a3e', { top: '#cf9f60' }); this.pad = new Inst(sc, b, 200, tm, hm); }
+    { const b = new Build(3); b.add(ball(1), mat(0, 0, 0, 0.4, 0, 0, 3.8, 5, 1.7), '#4f9a34', { top: '#a5e06a', hull: 0.8 }); this.leaf = new Inst(sc, b, 2600, tm, hm); }
+    { const b = new Build(3); b.add(ball(1), mat(0, 0, 0, 0, 0, 0, 3.4), '#c42f45', { top: '#ff7d84', hull: 0.8 }); this.berry = new Inst(sc, b, 2600, tm, hm); }
     { const b = new Build(3); b.add(blob(4, 0.12), mat(0, 1, 0, 0, 0, 0, 13, 4.6, 11), '#6b4030', { top: '#a06c46' }); for (let i = 0; i < 7; i++) { const a = i / 7 * P2 + 0.3, q = i % 2 ? 9 : 5; b.add(cone(2.5, 13, 5), mat(cos(a) * q, 6.5, sin(a) * q * 0.85, sin(a) * 0.5, 0, -cos(a) * 0.5), '#5b6b48', { top: '#e8f0c0', hull: 0.8 }); } this.trap = new Inst(sc, b, 320, tm, hm); }
     { const b = new Build(3); const g = new T.CylinderGeometry(10, 10, 46, 14); g.rotateX(PI / 2); b.add(g, mat(0, 0, 0), '#9a6236'); for (const e of [-1, 1]) { const c = new T.CylinderGeometry(8.2, 8.2, 1, 14); c.rotateX(PI / 2); b.add(c, mat(0, 0, e * 23.1), '#f0cf96', { hull: 0.3 }); const d = new T.TorusGeometry(4.4, 0.7, 4, 12); b.add(d, mat(0, 0, e * 23.7), '#a9713f', { hull: 0 }); } for (let i = 0; i < 5; i++) { const a = i * 1.256; b.add(new T.BoxGeometry(1.8, 1.8, 40), mat(cos(a) * 9.8, sin(a) * 9.8, 0, 0, 0, a), '#6b3f24', { hull: 0 }); } this.logs = new Inst(sc, b, 90, tm, hm); }
     this.fx = []; this.part = []; this.pud = []; this.beam = []; this.txt = []; this.lat = []; this.ghosts = [];
     this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
     this.m4 = new T.Matrix4(); this.qt = new T.Quaternion(); this.eu = new T.Euler(); this.v1 = new T.Vector3(); this.v2 = new T.Vector3(); this.cols = PCOL.map(c => new T.Color(c)); this.neutral = new T.Color('#e8c48c');
-    this.warm = this.warmList();
+    this.warm = this.warmList(); this.rev = 0; this.built = -1; this.o1 = { x: 0, y: 0 }; this.o2 = { x: 0, y: 0 }; this.moving = [this.dec, this.glib, this.bosss, this.shots, this.heroes, this.over, this.top, this.air, this.pad, this.trap, this.logs, this.rib, this.grd]; this.looks = new Map(); this.todo = []; this.next = 0; this.pms = 5; this.fresh = 1;
   }
   // ---------- Bilder ----------
   paint(atlas, key, make, must) { // zeichnet nur, solange Zeit übrig ist – so ruckelt nichts
     const e = atlas.get(key); if (e) return e; if (!must && this.budget <= 0) return null;
-    const t = performance.now(), n = atlas.get(key, make); this.budget -= performance.now() - t; return n;
+    const t = performance.now(), n = atlas.get(key, make, must), d = performance.now() - t; this.budget -= d; if (n) this.pms += (min(d, 60) - this.pms) * 0.1; return n;
   }
-  heroImg(t, a, b, es, f, must) {
-    return this.paint(this.hero, t + a + b + (es || '') + f, () => { const [p, act] = frame(t, f); return piece(g => { g.pose = p; if (es) drawBack(g, t, es); HERO[t](g, a, b, act); if (es) drawFront(g, t, es); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: es ? 100 : 0 }); }, must);
+  heroImg(t, a, b, es, f, must) { return this.lookImg({ t, a, b, es, key: t + a + b + (es || '') }, f, must); }
+  lookImg(l, f, must) {
+    return this.paint(this.hero, l.key + f, () => { const { t, a, b, es } = l, [p, act] = frame(t, f); return piece(g => { g.pose = p; if (es) drawBack(g, t, es); HERO[t](g, a, b, act); if (es) drawFront(g, t, es); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: es ? 100 : 0 }); }, must);
   }
-  /** Bild f oder das nächstbeste bereits gezeichnete */
-  heroBest(t, a, b, es, f) { return this.heroImg(t, a, b, es, f) || this.heroImg(t, a, b, es, 'i0', 1); }
+  /** Bild f. Fehlt es noch: das Ruhebild; kommen sehr viele neue Türme auf einmal (Spielstand geladen), kurz das Bild ohne Ausbau */
+  lookBest(l, f) {
+    const e = this.lookImg(l, f) || this.hero.get(l.key + 'i0'); if (e) return e;
+    if (this.soon > 0) { const t = performance.now(), n = this.lookImg(l, 'i0', 1); this.soon -= performance.now() - t; return n; }
+    return this.heroImg(l.t, 0, 0, null, 'i0', 1);
+  }
+  /**
+   * Der Bilderspeicher fasst nur einige hundert Figurenbilder. Stehen viele verschiedene Türme auf dem Feld, bekommt jede Sorte weniger Zwischenbilder,
+   * statt dass laufend neu gemalt wird. Häufige Sorten zuerst; Schwung und Federn (towersDraw) füllen die Lücken.
+   */
+  plan(S) {
+    const m = new Map(); for (const t of S.tw) { const es = mixOf(t), key = t.t + t.a + t.b + (es || ''); let l = m.get(key); if (!l) m.set(key, l = { t: t.t, a: t.a, b: t.b, es, key, n: 0 }); l.n++; const v = this.tv.get(t.id); if (v) v.look = l; }
+    const L = verteile(m.values(), this.hero.n - 24), keep = new Set(); this.looks = m; this.todo = [];
+    for (const l of L) for (const f of l.f) keep.add(l.key + f);
+    for (let i = 0; i < 16; i++) for (const l of L) if (i < l.f.length && !this.hero.has(l.key + l.f[i])) this.todo.push([l, l.f[i]]);
+    for (const [k, e] of this.hero.map) e.keep = keep.has(k) ? 1 : 0;
+  }
+  /** fehlende Figurenbilder in ruhigen Momenten vormalen, damit der erste Schuss der Runde nicht ruckelt */
+  ahead(S) {
+    if (S.phase === 'build' && this.next !== S.round) { this.next = S.round; for (const g of roundDef(S.round)) if (ENEMIES[g.t].boss) for (const f of 'nhb') this.warm.unshift(() => this.glibImg(g.t, f)); } // große Bosse sind teuer zu malen
+    const l = this.todo; while (l.length && this.budget > 0) { const [k, f] = l.shift(); if (this.looks.get(k.key) !== k) continue; const e = this.lookImg(k, f); if (e) e.keep = 1; }
+  }
   glibImg(i, f) { const E = ENEMIES[i], B = E.boss; return this.paint(B ? this.boss : this.fxa, 'g' + E.key + f, () => piece(g => { g.pose = f === 'b' ? { blink: 1 } : f === 'h' ? { mood: -1 } : null; GLIB[E.key](g); }, B ? [240, 230, 120, 140] : GBOX, B ? 2.6 : 1.05, B ? 512 : 160, B ? 512 : 160, i + 2, B ? 2 : 2.8), f === 'n'); }
   shotImg(k, f) { const D = SHOT[k] || SHOT.dorn; f %= D.n; return this.paint(this.fxa, 's' + k + f, () => piece(g => D.d(g, f), [D.w + 12, D.h + 12, D.w / 2 + 6, D.h / 2 + 6], 2.1, 160, 160, 3, 1.6, { w: 2.2 }), 1); }
   fxImg(set, f, a) {
@@ -142,7 +174,7 @@ export class View {
   }
   /** Hochformat: Buch gedreht aufschlagen. Das Spiel läuft dabei weiter, nur die Welt wird neu gebaut */
   turn(on) { if (!!on === !!TURN) return; const { sel, place } = this; setTurn(on); this.stage.lamp(); if (this.world) { this.setMap(this.world.key); this.sel = sel; this.place = place; } }
-  reset() { for (const a of [this.fx, this.part, this.pud, this.beam, this.txt, this.lat, this.ghosts]) a.length = 0; this.tv.clear(); this.ev.clear(); this.sv.clear(); this.sel = 0; this.place = null; this.cake = 0; this.dim = 0; this.stage.shake = 0; this.world.setCake(1); this.dirty = 1; }
+  reset() { for (const a of [this.fx, this.part, this.pud, this.beam, this.txt, this.lat, this.ghosts]) a.length = 0; this.tv.clear(); this.ev.clear(); this.sv.clear(); this.sel = 0; this.place = null; this.cake = 0; this.dim = 0; this.stage.shake = 0; this.rev++; this.tvn = -1; this.fresh = 1; this.world.setCake(1); this.dirty = 1; }
   hgt(x, y) { return this.world.height(x, y); }
 
   // ---------- Effekt-Bausteine ----------
@@ -152,7 +184,6 @@ export class View {
   spray(k, x, y, h, n, sp, up, o = {}) { if (!this.q.particles) n = Math.ceil(n * 0.4); for (let i = 0; i < n; i++) { const a = o.dir === undefined ? rnd() * P2 : o.dir + (rnd() - 0.5) * (o.arc || 1), v = sp * (0.4 + rnd() * 0.8); this.bit(typeof k === 'string' ? k : k[floor(rnd() * k.length)], x, y, h, { ...o, vx: cos(a) * v, vy: sin(a) * v, vh: up * (0.5 + rnd() * 0.7), s: (o.s || 0.6) * (0.75 + rnd() * 0.5), l: (o.l || 0.7) * (0.8 + rnd() * 0.4) }); } }
   decal(k, x, y, s, l, o = {}) { if (this.pud.length > 380) this.pud.shift(); this.pud.push({ k, x, y, s, t: -(o.d || 0), l, r: o.r === undefined ? rnd() * P2 : o.r, gr: o.gr || 0, a: o.a || 1, u: o.u || 0, c: o.c }); }
   text(s, x, y, h, col = '#ffd34d', k = 0.5, l = 0.9) { if (this.txt.length > 40) this.txt.shift(); this.txt.push({ s: '' + s, x, y, h, col, k, t: 0, l }); }
-  word(s, x, y, k = 0.8) { if (this.q.words && !this.txt.some(t => t.big && t.t < 0.5 && hypot(t.x - x, t.y - y) < 160)) this.txt.push({ s, x, y, h: 60, col: '#fffdf0', k, t: 0, l: 0.75, big: 1, r: (rnd() - 0.5) * 0.4 }); }
   shake(v) { if (this.q.shake) this.stage.shake = min(26, max(this.stage.shake, v)); }
 
   // ---------- Ereignisse der Simulation ----------
@@ -173,7 +204,7 @@ export class View {
       case 'place': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); v.born = F.now; F.anim('staub', t.x, t.y + 4, 8, 1.25, { d: 0.12, fps: 15 }); F.spray('blatt', t.x, t.y, 6, 7, 110, 150, { s: 0.7 }); F.dirty = 1; } break; }
       case 'up': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); v.sq += 0.5; v.fl = 0.3; F.decal('welle', t.x, t.y, 0.25, 0.4, { gr: 2.2, u: 1, r: 0 }); for (let i = 0; i < 8; i++) F.bit(e[3] ? 'herz' : 'pfeil', t.x + (rnd() - 0.5) * 50, t.y + 8, 6 + rnd() * 20, { vh: 90 + rnd() * 70, g: 0, vr: 0, r: 0, s: 0.75, l: 0.7, drag: 1 }); for (let i = 0; i < 5; i++) F.anim('funkel', t.x + (rnd() - 0.5) * 60, t.y, 20 + rnd() * 60, 1, { d: rnd() * 0.25, fps: 12, top: 1 }); F.dirty = 1; } break; }
       case 'sell': F.anim('poof', e[1], e[2], 26, 1); for (let i = 0; i < 9; i++) F.bit(i % 2 ? 'muenze' : 'muenze2', e[1], e[2], 20, { vx: (rnd() - 0.5) * 160, vy: (rnd() - 0.5) * 90, vh: 180 + rnd() * 120, s: 0.75, l: 0.8 }); F.text('+' + e[4], e[1], e[2], 60, '#ffd34d', 0.7, 1.1); F.dirty = 1; break;
-      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); F.ghosts.push({ hero: e[3], x: e[4], y: e[5], x1: t.x, y1: t.y, h1: 20, t: 0, l: 0.5, spin: 1, arc: 90 }); F.anim('poof', e[4], e[5], 14, 0.8); F.later(0.5, () => { v.sq += 0.8; v.fl = 0.6; F.decal('welle', t.x, t.y, 0.3, 0.6, { gr: 3.4, u: 1, r: 0 }); F.anim('*licht', t.x, t.y, 34, 1.25, { fps: 15 }); F.spray(['sterne', 'herz', 'sterne'], t.x, t.y, 34, 22, 190, 260, { s: 0.9, l: 1 }); F.shake(6); F.word('SCHWUPP', t.x, t.y, 0.75); }); F.dirty = 1; } break; }
+      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); F.ghosts.push({ hero: e[3], x: e[4], y: e[5], x1: t.x, y1: t.y, h1: 20, t: 0, l: 0.5, spin: 1, arc: 90 }); F.anim('poof', e[4], e[5], 14, 0.8); F.later(0.5, () => { v.sq += 0.8; v.fl = 0.6; F.decal('welle', t.x, t.y, 0.3, 0.6, { gr: 3.4, u: 1, r: 0 }); F.anim('*licht', t.x, t.y, 34, 1.25, { fps: 15 }); F.spray(['sterne', 'herz', 'sterne'], t.x, t.y, 34, 22, 190, 260, { s: 0.9, l: 1 }); F.shake(6); }); F.dirty = 1; } break; }
       case 'abil': F.abilityFx(sim, e[1], e[2], e[3], e[5]); break;
       case 'gold': F.text('+' + floor(e[3]), e[1], e[2], 88, '#ffd34d', 0.52); F.bit('muenze', e[1], e[2], 70, { vh: 150, vx: (rnd() - 0.5) * 40, s: 0.65, l: 0.6 }); { const v = F.near(e[1], e[2]); if (v) v.sq += 0.22; } break;
       case 'leak': F.cake = 1; F.shake(min(14, 3 + e[1] * 0.4)); F.spray(['kruemel', 'sahne', 'kruemel'], e[2], e[3], 26, min(16, 5 + e[1]), 130, 210, { s: 0.9 }); F.text('-' + e[1], e[2], e[3], 84, '#ff6a6a', 0.85, 1.1); break;
@@ -181,9 +212,9 @@ export class View {
       case 'mini': F.anim('staub', e[1], e[2], 6, 0.9); F.spray('span', e[1], e[2], 10, 5, 80, 140, { s: 0.6 }); F.dirty = 1; break;
       case 'gone': F.anim('poof', e[1], e[2], 20, 0.8); F.dirty = 1; break;
       case 'stun': { const t = sim.byT.get(e[1]); if (t) { F.ghosts.push({ bit: 'leim', x: e[2], y: e[3], x1: t.x, y1: t.y, h0: 60, h1: 30, t: 0, l: 0.35, arc: 110, s: 1.2 }); F.later(0.35, () => F.spray('sahne', t.x, t.y, 34, 8, 90, 140, { s: 0.8 })); } break; }
-      case 'roar': F.shake(12); F.decal('welle', e[1], e[2], 0.6, 0.7, { gr: 6, u: 1, r: 0 }); F.decal('ring', e[1], e[2], 0.5, 0.9, { gr: 5, u: 1, d: 0.12, r: 0 }); F.word('ROAAR', e[1], e[2], 1.25); break;
+      case 'roar': F.shake(12); F.decal('welle', e[1], e[2], 0.6, 0.7, { gr: 6, u: 1, r: 0 }); F.decal('ring', e[1], e[2], 0.5, 0.9, { gr: 5, u: 1, d: 0.12, r: 0 }); break;
       case 'boss': F.shake(10); break;
-      case 'bossDead': { const E = ENEMIES[e[1]], R = E.r / 40; F.shake(20); for (let i = 0; i < 8; i++) F.later(i * 0.07, () => { const a = rnd() * P2, q = rnd() * E.r; F.anim(i % 2 ? '*glibber' : '#' + e[1], e[2] + cos(a) * q, e[3] + sin(a) * q, 20 + rnd() * E.r, 0.9 * R, { fps: 14 }); }); F.spray('#' + e[1], e[2], e[3], 40, 40, 260, 330, { s: 1.5, l: 1.2, dec: e[1] }); for (let i = 0; i < 10; i++) F.decal('#' + e[1] + '.' + i % 2, e[2] + (rnd() - 0.5) * E.r * 2.6, e[3] + (rnd() - 0.5) * E.r * 1.6, 1 + rnd() * R, 14, { d: rnd() * 0.4 }); F.word('PLATSCH', e[2], e[3], 1.3); break; }
+      case 'bossDead': { const E = ENEMIES[e[1]], R = E.r / 40; F.shake(20); for (let i = 0; i < 8; i++) F.later(i * 0.07, () => { const a = rnd() * P2, q = rnd() * E.r; F.anim(i % 2 ? '*glibber' : '#' + e[1], e[2] + cos(a) * q, e[3] + sin(a) * q, 20 + rnd() * E.r, 0.9 * R, { fps: 14 }); }); F.spray('#' + e[1], e[2], e[3], 40, 40, 260, 330, { s: 1.5, l: 1.2, dec: e[1] }); for (let i = 0; i < 10; i++) F.decal('#' + e[1] + '.' + i % 2, e[2] + (rnd() - 0.5) * E.r * 2.6, e[3] + (rnd() - 0.5) * E.r * 1.6, 1 + rnd() * R, 14, { d: rnd() * 0.4 }); break; }
       case 'ping': F.decal('ring', e[2], e[3], 0.2, 0.8, { gr: 1.4, u: 1, r: 0 }); F.decal('ring', e[2], e[3], 0.1, 0.9, { gr: 1.1, u: 1, d: 0.25, r: 0 }); F.ghosts.push({ bit: 'pfeil', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 90, h1: 34, t: 0, l: 1.6, s: 1.6, bounce: 1, flip: 1 }); break;
     }
   }
@@ -214,7 +245,7 @@ export class View {
       case 'gas': F.anim('schwung', t.x, t.y, 30, 0.8, { fl: v.dir, fps: 22 }); break;
       case 'biene': F.anim('rauch', mx, my, mh, 0.4, {}); break;
       case 'stamm': F.anim('staub', t.x, t.y + 12, 6, 0.8, {}); F.spray('span', mx, my, mh, 4, 70, 110, { s: 0.6 }); break;
-      case 'schaf': case 'schafs': F.anim('staub', t.x - v.dir * 16, t.y + 12, 6, 0.8, {}); F.anim('schwung', t.x, t.y, 44, 0.95, { fl: v.dir, fps: 18 }); if (rnd() < 0.3) F.word('MÄÄH', mx, my, 0.6); break;
+      case 'schaf': case 'schafs': F.anim('staub', t.x - v.dir * 16, t.y + 12, 6, 0.8, {}); F.anim('schwung', t.x, t.y, 44, 0.95, { fl: v.dir, fps: 18 }); break;
       case 'dornen': F.spray('erde', t.x, t.y, 10, 9, 110, 190, { s: 0.8 }); F.anim('staub', t.x, t.y + 8, 6, 1.2, {}); break;
       case 'daune': case 'licht': { if (spr === 'licht') F.anim('funkel', mx, my, mh, 1.6, { top: 1 }); else F.spray('feder1', v.x, v.y, v.h, 3, 60, 20, { s: 0.7, g: 90, l: 0.8, drag: 2 }); break; }
       case 'ball': F.spray('#0', mx, my, mh, 4, 90, 80, { dir: an, s: 0.7 }); break;
@@ -250,7 +281,7 @@ export class View {
     const F = this, k = BOOMS[spr] || 'nuss', s = r / 58, h = F.hgt(x, y) + 14, busy = F.fx.length > 120; if (busy && rnd() < 0.5) return;
     F.anim('*' + k, x, y, h, s, { fps: 19, rot: (rnd() - 0.5) * 0.8 });
     switch (k) {
-      case 'nuss': F.decal('russ', x, y, s * 0.8, 2.2, { u: 3 }); F.spray('schale', x, y, h, busy ? 2 : 6, 170, 210, { s: 0.75 }); if (r > 70) F.shake(3); if (rnd() < 0.06) F.word(rnd() < 0.5 ? 'BUMM' : 'KNACK', x, y, 0.6); break;
+      case 'nuss': F.decal('russ', x, y, s * 0.8, 2.2, { u: 3 }); F.spray('schale', x, y, h, busy ? 2 : 6, 170, 210, { s: 0.75 }); if (r > 70) F.shake(3); break;
       case 'honig': F.decal('honig', x, y, s * 0.72, 2.6, { u: 2 }); F.spray('tropfen', x, y, h, busy ? 2 : 6, 130, 190, { s: 0.8 }); break;
       case 'frost': F.decal('eisfleck', x, y, s * 0.72, 1.6, { u: 2 }); F.spray('eis', x, y, h, busy ? 2 : 6, 160, 190, { s: 0.75 }); break;
       case 'feuer': F.decal('russ', x, y, s * 0.75, 2.4, { u: 3 }); for (let i = 0; i < (busy ? 1 : 4); i++) F.anim('flammchen', x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r * 0.7, h - 8, 0.9, { d: 0.1 + rnd() * 0.2, fps: 9 }); break;
@@ -268,7 +299,6 @@ export class View {
     if (E.boss) return; if (n > 90 && rnd() < 0.6) return;
     F.anim('#' + i, x, y, h, s * (0.9 + rnd() * 0.25), { fps: 22, rot: rnd() * 6 });
     if (n < 90) { F.spray('#' + i, x, y, h, n > 45 ? 2 : 4, 100, 170, { s: 0.62, l: 0.55, dec: i }); if (rnd() < 0.5) F.decal('#' + i + '.' + (rnd() < 0.5 ? 0 : 1), x + (rnd() - 0.5) * 14, y + (rnd() - 0.5) * 10, 0.55 + rnd() * 0.3, 3 + rnd() * 2, {}); }
-    if (i >= 7 && rnd() < 0.05) F.word(rnd() < 0.5 ? 'PLOPP' : 'ZACK', x, y, 0.55);
   }
   /** läuft in Wellen über den ganzen Weg */
   sweep(key, x, y, step, sp, fn) { paths(key).forEach(p => { for (let i = 8; i < p.xs.length - 4; i += step) { const X = p.xs[i], Y = p.ys[i]; if (X < 0 || X > CX * 2 || Y < 0 || Y > CY * 2) continue; const d = hypot(X - x, Y - y) / sp; this.later(d, () => fn(X + (rnd() - 0.5) * 14, Y + (rnd() - 0.5) * 14)); } }); }
@@ -276,37 +306,39 @@ export class View {
     const F = this, m = sim.S.map, v = F.near(x, y); if (v) { v.sq += 0.7; v.fl = 0.5; }
     F.decal('welle', x, y, 0.3, 0.7, { gr: 5, u: 1, r: 0 }); F.shake(6);
     switch (k) {
-      case 'sturm': F.word('PIEKS', x, y, 1.5); for (const t of sim.S.tw) if (t.t === 'igel') F.later(min(0.5, hypot(t.x - x, t.y - y) / 1100), () => { F.anim('*licht', t.x, t.y, 34, 1.05); F.spray('blatt', t.x, t.y, 34, 12, 190, 190, { s: 0.9 }); F.spray('sterne', t.x, t.y, 34, 8, 150, 200, { s: 0.8 }); F.decal('welle', t.x, t.y, 0.4, 0.5, { gr: 4, u: 1, r: 0 }); F.towerView(t).sq += 0.5; }); break;
+      case 'sturm': for (const t of sim.S.tw) if (t.t === 'igel') F.later(min(0.5, hypot(t.x - x, t.y - y) / 1100), () => { F.anim('*licht', t.x, t.y, 34, 1.05); F.spray('blatt', t.x, t.y, 34, 12, 190, 190, { s: 0.9 }); F.spray('sterne', t.x, t.y, 34, 8, 150, 200, { s: 0.8 }); F.decal('welle', t.x, t.y, 0.4, 0.5, { gr: 4, u: 1, r: 0 }); F.towerView(t).sq += 0.5; }); break;
       case 'honigflut': F.sweep(m, x, y, 11, 900, (X, Y) => { F.decal('honig', X, Y, 0.62 + rnd() * 0.25, 8, { u: 2 }); F.anim('*honig', X, Y, 10, 0.45); }); break;
       case 'stinkbombe': F.sweep(m, x, y, 14, 800, (X, Y) => { F.anim('dunstg', X, Y, 16, 1.1 + rnd() * 0.5, { fps: 8 }); F.decal('gift', X, Y, 0.6, 5, { u: 2, a: 0.7 }); }); break;
       case 'beute': for (let i = 0; i < 42; i++) F.later(i * 0.018, () => F.bit(i % 3 ? 'muenze' : 'muenze2', x, y, 40, { vx: (rnd() - 0.5) * 260, vy: (rnd() - 0.5) * 160, vh: 330 + rnd() * 190, s: 0.95, l: 1.5 })); break;
       case 'winter': F.sweep(m, x, y, 13, 1100, (X, Y) => { F.decal('eisfleck', X, Y, 0.7, 5.2, { u: 2 }); F.anim('frost', X, Y, 26, 1.4, { fps: 10 }); }); F.snow = F.now + 5; break;
       case 'flut': F.shake(14); paths(m).forEach(p => { const n = p.xs.length; for (let i = n - 6; i > 6; i -= 9) F.later((n - i) / n * 0.8, () => { F.anim('*frost', p.xs[i], p.ys[i], 14, 0.62, { fps: 15 }); F.spray('wasser', p.xs[i], p.ys[i], 12, 4, 120, 230, { s: 1 }); }); }); break;
       case 'phoenix': F.anim('*feuer', x, y, 40, 1.5, { fps: 13 }); for (let i = 0; i < 14; i++) F.anim('flammchen', x + (rnd() - 0.5) * 90, y + (rnd() - 0.5) * 60, 10 + rnd() * 80, 1.4, { d: rnd() * 0.4, fps: 10 }); break;
-      case 'turbo': case 'wirbel': { const all = k === 'wirbel'; if (all) { F.word('TRUMM', x - 70, y + 10, 1.4); F.later(0.22, () => F.word('TRUMM', x + 70, y - 20, 1.4)); F.later(0.44, () => F.word('TRUMM', x, y - 60, 1.7)); } else F.word('WRUMM', x, y, 1.6); for (let i = 0; i < (all ? 5 : 2); i++) F.later(i * 0.2, () => { F.decal('welle', x, y, 0.5, 0.7, { gr: all ? 9 : 5, u: 1, r: 0 }); F.shake(5); }); // die Druckwelle läuft von Turm zu Turm
+      case 'turbo': case 'wirbel': { const all = k === 'wirbel'; for (let i = 0; i < (all ? 5 : 2); i++) F.later(i * 0.2, () => { F.decal('welle', x, y, 0.5, 0.7, { gr: all ? 9 : 5, u: 1, r: 0 }); F.shake(5); }); // die Druckwelle läuft von Turm zu Turm
         for (const t of sim.S.tw) { const d = hypot(t.x - x, t.y - y); if (all || d < 260) F.later(d / 800, () => { F.anim('*licht', t.x, t.y, 34, 0.85); F.spray(all ? ['note1', 'note2'] : 'pfeil', t.x, t.y, 44, 9, 110, 190, { s: 1.15, g: 90, l: 1.2, vr: 1, r: 0 }); F.towerView(t).sq += 0.55; }); } break; }
       case 'teppich': for (let i = 0; i < 46; i++) { const ps = paths(m), p = ps[i % ps.length], q = floor(rnd() * p.xs.length), X = p.xs[q], Y = p.ys[q]; F.later(i * 0.022, () => { F.ghosts.push({ shot: 'ei', x: X, y: Y, x1: X, y1: Y, h0: 460, h1: 8, t: 0, l: 0.3, s: 1.5, fall: 1 }); F.later(0.3, () => { F.anim('*ei', X, Y, 12, 0.95, {}); F.decal('honig', X, Y, 0.55, 3, { u: 2 }); }); }); } break;
-      case 'ruelps': F.word('RÜLPS', x, y, 1.6); F.shake(18); for (let i = 0; i < 4; i++) F.decal(i % 2 ? 'ring' : 'welle', x, y, 0.4, 0.9, { gr: 9, u: 1, d: i * 0.1, r: 0, c: [0.75, 0.84, 0.36] }); for (let i = 0; i < 26; i++) { const a = rnd() * P2, q = 40 + rnd() * 200; F.anim('dunstg', x + cos(a) * q, y + sin(a) * q, 20, 1 + rnd() * 0.5, { d: q / 700, fps: 10, vx: cos(a) * 160, vy: sin(a) * 160 }); } break;
+      case 'ruelps': F.shake(18); for (let i = 0; i < 4; i++) F.decal(i % 2 ? 'ring' : 'welle', x, y, 0.4, 0.9, { gr: 9, u: 1, d: i * 0.1, r: 0, c: [0.75, 0.84, 0.36] }); for (let i = 0; i < 26; i++) { const a = rnd() * P2, q = 40 + rnd() * 200; F.anim('dunstg', x + cos(a) * q, y + sin(a) * q, 20, 1 + rnd() * 0.5, { d: q / 700, fps: 10, vx: cos(a) * 160, vy: sin(a) * 160 }); } break;
       case 'verkehrt': F.sweep(m, x, y, 16, 900, (X, Y) => F.bit('spirale', X, Y, 24, { vh: 26, g: 0, vr: -10, s: 1.6, l: 1.4 })); break;
       case 'mond': F.dim = 1.6; F.ghosts.push({ moon: 1, x: x, y: y, x1: x, y1: y, h0: 300, h1: 330, t: 0, l: 1.5, s: 1 }); F.sweep(m, x, y, 12, 700, (X, Y) => F.anim('*lila', X, Y, 18, 0.6, { d: 0.35, fps: 13 })); F.shake(10); break;
       case 'finale': F.spray(['sterne', 'herz', 'note1'], x, y, 60, 26, 220, 330, { s: 1, l: 1.2 }); break;
-      case 'schafsturm': F.word('MÄÄÄH', x, y, 1.5); break;
+      case 'schafsturm': F.spray('wolle', x, y, 60, 26, 230, 300, { s: 1, g: 260, l: 1.1 }); for (let i = 0; i < 3; i++) F.decal('welle', x, y, 0.4, 0.7, { gr: 6, u: 1, d: i * 0.14, r: 0 }); break;
     }
   }
 
   // ---------- Bild zusammensetzen ----------
   /** a = Anteil zwischen zwei Simulationsschritten, dt = vergangene Zeit in s, sp = Spieltempo (0 = Pause) */
   draw(sim, a, dt, sp = 1) {
-    sim = seenSim(sim, 1); const S = sim.S, F = this, st = F.stage, g = dt * min(3, max(sp, 0)); F.now += g; TIME.value += sp ? dt : dt * 0.3; F.tick++; F.budget = sp && S.en.length > 60 ? 4 : 9; F.bob = TIME.value;
+    sim = seenSim(sim, 1); const S = sim.S, F = this, st = F.stage, g = dt * min(3, max(sp, 0)); F.now += g; TIME.value += sp ? dt : dt * 0.3; F.tick++; F.bob = TIME.value;
+    // Malzeit je Bild: im Kampf höchstens ein neues Bild und auf langsamen Geräten nicht in jedem Durchgang; nach dem Laden eines Spiels einmal mehr
+    const ernst = sp && S.phase === 'run'; F.budget = !ernst ? 7 : F.tick % clamp(Math.ceil(F.pms / 6), 1, 4) ? 0 : 1; F.soon = F.fresh ? 220 : 14; F.fresh = 0;
     if (F.lat.length) { const due = F.lat.filter(l => l[0] <= F.now); if (due.length) { F.lat = F.lat.filter(l => l[0] > F.now); for (const l of due) l[1](); } }
     st.shake *= Math.pow(0.0016, dt); if (st.shake < 0.3) st.shake = 0;
     F.par[0] += (F.parT[0] - F.par[0]) * min(1, dt * 3); F.par[1] += (F.parT[1] - F.par[1]) * min(1, dt * 3); st.sway[0] = F.q.sway ? F.par[0] * 0.035 : 0; st.sway[1] = F.q.sway ? F.par[1] * 0.02 : 0;
     F.dim = max(0, F.dim - g); const dm = 1 - min(1, F.dim * 3) * 0.55; st.amb.intensity = F.amb0 * dm; st.sun.intensity = F.sun0 * dm;
     if (F.world.setCake(S.maxLives > 1 ? S.lives / S.maxLives : S.lives > 0 ? 1 : 0)) F.dirty = 1;
-    for (const b of [F.dec, F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air, F.stump, F.band, F.pad, F.leaf, F.berry, F.trap, F.logs, F.rib, F.grd]) b.begin();
+    const wechsel = F.moving; for (const b of wechsel) b.begin();
     F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a); F.fxDraw(g, sp); F.lifeDraw(); F.placeDraw(sim);
-    for (const b of [F.dec, F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air, F.stump, F.band, F.pad, F.leaf, F.berry, F.trap, F.logs, F.rib, F.grd]) b.end();
-    if (F.warm.length && F.budget > 0) { const t = performance.now(); while (F.warm.length && performance.now() - t < 5) { F.budget = 9; F.warm.shift()(); } }
+    for (const b of wechsel) b.end(); if (!ernst || !S.en.length) F.ahead(S);
+    if (F.warm.length && F.budget > 0 && !F.todo.length) { const t = performance.now(); while (F.warm.length && performance.now() - t < 5) { F.budget = 9; F.warm.shift()(); } }
     F.hero.flush(); F.fxa.flush(); F.boss.flush();
     st.place(); F.world.tick(TIME.value); for (const b of [F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air]) b.u.uUp.value.copy(st.up);
     if (F.skip) return;
@@ -335,12 +367,15 @@ export class View {
     }
   }
   towersDraw(sim, a, g, sp) {
-    const F = this, S = sim.S, T0 = S.time + a, any = S.en.length > 0, mark = F.tick, out = {};
+    const F = this, S = sim.S, T0 = S.time + a, any = S.en.length > 0, mark = F.tick, out = F.o1, o2 = F.o2; let neu = 0;
+    for (const t of S.tw) { const v = F.towerView(t); v.seen = mark; if (v.a !== t.a || v.b !== t.b || v.es !== t.es || v.es2 !== t.es2 || v.p !== t.p || v.tx !== t.x || v.ty !== t.y) { v.a = t.a; v.b = t.b; v.es = t.es; v.es2 = t.es2; v.p = t.p; v.tx = t.x; v.ty = t.y; v.hg = F.hgt(t.x, t.y); neu = 1; } if (F.now - v.born < 0.6) F.rev++; }
+    if (neu || F.tv.size !== F.tvn) { F.tvn = F.tv.size; F.rev++; F.plan(S); }
+    const fest = F.built !== F.rev, fixed = [F.stump, F.band, F.leaf, F.berry]; if (fest) for (const b of fixed) b.begin(); // Sockel, Reifen und Blättchen ändern sich nur beim Bauen
     for (const t of S.tw) {
-      const s = sim.st.get(t.id), v = F.towerView(t); v.seen = mark; if (!s) continue;
+      const s = sim.st.get(t.id), v = F.tv.get(t.id); if (!s) continue;
       const D = TOWERS[t.t], stun = t.sn > S.time, buff = t.bf > S.time || S.wir > S.time;
-      let x = t.x, y = t.y, h = F.hgt(t.x, t.y), rot = 0, fly = !!s.air;
-      if (fly) { airPos(t, s, T0, out); const o2 = { x: 0, y: 0 }; airPos(t, s, T0 + 2, o2); x = out.x; y = out.y; const vx = o2.x - x, vy = o2.y - y; if (abs(vx) > 0.4) v.dir = vx > 0 ? 1 : -1; rot = -vy * 0.045 * v.dir; h = 74 + sin(F.now * 3 + v.ph) * 4; }
+      let x = t.x, y = t.y, h = v.hg, rot = 0, fly = !!s.air;
+      if (fly) { airPos(t, s, T0, out); airPos(t, s, T0 + 2, o2); x = out.x; y = out.y; const vx = o2.x - x, vy = o2.y - y; if (abs(vx) > 0.4) v.dir = vx > 0 ? 1 : -1; rot = -vy * 0.045 * v.dir; h = 74 + sin(F.now * 3 + v.ph) * 4; }
       else if (any && v.at < 0) { v.lk = (v.lk || rnd() * 0.2) - g; if (v.lk <= 0) { // schon vor dem Schuss zum nächsten Ziel drehen
         v.lk = 0.16; const R = (s.atk[0] && s.atk[0].rng || s.range) + 14, R2 = R * R; let b = null, bs = -1e12; for (const e of S.en) { const dx = e.x - x, dy = e.y - y, q = dx * dx + dy * dy; if (q > R2 || ((e.f & CAMO) && !s.camo)) continue; const sc = t.tm === 1 ? -e.d : t.tm === 2 ? -q : e.d - sim.paths[e.p].len; if (sc > bs) { bs = sc; b = e; } } v.tg = b ? 1 : 0; if (b && abs(b.x - x) > 9) v.dir = b.x > x ? 1 : -1; } }
       v.x = x; v.y = y; v.h = h; v.air = fly ? 1 : 0;
@@ -357,20 +392,24 @@ export class View {
         if (any && (v.tg || fly) && atk && rem > 0 && rem < PRE * v.k && F.now - v.lf < v.iv * 1.6 + 0.2) f = rem * 1000 > ATK_MS[1] * v.k ? 'a0' : 'a1';
         else { v.bl -= g; if (v.bl < 0) { f = 'b'; if (v.bl < -0.13) v.bl = 2 + rnd() * 5; } else { const n = idleN(t.t), rate = fly ? 13 : n > 6 ? 8 : 6.4; f = 'i' + floor((F.bob * rate * (buff ? 1.8 : 1) + v.ph * 3) % n); } }
       }
-      v.f = f; const e = F.heroBest(t.t, t.a, t.b, mixOf(t), f), born = clamp((F.now - v.born) / 0.42, 0, 1), up = born < 1 ? backOut(born) : 1, q = v.sq, mini = t.t === 'mini' ? 0.62 : 1, sc = HS * mini * (1 + min(8, t.a + t.b) * 0.012);
-      if (v.fl > 0) v.fl -= g * 1.4; const wf = max(0, v.fl), base = fly ? 0 : D.water && F.world.field.at(F.world.field.water, t.x, t.y) < 0 ? 2 : 1;
+      v.f = f; const L = v.look, e = F.lookBest(L, statt(t.t, L.s, f)), born = clamp((F.now - v.born) / 0.42, 0, 1), up = born < 1 ? backOut(born) : 1, mini = t.t === 'mini' ? 0.62 : 1, sc = HS * mini * (1 + min(8, t.a + t.b) * 0.012);
+      if (v.fl > 0) v.fl -= g * 1.4; let q = v.sq; if (L.s > 2 && !stun) { // wenige Zwischenbilder: Atmen, Ausholen und Ausfallschritt kommen aus der Bewegung statt aus dem Bild
+        if (f[0] !== 'a') { const u = F.bob * 5 + v.ph * 3; q -= sin(u) * 0.014; rot += sin(u * 0.5) * 0.018; } else if (L.s > 4) { const u = v.at < 0 ? -1 : 1 - min(1, v.at / (POST * v.k)); rot -= u < 0 ? -0.07 : 0.13 * u * u; } }
+      const wf = max(0, v.fl), base = fly ? 0 : D.water && F.world.field.at(F.world.field.water, t.x, t.y) < 0 ? 2 : 1;
       const hh = fly ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : 9.4), al = F.sel && F.sel !== t.id && 0 ? 0.6 : 1;
       (fly ? F.air : F.heroes).put(e, x - CX, hh, y - CY + (base ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up), sc * (1 - q) * up, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, fly ? h : hh - h, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
       if (stun) { const l = F.bitImg('leim'); if (l) { F.over.put(l, x - CX, hh + 46, y - CY + 2, 1.7, 1.7, 1, 0.3, 1, 0); F.over.put(l, x - CX - 14, hh + 16, y - CY + 2, 1.25, 1.25, 1, 2, 1, 0); } }
       if (buff && !stun && !fly && (v.bp = (v.bp || 0) - g) < 0) { v.bp = 0.42; F.decal('welle', t.x, t.y, 0.22, 0.4, { gr: 1.2, u: 1, r: 0 }); } // im Takt pulsierender Boden
       if (buff && !stun && rnd() < g * 3) F.bit(rnd() < 0.5 ? 'note1' : 'note2', x + (rnd() - 0.5) * 40, y, hh + 50, { vh: 50, g: 0, vr: 0, r: (rnd() - 0.5) * 0.6, s: 0.75, l: 0.9, sway: 1 });
-      if (base) {
+      if (base === 2) F.inst(F.pad, t.x, h + 1.5 + sin(F.bob * 1.4 + v.ph) * 0.8, t.y, 0, v.ph, 0, born < 1 ? min(1, born * 3) : 1);
+      if (base && fest) {
         const st = born < 1 ? min(1, born * 3) : 1;
-        if (base === 2) F.inst(F.pad, t.x, h + 1.5 + sin(F.bob * 1.4 + v.ph) * 0.8, t.y, 0, v.ph, 0, st); else if (t.t !== 'mini') F.inst(F.stump, t.x, h - 0.6, t.y, 0, v.ph, 0, st * D.r / 24);
+        if (base !== 2 && t.t !== 'mini') F.inst(F.stump, t.x, h - 0.6, t.y, 0, v.ph, 0, st * D.r / 24);
         if (t.t !== 'mini') { const k = D.r / 24, yy = base === 2 ? h - 2 : h; if (S.pl.length > 1) F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.cols[t.p]); else F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.neutral);
           for (let i = 0; i < t.a; i++) { const an = PI / 2 + 0.62 + i * 0.27; F.inst(F.leaf, t.x + cos(an) * 20 * k, yy + 6.5, t.y + sin(an) * 20 * k, 0, -an + PI / 2, 0.2, st); } for (let i = 0; i < t.b; i++) { const an = PI / 2 - 0.62 - i * 0.27; F.inst(F.berry, t.x + cos(an) * 20 * k, yy + 6.5, t.y + sin(an) * 20 * k, 0, 0, 0, st); } }
       }
     }
+    if (fest) { F.built = F.rev; for (const b of fixed) b.end(); }
     if (F.tv.size > S.tw.length) for (const [k, v] of F.tv) if (v.seen !== mark) F.tv.delete(k);
     // Auswahl
     const sel = F.sel && sim.byT.get(F.sel); if (sel) { const s = sim.st.get(sel.id), R = s.range; if (R < 900) F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), R, '#fffdf0'); else F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), 36, '#ffd34d'); } else F.ring.off();
@@ -474,9 +513,9 @@ export class View {
     if (dead) F.ghosts = F.ghosts.filter(p => !p.x0);
     // Strahlen
     dead = 0; for (const b of F.beam) { b.t += g; if (b.t >= b.l) { b.x0 = dead = 1; continue; } F.beamDraw(b); } if (dead) F.beam = F.beam.filter(b => !b.x0);
-    // Zahlen und Comicwörter
-    dead = 0; for (const t of F.txt) { t.t += g || 0.016 * (sp ? 0 : 1); if (t.t >= t.l) { t.x0 = dead = 1; continue; } const u = t.t / t.l, p = min(1, t.t / 0.14), s = t.k * (p < 1 ? backOut(p) : 1) * (u > 0.8 ? (1 - u) / 0.2 : 1), hh = t.h + (t.big ? 0 : ease(u) * 34), im = [...t.s].map(c => F.charImg(c, t.col)); let w = 0; for (const i of im) w += i.w - 11; let cx = -w / 2; const r = t.r || 0;
-      im.forEach((i, j) => { const x = (cx + (i.w - 11) / 2) * s, yy = t.big ? sin(t.t * 22 + j) * 1.6 : 0; F.top.put(i, t.x - W2 + x * cos(r), hh + x * sin(r) + yy, t.y - H2 + 30, s, s, 1, r, 1, 0); cx += i.w - 11; }); }
+    // Goldzahlen
+    dead = 0; for (const t of F.txt) { t.t += g || 0.016 * (sp ? 0 : 1); if (t.t >= t.l) { t.x0 = dead = 1; continue; } const u = t.t / t.l, p = min(1, t.t / 0.14), s = t.k * (p < 1 ? backOut(p) : 1) * (u > 0.8 ? (1 - u) / 0.2 : 1), hh = t.h + ease(u) * 34, im = [...t.s].map(c => F.charImg(c, t.col)); let w = 0; for (const i of im) w += i.w - 11; let cx = -w / 2; 
+      im.forEach((i, j) => { const x = (cx + (i.w - 11) / 2) * s; F.top.put(i, t.x - W2 + x, hh, t.y - H2 + 30, s, s, 1, 0, 1, 0); cx += i.w - 11; }); }
     if (dead) F.txt = F.txt.filter(t => !t.x0);
     if (F.snow > F.now) for (let i = 0; i < 3; i++) if (rnd() < 0.7) F.bit(rnd() < 0.5 ? 'wolle' : 'eis', rnd() * CX * 2, rnd() * CY * 2, 260, { vh: -90 - rnd() * 60, vx: 30, g: 0, s: 0.45, l: 2.4 });
   }

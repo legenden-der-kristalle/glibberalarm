@@ -28,49 +28,56 @@ export function piece(fn, box, s, sw, sh, seed, border, o) {
   if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 1; }
   x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W, x1 + 2); y1 = Math.min(H, y1 + 2);
   const bw = x1 - x0, bh = y1 - y0, P = 2, k = Math.min(1, (sw - P * 2) / bw, (sh - P * 2) / bh), cw = Math.ceil(bw * k), ch = Math.ceil(bh * k), cv = canvas(cw + P * 2, ch + P * 2);
-  cv.getContext('2d').drawImage(a, x0, y0, bw, bh, P, P, cw, ch);
+  cv.getContext('2d', { willReadFrequently: true }).drawImage(a, x0, y0, bw, bh, P, P, cw, ch);
   const e = P / k; // durchsichtiger Rand zählt mit
   return { cv, w: (bw + e * 2) / s, h: (bh + e * 2) / s, ox: (X * s - x0 + e) / (bw + e * 2), oy: 1 - (Y * s - y0 + e) / (bh + e * 2) };
 }
 
+const STUFEN = 4; // Bild in voller Größe und drei Verkleinerungen; kleiner wird nie gezeichnet
+const HALTEN = 90; // so viele Bilder lang bleibt ein eben gezeigtes Bild sicher im Speicher
 export class Atlas {
+  /** sw, sh: Fachgröße, durch 8 teilbar, damit jedes Fach auch verkleinert auf ganzen Pixeln liegt */
   constructor(renderer, w, h, sw, sh) {
     this.r = renderer; this.w = w; this.h = h; this.sw = sw; this.sh = sh;
     this.cols = Math.floor(w / sw); this.n = this.cols * Math.floor(h / sh);
-    this.map = new Map(); this.used = new Array(this.n).fill(null); this.tick = 0;
+    this.map = new Map(); this.free = Array.from({ length: this.n }, (_, i) => this.n - 1 - i); this.tick = 0;
+    this.cv = Array.from({ length: STUFEN }, (_, i) => { const c = canvas(sw >> i, sh >> i), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'medium'; x.globalCompositeOperation = 'copy'; return [c, x]; });
     const cv = canvas(4, 4);
-    this.tex = new T.Texture(cv); this.tex.generateMipmaps = true; this.tex.minFilter = T.LinearMipmapLinearFilter; this.tex.magFilter = T.LinearFilter; this.tex.premultiplyAlpha = true; this.tex.flipY = false; this.tex.anisotropy = 2;
+    this.tex = new T.Texture(cv); this.tex.generateMipmaps = false; this.tex.minFilter = T.LinearMipmapLinearFilter; this.tex.magFilter = T.LinearFilter; this.tex.premultiplyAlpha = true; this.tex.flipY = false; this.tex.anisotropy = 2;
     // leere Textur in voller Größe anlegen, danach nur noch Ausschnitte hochladen
     const gl = renderer.getContext(), t = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
+    gl.texStorage2D(gl.TEXTURE_2D, STUFEN, gl.RGBA8, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, STUFEN - 1);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const p = renderer.properties.get(this.tex); p.__webglTexture = t; p.__webglInit = true; p.__version = this.tex.version;
     this.gl = gl; this.glt = t; this.dirty = false; renderer.resetState();
   }
   has(key) { return this.map.has(key); }
-  /** Liefert {uv, w, h, ox, oy}; make() zeichnet das Bild, falls es noch fehlt. Ohne make: nur nachsehen. */
-  get(key, make) {
+  /** Fach für ein neues Bild; must = notfalls auch ein gerade gezeigtes ersetzen. Sonst -1, wenn alles in Gebrauch ist */
+  slot(must) {
+    if (this.free.length) return this.free.pop();
+    let k0 = null, o = null; for (const [k, v] of this.map) if (!o || v.keep < o.keep || (v.keep === o.keep && v.t < o.t)) { o = v; k0 = k; }
+    if (!must && (o.keep || o.t > this.tick - HALTEN)) return -1;
+    this.map.delete(k0); return o.i;
+  }
+  /** Liefert {uv, w, h, ox, oy}; make() zeichnet das Bild, falls es noch fehlt. Ohne make: nur nachsehen. null: kein Platz */
+  get(key, make, must = 1) {
     let e = this.map.get(key);
     if (e) { e.t = this.tick; return e; }
     if (!make) return null;
-    let i = this.used.indexOf(null);
-    if (i < 0) { // am längsten nicht benutztes Bild ersetzen
-      let o = null; for (const [k, v] of this.map) if (!v.keep && (!o || v.t < o[1].t)) o = [k, v];
-      i = o[1].i; this.map.delete(o[0]);
-    }
-    const x = (i % this.cols) * this.sw, y = Math.floor(i / this.cols) * this.sh;
-    const p = make(), src = p.cv, cv = canvas(this.sw, this.sh); cv.getContext('2d').drawImage(src, 0, 0);
-    const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glt);
+    const i = this.slot(must); if (i < 0) return null;
+    const { sw, sh, gl } = this, x = (i % this.cols) * sw, y = Math.floor(i / this.cols) * sh, p = make(), src = p.cv;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glt);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
-    this.dirty = true;
-    e = { i, t: this.tick, uv: [x / this.w, y / this.h, Math.min(src.width, this.sw) / this.w, Math.min(src.height, this.sh) / this.h], w: p.w, h: p.h, ox: p.ox, oy: p.oy };
-    this.map.set(key, e); this.used[i] = key;
+    // Verkleinerungen nur für dieses Fach, nicht für die ganze Textur
+    for (let l = 0; l < STUFEN; l++) { const [c, g] = this.cv[l]; if (l) g.drawImage(this.cv[l - 1][0], 0, 0, c.width, c.height); else g.drawImage(src, 0, 0); gl.texSubImage2D(gl.TEXTURE_2D, l, x >> l, y >> l, gl.RGBA, gl.UNSIGNED_BYTE, c); }
+    this.dirty = true; this.made = (this.made || 0) + 1;
+    e = { i, t: this.tick, keep: 0, uv: [x / this.w, y / this.h, Math.min(src.width, sw) / this.w, Math.min(src.height, sh) / this.h], w: p.w, h: p.h, ox: p.ox, oy: p.oy };
+    this.map.set(key, e);
     return e;
   }
-  flush() { this.tick++; if (!this.dirty) return; this.dirty = false; const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glt); gl.generateMipmap(gl.TEXTURE_2D); this.r.resetState(); }
+  flush() { this.tick++; if (this.dirty) { this.dirty = false; this.r.resetState(); } }
 }
 
 const VS = `

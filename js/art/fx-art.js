@@ -147,5 +147,3 @@ export const DECAL = {
   loch: g => { g.shape(burst(8, 34, 28, 0.2, 9), { fill: '#6b4030', w: 2.4 }); g.shape(burst(8, 24, 19, 0.2, 9), { fill: '#3a2028', line: 0 }); },
 };
 DECAL.mond = g => { g.shape(ell(0, 0, 58, 58, 0, 18), { fill: '#fff6cf', shade: '#e6c98a', s: [-9, -9], w: 4 }); for (const [x, y, r] of [[-22, -16, 11], [16, 14, 15], [22, -24, 7], [-14, 26, 8]]) g.shape(ell(x, y, r, r * 0.9), { fill: '#e6c98a', shade: '#c9a765', s: [3, 3], w: 2 }); };
-/** Comicwörter für besonders kräftige Treffer */
-export const WORDS = ['BUMM', 'ZACK', 'PLOPP', 'MÄÄH', 'KNACK', 'PLATSCH', 'KRACH'];

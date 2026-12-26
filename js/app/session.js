@@ -1,5 +1,5 @@
 // Ein laufendes Spiel: Bedienung, Anzeige, Ton und Fortschritt. Der Takt kommt vom Treiber (allein, Gastgeber oder Gast).
-import { h, clear, ico, hero, glib, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
+import { h, clear, ico, hero, heroBald, glib, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
 import { Sim, TPS, AIR_MODES } from '../sim/sim.js';
 import { TOWERS, BUYABLE, ABILITIES, TARGET_MODES } from '../data/towers.js';
 import { ESS, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
@@ -262,7 +262,7 @@ export class Session {
   fuseList() { const t = this.sim.byT.get(this.sel); if (!t || t.es2 || t.p !== this.me) return; this.fus = this.fus ? 0 : 1; this.panel(); }
   fuseBody(t) {
     const S = this.S, l = S.tw.filter(u => this.sim.canFuse(t, u) && !(this.S.pl[u.p] || {}).gone), b = h('.inh'); b.append(h('p.klein', !l.length ? (t.es ? `Die zweite Zutat muss eine dritte Art sein, also weder ${TOWERS[t.t].short} noch ${TOWERS[t.es].short}, und selbst noch nicht gemischt.` : 'Zum Mischen brauchst du einen zweiten Turm einer anderen Art, der noch nicht gemischt ist.') : t.es ? `Zweite und letzte Zutat für ${this.tname(t)}. Der andere Turm verschwindet.` : `${TOWERS[t.t].short} bekommt die Kraft des anderen Turms, der dabei verschwindet. Zwei Zutaten passen hinein.`));
-    l.sort((x, y) => (x.p !== this.me) - (y.p !== this.me) || (y.a + y.b) - (x.a + x.b)); for (const u of l) { const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv, t), mx = mixKey(t.es, u.t), known = store.p[t.es ? 'fus2' : 'fus'][t.t + '+' + mx]; b.append(h('button.paar' + (this.mine.gold < c ? '.arm' : ''), { onclick: () => { audio.play('klick'); this.fuseAsk(t.id, u.id); }, onpointerenter: () => this.mark(u.id) }, hero(u.t, u.a, u.b), h('.grow', h('h3', { style: 'font-size:16px' }, fusionName(t.t, mx), known ? '' : ' (neu)'), h('p', `Stufe ${lv}: ${ESS[u.t].t}${fr ? `, Turm von ${this.name(u.p)}` : ''}`)), h('.geld', num(c)))); }
+    l.sort((x, y) => (x.p !== this.me) - (y.p !== this.me) || (y.a + y.b) - (x.a + x.b)); for (const u of l) { const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv, t), mx = mixKey(t.es, u.t), known = store.p[t.es ? 'fus2' : 'fus'][t.t + '+' + mx]; b.append(h('button.paar' + (this.mine.gold < c ? '.arm' : ''), { onclick: () => { audio.play('klick'); this.fuseAsk(t.id, u.id); }, onpointerenter: () => this.mark(u.id) }, heroBald(u.t, u.a, u.b), h('.grow', h('h3', { style: 'font-size:16px' }, fusionName(t.t, mx), known ? '' : ' (neu)'), h('p', `Stufe ${lv}: ${ESS[u.t].t}${fr ? `, Turm von ${this.name(u.p)}` : ''}`)), h('.geld', num(c)))); }
     b.append(h('.row', { style: 'margin-top:6px' }, (() => { const z = btn('grau', [ico('back'), 'Zurück'], () => { this.fus = 0; this.panel(); }); z.classList.add('mini'); return z; })())); return b;
   }
   /** Turm + Zutat = Mischung, als Bilder */
