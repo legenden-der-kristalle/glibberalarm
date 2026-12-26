@@ -95,7 +95,7 @@ class Inst {
 }
 
 /** wie viele Falter, Blätter, Flocken … je Karte unterwegs sind */
-const LEBEN = { falter: 7, libelle: 5, laub: 11, bluete: 15, konfetti: 13, moewe: 3, flocke: 26, stern: 13, funke: 15, blase: 15, dampf: 9, papier: 4 };
+const LEBEN = { falter: 7, libelle: 5, laub: 11, bluete: 15, konfetti: 13, moewe: 3, flocke: 26, stern: 13, funke: 15, blase: 15, dampf: 9, papier: 4, note: 10 };
 export class View {
   constructor(cv, o = {}) {
     this.q = { hi: 1, particles: 1, sway: 1, shake: 1, ...o };
@@ -451,8 +451,8 @@ export class View {
       } else if (k === 'stern' || k === 'funke') {
         const u = t * (k === 'stern' ? 0.22 : 0.13), c = floor(u), f = sin((u - c) * PI), x = FW * sd(i, c), y = FH * sd(i + 5, c); if (k === 'stern') put('glanz', x, y, 16 + 50 * sd(i + 3, c), 0.62 * f, 1, (u - c) * 1.2, 1); else put('funke', x + sin(t * 0.9) * 26, y + cos(t * 0.7) * 18, 22 + sin(t * 1.3) * 10, 0.6, 1, 0, f * (0.6 + 0.4 * sin(t * 5)));
       } else {
-        const up = k === 'blase' || k === 'dampf', sp = { flocke: 0.13, blase: 0.12, konfetti: 0.15 }[k] || 0.11, u = t * sp, c = floor(u), f = u - c, x = FW * (1.1 * sd(i, c) - 0.05) + sin(t * 1.2) * 20 + (up ? 0 : f * 46), y = FH * sd(i + 5, c), h = up ? 6 + f * 150 : 150 * (1 - f) + 2, al = min(1, f * 7, (1 - f) * 7), tw = up || k === 'flocke' ? 1 : 0.35 + 0.65 * abs(cos(t * 2.1));
-        put(k === 'laub' ? 'herbst' + i % 3 : k === 'konfetti' ? 'konf' + i % 4 : k, x, y, h, (0.42 + 0.28 * sd(i, 8)) * (up ? 0.9 : 1), tw, up ? 0 : t * (i % 2 ? 0.9 : -0.8), al);
+        const up = k === 'blase' || k === 'dampf' || k === 'note', sp = { flocke: 0.13, blase: 0.12, konfetti: 0.15 }[k] || 0.11, u = t * sp, c = floor(u), f = u - c, x = FW * (1.1 * sd(i, c) - 0.05) + sin(t * 1.2) * 20 + (up ? 0 : f * 46), y = FH * sd(i + 5, c), h = up ? 6 + f * 150 : 150 * (1 - f) + 2, al = min(1, f * 7, (1 - f) * 7), tw = up || k === 'flocke' ? 1 : 0.35 + 0.65 * abs(cos(t * 2.1));
+        put(k === 'laub' ? 'herbst' + i % 3 : k === 'note' ? 'note' + i % 3 : k === 'konfetti' ? 'konf' + i % 4 : k, x, y, h, (0.42 + 0.28 * sd(i, 8)) * (up ? 0.9 : 1), tw, up ? 0 : t * (i % 2 ? 0.9 : -0.8), al);
       }
     }
   }

@@ -5,27 +5,27 @@ import * as T from '../../vendor/three.js';
 import { PROPS, mat, cyl, cone, ball, blob } from './props.js';
 import { box, pick, once, prism, star3, ring, window4, face, SCHRAEG } from './deko.js';
 
-const { PI, sin, cos, abs } = Math, P2 = PI * 2, DARK = '#2b1d3a', K = { hull: 0 };
+const { PI, sin, cos, abs } = Math, P2 = PI * 2; export const DARK = '#2b1d3a', K = { hull: 0 };
 /** Quader, der auf y steht */
-const qu = (b, x, y, z, w, h, d, c, o = {}) => b.add(box, mat(x, y + h / 2, z, o.rx || 0, o.ry || 0, o.rz || 0, w, h, d), c, o);
+export const qu = (b, x, y, z, w, h, d, c, o = {}) => b.add(box, mat(x, y + h / 2, z, o.rx || 0, o.ry || 0, o.rz || 0, w, h, d), c, o);
 /** Säule von y bis y + h, unten ru, oben ro breit */
-const sa = (b, x, y, z, ru, ro, h, c, o = {}) => b.add(cyl(Math.round(ro / ru * 100) / 100, 1, 1, o.n || 12), mat(x, y + h / 2, z, o.rx || 0, o.ry || 0, o.rz || 0, ru, h, ru), c, o);
+export const sa = (b, x, y, z, ru, ro, h, c, o = {}) => b.add(cyl(Math.round(ro / ru * 100) / 100, 1, 1, o.n || 12), mat(x, y + h / 2, z, o.rx || 0, o.ry || 0, o.rz || 0, ru, h, ru), c, o);
 /** liegende Rolle entlang x (a = 0) oder z (a = 1) */
-const rolle = (b, x, y, z, r, l, c, a = 0, o = {}) => b.add(cyl(1, 1, 1, o.n || 14), a ? mat(x, y, z, PI / 2, 0, 0, r, l, r) : mat(x, y, z, 0, 0, PI / 2, r, l, r), c, o);
-const ku = (b, x, y, z, rx, ry, rz, c, o = {}) => b.add(ball(o.d === undefined ? 2 : o.d), mat(x, y, z, o.ax || 0, o.ay || 0, o.az || 0, rx, ry, rz), c, o);
+export const rolle = (b, x, y, z, r, l, c, a = 0, o = {}) => b.add(cyl(1, 1, 1, o.n || 14), a ? mat(x, y, z, PI / 2, 0, 0, r, l, r) : mat(x, y, z, 0, 0, PI / 2, r, l, r), c, o);
+export const ku = (b, x, y, z, rx, ry, rz, c, o = {}) => b.add(ball(o.d === undefined ? 2 : o.d), mat(x, y, z, o.ax || 0, o.ay || 0, o.az || 0, rx, ry, rz), c, o);
 /** Röhre durch Punkte [x, y, z, r] */
-const rohr = (b, P, c, o = {}) => { const v = new T.Vector3(), u = new T.Vector3(0, 1, 0), q = new T.Quaternion(), e = new T.Euler(); for (let i = 0; i + 1 < P.length; i++) { const A = P[i], B = P[i + 1]; v.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]); const l = v.length(); q.setFromUnitVectors(u, v.normalize()); e.setFromQuaternion(q); b.add(cyl(Math.round(B[3] / A[3] * 20) / 20, 1, 1, o.n || 8), mat((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2, e.x, e.y, e.z, A[3], l * 1.04, A[3]), c, o); if (i) b.add(ball(1), mat(A[0], A[1], A[2], 0, 0, 0, A[3]), c, { ...o, top: null }); } };
-const rad = (b, x, y, z, r, d, c, nabe = '#ffd76a') => { rolle(b, x, y, z, r, d, c, 0, { n: 16 }); rolle(b, x, y, z, r * 0.36, d * 1.2, nabe, 0, { hull: 0.5 }); };
+export const rohr = (b, P, c, o = {}) => { const v = new T.Vector3(), u = new T.Vector3(0, 1, 0), q = new T.Quaternion(), e = new T.Euler(); for (let i = 0; i + 1 < P.length; i++) { const A = P[i], B = P[i + 1]; v.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]); const l = v.length(); q.setFromUnitVectors(u, v.normalize()); e.setFromQuaternion(q); b.add(cyl(Math.round(B[3] / A[3] * 20) / 20, 1, 1, o.n || 8), mat((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2, e.x, e.y, e.z, A[3], l * 1.04, A[3]), c, o); if (i) b.add(ball(1), mat(A[0], A[1], A[2], 0, 0, 0, A[3]), c, { ...o, top: null }); } };
+export const rad = (b, x, y, z, r, d, c, nabe = '#ffd76a') => { rolle(b, x, y, z, r, d, c, 0, { n: 16 }); rolle(b, x, y, z, r * 0.36, d * 1.2, nabe, 0, { hull: 0.5 }); };
 /** gedrehter Körper aus [Halbmesser, Höhe], je Name nur einmal gerechnet */
-const dreh = (n, P, k = 18) => once('dr' + n, () => { const g = new T.LatheGeometry(P.map(q => new T.Vector2(Math.max(0.001, q[0]), q[1])), k); g.computeVertexNormals(); return g; });
+export const dreh = (n, P, k = 18) => once('dr' + n, () => { const g = new T.LatheGeometry(P.map(q => new T.Vector2(Math.max(0.001, q[0]), q[1])), k); g.computeVertexNormals(); return g; });
 /** Zahnrad, liegt flach, Halbmesser 1, Dicke 1 */
 const zahn = n => once('zahn' + n, () => {
   const m = n * 4, O = [], p = [], t = (a, b, c) => p.push(...a, ...b, ...c); for (let i = 0; i <= m; i++) { const a = (i + 0.5) / m * P2, r = i % 4 < 2 ? 1 : 0.8; O.push([cos(a) * r, sin(a) * r, cos(a) * 0.2, sin(a) * 0.2]); }
   for (let i = 0; i < m; i++) { const A = O[i], B = O[i + 1], q = (P, k, y) => [P[k], y, P[k + 1]]; t(q(A, 0, 1), q(A, 2, 1), q(B, 0, 1)); t(q(B, 0, 1), q(A, 2, 1), q(B, 2, 1)); t(q(A, 0, 0), q(A, 0, 1), q(B, 0, 0)); t(q(B, 0, 0), q(A, 0, 1), q(B, 0, 1)); t(q(A, 2, 0), q(B, 2, 0), q(A, 2, 1)); t(q(A, 2, 1), q(B, 2, 0), q(B, 2, 1)); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.computeVertexNormals(); return g; });
-const augen = (b, x, y, z, d, r, o = {}) => { for (const e of [-1, 1]) { ku(b, x + e * d, y, z, r, r * 1.1, r * 0.8, DARK, { ...K, d: 1, ...o }); ku(b, x + e * d - r * 0.25, y + r * 0.4, z + r * 0.6, r * 0.36, r * 0.36, r * 0.36, '#ffffff', { ...K, d: 0, ...o }); } };
+export const augen = (b, x, y, z, d, r, o = {}) => { for (const e of [-1, 1]) { ku(b, x + e * d, y, z, r, r * 1.1, r * 0.8, DARK, { ...K, d: 1, ...o }); ku(b, x + e * d - r * 0.25, y + r * 0.4, z + r * 0.6, r * 0.36, r * 0.36, r * 0.36, '#ffffff', { ...K, d: 0, ...o }); } };
 const SPUK = [[0.6, 0], [0.62, 0.3], [0.56, 0.9], [0.5, 1.25], [0.36, 1.55], [0.18, 1.7], [0.001, 1.74]];
-const BUNT = [['#f0566a', '#ff94a0'], ['#4fa8e8', '#9ad4fa'], ['#ffb92e', '#ffe08a'], ['#6fc258', '#b8ec92'], ['#a57ae8', '#d4b8ff']];
+export const BUNT = [['#f0566a', '#ff94a0'], ['#4fa8e8', '#9ad4fa'], ['#ffb92e', '#ffe08a'], ['#6fc258', '#b8ec92'], ['#a57ae8', '#d4b8ff']];
 
 Object.assign(PROPS, {
   // ---------- Tulpenfelder ----------

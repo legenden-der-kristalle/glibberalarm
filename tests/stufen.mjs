@@ -13,10 +13,10 @@ for (const m of MAP_ORDER) { const v = store.p.medals[m + '.schwer']; delete sto
 
 // 2. Zu zweit: ein Raum ohne Netz, die Datenbank antwortet sofort
 const raum = (me, set) => { const log = [], r = new Room({ ses: null }, { up: async (p, o) => { log.push(o); }, set: async (p, v) => { log.push([p, v]); } }, 'ABCD', me); r.log = log; r.zu = 0; r.onZu = () => r.zu++; if (set) r.set = set; return r; };
-const gast = g => { const p = { n: 'Gast', pk: '{}', r: 20, m: 'wiese,teich' + (g === null ? '' : ',gold' + g), on: true, rdy: 0 }; return p; };
+const zwei = MAP_ORDER.map(m => +(m === 'wiese' || m === 'teich')).join(''), gast = g => { const p = { n: 'Gast', pk: '{}', r: 20, m: zwei + (g === null ? '' : ',gold' + g), on: true, rdy: 0 }; return p; };
 for (const ich of [0, N - 1, N]) for (const du of [null, 0, 9, N - 1, N]) for (const me of [0, 1]) {
   leer(); for (const m of MAP_ORDER.slice(0, ich)) win(m, 'schwer', 0); const r = raum(me), darf = ich === N && du === N; r.p[me] = r.self(); r.p[1 - me] = gast(du);
-  ok(r.p[me].m.length < 200, 'zu lang für die Datenbankregeln', r.p[me].m.length); ok(r.gold(me) === ich && r.gold(1 - me) === (du || 0), 'Goldstand im Raum', ich, du); ok(r.maps().has('wiese') && r.maps().has('teich') && MAP_ORDER.filter(m => r.maps().has(m)).length >= 2, 'Karten im Raum'); ok(r.albtraum() === darf, 'beide nötig', ich, du);
+  ok(r.p[me].m.length < 200, 'zu lang für die Datenbankregeln', r.p[me].m.length); ok(r.gold(me) === ich && r.gold(1 - me) === (du || 0), 'Goldstand im Raum', ich, du); { const M = r.maps(), allein = new Set(raum(me, 0).maps()); ok(M.has('wiese') && M.has('teich') && [...M].every(m => MAP_ORDER.includes(m)) && !allein.size, 'Karten im Raum'); } ok(r.albtraum() === darf, 'beide nötig', ich, du);
   if (me) continue; for (const d of DORD) { r.zu = 0; r.choose('teich', d); ok(r.set.m === 'teich' && r.set.d === (d === 'albtraum' && !darf ? 'schwer' : d) && r.zu === (d === 'albtraum' && !darf ? 1 : 0), 'Auswahl', ich, du, d, r.set); }
 }
 { // allein im Raum gewählt, dann kommt jemand ohne Gold dazu

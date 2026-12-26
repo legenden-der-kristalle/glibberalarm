@@ -50,7 +50,7 @@ export class Room {
   put(p, v) { return this.net.set(this.path + '/' + p, v).catch(e => this.fail(e)); }
   up(o) { return this.net.up(this.path, o).catch(e => this.fail(e)); }
   fail(e) { if (!this.closed) console.warn('Raum:', e && (e.code || e.message)); }
-  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(vorteile()), r: rankOf(p.xp), m: [...MAP_ORDER.filter(hasMap), 'gold' + (hasDiff('albtraum') ? MAP_ORDER.length : goldZahl())].join(), on: true, rdy: 0 }; }
+  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(vorteile()), r: rankOf(p.xp), m: MAP_ORDER.map(k => hasMap(k) ? 1 : 0).join('') + ',gold' + (hasDiff('albtraum') ? MAP_ORDER.length : goldZahl()), on: true, rdy: 0 }; }
 
   static async create(app, net) {
     const old = remembered(); if (old && old.me === 0) await timeout(net.del('rooms/' + old.code), 3000).catch(() => {}); // eigenen alten Raum aufräumen
@@ -85,7 +85,8 @@ export class Room {
   /** Schwierigkeit und, bei einem gespeicherten Spiel, die Runde */
   get mode() { const [d, r] = String(this.set.d).split('@'); return { d, r: +r || 0 }; }
   choose(m, d) { if (d === 'albtraum' && !this.albtraum()) { d = 'schwer'; if (this.onZu) this.onZu(); } this.saved = null; this.set = { m, d }; this.up(this.p[1] ? { set: this.set, 'p/0/rdy': 0, 'p/1/rdy': 0 } : { set: this.set, 'p/0/rdy': 0 }); if (this.p[0]) this.p[0].rdy = 0; this.changed(); }
-  maps() { const s = new Set(); for (const p of this.p) if (p) for (const m of (p.m || '').split(',')) s.add(m); return s; }
+  /** Karten, die mindestens einer der beiden offen hat (Feld m: eine Stelle je Karte, 1 = offen) */
+  maps() { const s = new Set(); for (const p of this.p) if (p) MAP_ORDER.forEach((k, i) => { if ((p.m || '')[i] === '1') s.add(k); }); return s; }
   maybe() { const [a, b] = this.p; if (this.ses || this.starting || this.st !== 'lobby' || !a || !b || !a.rdy || !b.rdy || !b.on) return; this.starting = 1; const pk = p => { try { return JSON.parse(p.pk) || {}; } catch (e) { return {}; } }; this.launch(this.saved ? duoStart(this.saved, a.n, b.n) : newGame({ map: this.set.m, diff: this.mode.d, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: a.n, pk: pk(a) }, { name: b.n, pk: pk(b) }] })).finally(() => { this.starting = 0; }); }
   /** Gastgeber: Spielstand als neuen Startpunkt veröffentlichen und loslegen */
   async launch(S) { const e = Math.random().toString(36).slice(2, 9), d = this.drv = new HostDriver(this, e); this.w = 0; this.seenW = 0; this.ackN = 0; this.ackAt = now(); store.saveCoop({ code: this.code, S }); await this.up({ turns: null, cmds: null, ack: null, snap: { e, n: 0, q: 0, s: JSON.stringify(S) }, st: 'spiel', t: this.net.now(), 'p/0/rdy': 0, 'p/1/rdy': 0 }); if (this.closed) return; this.begin(S, d); }

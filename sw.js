@@ -1,5 +1,5 @@
 // Erzeugt von werkzeug/bauen.mjs. Hält das ganze Spiel offline bereit; wann eine neue Fassung übernommen wird, entscheidet js/app/fassung.js.
-const STAND = '477687ca', NAME = 'glibberalarm-' + STAND;
+const STAND = '195f34bf', NAME = 'glibberalarm-' + STAND;
 const DATEIEN = [
   "./",
   "css/fonts.css",
@@ -19,6 +19,7 @@ const DATEIEN = [
   "img/figuren/maulwurf.webp",
   "img/figuren/stinktier.webp",
   "img/figuren/waschbaer.webp",
+  "img/karte-bad.webp",
   "img/karte-bahn.webp",
   "img/karte-bambus.webp",
   "img/karte-burg.webp",
@@ -33,16 +34,20 @@ const DATEIEN = [
   "img/karte-kirsch.webp",
   "img/karte-kuerbis.webp",
   "img/karte-labor.webp",
+  "img/karte-lager.webp",
   "img/karte-markt.webp",
   "img/karte-mond.webp",
+  "img/karte-musik.webp",
   "img/karte-oase.webp",
   "img/karte-riff.webp",
   "img/karte-rummel.webp",
+  "img/karte-savanne.webp",
   "img/karte-schnee.webp",
   "img/karte-spiel.webp",
   "img/karte-spuk.webp",
   "img/karte-strand.webp",
   "img/karte-teich.webp",
+  "img/karte-tempel.webp",
   "img/karte-tisch.webp",
   "img/karte-tulpe.webp",
   "img/karte-ufo.webp",
@@ -86,6 +91,7 @@ const DATEIEN = [
   "js/gfx/boden.js",
   "js/gfx/deko.js",
   "js/gfx/deko2.js",
+  "js/gfx/deko3.js",
   "js/gfx/kulisse.js",
   "js/gfx/props.js",
   "js/gfx/stage.js",

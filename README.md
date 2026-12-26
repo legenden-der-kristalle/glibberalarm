@@ -6,7 +6,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
 - 841 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 11.774 Doppelmischungen mit zwei Zutaten
 - Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
-- 31 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich erst mit Gold auf allen Karten
+- 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich erst mit Gold auf allen Karten
 - 50, 70, 90 oder 110 Runden je nach Schwierigkeit
 - Jeden Tag drei Missionen, jede Woche drei größere, mit Erfahrung, Übung und Goldeicheln als Lohn. Wer eine auslässt, verliert nichts
 - Baumhaus mit 15 Vorteilen und einer Turmschule mit 17 Klassen je Turm
