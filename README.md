@@ -18,7 +18,7 @@ Auf dem eigenen Rechner: `npm start`, dann `http://localhost:8123` öffnen. Es g
 
 ## Zu zweit spielen einrichten (Firebase, kostenloser Spark-Tarif)
 
-Allein spielen geht sofort. Für das Spiel zu zweit braucht es einmalig ein eigenes Firebase-Projekt:
+Für dieses Spiel ist das Projekt `glibberalarm` bereits in [`js/net/config.js`](js/net/config.js) eingetragen. Wer eine eigene Kopie betreibt, legt dafür einmalig ein eigenes Firebase-Projekt an:
 
 1. Auf <https://console.firebase.google.com> ein **Projekt erstellen**. Google Analytics wird nicht gebraucht.
 2. **Authentication** öffnen, *Jetzt starten*, bei den Anmeldemethoden **Anonym** aktivieren.
