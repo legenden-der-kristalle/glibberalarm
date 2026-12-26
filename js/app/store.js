@@ -8,11 +8,11 @@ import { DIFFS } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
 import { mixKey, mixOf } from '../data/fusion.js';
 import { damage } from './schaden.js';
-import { PARTS, SLOTS, stable } from './abgleich.js';
+import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
 
-const KEY = 'glibberalarm.v1', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
+const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
-  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0,
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, // konto: Anmeldung, siehe konto.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
   st: { games: 0, wins: 0, coop: 0, coopWins: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, auto: 0, hold: 0 },
@@ -35,13 +35,22 @@ function fixSchule(p) {
 
 export const store = {
   p: fresh(), ok: true, /** wird nach jeder Änderung gerufen (Cloud) */ on() {},
-  load() { try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 1) this.p = merge(fresh(), d); } } catch (e) { this.ok = false; } this.fix(); return this.p; },
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } this.on(); },
+  /** Ist der Stand unlesbar, gilt der vom vorigen Start */
+  load() {
+    const lies = k => { try { const r = localStorage.getItem(k), d = r && JSON.parse(r); return d && d.v === 1 && d.st ? [d, r] : null; } catch (e) { return null; } }, q = lies(KEY) || lies(ALT);
+    try { if (q) { this.p = merge(fresh(), q[0]); if (localStorage.getItem(ALT) !== q[1]) localStorage.setItem(ALT, q[1]); } } catch (e) { this.ok = false; } this.fix(); return this.p;
+  },
+  /** gibt es schon etwas, das sich zu sichern lohnt? */
+  hat() { return this.p.xp > 0 || this.p.acorns > 0 || PARTS.some(k => k !== 'p' && get(at(k))); },
+  /** fremd: Ein anderes Fenster hat den Spielstand gewechselt, von hier darf nichts mehr hinein */
+  fremd: 0,
+  save() { if (this.fremd) return; try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } this.on(); },
   /** Werte prüfen, damit ein beschädigter Spielstand nichts kaputt macht */
-  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); fixSchule(p); },
-  reset() { const s = this.p.set, n = this.p.name; this.p = fresh(); this.p.set = s; this.p.name = n; this.fix(); for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
+  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; fixSchule(p); },
+  /** von vorn anfangen, nur die Einstellungen bleiben. Vorher muss der alte Stand sicher abgelegt sein: cloud.frei() */
+  reset() { const s = this.p.set; this.p = fresh(); this.p.set = s; this.fix(); try { localStorage.removeItem(ALT); } catch (e) { /* egal */ } for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
   // Gespeicherte Spiele: g = laufendes Spiel, s1 bis s5 = feste Plätze, s0 = Sicherung aus dem Abgleich
-  setRaw(k, t) { try { if (t) localStorage.setItem(at(k), t); else localStorage.removeItem(at(k)); return true; } catch (e) { return false; /* Speicher voll: Spiel läuft trotzdem weiter */ } },
+  setRaw(k, t) { if (this.fremd) return true; try { if (t) localStorage.setItem(at(k), t); else localStorage.removeItem(at(k)); return true; } catch (e) { return false; /* Speicher voll: Spiel läuft trotzdem weiter */ } },
   game(k) { try { const o = JSON.parse(get(at(k)) || 'null'); return okGame(o) ? o : null; } catch (e) { return null; } },
   put(k, o) { const r = this.setRaw(k, o ? JSON.stringify(o) : ''); this.on(); return r; },
   saveGame(o) { return this.put('g', o); },
@@ -57,8 +66,9 @@ export const store = {
   loadCoop() { try { const o = JSON.parse(localStorage.getItem(SAVE + '.koop')); return o && o.S && o.S.v === 1 ? o : null; } catch (e) { return null; } },
   dropCoop() { try { localStorage.removeItem(SAVE + '.koop'); } catch (e) { /* egal */ } },
   dropGame() { this.put('g', null); },
-  export() { return btoa(unescape(encodeURIComponent(JSON.stringify(this.p)))); },
-  import(t) { try { const d = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!d || d.v !== 1 || !d.st) return false; this.p = merge(fresh(), d); this.fix(); this.save(); return true; } catch (e) { return false; } },
+  export() { return btoa(unescape(encodeURIComponent(JSON.stringify({ ...this.p, konto: null })))); }, // ohne Anmeldung, damit ein weitergegebener Text niemandem die Tür öffnet
+  /** Text dazuholen: von beiden Ständen bleibt das Beste, verloren geht nichts */
+  import(t) { try { const d = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!d || d.v !== 1 || !d.st) return false; const q = this.p; let neu; try { this.p = merge(fresh(), d); this.fix(); neu = this.p; } finally { this.p = q; } this.p = { ...merge(fresh(), mergeProgress(null, q, neu)), set: q.set, konto: q.konto }; this.fix(); this.save(); return true; } catch (e) { return false; } },
 };
 
 store.fix();

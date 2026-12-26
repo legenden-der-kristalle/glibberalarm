@@ -7,9 +7,10 @@ import { Session, SoloDriver } from './app/session.js';
 import { Demo } from './app/demo.js';
 import { store, checkAch, hasMap, hasDiff, okGame, ACH, vorteile } from './app/store.js';
 import { Cloud, tidy } from './app/cloud.js';
+import { Konto } from './app/konto.js';
 import { speicher } from './net/speicher.js';
-import { online } from './net/transport.js';
-import { joinDialog } from './ui/staende.js';
+import { online, EMU, LOCAL } from './net/transport.js';
+import { joinDialog, erinnern } from './ui/staende.js';
 import { audio } from './app/audio.js';
 import { newGame } from './sim/sim.js';
 import { MAP_ORDER } from './data/maps.js';
@@ -35,7 +36,7 @@ const app = window.glibberalarm = {
   },
   apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
   // ---------- Wege durch das Spiel ----------
-  home() { this.leaveSes(); closeDialogs(); this.startDemo(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); this.fassung.melden(); },
+  home() { this.leaveSes(); closeDialogs(); this.startDemo(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); if (!this.fassung.melden()) erinnern(this); },
   maps() { return scr.maps(this); },
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
@@ -60,7 +61,9 @@ const app = window.glibberalarm = {
 };
 app.fassung = new Fassung(app);
 // ---------- Cloud-Spielstand ----------
+const daheim = /^(localhost|127\.|\[::1\])/.test(location.hostname); // beim Entwickeln nicht von selbst in die echte Datenbank schreiben
 app.cloud = new Cloud({
+  auto: () => online() && !LOCAL && (!daheim || !!EMU), hat: () => store.hat(), aus: () => !!store.fremd,
   net: speicher, ls: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }, rewards: Object.fromEntries(ACH.map(a => [a[0], a[3]])),
   read: () => store.parts(), write(o, k) { store.take(o, k); if (app.redraw) app.redraw(k); if (!app.ses && document.querySelector('.scr.titel')) scr.title(app); }, on() { if (app.redraw) app.redraw(); },
   play: () => !!(app.ses && !app.ses.link && !app.ses.over),
@@ -70,8 +73,11 @@ app.cloud = new Cloud({
     const ja = await ask('Dort weitermachen?', `Auf einem anderen Gerät ist dieses Spiel schon in Runde ${o.S.round}. Hier bist du in Runde ${s.S.round}.`, `Zu Runde ${o.S.round}`, 'Hier bleiben', 'gruen'); if (app.ses !== s || s.over) return; if (ja) app.resume(o.S, o.me || 0, o.cp || null); else if (!s.pm) s.cmd({ k: 'pause', v: 0 });
   },
 });
+app.konto = new Konto({ net: speicher, cloud: app.cloud, lesen: () => store.p.konto, merken(k, still) { store.p.konto = k; if (still) return; store.save(); if (app.redraw) app.redraw(); } });
 store.on = () => { if (online()) app.cloud.touch(); };
 addEventListener('online', () => app.cloud.check(0));
+// In einem zweiten Fenster wurde der Spielstand gewechselt: hier nichts mehr speichern, sonst vermischen sich beide, und neu laden
+addEventListener('storage', e => { const code = t => { try { return (JSON.parse(t) || {}).code || ''; } catch (x) { return ''; } }; if (e.key === 'glibberalarm.wolke' && code(e.oldValue) && code(e.oldValue) !== code(e.newValue)) { store.fremd = 1; location.reload(); } });
 
 // ---------- Bildtakt mit Stromsparen ----------
 // Gezeichnet wird nur, was sich bewegt und zu sehen ist: Runde 60, Bau und Titelbild 30, angehalten oder verdeckt gar nicht.
@@ -99,6 +105,7 @@ document.addEventListener('gesturestart', e => e.preventDefault()); document.add
 async function boot() {
   const neu = 'serviceWorker' in navigator && (location.protocol === 'https:' || q.has('sw')) ? app.fassung.start() : false; // sucht schon, während Schriften und Bühne laden
   store.load(); const s = store.p.set; audio.vol(s.sound, s.music); const F = document.fonts; await Promise.all([F.load('900 40px "Londrina Solid"', 'Aä1'), F.load('400 20px "Londrina Solid"', 'A'), F.load('600 20px Grandstander', 'Aä1'), gemalte()]).catch(() => {});
+  if (store.hat() && navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); // Bitte an den Browser, den Spielstand nicht von selbst wegzuräumen. Firefox würde dafür ein Fenster öffnen
   frames(); try { app.makeView(); } catch (e) { $('laden').remove(); dialog('Keine 3D-Grafik', h('p', 'Dieses Gerät oder dieser Browser stellt gerade kein WebGL 2 bereit. Bitte aktualisiere den Browser oder schließe andere Programme und lade die Seite neu.'), [btn('gelb', 'Neu laden', () => location.reload())], { fest: 1 }); console.error(e); return; }
   if (await neu) return; // gleich kommt die neue Fassung
   app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } wecken(); bitte(); app.ready = 1;

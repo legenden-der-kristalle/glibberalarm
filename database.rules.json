@@ -5,12 +5,12 @@
     "saves": {
       "$k": {
         ".read": "auth != null && $k.length === 12 && $k.matches(/^[A-HJ-NP-Z2-9]*$/)",
-        ".write": "auth != null && $k.length === 12 && $k.matches(/^[A-HJ-NP-Z2-9]*$/) && (!newData.exists() || (!data.exists() && newData.child('r').val() === 1) || (data.exists() && newData.child('r').val() === data.child('r').val() + 1))",
+        ".write": "auth != null && $k.length === 12 && $k.matches(/^[A-HJ-NP-Z2-9]*$/) && ((!data.exists() && newData.child('r').val() === 1) || (data.exists() && newData.child('r').val() === data.child('r').val() + 1))",
         ".validate": "newData.hasChildren(['r', 't', 'p'])",
         "r": { ".validate": "newData.isNumber()" },
         "t": { ".validate": "newData.val() === now" },
         "d": { "$g": { ".validate": "newData.isNumber() && $g.length === 6" } },
-        "p": { ".validate": "newData.isString() && newData.val().length < 300000" },
+        "p": { ".validate": "newData.isString() && newData.val().length < 300000 && (!data.exists() || newData.val().length * 2 > data.val().length)" },
         "g": { ".validate": "newData.isString() && newData.val().length < 1000000" },
         "$s": { ".validate": "$s.matches(/^s[0-5]$/) && newData.isString() && newData.val().length < 1000000" }
       }

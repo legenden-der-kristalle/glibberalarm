@@ -29,10 +29,14 @@ export function mergeProgress(base, a, b, rewards = {}) {
   r.tut = max(num(a.tut), num(b.tut)); r.name = a.name || b.name || '';
   const s = o ? o.st || {} : null, x = a.st || {}, y = b.st || {}, st = r.st = {};
   for (const k of keys(x, y)) { const u = x[k], v = y[k], w = u === undefined ? v : u; if (k === 'topT') st[k] = num(u && u.n) >= num(v && v.n) ? u || v : v; else if (HIGH.includes(k)) st[k] = max(num(u), num(v)); else if (w && typeof w === 'object') st[k] = counts(s ? s[k] || {} : null, u, v); else if (typeof w === 'number') st[k] = count(s ? num(s[k]) : null, u, v); else st[k] = w; }
+  // Anmeldung (siehe konto.js): zuletzt geänderte
+  const jk = v => stable((v && v.konto) || null), ko = o && jk(a) === jk(o) ? b.konto : o && jk(b) === jk(o) ? a.konto : num(a.konto && a.konto.t) > num(b.konto && b.konto.t) || (num(a.konto && a.konto.t) === num(b.konto && b.konto.t) && jk(a) >= jk(b)) ? a.konto : b.konto; if (ko === undefined) delete r.konto; else r.konto = ko;
   return r;
 }
 
 export const parse = t => { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } };
+/** Erfahrung kann nie sinken. Ist ein Fortschritt kleiner als ein früherer, wurde er beschädigt oder überschrieben: dann das Beste aus beiden, sonst '' */
+export function heile(jetzt, frueher, ...mehr) { const v = parse(frueher); if (!v) return ''; const x = parse(jetzt); if (x && num(x.xp) >= num(v.xp)) return ''; return stable([x || {}, ...mehr.map(q => parse(q) || {})].reduce((a, b) => mergeProgress(null, a, b), v)); }
 /** gehören zwei Spielstände zum selben Spiel? */
 export const sameGame = (x, y) => !!(x && y && x.S && y.S && x.S.seed === y.S.seed && x.S.map === y.S.map && x.S.diff === y.S.diff && x.S.pl.length === y.S.pl.length);
 export const SLOTS = ['s1', 's2', 's3', 's4', 's5'], PARTS = ['p', 'g', 's0', ...SLOTS]; // Fortschritt, laufendes Spiel, Sicherung, feste Plätze
@@ -43,8 +47,9 @@ export const SLOTS = ['s1', 's2', 's3', 's4', 's5'], PARTS = ['p', 'g', 's0', ..
 export function mergeParts(base, a, b, { rewards, play } = {}) {
   const out = {}, B = base || {}, over = []; let other = null;
   for (const k of PARTS) {
-    const x = a[k] || '', y = b[k] || '', z = base ? B[k] || '' : null; let r = x;
-    if (x === y || y === z) r = x; // die Cloud bringt nichts Neues
+    const x = a[k] || '', y = b[k] || '', z = base ? B[k] || '' : null; let r = x; const ganz = k === 'p' && z ? heile(x, z, y) || heile(y, z, x) : '';
+    if (ganz) r = ganz;
+    else if (x === y || y === z) r = x; // die Cloud bringt nichts Neues
     else if (k === 'p') r = !x || x === z ? y : !y ? x : stable(mergeProgress(z ? parse(z) : null, parse(x) || {}, parse(y) || {}, rewards));
     else if (k === 'g' && play) { r = x; const v = parse(y); if (v && x && !sameGame(parse(x), v)) over.push(y); else other = v; } // offenes Spiel bleibt; ob der Stand vom anderen Gerät gilt, entscheidet die Person, die gerade spielt
     else if (x === z || !x) r = z === null && !y ? x : y;

@@ -12,7 +12,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - Zu zweit online über einen Raumcode mit vier Buchstaben, mit längeren Runden in mehreren Schüben
 - Rote Pfeile zeigen vor jeder Runde, aus welchen Eingängen die Glibber kommen
 - Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist
-- Fünf Speicherplätze, auch für Spiele zu zweit, und auf Wunsch ein Cloud-Spielstand für mehrere Geräte
+- Fünf Speicherplätze, auch für Spiele zu zweit. Der Spielstand sichert sich von selbst in der Cloud und lässt sich im Spiel nicht löschen; mit Name und Passwort spielt man auf jedem Gerät weiter
 - Keine Käufe, keine Werbung, kein Tracking. Alles wird erspielt.
 
 ## Spielen
@@ -43,13 +43,18 @@ Die Werte aus Schritt 5 sind keine Geheimnisse. Den Zugriff schützen die Regeln
 
 Ein Einzelspiel sichert sich nach jeder Runde und beim Schließen selbst. Zusätzlich gibt es fünf Speicherplätze. Alles liegt zuerst im Browser (`localStorage`).
 
-Wer unter *Spielstände* den Cloud-Spielstand einschaltet, bekommt einen **Speichercode** mit zwölf Zeichen. Unter `saves/<Code>` liegen dann Fortschritt, laufendes Spiel und Speicherplätze. Der Code ist der Schlüssel: Er ist zufällig (32¹² Möglichkeiten), die Datenbank listet keine Codes auf, und ohne ihn kommt niemand an den Stand. Es gibt keine Anmeldung und keine E-Mail-Adresse, ein verlorener Code lässt sich deshalb nicht wiederherstellen.
+Sobald es etwas zu sichern gibt, legt das Spiel von selbst einen Eintrag unter `saves/<Speicherplatz>` an, mit Fortschritt, laufendem Spiel und Speicherplätzen. Der Speicherplatz ist zufällig (32¹² Möglichkeiten), im Spiel unsichtbar, und die Datenbank listet keine auf.
 
+- Anmelden: Unter *Spielstände* legt man Name und Passwort fest, ohne E-Mail (`js/app/konto.js`). Das Gerät rechnet aus beidem einen Schlüssel aus (PBKDF2), unter `saves/<Schlüssel>` liegt ein Wegweiser zum Speicherplatz. Das Passwort selbst verlässt das Gerät nie. Ein vergessenes Passwort lässt sich auf jedem angemeldeten Gerät neu festlegen, sonst nirgends.
+- Nicht löschbar: Weder im Spiel noch durch die Datenbankregeln lässt sich ein Eintrag entfernen. Fehlt er doch einmal, legt ihn das nächste verbundene Gerät wieder an. Fortschritt kann nicht sinken: Wird ein kleinerer Stand gemeldet als schon bekannt, gilt das Beste aus beiden.
+- Mehrere Spielstände auf einem Gerät: *Mehr → Neuer Spielstand* legt den jetzigen ab, *Wechseln* führt zurück.
+- Speichercodes aus früheren Fassungen gelten weiter: *Mehr → Alter Speichercode*.
 - Mehrere Geräte: Jede Sicherung trägt eine laufende Nummer. War ein anderes Gerät schneller, lehnt die Datenbank ab, das Spiel holt den neuen Stand und führt beide zusammen (`js/app/abgleich.js`). Fortschritt addiert sich, nichts zählt doppelt.
 - Zwei verschiedene Spiele auf zwei Geräten: Das ältere wandert auf einen freien Speicherplatz.
 - Ohne Internet läuft alles weiter und wird später nachgeholt.
 - Einstellungen wie Lautstärke und Grafik bleiben auf dem Gerät.
-- Löschen: *Spielstände → Mehr → In der Cloud löschen*.
+- Möchte jemand seine Daten entfernt haben, geht das nur in der Firebase-Konsole: *Realtime Database → Daten → saves*, dort den Eintrag löschen. Vorher muss die Person die Browserdaten des Spiels auf ihren Geräten löschen, sonst wird er neu angelegt.
+- Beim Entwickeln auf `localhost` wird nichts von selbst in die echte Datenbank geschrieben.
 
 ## Turmschule
 
@@ -63,7 +68,7 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Schadensanalyse, Speichern, Geräteabgleich, Schwierigkeit und Fortschritt und unsinnige Befehle, dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt und unsinnige Befehle, dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 
@@ -72,7 +77,7 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
 | `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus, Turmschule |
 | `js/gfx`, `js/art` | 3D-Bühne und alle gezeichneten Figuren (werden beim Start im Gerät gezeichnet) |
-| `img/figuren` | Fertig gemalte Figuren: 13 der 18 Türme. Dachs, Ente, Hirsch, Pilz und Schaf sind noch gezeichnet. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js` |
+| `img/figuren` | Fertig gemalte Figuren: 12 der 18 Türme. Dachs, Ente, Hamster, Hirsch, Pilz und Schaf sind gezeichnet. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
 | `js/net` | Räume und Gleichlauf zu zweit, Cloud-Speicher |

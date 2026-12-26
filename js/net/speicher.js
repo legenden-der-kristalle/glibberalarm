@@ -26,8 +26,7 @@ async function schein(frisch) {
 async function frage(p, q, o) { for (let i = 0; ; i++) { const r = await ruf(url(p, `${q}auth=${await schein(i)}`), o); if (r.ok) return r.d; if (r.status === 401 && !i && !/permission/i.test((r.d && r.d.error) || '')) continue; throw err('nein', (r.d && r.d.error) || 'Antwort ' + r.status); } }
 export const speicher = {
   get: p => frage(p, ''),
-  /** einzelne Teile ändern, null löscht. Als einfacher POST, damit der Browser nicht jedes Mal vorher nachfragt; letzte = Seite wird gerade geschlossen */
+  /** einzelne Teile ändern, null leert einen Teil. Ganze Einträge löscht das Spiel nie. Als einfacher POST, damit der Browser nicht jedes Mal vorher nachfragt; letzte = Seite wird gerade geschlossen */
   patch: (p, o, letzte) => { const body = JSON.stringify(o); return frage(p, 'print=silent&x-http-method-override=PATCH&', { method: 'POST', body, keepalive: !!letzte && body.length < 60000 }); },
-  del: p => frage(p, 'print=silent&x-http-method-override=DELETE&', { method: 'POST', body: '' }),
   jetzt: { '.sv': 'timestamp' },
 };

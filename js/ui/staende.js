@@ -1,9 +1,10 @@
-// Seite „Spielstände“: Cloud, laufendes Spiel, fünf Speicherplätze, Sicherung als Text
-import { h, clear, ico, btn, num, dialog, ask } from './dom.js';
+// Seite „Spielstände“: Cloud und Anmeldung, laufendes Spiel, fünf Speicherplätze, weitere Spielstände auf diesem Gerät, Sicherung als Text
+import { h, clear, ico, btn, num, dialog, ask, topDialog } from './dom.js';
 import { show, mapPic } from './screens.js';
 import { store, okGame, isDuo, rankOf, rankTitle } from '../app/store.js';
 import { SLOTS, sameGame, parse } from '../app/abgleich.js';
 import { LEN, tidy, valid, pretty } from '../app/cloud.js';
+import { passtName, passtWort, glatt, NAME, PASS } from '../app/konto.js';
 import { MAPS } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
 import { TOWERS } from '../data/towers.js';
@@ -50,16 +51,16 @@ export function saveDialog(ses) {
 
 // ---------- Seite ----------
 export function saves(app) {
-  const wolke = h('.pap.wolke'), list = h('.liste.staende'), unten = h('.row.wrap.mitte', { style: 'margin:12px 0 4px' }, mini('grau', [ico('share'), 'Als Text sichern'], () => backup(app)), mini('rot', 'Alles löschen', () => wipe(app)));
-  const el = show(h('.scr.seite', h('.kopf', btn('grau', ico('back'), () => app.home(), { 'aria-label': 'Zurück' }), h('h1.grow', 'Spielstände')), h('.roll', wolke, list, unten)));
-  const weg = (k, o) => async () => { if (await ask('Spielstand löschen?', `${place(k)}: ${label(o)}.${app.cloud.code ? ' Er verschwindet auch auf deinen anderen Geräten.' : ''}`, 'Löschen')) { store.put(k, null); draw(); } };
+  const wolke = h('.pap.wolke'), list = h('.liste.staende'), weitere = h('div'), unten = h('.row.wrap.mitte', { style: 'margin:12px 0 4px' }, mini('grau', [ico('share'), 'Als Text sichern'], () => backup(app)));
+  const el = show(h('.scr.seite', h('.kopf', btn('grau', ico('back'), () => app.home(), { 'aria-label': 'Zurück' }), h('h1.grow', 'Spielstände')), h('.roll', wolke, list, weitere, unten)));
+  const weg = (k, o) => async () => { if (await ask('Gespeichertes Spiel löschen?', `${place(k)}: ${label(o)}. Nur dieses eine Spiel verschwindet, auf allen deinen Geräten. Rang, Goldeicheln und alles andere bleiben.`, 'Löschen')) { store.put(k, null); draw(); } };
   const draw = () => {
     const g = store.loadGame(), s0 = store.game('s0'); clear(list).append(
       g ? card(g, 'Laufendes Spiel', mini('gruen', [ico('play'), 'Weiter'], () => app.resume(copy(g.S), g.me || 0, g.cp || null))) : empty('Laufendes Spiel', 'Gerade ist keins offen.', mini('gruen', 'Neues Spiel', () => app.maps())),
       ...SLOTS.map(k => { const o = store.game(k); return o ? card(o, place(k), [mini('gruen', 'Laden', () => load(app, k)), mini('grau', ico('x'), weg(k, o), { 'aria-label': 'Löschen', title: 'Löschen' })], o.ab ? 'Vom Spiel hier abgelegt' : '') : empty(place(k), 'Noch frei', g ? mini('blau', 'Hier sichern', () => { if (!store.put(k, g)) return full(); audio.play('setzen'); draw(); }) : null); }),
-      s0 ? card(s0, 'Sicherung', [mini('gruen', 'Laden', () => load(app, 's0')), mini('grau', ico('x'), weg('s0', s0), { 'aria-label': 'Löschen', title: 'Löschen' })], 'Es war kein Platz mehr frei') : ''); cloudCard(app, wolke);
+      s0 ? card(s0, 'Sicherung', [mini('gruen', 'Laden', () => load(app, 's0')), mini('grau', ico('x'), weg('s0', s0), { 'aria-label': 'Löschen', title: 'Löschen' })], 'Es war kein Platz mehr frei') : ''); cloudCard(app, wolke); mehrStaende(app, weitere);
   };
-  app.redraw = keys => { if (!el.isConnected) { app.redraw = null; return; } if (keys) draw(); else cloudCard(app, wolke); }; draw(); app.cloud.check(5000); return el;
+  app.redraw = keys => { if (!el.isConnected) { app.redraw = null; return; } if (keys) draw(); else { cloudCard(app, wolke); mehrStaende(app, weitere); } }; draw(); app.cloud.check(5000); return el;
 }
 
 // ---------- Cloud ----------
@@ -69,37 +70,88 @@ const STATE = {
 };
 const WHY = { netz: 'Keine Verbindung. Bist du mit dem Internet verbunden?', dienst: 'Der Online-Dienst antwortet nicht. Versuche es bitte später noch einmal.', nein: 'Der Cloud-Speicher ist noch nicht freigeschaltet. Dafür müssen in Firebase die neuen Regeln veröffentlicht werden.', voll: 'Der Speicher dieses Geräts ist voll.', weg: 'Diesen Spielstand gibt es nicht mehr.' };
 const why = e => { console.warn('Cloud:', e.code || '', e.message); audio.play('nein'); return WHY[e.code] || 'Das hat nicht geklappt. Bitte versuche es noch einmal.'; };
+const ONLINE = 'Dein Fortschritt und deine Spiele werden von selbst in der Cloud gesichert. Dafür musst du nichts tun.';
 function cloudCard(app, box) {
-  const c = app.cloud; if (!online()) { clear(box).append(h('h3', 'Cloud-Spielstand'), h('p.klein', 'Der Online-Dienst ist nicht eingerichtet. Deine Spielstände liegen nur auf diesem Gerät.')); return; }
-  const an = !!c.code, info = h('p.klein', { 'aria-live': 'polite' }, an ? (STATE[c.state] || STATE.ok)(c) : c.state === 'weg' ? 'Der Stand in der Cloud wurde auf einem anderen Gerät gelöscht. Hier ist noch alles da.' : 'Sichert Rang, Goldeicheln, Erfolge und Spiele von selbst in der Cloud. Mit deinem Speichercode spielst du auf jedem Gerät genau da weiter. Ohne Anmeldung, ohne E-Mail.');
-  const make = async e => { const b = e.currentTarget; b.disabled = true; info.textContent = 'Wird eingerichtet …'; try { await c.create(); audio.play('neu'); codeDialog(app, 1); } catch (x) { const t = why(x); cloudCard(app, box); box.querySelector('p').textContent = t; } };
-  clear(box).append(h('.row', ico(an && c.state === 'ok' ? 'wolkeok' : 'wolke'), h('.grow', h('h3', an ? 'Cloud-Spielstand ist an' : 'Cloud-Spielstand'), info)), h('.row.wrap.mitte', an ? [mini('blau', 'Speichercode zeigen', () => codeDialog(app)), mini('gruen', 'Jetzt abgleichen', () => c.sync({ pull: 1 })), mini('grau', 'Mehr', () => more(app))] : [mini('gruen', 'Einschalten', make), mini('blau', 'Ich habe einen Code', () => joinDialog(app))]));
+  const c = app.cloud, k = store.p.konto; if (!online()) { clear(box).append(h('h3', 'Cloud-Spielstand'), h('p.klein', 'Der Online-Dienst ist nicht eingerichtet. Deine Spielstände liegen nur auf diesem Gerät.')); return; }
+  const da = !!c.code, wart = !da && store.hat() && c.auto(), info = h('p.klein', { 'aria-live': 'polite' }, da || (wart && STATE[c.state]) ? (STATE[c.state] || STATE.ok)(c) : wart ? 'Wird gleich gesichert.' : ONLINE);
+  clear(box).append(h('.row', ico(da && c.state === 'ok' ? 'wolkeok' : 'wolke'), h('.grow', h('h3', k ? `Angemeldet als ${k.n}` : 'Dein Spielstand sichert sich von selbst'), info, k ? null : h('p.klein', 'Leg noch Name und Passwort fest. Damit holst du ihn auf jedes Gerät, auch wenn dieses hier verloren geht.'))),
+    h('.row.wrap.mitte', k ? [mini('blau', 'Jetzt sichern', () => c.sync({ pull: 1 }))] : [mini('gruen', 'Name und Passwort festlegen', () => kontoDialog(app)), mini('blau', 'Anmelden', () => loginDialog(app))], mini('grau', 'Mehr', () => more(app))));
 }
-function codeDialog(app, neu) {
-  const c = pretty(app.cloud.code), info = h('p.klein.mitte', { 'aria-live': 'polite' }, 'Gib ihn auf dem anderen Gerät unter „Spielstände“ ein, bei „Ich habe einen Code“.'), link = `${location.origin}${location.pathname}#stand=${app.cloud.code}`;
-  const d = dialog(neu ? 'Cloud-Spielstand ist an' : 'Dein Speichercode', [h('p.mitte', { style: 'margin:0' }, 'Dein Speichercode:'), h('.code.lang', c), info, h('p.klein', 'Schreib ihn dir auf: Geht dieses Gerät verloren, kommst du nur mit dem Code wieder an deinen Spielstand. Gib ihn nicht weiter. Wer ihn hat, kann deinen Spielstand laden, ändern und löschen.')], [btn('blau', 'Code kopieren', async () => { try { await navigator.clipboard.writeText(c); info.textContent = 'Kopiert!'; } catch (e) { info.textContent = 'Kopieren geht hier nicht. Bitte schreib den Code ab.'; } }), navigator.share ? btn('lila', [ico('share'), 'An mich schicken'], async () => { try { await navigator.share({ title: 'Glibberalarm: mein Spielstand', text: `Mein Speichercode: ${c}`, url: link }); } catch (e) { if (e.name !== 'AbortError') info.textContent = 'Teilen geht hier nicht. Kopiere den Code stattdessen.'; } }) : null, btn('gelb', 'Fertig', () => d.close())].filter(Boolean)); return d;
+/** Spielstände, zu denen dieses Gerät zurückwechseln kann */
+function mehrStaende(app, box) {
+  const l = app.cloud.andere; clear(box); if (!l.length || !online()) return;
+  const hin = e => async ev => { const b = ev.currentTarget; b.disabled = true; try { const f = await app.cloud.look(e.code); if (!f) throw Object.assign(new Error('weg'), { code: 'weg' }); await app.konto.verbinden(f, 1); audio.play('neu'); app.home(); app.toast(ico('wolkeok'), `Gewechselt: Rang ${rankOf(store.p.xp)}`); } catch (x) { hinweis('Wechseln', why(x)); b.disabled = false; } };
+  box.append(h('h2.zwi', 'Weitere Spielstände auf diesem Gerät'), h('.liste.staende', l.map(e => { const r = rankOf(+e.p.xp || 0), k = e.p.konto; return h('.card.stand', h('.leer', { style: 'opacity:1' }, ico('wolke')), h('.grow', h('h3', (k && k.n) || e.p.name || 'Ohne Namen'), h('.klein', `Rang ${r} · ${rankTitle(r)}`), h('.klein.leise', 'zuletzt ' + when(e.t))), h('.knopfe', mini('gruen', 'Wechseln', hin(e)), k ? mini('grau', 'Abmelden', () => abmelden(app, e)) : null)); })));
 }
-/** Code von einem anderen Gerät eingeben */
-export function joinDialog(app, code = '') {
-  const info = h('p.klein', { 'aria-live': 'polite' }, 'Du findest den Code auf dem anderen Gerät unter „Spielstände“, bei „Speichercode zeigen“.'), inp = h('input', { type: 'text', maxLength: 20, value: pretty(code), placeholder: 'ABCD-EFGH-JKLM', 'aria-label': 'Speichercode', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, className: 'codefeld', oninput: () => { const p = pretty(tidy(inp.value).slice(0, LEN)); if (inp.selectionStart === inp.value.length) inp.value = p; }, onkeydown: e => { if (e.key === 'Enter') go(); } });
-  let busy = 0; const go = async () => { if (busy) return; const c = tidy(inp.value); if (!valid(c)) { info.textContent = c.length === LEN ? 'Der Code enthält kein I, kein O, keine 0 und keine 1. Schau bitte noch einmal nach.' : 'Der Speichercode hat zwölf Zeichen.'; audio.play('nein'); return; } if (c === app.cloud.code) { info.textContent = 'Dieses Gerät ist schon mit dem Code verbunden.'; return; } busy = 1; info.textContent = 'Wird gesucht …'; try { const f = await app.cloud.look(c); if (!f) { info.textContent = 'Zu diesem Code gibt es keinen Spielstand.'; audio.play('nein'); return; } if (d.isConnected) { d.close(); found(app, f); } } catch (e) { info.textContent = why(e); } finally { busy = 0; } };
-  const d = dialog('Spielstand laden', [info, inp], [btn('grau', 'Abbrechen', () => d.close()), btn('gruen', 'Suchen', go)]); if (!code) inp.focus(); return d;
+const hinweis = (t, x) => { const d = dialog(t, h('p', x), [btn('gelb', 'Verstanden', () => d.close())]); return d; };
+
+// ---------- Anmelden ----------
+/** Passwortfeld mit Knopf zum Zeigen */
+function geheim(neu, label = 'Passwort') { const i = h('input', { type: 'password', name: 'password', maxLength: PASS[1], autocomplete: neu ? 'new-password' : 'current-password', 'aria-label': label }), z = mini('grau', 'Zeigen', () => { const v = i.type === 'password'; i.type = v ? 'text' : 'password'; z.textContent = v ? 'Verbergen' : 'Zeigen'; }); return [i, h('.feld', h('span', label), h('.grow', i), z)]; }
+const nameFeld = v => { const i = h('input', { type: 'text', name: 'username', maxLength: NAME[1], value: v, autocomplete: 'username', autocapitalize: 'words', spellcheck: false, 'aria-label': 'Name' }); return [i, h('.feld', h('span', 'Name'), h('.grow', i))]; };
+/** Fenster mit Eingabefeldern: tun(info) erledigt die Arbeit und liefert true, wenn das Fenster zugehen darf. Als Formular, damit der Browser anbieten kann, das Passwort zu merken */
+function formular(titel, oben, felder, ja, tun, unten = null) {
+  const info = h('p.klein', { 'aria-live': 'assertive', style: 'font-weight:700;min-height:1.35em' }); let busy = 0;
+  const go = async () => { if (busy) return; busy = 1; los.disabled = true; try { if (await tun(t => { info.textContent = t; }) && d.isConnected) d.close(); } catch (e) { info.textContent = e.code === 'vergeben' ? 'Diesen Namen gibt es schon. Nimm bitte einen anderen.' : why(e); } finally { busy = 0; los.disabled = false; } };
+  const los = btn('gruen', ja, go), d = dialog(titel, h('form.konto', { onsubmit: e => { e.preventDefault(); go(); } }, h('p.klein', oben), felder, info, unten ? h('p.klein', unten) : null, h('button', { type: 'submit', hidden: true })), [btn('grau', 'Abbrechen', () => d.close()), los]); return d;
 }
-function found(app, f) {
-  const p = parse(f.parts.p) || {}, r = rankOf(+p.xp || 0), n = ['g', 's0', ...SLOTS].filter(k => okGame(parse(f.parts[k]))).length, me = store.p, own = me.xp > 0 || ['g', 's0', ...SLOTS].some(k => store.game(k)), info = h('p.klein', { 'aria-live': 'polite' }, own ? 'Auf diesem Gerät gibt es schon Fortschritt. Beim Zusammenführen bleibt von beiden das Beste, nichts zählt doppelt.' : 'Ab jetzt bleiben beide Geräte von selbst auf demselben Stand.');
-  let busy = 0; const go = nur => async () => { if (busy) return; if (nur && own && !(await ask('Stand hier ersetzen?', `Rang ${rankOf(me.xp)} und alle Spiele auf diesem Gerät gehen dabei verloren.`, 'Ersetzen'))) return; busy = 1; info.textContent = 'Wird geladen …'; try { await app.cloud.join(f, nur); audio.play('neu'); d.close(); app.home(); app.toast(ico('wolkeok'), `Spielstand geladen: Rang ${rankOf(store.p.xp)}`); } catch (e) { info.textContent = why(e); busy = 0; } };
-  const d = dialog('Spielstand gefunden', [h('.card.row', ico('wolke'), h('.grow', h('h3', p.name || 'Ohne Namen'), h('.klein', `Rang ${r} · ${rankTitle(r)} · ${num(+p.acorns || 0)} ${+p.acorns === 1 ? 'Goldeichel' : 'Goldeicheln'}`), h('.klein.leise', [n ? `${n} ${n === 1 ? 'Spiel' : 'Spiele'}` : 'Keine offenen Spiele', f.t ? 'gesichert ' + when(f.t) : ''].filter(Boolean).join(' · ')))), info], own ? [btn('grau', 'Abbrechen', () => d.close()), btn('blau', 'Nur Cloud-Stand', go(1)), btn('gruen', 'Zusammenführen', go(0))] : [btn('grau', 'Abbrechen', () => d.close()), btn('gruen', 'Laden', go(1))]);
+const nein = (sag, t) => { sag(t); audio.play('nein'); return false; };
+export function kontoDialog(app) {
+  const [n, nf] = nameFeld(store.p.name), [p, pf] = geheim(1);
+  const d = formular('Name und Passwort', 'Damit meldest du dich auf jedem Gerät an und spielst genau da weiter. Eine E-Mail-Adresse brauchst du nicht.', [nf, pf], 'Festlegen', async sag => {
+    const x = passtName(n.value) || passtWort(p.value, n.value); if (x) return nein(sag, x); sag('Wird eingerichtet …'); await app.konto.anlegen(n.value, p.value); audio.play('neu'); app.toast(ico('wolkeok'), `Angemeldet als ${store.p.konto.n}`); return true;
+  }, 'Merk dir beides gut oder schreib es auf. Vergessen? Auf einem angemeldeten Gerät kannst du jederzeit ein neues Passwort festlegen.'); (n.value ? p : n).focus(); return d;
 }
-function more(app) {
-  const c = app.cloud, d = dialog('Cloud-Spielstand', h('.col.pm', btn('blau', 'Anderen Code eingeben', () => { d.close(); joinDialog(app); }), btn('gelb', 'Dieses Gerät trennen', async () => { if (!(await ask('Gerät trennen?', `Der Stand bleibt hier und in der Cloud, wird aber nicht mehr abgeglichen. Zum Wiederverbinden brauchst du den Code ${pretty(c.code)}.`, 'Trennen', 'Abbrechen', 'gelb'))) return; c.leave(); d.close(); }), btn('rot', 'In der Cloud löschen', async () => { if (!(await ask('In der Cloud löschen?', 'Der Stand verschwindet aus der Cloud, der Code gilt dann nicht mehr. Auf deinen Geräten bleibt alles erhalten.', 'Löschen'))) return; try { await c.erase(); d.close(); } catch (e) { info.textContent = why(e); } })), [btn('grau', 'Zurück', () => d.close())]), info = h('p.klein', { 'aria-live': 'polite' }, 'Gespeichert sind dein Spielname, dein Fortschritt und deine Spiele, sonst nichts.'); d.querySelector('.dlg-in').append(info);
+export function loginDialog(app) {
+  const [n, nf] = nameFeld(''), [p, pf] = geheim(0);
+  const d = formular('Anmelden', 'Mit dem Namen und dem Passwort, die du auf deinem anderen Gerät festgelegt hast.', [nf, pf], 'Anmelden', async sag => {
+    if (!glatt(n.value) || !p.value) return nein(sag, 'Bitte gib Name und Passwort ein.'); sag('Wird gesucht …'); const f = await app.konto.suchen(n.value, p.value); if (!f) return nein(sag, 'Name oder Passwort stimmt nicht.');
+    if (f.code === app.cloud.code) { if (!store.p.konto) app.konto.merken(f.konto); app.toast(ico('wolkeok'), 'Dieses Gerät ist schon mit diesem Spielstand verbunden.'); return true; } d.close(); found(app, f); return true;
+  }); n.focus(); return d;
+}
+function passDialog(app) {
+  const k = store.p.konto, [p, pf] = geheim(1, 'Neu'), n = h('input', { type: 'text', name: 'username', autocomplete: 'username', value: k.n, hidden: true });
+  const d = formular('Neues Passwort', `Für ${k.n}. Danach gilt nur noch das neue. Geräte, die schon angemeldet sind, bleiben es.`, [n, pf], 'Ändern', async sag => { const x = passtWort(p.value, k.n); if (x) return nein(sag, x); sag('Wird geändert …'); await app.konto.aendern(p.value); audio.play('neu'); app.toast(ico('wolkeok'), 'Das neue Passwort gilt.'); return true; }); p.focus(); return d;
+}
+/** Einen abgelegten Spielstand von diesem Gerät nehmen. Nur mit Passwort, damit sich niemand aussperrt */
+function abmelden(app, e) {
+  const k = e.p.konto, [p, pf] = geheim(0), n = h('input', { type: 'text', name: 'username', autocomplete: 'username', value: k.n, hidden: true });
+  const d = formular(`${k.n} abmelden`, 'Der Spielstand bleibt in der Cloud, nur dieses Gerät vergisst ihn. Zur Sicherheit brauchst du dafür das Passwort: Ohne es kämst du nicht mehr zurück.', [n, pf], 'Abmelden', async sag => { const f = await app.konto.suchen(k.n, p.value); if (!f || f.code !== e.code) return nein(sag, 'Das Passwort stimmt nicht.'); app.cloud.vergiss(e.code); if (app.redraw) app.redraw(); return true; }); p.focus(); return d;
+}
+const ERINNERT = 'glibberalarm.erinnert';
+/** im Menü ab Rang 5 einmal an Name und Passwort erinnern, danach alle zehn Ränge */
+export function erinnern(app) {
+  const r = rankOf(store.p.xp); if (store.p.konto || r < 5 || !online() || !app.cloud.auto()) return;
+  setTimeout(() => {
+    if (app.ses || app.net || topDialog() || store.p.konto || !document.querySelector('.scr.titel')) return; try { const v = +localStorage.getItem(ERINNERT) || 0; if (v && r < v + 10) return; localStorage.setItem(ERINNERT, r); } catch (e) { return; }
+    const d = dialog('Schütze deinen Spielstand', [h('p', `Dein Stand mit Rang ${r} wird ab jetzt von selbst in der Cloud gesichert.`), h('p.klein', 'Leg noch Name und Passwort fest. Dann kommst du von jedem Gerät an deinen Spielstand, auch wenn dieses hier verloren geht.')], [btn('grau', 'Später', () => d.close()), btn('gruen', 'Festlegen', () => { d.close(); kontoDialog(app); })]);
+  }, 1200);
 }
 
-// ---------- Text und Löschen ----------
-function backup(app) {
-  const ta = h('textarea', { rows: 4, 'aria-label': 'Fortschritt als Text', style: 'font-size:12px;word-break:break-all' }), info = h('p.klein', 'Eine Sicherung ganz ohne Internet: Bewahre den Text auf oder füge ihn auf einem anderen Gerät hier ein. Er enthält Rang, Goldeicheln, Medaillen und Erfolge, aber keine offenen Spiele.');
-  ta.value = store.export(); const d = dialog('Als Text sichern', [info, ta], [btn('grau', 'Zurück', () => d.close()), btn('blau', 'Kopieren', async () => { try { await navigator.clipboard.writeText(ta.value); info.textContent = 'Kopiert!'; } catch (e) { ta.select(); info.textContent = 'Bitte von Hand kopieren.'; } }), btn('gruen', 'Einfügen und laden', async () => { if (ta.value === store.export()) { info.textContent = 'Füge zuerst den Text vom anderen Gerät ein.'; return; } if (!(await ask('Fortschritt ersetzen?', `Der Fortschritt auf diesem Gerät wird überschrieben.${app.cloud.code ? ' Das gilt dann auch in der Cloud.' : ''}`, 'Ersetzen'))) return; if (store.import(ta.value)) { d.close(); app.apply(); app.home(); } else info.textContent = 'Dieser Text ist kein gültiger Spielstand.'; })]);
+/** Speichercode aus früheren Fassungen eingeben */
+export function joinDialog(app, code = '') {
+  const info = h('p.klein', { 'aria-live': 'polite' }, 'Für Spielstände von früher, als es statt Name und Passwort noch einen Code gab.'), inp = h('input', { type: 'text', maxLength: 20, value: pretty(code), placeholder: 'ABCD-EFGH-JKLM', 'aria-label': 'Speichercode', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, className: 'codefeld', oninput: () => { const p = pretty(tidy(inp.value).slice(0, LEN)); if (inp.selectionStart === inp.value.length) inp.value = p; }, onkeydown: e => { if (e.key === 'Enter') go(); } });
+  let busy = 0; const go = async () => { if (busy) return; const c = tidy(inp.value); if (!valid(c)) { info.textContent = c.length === LEN ? 'Der Code enthält kein I, kein O, keine 0 und keine 1. Schau bitte noch einmal nach.' : 'Der Speichercode hat zwölf Zeichen.'; audio.play('nein'); return; } if (c === app.cloud.code) { info.textContent = 'Dieses Gerät ist schon mit dem Code verbunden.'; return; } busy = 1; info.textContent = 'Wird gesucht …'; try { const f = await app.cloud.look(c); if (!f) { info.textContent = 'Zu diesem Code gibt es keinen Spielstand.'; audio.play('nein'); return; } if (d.isConnected) { d.close(); found(app, f); } } catch (e) { info.textContent = why(e); } finally { busy = 0; } };
+  const d = dialog('Speichercode eingeben', [info, inp], [btn('grau', 'Abbrechen', () => d.close()), btn('gruen', 'Suchen', go)]); if (!code) inp.focus(); return d;
 }
-function wipe(app) {
-  const c = app.cloud, info = h('p.klein', { 'aria-live': 'polite' }, c.code ? `Löschst du nur hier, holst du alles mit dem Code ${pretty(c.code)} zurück.` : ''), end = () => { store.reset(); d.close(); app.home(); };
-  const d = dialog('Wirklich alles löschen?', [h('p', 'Rang, Goldeicheln, Medaillen, Erfolge und alle gespeicherten Spiele gehen verloren.'), info], c.code ? [btn('grau', 'Abbrechen', () => d.close()), btn('gelb', 'Nur auf diesem Gerät', () => { c.leave(); end(); }), btn('rot', 'Auch in der Cloud', async () => { info.textContent = 'Wird gelöscht …'; try { await c.erase(); end(); } catch (e) { info.textContent = why(e) + ' Es wurde nichts gelöscht.'; } })] : [btn('grau', 'Abbrechen', () => d.close()), btn('rot', 'Alles löschen', end)]);
+function found(app, f) {
+  const p = parse(f.parts.p) || {}, r = rankOf(+p.xp || 0), n = ['g', 's0', ...SLOTS].filter(k => okGame(parse(f.parts[k]))).length, me = store.p, own = store.hat(), info = h('p.klein', { 'aria-live': 'polite' }, own ? `Auf diesem Gerät gibt es schon einen Spielstand mit Rang ${rankOf(me.xp)}. „Zusammenführen“ nimmt von beiden das Beste. „Wechseln“ lässt beide getrennt, der hiesige bleibt gesichert und steht dann ganz unten bei „Spielstände“.` : 'Ab jetzt bleiben alle deine Geräte von selbst auf demselben Stand.');
+  let busy = 0; const go = nur => async () => { if (busy) return; busy = 1; info.textContent = 'Wird geladen …'; try { await app.konto.verbinden(f, nur); audio.play('neu'); d.close(); app.home(); app.toast(ico('wolkeok'), `Spielstand geladen: Rang ${rankOf(store.p.xp)}`); } catch (e) { info.textContent = why(e); busy = 0; } };
+  const d = dialog('Spielstand gefunden', [h('.card.row', ico('wolke'), h('.grow', h('h3', (p.konto && p.konto.n) || (f.konto && f.konto.n) || p.name || 'Ohne Namen'), h('.klein', `Rang ${r} · ${rankTitle(r)} · ${num(+p.acorns || 0)} ${+p.acorns === 1 ? 'Goldeichel' : 'Goldeicheln'}`), h('.klein.leise', [n ? `${n} ${n === 1 ? 'Spiel' : 'Spiele'}` : 'Keine offenen Spiele', f.t ? 'gesichert ' + when(f.t) : ''].filter(Boolean).join(' · ')))), info], own ? [btn('grau', 'Abbrechen', () => d.close()), btn('blau', 'Wechseln', go(1)), btn('gruen', 'Zusammenführen', go(0))] : [btn('grau', 'Abbrechen', () => d.close()), btn('gruen', 'Laden', go(1))]);
+}
+function more(app) {
+  const k = store.p.konto, zu = f => () => { d.close(); f(app); };
+  const d = dialog('Cloud-Spielstand', [h('.col.pm', k ? btn('blau', 'Neues Passwort', zu(passDialog)) : null, k ? btn('blau', 'Anderer Name', zu(loginDialog)) : null, btn('holz', 'Alter Speichercode', zu(() => joinDialog(app))), store.hat() ? btn('gelb', 'Neuer Spielstand', zu(neuerStand)) : null), h('p.klein', 'Gesichert sind dein Spielname, dein Fortschritt und deine Spiele. Löschen lässt sich das im Spiel nicht, auch nicht aus Versehen.')], [btn('grau', 'Zurück', () => d.close())]);
+}
+/** von vorn anfangen, ohne dass der jetzige Stand verloren geht */
+async function neuerStand(app) {
+  if (!store.p.konto) { const d = dialog('Neuer Spielstand', h('p', 'Leg zuerst Name und Passwort für deinen jetzigen Spielstand fest. So kommst du sicher zu ihm zurück.'), [btn('grau', 'Abbrechen', () => d.close()), btn('gruen', 'Festlegen', () => { d.close(); kontoDialog(app); })]); return; }
+  if (!(await ask('Neuen Spielstand beginnen?', `Du fängst bei Rang 1 an. Dein jetziger Stand mit Rang ${rankOf(store.p.xp)} bleibt gesichert, unter „Spielstände“ wechselst du jederzeit zurück.`, 'Neu beginnen', 'Abbrechen', 'gelb'))) return;
+  try { await app.cloud.frei(() => store.reset()); app.apply(); app.home(); app.toast(ico('star'), 'Ein neuer Spielstand beginnt.'); } catch (e) { hinweis('Neuer Spielstand', why(e) + ' Es bleibt alles, wie es ist.'); }
+}
+
+// ---------- Als Text ----------
+function backup(app) {
+  const ta = h('textarea', { rows: 4, 'aria-label': 'Fortschritt als Text', style: 'font-size:12px;word-break:break-all' }), info = h('p.klein', { 'aria-live': 'polite' }, 'Eine Sicherung ganz ohne Internet: Bewahre den Text auf oder füge ihn auf einem anderen Gerät hier ein. Er enthält Rang, Goldeicheln, Medaillen und Erfolge, aber keine offenen Spiele. Beim Einfügen bleibt immer das Beste aus beiden Ständen.');
+  ta.value = store.export(); const d = dialog('Als Text sichern', [info, ta], [btn('grau', 'Zurück', () => d.close()), btn('blau', 'Kopieren', async () => { try { await navigator.clipboard.writeText(ta.value); info.textContent = 'Kopiert!'; } catch (e) { ta.select(); info.textContent = 'Bitte von Hand kopieren.'; } }), btn('gruen', 'Einfügen und laden', () => { if (ta.value === store.export()) { info.textContent = 'Füge zuerst den Text vom anderen Gerät ein.'; return; } if (store.import(ta.value)) { d.close(); app.apply(); app.home(); app.toast(ico('save'), `Übernommen: Rang ${rankOf(store.p.xp)}`); } else info.textContent = 'Dieser Text ist kein gültiger Spielstand.'; })]);
 }
