@@ -9,7 +9,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - 50, 70, 90 oder 110 Runden je nach Schwierigkeit
 - Heranzoomen mit zwei Fingern, Mausrad oder Lupe, um in dichten Gruppen den richtigen Turm zu treffen
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
-- Zu zweit online über einen Raumcode mit vier Buchstaben, mit längeren Runden in mehreren Schüben
+- Zu zweit online über einen Raumcode mit vier Buchstaben, mit längeren Runden in mehreren Schüben und doppeltem Gold
 - Rote Pfeile zeigen vor jeder Runde, aus welchen Eingängen die Glibber kommen
 - Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist
 - Fünf Speicherplätze, auch für Spiele zu zweit. Der Spielstand sichert sich von selbst in der Cloud und lässt sich im Spiel nicht löschen; mit Name und Passwort spielt man auf jedem Gerät weiter

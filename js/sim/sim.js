@@ -11,7 +11,7 @@ import { buildPath, pathAt, STEP } from './path.js';
 import { rnd, dsin, dcos, TAU, hashStr, bremsSumme, RESTTEMPO, RESTBOSS } from './math.js';
 
 export const TPS = 30;
-export const COOP_SHARE = 0.52;
+export const COOP_SHARE = 0.52, KOOP_GOLD = 2; // Anteil je Person am Gold fürs Platzen; zu zweit zählt dann alles verdiente Gold doppelt
 const ABSTAND = 6; // so viel Luft bleibt zwischen zwei Standflächen: Türme stehen einzeln erkennbar da, und es passen nicht beliebig viele auf eine Karte
 const GC = 80, GW = 17, GH = 10; // Suchgitter
 const tmp = { x: 0, y: 0 };
@@ -204,6 +204,11 @@ export class Sim {
   // ---------- Befehle ----------
   active() { return this.S.pl.filter(p => !p.gone).length; }
 
+  /** Zu zweit gibt es alles Gold doppelt: fürs Platzen, nach der Runde, aus Honig, Waldfest und Beutezug. Verkaufen und Verschenken zählen einfach, sonst ließe sich Gold vermehren */
+  mal() { return this.S.coop && this.active() > 1 ? KOOP_GOLD : 1; }
+  /** Gold, das ein Turm verdient */
+  verdient(t, g) { g *= this.mal(); this.S.pl[t.p].gold += g; return g; }
+
   cmd(c) {
     const S = this.S, p = c.p | 0, P = S.pl[p];
     if (!P || (P.gone && c.k !== 'back')) return;
@@ -362,7 +367,7 @@ export class Sim {
   /** Gold für geplatzte Schichten auszahlen. inc steht nicht im Spielstand und muss deshalb am Ende jedes Schrittes leer sein */
   pay() {
     if (!this.inc) return;
-    const S = this.S, n = this.active(), g = this.inc * this.goldRate() * this.gk * (S.coop && n > 1 ? COOP_SHARE : 1);
+    const S = this.S, m = this.mal(), g = this.inc * this.goldRate() * this.gk * (m > 1 ? COOP_SHARE * m : 1);
     for (const p of S.pl) if (!p.gone) p.gold += g;
     this.inc = 0;
   }
@@ -380,22 +385,22 @@ export class Sim {
   }
 
   endRound() {
-    const S = this.S, r = S.round, coop = S.coop && this.active() > 1;
+    const S = this.S, r = S.round, m = this.mal();
     S.pl.forEach((p, i) => {
       if (p.gone) return;
-      const b = Math.round((100 + r) * (coop ? 0.78 : 1)) + (p.pk.bonus || 0) * 12;
+      const b = (Math.round((100 + r) * (m > 1 ? 0.78 : 1)) + (p.pk.bonus || 0) * 12) * m;
       p.gold += b;
       this.emit('bonus', i, b);
     });
     for (const t of S.tw) {
       const s = this.st.get(t.id);
-      if (s.farm) { const left = s.farm.n - t.fm; if (left > 0) { S.pl[t.p].gold += left * s.farm.g; this.emit('gold', t.x, t.y, left * s.farm.g, t.p); t.fm = s.farm.n; } }
-      if (s.bonus) { S.pl[t.p].gold += s.bonus; this.emit('gold', t.x, t.y - 20, s.bonus, t.p); }
+      if (s.farm) { const left = s.farm.n - t.fm; if (left > 0) { this.emit('gold', t.x, t.y, this.verdient(t, left * s.farm.g), t.p); t.fm = s.farm.n; } }
+      if (s.bonus) this.emit('gold', t.x, t.y - 20, this.verdient(t, s.bonus), t.p);
     }
     S.tr = S.tr.filter(q => q.keep);
     S.sh = [];
     S.haste = 0;
-    this.emit('roundEnd', r, coop ? 1 : 0, S.lang ? waves(this.def) : 0);
+    this.emit('roundEnd', r, m > 1 ? 1 : 0, S.lang ? waves(this.def) : 0);
     S.round++;
     S.phase = 'build';
     if (r >= this.D.end && !S.free) { S.phase = 'won'; this.emit('won'); }
@@ -676,7 +681,7 @@ export class Sim {
       if (t.sn > T) continue;
       const s = this.st.get(t.id);
       if (!s) continue;
-      if (s.farm && S.phase === 'run' && t.fm < s.farm.n && (T + t.id * 13) % 75 === 0) { t.fm++; S.pl[t.p].gold += s.farm.g; this.emit('gold', t.x, t.y, s.farm.g, t.p); }
+      if (s.farm && S.phase === 'run' && t.fm < s.farm.n && (T + t.id * 13) % 75 === 0) { t.fm++; this.emit('gold', t.x, t.y, this.verdient(t, s.farm.g), t.p); }
       const v = wir * (t.bf > T ? t.bm : 1);
       let x = t.x, y = t.y;
       if (s.air) { airPos(t, s, T, tmp); x = tmp.x; y = tmp.y; }
@@ -1043,7 +1048,7 @@ export class Sim {
         if (e) { this.emit('drop', 'nuss', e.x, e.y); this.boom(e.x, e.y, 70, 20, 40, ALL, null, t.id, p, 'gnuss'); if (!e.dead) this.hit(e, 1160, ALL, null, t.id, p, null, 'gnuss'); }
         break;
       }
-      case 'beute': S.pl[p].gold += 900; this.emit('gold', t.x, t.y, 900, p); break;
+      case 'beute': this.emit('gold', t.x, t.y, this.verdient(t, 900), p); break;
       case 'winter': for (const e of list) { if (ENEMIES[e.t].boss) this.bremse(e, 0.4, T + 150, t.id, 0); else e.fz = T + 150; } break;
       case 'flut': for (const e of list) { const b = ENEMIES[e.t].boss; e.d = Math.max(0, e.d - (b ? 90 : 420)); this.hurt(e, 4, WU, t.id, p); } break;
       case 'dornen': {
