@@ -65,22 +65,25 @@ export function buildWorld(key, o = {}) {
   BW = FW + 2 * MARGIN; BH = FH + 2 * MARGIN; const th = { moos: THEMES[MAPS[key].theme].leaf[0].length ? THEMES[MAPS[key].theme].leaf[0] : ['#5cbf45', '#a5ea74'], ...THEMES[MAPS[key].theme] }, B0 = blocks(key), F = new Field(key), r = rand(hashStr(key)), G = new T.Group(), disp = [];
   const own = x => { disp.push(x); return x; };
   const mesh = (g, m, op = {}) => { const q = new T.Mesh(own(g), own(m)); q.castShadow = !!op.cast; q.receiveShadow = op.receive !== false; q.renderOrder = op.order || 0; G.add(q); return q; };
+  // Fester Boden, Schicht für Schicht von vorn nach hinten: So rechnet die Grafikkarte Licht und Schatten nur für das aus, was man sieht.
+  // Steht die Kamera still, holt view.js die fertigen Bildpunkte aus einem gemerkten Bild (m1) statt sie neu zu beleuchten (m0).
+  const bild = { value: null }, fest = [], fix = (q, ord, map) => { q.renderOrder = ord; q.layers.enable(1); fest.push({ q, m0: q.material, m1: own(new T.ShaderMaterial({ side: q.material.side, uniforms: { bild, map: { value: map || null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; }', fragmentShader: `uniform sampler2D bild; ${map ? 'uniform sampler2D map; varying vec2 vUv; ' : ''}void main(){ ${map ? 'if (texture2D(map, vUv).a <= .5) discard; ' : ''}gl_FragColor = vec4(texelFetch(bild, ivec2(gl_FragCoord.xy), 0).rgb, 1.); }` })) }); return q; };
   const flat = (y, w = BW, h = BH) => { const g = new T.PlaneGeometry(w, h); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); return g; };
 
   // Tischdecke, Buchdeckel, Seitenblock
-  const ct = own(tex(paintCloth(th.tuch), { rep: 1 })); ct.repeat.set(34, 34); const tb = mesh(flat(-46, 7000, 7000), new T.MeshLambertMaterial({ map: ct })); tb.position.z = -200;
+  const ct = own(tex(paintCloth(th.tuch), { rep: 1 })); ct.repeat.set(34, 34); const tb = mesh(flat(-46, 7000, 7000), new T.MeshLambertMaterial({ map: ct })); tb.position.z = -200; fix(tb, 9);
   const bb = new Build(1);
-  bb.add(new T.BoxGeometry(BW + 40, 9, BH + 44), mat(0, -41, 4), new T.Color(th.tuch).multiplyScalar(0.86).getStyle(), { hull: 1.4 }); mesh(bb.geometry(), toonMaterial(), { cast: 1 }); mesh(bb.geometry(), hullMaterial(2.2), { receive: false });
-  const pt = own(tex(pagesTex(), { rep: 1 })), pm = own(new T.MeshLambertMaterial({ map: pt })); { const h = 26, q = new T.Mesh(own(new T.BoxGeometry(BW + 10, h, BH + 10)), pm); q.position.set(0, -DEEP - h / 2 - 0.4, 0); q.castShadow = q.receiveShadow = true; G.add(q); }
+  bb.add(new T.BoxGeometry(BW + 40, 9, BH + 44), mat(0, -41, 4), new T.Color(th.tuch).multiplyScalar(0.86).getStyle(), { hull: 1.4 }); fix(mesh(bb.geometry(), toonMaterial(), { cast: 1 }), 8); fix(mesh(bb.geometry(), hullMaterial(2.2), { receive: false }), 8.5);
+  const pt = own(tex(pagesTex(), { rep: 1 })), pm = own(new T.MeshLambertMaterial({ map: pt })); { const h = 26, q = new T.Mesh(own(new T.BoxGeometry(BW + 10, h, BH + 10)), pm); q.position.set(0, -DEEP - h / 2 - 0.4, 0); q.castShadow = q.receiveShadow = true; G.add(q); fix(q, 7); }
 
   // Wegebene und Wiese mit Ausschnitt
-  mesh(flat(-DEEP), new T.MeshLambertMaterial({ map: own(tex(paintPath(key, th, BW, BH, MARGIN))) }));
-  const gt = own(tex(paintGround(key, th, F, BW, BH, MARGIN, CLEAR))); const gm = new T.MeshLambertMaterial({ map: gt, alphaTest: 0.5 }); gm.alphaToCoverage = true; gm.shadowSide = T.DoubleSide; mesh(flat(0), gm, { cast: 1 });
+  fix(mesh(flat(-DEEP), new T.MeshLambertMaterial({ map: own(tex(paintPath(key, th, BW, BH, MARGIN))) })), 4);
+  const gt = own(tex(paintGround(key, th, F, BW, BH, MARGIN, CLEAR))); const gm = new T.MeshLambertMaterial({ map: gt, alphaTest: 0.5 }); gm.alphaToCoverage = true; gm.shadowSide = T.DoubleSide; fix(mesh(flat(0), gm, { cast: 1 }), 1, gt);
   // Schnittkanten der Pappe
   const wp = [], wn = [], wc = [], wi = []; const c0 = new T.Color(PAPER), c1 = new T.Color(th.path[1]).lerp(new T.Color('#c8a878'), 0.3), ci = new T.Color(INK);
   const wall = (x0, y0, x1, y1, nx, ny) => { const b = wp.length / 3; for (const [X, Y] of [[x0, y0], [x1, y1]]) for (const [h, c] of [[-0.15, ci], [-1.3, ci], [-1.3, c0], [-DEEP * 0.55, c0], [-DEEP * 0.55, c1], [-DEEP - 0.5, c1]]) { wp.push(X - CX, h, Y - CY); wn.push(nx, 0, ny); { const L = 0.72 + 0.28 * Math.max(0, nx * -0.6 + ny * 0.7); wc.push(c.r * L, c.g * L, c.b * L * 1.04); } } for (let k = 0; k < 6; k += 2) wi.push(b + k, b + k + 1, b + 6 + k, b + 6 + k, b + k + 1, b + 7 + k); };
   F.contour(F.path, wall, 0.9); F.contour(F.water, wall, 0.9);
-  const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3)); wg.setAttribute('normal', new T.BufferAttribute(new Float32Array(wn), 3)); wg.setAttribute('color', new T.BufferAttribute(new Float32Array(wc), 3)); wg.setIndex(wi); mesh(wg, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), { receive: false });
+  const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3)); wg.setAttribute('normal', new T.BufferAttribute(new Float32Array(wn), 3)); wg.setAttribute('color', new T.BufferAttribute(new Float32Array(wc), 3)); wg.setIndex(wi); fix(mesh(wg, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), { receive: false }), 2);
 
   // Wasser / Lava
   const wet = B0.filter(b => b[0] === 'water' || b[0] === 'lava');
@@ -88,7 +91,7 @@ export function buildWorld(key, o = {}) {
     const p = [], C = F.C, st = 2; for (let j = 0; j < F.h - 1; j += st) for (let i = 0; i < F.w - 1; i += st) { let q = 99, l = -99; for (const [a, c] of [[0, 0], [st, 0], [0, st], [st, st]]) { const k = Math.min(F.h - 1, j + c) * F.w + Math.min(F.w - 1, i + a); q = Math.min(q, F.water[k]); l = Math.max(l, F.path[k]); } if (q > 1 || l < 4) continue;
       const x0 = i * C - BW / 2, z0 = j * C - BH / 2, x1 = Math.min(BW / 2, x0 + C * st), z1 = Math.min(BH / 2, z0 + C * st), y = -DEEP * 0.62; p.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0); }
     const g = own(new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3));
-    G.add(new T.Mesh(g, own(new T.ShaderMaterial({ uniforms: { a: { value: new T.Color(th.water[0]) }, b: { value: new T.Color(th.water[1]) }, uT: TIME, hot: { value: th.lava ? 1 : 0 } }, vertexShader: WATER_VS, fragmentShader: WATER_FS }))));
+    const wa = new T.Mesh(g, own(new T.ShaderMaterial({ uniforms: { a: { value: new T.Color(th.water[0]) }, b: { value: new T.Color(th.water[1]) }, uT: TIME, hot: { value: th.lava ? 1 : 0 } }, vertexShader: WATER_VS, fragmentShader: WATER_FS }))); wa.renderOrder = 3; wa.layers.enable(1); G.add(wa); // auch im gemerkten Bild, damit die Uferkante mit Wasser verläuft
   }
 
   // Modelle
@@ -129,18 +132,18 @@ export function buildWorld(key, o = {}) {
 
   // Picknickdecke und Kuchen
   const P0 = paths(key)[0], ex = P0.xs[P0.xs.length - 1] - CX, ez = P0.ys[P0.ys.length - 1] - CY;
-  const bg = new T.PlaneGeometry(92, 92, 10, 10); bg.rotateX(-Math.PI / 2); { const p = bg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 1.2 + 1.3 * Math.sin(p.getX(i) * 0.14) * Math.cos(p.getZ(i) * 0.12)); bg.computeVertexNormals(); } const bl = mesh(bg, new T.MeshLambertMaterial({ map: own(tex(blanketTex())) })); bl.position.set(ex, -DEEP + 0.6, ez); bl.rotation.y = 0.5;
+  const bg = new T.PlaneGeometry(92, 92, 10, 10); bg.rotateX(-Math.PI / 2); { const p = bg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 1.2 + 1.3 * Math.sin(p.getX(i) * 0.14) * Math.cos(p.getZ(i) * 0.12)); bg.computeVertexNormals(); } const bl = mesh(bg, new T.MeshLambertMaterial({ map: own(tex(blanketTex())) })); bl.position.set(ex, -DEEP + 0.6, ez); bl.rotation.y = 0.5; fix(bl, 0.5);
   const ck = new T.Group(); G.add(ck); let ckN = -1, ckG = null;
   const setCake = f => { const n = f >= 1 ? 8 : f <= 0 ? 0 : Math.max(1, Math.min(7, Math.ceil(f * 8))); if (n === ckN) return false; ckN = n; while (ck.children.length) ck.remove(ck.children[0]); if (ckG) ckG.dispose(); const b = new Build(2); cake(b, ex, -DEEP + 2, ez, n); ckG = b.geometry(); const a = new T.Mesh(ckG, tm); a.castShadow = true; a.receiveShadow = true; ck.add(a); ck.add(new T.Mesh(ckG, hm)); return true; };
   setCake(1);
 
   // Kulissen am hinteren Buchrand: erst der Himmel, davor drei Hügelreihen. Breiter als das Buch, damit oben kein Tisch zu sehen ist
   if (!o.noBack) {
-    const w = BW + 620, gr = mesh(flat(-27, w, 190), new T.MeshLambertMaterial({ color: th.back[1] })); gr.position.z = -BH / 2 - 101;
-    const sky = mesh(new T.PlaneGeometry(w, 620), new T.MeshBasicMaterial({ map: own(tex(paintSky(th, r, w, 620))), side: T.DoubleSide }), { receive: false }); sky.position.set(0, 620 / 2 - 44, -BH / 2 - 150);
-    for (let i = 0; i < 3; i++) { const g = new T.PlaneGeometry(w, 210), m = new T.MeshBasicMaterial({ map: own(tex(paintBack(th, i, r, w, 210))), alphaTest: 0.5, side: T.DoubleSide }); m.alphaToCoverage = true; const q = mesh(g, m, { receive: false }); q.position.set(0, 210 / 2 - 30, -BH / 2 - 12 - (2 - i) * 46); }
+    const w = BW + 620, gr = mesh(flat(-27, w, 190), new T.MeshLambertMaterial({ color: th.back[1] })); gr.position.z = -BH / 2 - 101; fix(gr, 5);
+    const sky = mesh(new T.PlaneGeometry(w, 620), new T.MeshBasicMaterial({ map: own(tex(paintSky(th, r, w, 620))), side: T.DoubleSide }), { receive: false }); sky.position.set(0, 620 / 2 - 44, -BH / 2 - 150); fix(sky, 6);
+    for (let i = 0; i < 3; i++) { const g = new T.PlaneGeometry(w, 210), m = new T.MeshBasicMaterial({ map: own(tex(paintBack(th, i, r, w, 210))), alphaTest: 0.5, side: T.DoubleSide }); m.alphaToCoverage = true; const q = mesh(g, m, { receive: false }); q.position.set(0, 210 / 2 - 30, -BH / 2 - 12 - (2 - i) * 46); fix(q, 4.8 - i * 0.2, m.map); }
   }
 
   const height = (x, y) => { const d = F.at(F.path, x, y); if (F.at(F.water, x, y) < 0) return -DEEP * 0.5; return d >= 1 ? 0 : d <= -4 ? -DEEP : -DEEP * (1 - (d + 4) / 5); };
-  return { group: G, key, turn: TURN, th, wet, height, setCake, end: [ex, ez], field: F, tick(t) { for (const [n, a, v] of spin) n.rotation[a] = t * v; }, dispose() { for (const d of disp) d.dispose(); if (ckG) ckG.dispose(); } };
+  return { group: G, key, turn: TURN, th, wet, height, setCake, bild, merk(an) { for (const f of fest) f.q.material = an ? f.m1 : f.m0; }, end: [ex, ez], field: F, tick(t) { for (const [n, a, v] of spin) n.rotation[a] = t * v; }, dispose() { for (const d of disp) d.dispose(); if (ckG) ckG.dispose(); } };
 }

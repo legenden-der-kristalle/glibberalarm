@@ -7,6 +7,8 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - 16 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
 - Zu zweit online über einen Raumcode mit vier Buchstaben, mit längeren Runden in mehreren Schüben
+- Rote Pfeile zeigen vor jeder Runde, aus welchen Eingängen die Glibber kommen
+- Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist
 - Fünf Speicherplätze, auch für Spiele zu zweit, und auf Wunsch ein Cloud-Spielstand für mehrere Geräte
 - Keine Käufe, keine Werbung, kein Tracking. Alles wird erspielt.
 

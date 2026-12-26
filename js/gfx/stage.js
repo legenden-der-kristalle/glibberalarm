@@ -12,7 +12,7 @@ export class Stage {
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(FOV, 16 / 9, 300, 12000);
     const amb = this.amb = new T.HemisphereLight(0xffffff, 0xffffff, 1); this.scene.add(amb);
     const sun = this.sun = new T.DirectionalLight(0xffffff, 1); sun.position.set(-620, 900, 330); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.6; sun.shadow.radius = 1.6; this.scene.add(sun, sun.target); this.lamp();
+    sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.6; sun.shadow.radius = 1.6; this.scene.add(sun, sun.target); for (const l of [amb, sun]) l.layers.enable(1); this.lamp(); // Ebene 1: gemerkter Boden, siehe view.js
     this.mood(false); this.tilt = 0.93; this.sky = 60; this.sway = [0, 0]; this.zoom = 1; this.shake = 0; this.w = this.h = 1;
     this.up = new T.Vector3(0, 1, 0); this.ray = new T.Raycaster(); this.v2 = new T.Vector2(); this.plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   }

@@ -1,6 +1,6 @@
 // Startpunkt: lädt Schriften, baut die Bühne auf und verbindet Menüs, Spiel und Netz.
 import { frames } from './ui/icons.js';
-import { h, closeDialogs, dialog, btn, ico, ask } from './ui/dom.js';
+import { h, closeDialogs, dialog, topDialog, btn, ico, ask } from './ui/dom.js';
 import * as scr from './ui/screens.js';
 import { View } from './gfx/view.js';
 import { Session, SoloDriver } from './app/session.js';
@@ -16,7 +16,7 @@ import { MAP_ORDER } from './data/maps.js';
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const app = window.glibberalarm = {
-  cv: null, view: null, ses: null, demo: null, scale: 1,
+  cv: null, view: null, ses: null, demo: null, scale: 1, neu: 0, wipp: null, // neu: so viele Bilder auch hinter Menüs noch zeichnen
   // ---------- Grafik ----------
   makeView() {
     const old = this.cv, cv = h('canvas#cv'); if (old) old.replaceWith(cv); else document.body.prepend(cv); this.cv = cv; const s = store.p.set, low = s.q === 'spar' || (navigator.deviceMemory && navigator.deviceMemory < 4);
@@ -26,7 +26,7 @@ const app = window.glibberalarm = {
   /** nach verlorenem Grafikkontext alles neu aufbauen, das Spiel läuft danach weiter */
   rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link, cp: s.cp }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); const n = this.ses = new Session(this, o); n.xp = s.xp; n.tally.leak = s.tally.leak; if (s.link) s.link.ses = n; } else { this.makeView(); this.startDemo(); } },
   resize() {
-    const w = innerWidth, hh = innerHeight, s = store.p.set.q; if (!this.view || !w || !hh) return; let d = Math.min(devicePixelRatio || 1, 2); const lim = s === 'spar' ? 0.9e6 : s === 'hoch' ? 5e6 : 2.8e6; d = Math.min(d, Math.sqrt(lim / (w * hh))) * (s === 'auto' ? this.scale : 1);
+    const w = innerWidth, hh = innerHeight, s = store.p.set.q; if (!this.view || !w || !hh) return; this.neu = 4; if (this.ses) this.ses.zeig = 4; let d = Math.min(devicePixelRatio || 1, 2); const lim = s === 'spar' ? 0.9e6 : s === 'hoch' ? 5e6 : 2.8e6; d = Math.min(d, Math.sqrt(lim / (w * hh))) * (s === 'auto' ? this.scale : 1);
     this.view.turn(hh > w); this.view.stage.pad = [4, 4, 4, 4]; this.view.stage.size(w, hh, Math.max(0.5, d)); if (this.ses) this.ses.layout(); else this.view.stage.fit(hh > w ? [-w * 0.12, hh * 0.02, -w * 0.12, 0] : [-w * 0.03, -hh * 0.05, -w * 0.03, -hh * 0.09]);
   },
   apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
@@ -63,14 +63,23 @@ store.on = () => { if (online()) app.cloud.touch(); };
 addEventListener('online', () => app.cloud.check(0));
 
 // ---------- Bildtakt mit Stromsparen ----------
-let last = 0, slow = 0, sec = 0;
+// Gezeichnet wird nur, was sich bewegt und zu sehen ist: Runde 60, Bau und Titelbild 30, angehalten oder verdeckt gar nicht.
+// Dazwischen schläft der Takt, eine Berührung weckt ihn sofort.
+let last = 0, vor = 0, slow = 0, sec = 0, rid = 0, wart = 0, regung = 0, doest = 0; const sanft = matchMedia('(prefers-reduced-motion: reduce)');
+const bitte = () => { if (!rid) rid = requestAnimationFrame(loop); }, spaeter = ms => { clearTimeout(wart); wart = 0; if (ms > 8) wart = setTimeout(() => { wart = 0; bitte(); }, ms); else bitte(); };
+const verdeckt = () => scr.verdeckt() || !!topDialog();
+function takt() { if (app.ses) return app.ses.fps; if (app.neu > 0) return 30; const r = app.ruhe; return verdeckt() || r > 180 ? (app.net ? 8 : 2) : r > 60 ? 15 : 30; }
 function loop(now) {
-  requestAnimationFrame(loop); const fps = app.ses ? app.ses.fps : 30, dt = (now - last) / 1000; if (dt < 1 / fps - 0.004 || app.lost) return; last = now; const d = Math.min(dt, 0.25);
-  if (app.ses) app.ses.frame(d); else if (app.demo) app.demo.frame(Math.min(d, 0.1)); if (app.net) app.net.frame();
+  rid = 0; const fps = takt(), dt = (now - last) / 1000, soll = 1 / fps; if (app.lost) return spaeter(250); if (dt < soll - 0.004) return spaeter((soll - dt) * 1000 - 12); last = now; const d = Math.min(dt, 0.25);
+  if (app.ses) app.ses.frame(d); else if (app.demo && (app.neu > 0 || fps > 8)) { if (app.neu > 0) app.neu--; app.demo.frame(Math.min(d, 0.1)); if (app.wipp && !sanft.matches) { const k = (1 - Math.cos(now * 0.0012566)) / 2; app.wipp.style.transform = `rotate(${(-k).toFixed(3)}deg) translateY(${(5 * k).toFixed(2)}px)`; } }
+  if (app.net) app.net.frame();
   if (document.visibilityState === 'visible' && app.ses) { sec += d; if (sec > 5) { store.p.st.time += sec; sec = 0; } }
-  if (store.p.set.q === 'auto' && app.ses && fps === 60) { if (dt > 1 / 42) slow += dt; else slow = Math.max(0, slow - dt * 0.5); if (slow > 2.5 && app.scale > 0.6) { app.scale *= 0.85; slow = 0; app.resize(); } } // auf schwachen Geräten etwas gröber rechnen statt ruckeln
+  if (store.p.set.q === 'auto' && app.ses && fps === 60 && vor === 60) { if (dt > 1 / 42) slow += dt; else slow = Math.max(0, slow - dt * 0.5); if (slow > 2.5 && app.scale > 0.6) { app.scale *= 0.85; slow = 0; app.resize(); } } // auf schwachen Geräten etwas gröber rechnen statt ruckeln
+  if (!doest && !app.net && app.ruhe > 180 && (!app.ses || app.ses.S.paused)) { doest = 1; audio.sleep(1); } vor = fps; spaeter(1000 / takt() - (performance.now() - now) - 12);
 }
-document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); } else app.cloud.check(); audio.sleep(!v); last = performance.now(); });
+const wecken = () => { regung = performance.now(); if (doest) { doest = 0; audio.sleep(0); } if (wart) { clearTimeout(wart); wart = 0; bitte(); } };
+Object.defineProperty(app, 'ruhe', { configurable: true, get: () => (performance.now() - regung) / 1000 }); for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'wheel']) addEventListener(k, wecken, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); } else app.cloud.check(); audio.sleep(!v); doest = 0; last = regung = performance.now(); app.neu = 4; if (app.ses) app.ses.zeig = 4; });
 addEventListener('pagehide', () => { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); });
 let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => app.resize(), 60); }); addEventListener('orientationchange', () => setTimeout(() => app.resize(), 250));
 addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true); addEventListener('beforeinstallprompt', e => { e.preventDefault(); app.ip = e; });
@@ -86,7 +95,7 @@ async function offline() {
 async function boot() {
   store.load(); const s = store.p.set; audio.vol(s.sound, s.music); const F = document.fonts; await Promise.all([F.load('900 40px "Londrina Solid"', 'Aä1'), F.load('400 20px "Londrina Solid"', 'A'), F.load('600 20px Grandstander', 'Aä1')]).catch(() => {});
   frames(); try { app.makeView(); } catch (e) { $('laden').remove(); dialog('Keine 3D-Grafik', h('p', 'Dieses Gerät oder dieser Browser stellt gerade kein WebGL 2 bereit. Bitte aktualisiere den Browser oder schließe andere Programme und lade die Seite neu.'), [btn('gelb', 'Neu laden', () => location.reload())], { fest: 1 }); console.error(e); return; }
-  app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } requestAnimationFrame(t => { last = t; loop(t); }); app.ready = 1;
+  app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } wecken(); bitte(); app.ready = 1;
   const r = q.get('raum'); if (r) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]raum=[^&]*/, '').replace(/^&/, '?')); app.online(r.toUpperCase().slice(0, 4)); }
   const st = /^#stand=([\w-]+)$/.exec(location.hash); if (st) { history.replaceState(null, '', location.pathname + location.search); if (online() && tidy(st[1]) !== app.cloud.code) joinDialog(app, tidy(st[1])); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || q.has('sw'))) offline();

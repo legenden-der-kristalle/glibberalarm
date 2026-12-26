@@ -16,6 +16,8 @@ import { klasse } from '../data/schule.js';
 const ui = () => document.getElementById('ui');
 let cur = null;
 export function show(el) { if (cur) cur.remove(); cur = el; if (el) ui().append(el); return el; }
+/** liegt eine Menüseite über dem Bild? Dann steht die Szene dahinter still */
+export const verdeckt = () => !!cur && cur.isConnected && cur.classList.contains('seite');
 const LV = { 'Anfänger': 1, 'Fortgeschritten': 2, 'Schwierig': 3, 'Experte': 4 };
 const head = (t, back, ...x) => h('.kopf', btn('grau', ico('back'), back, { 'aria-label': 'Zurück' }), h('h1.grow', t), x);
 const acorns = () => h('.pill', { title: 'Goldeicheln' }, ico('acorn'), num(store.p.acorns));
@@ -29,7 +31,7 @@ export function title(app) {
   const open = [btn('holz', [ico('house'), 'Baumhaus'], () => perks(app, !free && lern ? 1 : 0)), btn('rot', [ico('book'), 'Waldbuch'], () => book(app)), btn('lila', [ico('cup'), 'Erfolge'], () => awards(app)), btn('blau', [ico('save'), 'Spielstände'], () => saves(app))];
   if (free || lern) open[0].append(ico('star'));
   setTimeout(() => updateHint(app), 0); return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns(), btn('grau', ico('gear'), () => settings(app), { 'aria-label': 'Einstellungen', title: 'Einstellungen', className: 'btn grau mini zahn' })),
-    h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
+    app.wipp = h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
     h('.row.wrap.mitte.grosse' + (sv ? '.drei' : ''), sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde\u00a0${sv.S.round}`)], () => app.resume(sv.S, sv.me || 0, sv.cp)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', 'duo', 'Zu zweit', () => app.online())), h('.neben', open)));
 }
 
@@ -67,6 +69,7 @@ const line = (i, t, d) => h('.card', typeof i === 'string' ? pic(i) : i, h('.gro
 const PAGES = {
   anl: () => h('.liste', [
     line('i:cake', 'Worum geht es?', 'Die Glibber wollen den Picknickkuchen. Jeder Glibber, der ankommt, frisst so viele Stücke, wie er Schichten hat. Ist der Kuchen weg, ist das Spiel vorbei.'),
+    line('b:nadel', 'Woher kommen sie?', 'Vor jeder Runde laufen rote Pfeile von jedem Eingang los, darüber steckt eine rote Nadel. Manche Karten haben zwei oder drei Eingänge, dann kommen die Glibber abwechselnd aus allen.'),
     line('h:igel', 'Aufstellen', 'Zieh ein Tier aus dem Laden auf die Karte. Oder tippe es an und dann auf den Platz. Kurven sind besonders gut, dort bleiben die Glibber lange in Reichweite.'),
     line('i:leaf', 'Ausbauen', 'Jeder Turm hat zwei Wege mit je vier Stufen. Ein Weg geht bis Stufe 4, der andere dann nur bis Stufe 2. Stufe 4 bringt oft eine Fähigkeit.'),
     line('i:bolt', 'Fähigkeiten', 'Sie wirken nur, solange eine Runde läuft. Dann wird aus „Los!“ der Knopf „Fähigkeiten“: Er zeigt sie im Laden an, und noch ein Tipp bringt die Türme zurück. So verdecken sie nichts auf der Karte.'),

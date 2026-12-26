@@ -124,6 +124,7 @@ export class View {
     { const b = new Build(3); b.add(ball(1), mat(0, 0, 0, 0, 0, 0, 3.4), '#c42f45', { top: '#ff7d84', hull: 0.8 }); this.berry = new Inst(sc, b, 2600, tm, hm); }
     { const b = new Build(3); b.add(blob(4, 0.12), mat(0, 1, 0, 0, 0, 0, 13, 4.6, 11), '#6b4030', { top: '#a06c46' }); for (let i = 0; i < 7; i++) { const a = i / 7 * P2 + 0.3, q = i % 2 ? 9 : 5; b.add(cone(2.5, 13, 5), mat(cos(a) * q, 6.5, sin(a) * q * 0.85, sin(a) * 0.5, 0, -cos(a) * 0.5), '#5b6b48', { top: '#e8f0c0', hull: 0.8 }); } this.trap = new Inst(sc, b, 320, tm, hm); }
     { const b = new Build(3); const g = new T.CylinderGeometry(10, 10, 46, 14); g.rotateX(PI / 2); b.add(g, mat(0, 0, 0), '#9a6236'); for (const e of [-1, 1]) { const c = new T.CylinderGeometry(8.2, 8.2, 1, 14); c.rotateX(PI / 2); b.add(c, mat(0, 0, e * 23.1), '#f0cf96', { hull: 0.3 }); const d = new T.TorusGeometry(4.4, 0.7, 4, 12); b.add(d, mat(0, 0, e * 23.7), '#a9713f', { hull: 0 }); } for (let i = 0; i < 5; i++) { const a = i * 1.256; b.add(new T.BoxGeometry(1.8, 1.8, 40), mat(cos(a) * 9.8, sin(a) * 9.8, 0, 0, 0, a), '#6b3f24', { hull: 0 }); } this.logs = new Inst(sc, b, 90, tm, hm); }
+    this.tore = 0; this.torA = 1; this.tor = []; this.lage = new Float64Array(37); this.lage2 = new Float64Array(37); this.merkt = 0; this.merkP = 1; this.merkAus = 0; this.merkT = new T.Texture(); // gemerkter Boden, siehe boden()
     this.fx = []; this.part = []; this.pud = []; this.beam = []; this.txt = []; this.lat = []; this.ghosts = [];
     this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
     this.m4 = new T.Matrix4(); this.qt = new T.Quaternion(); this.eu = new T.Euler(); this.v1 = new T.Vector3(); this.v2 = new T.Vector3(); this.cols = PCOL.map(c => new T.Color(c)); this.neutral = new T.Color('#e8c48c');
@@ -178,7 +179,7 @@ export class View {
   setMap(key) {
     if (this.world && this.world.key === key && this.world.turn === TURN) return this.reset();
     if (this.world) { this.stage.scene.remove(this.world.group); this.world.dispose(); }
-    this.world = buildWorld(key); this.stage.scene.add(this.world.group); this.stage.mood(this.world.th.dark); this.amb0 = this.stage.amb.intensity; this.sun0 = this.stage.sun.intensity; this.reset();
+    this.world = buildWorld(key); this.world.nr = this.wnr = (this.wnr || 0) + 1; this.tor = paths(key).map(p => { let k = 0; while (k < p.xs.length - 80 && (p.xs[k] < 4 || p.xs[k] > FW - 4 || p.ys[k] < 4 || p.ys[k] > FH - 4)) k++; return { k, xs: p.xs, ys: p.ys }; }); this.stage.scene.add(this.world.group); this.stage.mood(this.world.th.dark); this.amb0 = this.stage.amb.intensity; this.sun0 = this.stage.sun.intensity; this.reset();
   }
   /** Hochformat: Buch gedreht aufschlagen. Das Spiel läuft dabei weiter, nur die Welt wird neu gebaut */
   turn(on) { if (!!on === !!TURN) return; const { sel, place } = this; setTurn(on); this.stage.lamp(); if (this.world) { this.setMap(this.world.key); this.sel = sel; this.place = place; } }
@@ -223,6 +224,7 @@ export class View {
       case 'roar': F.shake(12); F.decal('welle', e[1], e[2], 0.6, 0.7, { gr: 6, u: 1, r: 0 }); F.decal('ring', e[1], e[2], 0.5, 0.9, { gr: 5, u: 1, d: 0.12, r: 0 }); break;
       case 'boss': F.shake(10); break;
       case 'bossDead': { const E = ENEMIES[e[1]], R = E.r / 40; F.shake(20); for (let i = 0; i < 8; i++) F.later(i * 0.07, () => { const a = rnd() * P2, q = rnd() * E.r; F.anim(i % 2 ? '*glibber' : '#' + e[1], e[2] + cos(a) * q, e[3] + sin(a) * q, 20 + rnd() * E.r, 0.9 * R, { fps: 14 }); }); F.spray('#' + e[1], e[2], e[3], 40, 40, 260, 330, { s: 1.5, l: 1.2, dec: e[1] }); for (let i = 0; i < 10; i++) F.decal('#' + e[1] + '.' + i % 2, e[2] + (rnd() - 0.5) * E.r * 2.6, e[3] + (rnd() - 0.5) * E.r * 1.6, 1 + rnd() * R, 14, { d: rnd() * 0.4 }); break; }
+      case 'wave': F.torA = 1.5; break;
       case 'ping': F.decal('ring', e[2], e[3], 0.2, 0.8, { gr: 1.4, u: 1, r: 0 }); F.decal('ring', e[2], e[3], 0.1, 0.9, { gr: 1.1, u: 1, d: 0.25, r: 0 }); F.ghosts.push({ bit: 'pfeil', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 90, h1: 34, t: 0, l: 1.6, s: 1.6, bounce: 1, flip: 1 }); break;
     }
   }
@@ -335,25 +337,41 @@ export class View {
   }
 
   // ---------- Bild zusammensetzen ----------
-  /** a = Anteil zwischen zwei Simulationsschritten, dt = vergangene Zeit in s, sp = Spieltempo (0 = Pause) */
+  /** noch nicht fertig gemalte Figuren? */
+  get offen() { return this.todo.length + this.warm.length > 0; }
+  /** a = Anteil zwischen zwei Simulationsschritten, dt = vergangene Zeit in s, sp = Spieltempo (0 = verloren: nur die Landschaft bewegt sich noch, -1 = alles steht) */
   draw(sim, a, dt, sp = 1) {
-    sim = seenSim(sim, 1); const S = sim.S, F = this, st = F.stage, g = dt * min(3, max(sp, 0)); F.now += g; TIME.value += sp ? dt : dt * 0.3; F.tick++; F.bob = TIME.value;
+    TIME.value += sp > 0 ? dt : sp < 0 ? 0 : dt * 0.3; sp = max(sp, 0); sim = seenSim(sim, 1); const S = sim.S, F = this, st = F.stage, g = dt * min(3, sp); F.now += g; F.tick++; F.bob = TIME.value;
     // Malzeit je Bild: im Kampf höchstens ein neues Bild und auf langsamen Geräten nicht in jedem Durchgang; nach dem Laden eines Spiels einmal mehr
     const ernst = sp && S.phase === 'run'; F.budget = !ernst ? 7 : F.tick % clamp(Math.ceil(F.pms / 6), 1, 4) ? 0 : 1; F.soon = F.fresh ? 220 : 14; F.fresh = 0;
     if (F.lat.length) { const due = F.lat.filter(l => l[0] <= F.now); if (due.length) { F.lat = F.lat.filter(l => l[0] > F.now); for (const l of due) l[1](); } }
     st.shake *= Math.pow(0.0016, dt); if (st.shake < 0.3) st.shake = 0;
-    F.par[0] += (F.parT[0] - F.par[0]) * min(1, dt * 3); F.par[1] += (F.parT[1] - F.par[1]) * min(1, dt * 3); st.sway[0] = F.q.sway ? F.par[0] * 0.035 : 0; st.sway[1] = F.q.sway ? F.par[1] * 0.02 : 0;
+    for (const i of [0, 1]) { const q = F.parT[i] - F.par[i]; F.par[i] = abs(q) < 0.002 ? F.parT[i] : F.par[i] + q * min(1, dt * 3); } st.sway[0] = F.q.sway ? F.par[0] * 0.035 : 0; st.sway[1] = F.q.sway ? F.par[1] * 0.02 : 0;
     F.dim = max(0, F.dim - g); const dm = 1 - min(1, F.dim * 3) * 0.55; st.amb.intensity = F.amb0 * dm; st.sun.intensity = F.sun0 * dm;
     if (F.world.setCake(S.maxLives > 1 ? S.lives / S.maxLives : S.lives > 0 ? 1 : 0)) F.dirty = 1;
     const wechsel = F.moving; for (const b of wechsel) b.begin();
-    F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a); F.fxDraw(g, sp); F.lifeDraw(); F.placeDraw(sim);
+    F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a); F.fxDraw(g, sp); F.lifeDraw(); F.torDraw(S, g); F.placeDraw(sim);
     for (const b of wechsel) b.end(); if (!ernst || !S.en.length) F.ahead(S);
     if (F.warm.length && F.budget > 0 && !F.todo.length) { const t = performance.now(); while (F.warm.length && performance.now() - t < 5) { F.budget = 9; F.warm.shift()(); } }
     F.hero.flush(); F.fxa.flush(); F.boss.flush();
     st.place(); F.world.tick(TIME.value); for (const b of [F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air]) b.u.uUp.value.copy(st.up);
     if (F.skip) return;
-    if (F.dirty) { F.dirty = 0; st.shadows(); }
-    st.r.render(st.scene, st.cam);
+    if (F.dirty) { F.dirty = 0; st.shadows(); F.merkt = 0; }
+    F.world.merk(F.boden()); st.r.render(st.scene, st.cam);
+  }
+  /**
+   * Der Boden ist der teuerste Teil des Bildes und ändert sich fast nie. Steht die Kamera still, wird er einmal gezeichnet und gemerkt.
+   * Bei Wackeln, gedimmtem Licht oder neuem Schatten rechnet das nächste Bild ihn wieder frisch; das Ergebnis ist in beiden Fällen dasselbe.
+   */
+  boden() {
+    const F = this, st = F.stage, r = st.r, L = F.lage, N = F.lage2, a = st.cam.matrixWorld.elements, b = st.cam.projectionMatrix.elements, cv = r.domElement; let ruhig = 1, gleich = F.merkt; if (F.merkAus) return 0;
+    const v = (i, x) => { if (L[i] !== x) { L[i] = x; ruhig = 0; } if (N[i] !== x) gleich = 0; }; for (let i = 0; i < 16; i++) { v(i, a[i]); v(i + 16, b[i]); } v(32, cv.width); v(33, cv.height); v(34, st.amb.intensity); v(35, st.sun.intensity); v(36, F.world.nr);
+    if (gleich) return 1; if (!ruhig || r.shadowMap.needsUpdate) return 0;
+    const gl = r.getContext(), p = r.properties.get(F.merkT); F.world.merk(0); st.cam.layers.set(1); r.render(st.scene, st.cam); st.cam.layers.set(0);
+    if (!p.__webglTexture) { p.__webglTexture = F.merkG = gl.createTexture(); p.__webglInit = true; }
+    if (F.merkP) gl.getError(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, F.merkG); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, cv.width, cv.height, 0); for (const [k, w] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, w);
+    if (F.merkP) { F.merkP = 0; if (gl.getError()) F.merkAus = 1; } r.resetState(); if (F.merkAus) return 0;
+    F.world.bild.value = F.merkT; N.set(L); F.merkt = 1; return 1;
   }
   inst(I, x, h, y, rx, ry, rz, s, col, sy) { this.qt.setFromEuler(this.eu.set(rx, ry, rz)); this.v1.set(x - CX, h, y - CY); this.v2.set(s, sy === undefined ? s : sy, s); I.add(this.m4.compose(this.v1, this.qt, this.v2), col); }
 
@@ -551,6 +569,21 @@ export class View {
     }
   }
   /** Platzhalter beim Setzen eines Turms: place = {t, x, y, ok, r, es} */
+  /** Eingänge in Feldkoordinaten, dazu das Wegstück, auf dem die Pfeile laufen */
+  torOrte() { const l = []; for (const p of this.tor) for (const d of [0, 64, 140]) { const k = min(p.k + (d >> 2), p.xs.length - 1); l.push(toField(p.xs[k], p.ys[k])); } return l; }
+  /** Wo kommen die Glibber heraus? In der Bauphase laufen rote Pfeile vom Eingang los, über dem Weg steckt eine Nadel. In der Runde verblasst beides, vor jedem Schub leuchtet es noch einmal auf */
+  torDraw(S, g) {
+    const F = this, bau = S.phase === 'build'; if (!F.tore) return; F.torA = bau ? min(1, F.torA + g * 3) : max(0, F.torA - g * 0.45); const A = min(1, F.torA); if (A < 0.02) return;
+    const n = 5, u = F.bob % 1, o = F.decImg('lauf', 1), na = F.bitImg('nadel');
+    F.tor.forEach((p, j) => {
+      const at = d => min(p.k + floor(d / 4), p.xs.length - 4);
+      for (let i = 0; i < n; i++) {
+        const q = i + u, k = at(10 + q * 46), x = p.xs[k], y = p.ys[k]; let doppelt = 0; for (let z = 0; z < j; z++) { const w = F.tor[z], m = min(w.k + k - p.k, w.xs.length - 1); if (hypot(w.xs[m] - x, w.ys[m] - y) < 18) doppelt = 1; } if (doppelt) continue; // zwei Wege aus demselben Tor
+        F.dec.put(o, x - CX, F.hgt(x, y) + 1.4, y - CY, 0.42, 0.42, 1, atan2(-(p.xs[k + 3] - p.xs[max(0, k - 3)]), -(p.ys[k + 3] - p.ys[max(0, k - 3)])), A * min(1, q * 1.6, (n - q) * 0.8), 0);
+      }
+      if (na && !F.tor.slice(0, j).some(w => hypot(w.xs[w.k] - p.xs[p.k], w.ys[w.k] - p.ys[p.k]) < 40)) { const k = at(58), x = p.xs[k], y = p.ys[k]; F.over.put(na, x - CX, F.hgt(x, y) + 42 + 7 * abs(sin(F.bob * 2.6)), y - CY, 1.15, 1.15, 1, 0, A, 0); }
+    });
+  }
   placeDraw(sim) {
     const F = this; let p = F.place; if (!p) { F.ring2.off(); return; } if (TURN) { const [x, y] = toView(p.x, p.y); p = { ...p, x, y }; }
     const h = F.hgt(p.x, p.y), im = F.heroImg(p.t, p.a || 0, p.b || 0, p.es || null, 'i' + floor(F.bob * 6.4 % idleN(p.t)), 1), bob = abs(sin(F.bob * 5)) * 5; F.ring2.set(p.x, p.y, h, p.r > 900 ? 40 : p.r, p.ok ? '#c8f7a0' : '#ff6a6a');

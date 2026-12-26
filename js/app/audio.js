@@ -53,16 +53,18 @@ function render(k) { const [len, n, f] = SFX[k], l = []; for (let v = 0; v < n; 
 export const audio = {
   /** erst nach einer Berührung erlaubt der Browser Ton */
   unlock() {
-    if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'interactive' }); } catch (e) { return; } out = ctx.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(ctx.destination); bus = ctx.createGain(); bus.connect(out); mus = ctx.createGain(); mus.connect(out); this.vol(vs, vm); const ks = Object.keys(SFX); const go = () => { if (ks.length && ctx) { render(ks.shift()); setTimeout(go, 12); } }; setTimeout(go, 60); }
-    if (ctx.state !== 'running' && !off) ctx.resume().catch(() => {}); if (want) this.music(want);
+    if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'balanced' }); } catch (e) { return; } out = ctx.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(ctx.destination); bus = ctx.createGain(); bus.connect(out); mus = ctx.createGain(); mus.connect(out); this.vol(vs, vm); const ks = Object.keys(SFX); const go = () => { if (ks.length && ctx) { render(ks.shift()); setTimeout(go, 12); } }; setTimeout(go, 60); }
+    this.stand(); if (want) this.music(want);
   },
-  vol(s, m) { vs = s; vm = m; if (!ctx) return; bus.gain.setTargetAtTime(s * s * 1.1, ctx.currentTime, 0.03); mus.gain.setTargetAtTime(m * m * 0.62, ctx.currentTime, 0.1); if (m > 0 && want) this.music(want); if (m <= 0) this.halt(); },
+  vol(s, m) { vs = s; vm = m; if (!ctx) return; bus.gain.setTargetAtTime(s * s * 1.1, ctx.currentTime, 0.03); mus.gain.setTargetAtTime(m * m * 0.62, ctx.currentTime, 0.1); if (m > 0 && want) this.music(want); if (m <= 0) this.halt(); this.stand(); },
+  /** Der Tonteil des Geräts läuft nur, wenn es etwas zu hören gibt */
+  stand() { if (!ctx) return; if (off || (vs <= 0 && vm <= 0)) ctx.suspend().catch(() => {}); else if (ctx.state !== 'running') ctx.resume().catch(() => {}); },
   play(k, v = 1, pan = 0) {
     if (!ctx || vs <= 0 || off || ctx.state !== 'running' || live > 26) return; const t = ctx.currentTime, M = MIX[k] || [0.02, 0.7, 0]; if (t - (last[k] || -9) < M[0]) return; last[k] = t;
     const l = buf[k] || render(k), s = ctx.createBufferSource(); s.buffer = l[floor(rnd() * l.length)]; s.playbackRate.value = 1 + (rnd() - 0.5) * 2 * M[2]; const g = ctx.createGain(); g.gain.value = M[1] * v; s.connect(g); if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan * 0.6; g.connect(p); p.connect(bus); } else g.connect(bus);
     live++; s.onended = () => { live--; s.disconnect(); g.disconnect(); }; s.start();
   },
-  sleep(o) { off = o; if (!ctx) return; if (o) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); },
+  sleep(o) { off = o; this.stand(); },
   halt() { if (!cur) return; const c = cur; cur = null; c.g.gain.setTargetAtTime(0, ctx.currentTime, 0.35); setTimeout(() => { try { c.s.stop(); c.s.disconnect(); c.g.disconnect(); } catch (e) { /* schon weg */ } }, 1800); },
   music(k) {
     want = k; if (!ctx || vm <= 0 || (cur && cur.k === k)) return; const b = tunes[k];

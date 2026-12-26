@@ -127,6 +127,8 @@ export const BIT = {
   laub: g => { for (const [x, y, r, c] of [[-15, -5, -0.9, '#5a9a3c'], [14, -7, 0.8, '#4c8a34'], [-7, -14, -0.4, '#6da544'], [7, -15, 0.4, '#5a9a3c'], [0, -9, 0, '#7fb850']]) { g.c.save(); g.c.translate(x, y); g.c.rotate(r); g.shape([[0, 7, 1], [-6, 0], [-4, -8], [0, -13, 1], [4, -8], [6, 0]], { fill: c, shade: '#2f5a22', s: [-2, 0], w: 1.9 }); g.stroke([[0, 6], [0, -8]], 1.2, '#2f5a22'); g.c.restore(); } },
   plus: g => g.shape([[-3, -9, 1], [3, -9, 1], [3, -3, 1], [9, -3, 1], [9, 3, 1], [3, 3, 1], [3, 9, 1], [-3, 9, 1], [-3, 3, 1], [-9, 3, 1], [-9, -3, 1], [-3, -3, 1]], { fill: '#ff8fb0', shade: '#d04a78', s: [-2, -2], w: 2 }),
   leim: g => g.shape(burst(6, 13, 9, 0.3, 14, 0, 0.8), { fill: '#fff3e0', shade: '#f7a3bc', s: [-3, -3], w: 2.2 }),
+  // Nadel über dem Eingang: Hier kommen die Glibber heraus
+  nadel: g => { g.shape([[0, 31, 1], [-9, 14], [-20, 4], [-22, -10], [-14, -24], [0, -29], [14, -24], [22, -10], [20, 4], [9, 14]], { fill: '#f0473f', shade: '#b52a3c', s: [-3, -3], w: 2.8 }); g.shape(ell(0, -8, 15.5, 15), { fill: '#fff6df', w: 1.8 }); g.shape([[-11, 1], [-11, -8], [-6, -16], [2, -17], [9, -12], [11, -3], [10, 2], [3, 3.4], [-6, 3.4]], { fill: '#7ed04f', shade: '#4c9238', s: [-2, -2], w: 2 }); for (const x of [-4, 4]) { g.dot(x, -8, 3.4, '#fff'); g.dot(x + 0.7, -7.6, 1.7, INK); } g.stroke([[-3, -2], [0, -0.6], [3, -2]], 1.6, INK); },
   // ---------- Leben in der Landschaft ----------
   falter0: g => falter(g, '#ff9ab4', '#ffe0ea'), falter1: g => falter(g, '#ffc24a', '#fff2b8'), falter2: g => falter(g, '#7cb8ff', '#dcf0ff'), falter3: g => falter(g, '#ffffff', '#ffe9a0'),
   libelle0: g => libelle(g, 0), libelle1: g => libelle(g, 1),
@@ -145,6 +147,8 @@ function libelle(g, f) { for (const e of [-1, 1]) for (const y of [-5, 0]) { con
 function ahorn(g, a, b) { g.shape([[0, 9, 1], [-7, 6, 1], [-5, 2], [-10, -2, 1], [-4, -4], [0, -11, 1], [4, -4], [10, -2, 1], [5, 2], [7, 6, 1]], { fill: a, shade: b, s: [-2, -2], w: 1.6 }); g.stroke([[0, -6], [0, 13]], 1.4, '#7c3a2c', 1, 1); }
 /** flach auf dem Boden liegende Bilder */
 export const DECAL = {
+  // Laufpfeil am Eingang, Spitze nach oben
+  lauf: g => { g.shape([[0, -50, 1], [54, 4, 1], [54, 48, 1], [0, 8, 1], [-54, 48, 1], [-54, 4, 1]], { fill: '#fff6df', w: 5 }); g.shape([[0, -39, 1], [46, 7, 1], [46, 33, 1], [0, -3, 1], [-46, 33, 1], [-46, 7, 1]], { fill: '#f0372f', line: 0 }); },
   ring: g => { const c = g.c; c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.arc(0, 0, 56, 0, 7); c.stroke(); c.lineWidth = 5; c.strokeStyle = '#fffdf0'; c.stroke(); },
   welle: g => { g.shape(burst(18, 62, 54, 0.1, 6), { fill: '#fffdf0', w: 3 }); hole(g, 46, 1, 26, 3); },
   honig: g => { g.shape(burst(8, 58, 42, 0.35, 4, 0, 0.92), { fill: '#f5b52e', shade: '#d18a18', s: [-4, -6], w: 2.8 }); g.stroke([[-26, -16], [-8, -24]], 7, '#ffe89a', 0.5, 0.2); g.stroke([[10, 8], [22, 4]], 5, '#ffe89a', 0.5, 0.2); },
