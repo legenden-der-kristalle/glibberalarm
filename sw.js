@@ -1,5 +1,5 @@
 // Erzeugt von werkzeug/bauen.mjs. Hält das ganze Spiel offline bereit; neue Fassungen warten, bis die Seite neu geladen wird.
-const NAME = 'glibberalarm-2882c088';
+const NAME = 'glibberalarm-0d95d49e';
 const DATEIEN = [
   "./",
   "css/fonts.css",

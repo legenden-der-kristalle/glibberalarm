@@ -1,6 +1,6 @@
 // Baut eine Karte als aufgeklapptes Bilderbuch: Buch auf dem Tisch, ausgeschnittener Weg, Pappschichten, Kulissen.
 import * as T from '../../vendor/three.js';
-import { Pen, canvas, addGrain, rand, INK, PAPER } from '../art/ink.js';
+import { canvas, addGrain, rand, INK, PAPER } from '../art/ink.js';
 import { MAPS, PATH_R } from '../data/maps.js';
 import { TURN, FW, FH, CX, CY, paths, blocks } from './blick.js';
 import { THEMES } from './themen.js';
@@ -48,7 +48,7 @@ class Field {
 
 function pagesTex() { const c = canvas(512, 32), x = c.getContext('2d'); x.fillStyle = '#f3e6c8'; x.fillRect(0, 0, 512, 32); for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#cbb48c' : '#dcc9a2'; x.fillRect(0, 2 + i * 3.4, 512, 1.1); } return c; }
 function blanketTex() {
-  const c = canvas(256, 256), x = c.getContext('2d'), g = new Pen(x, 2, { off: 0 }); x.fillStyle = '#fff3e0'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 8; i += 2) { x.fillStyle = 'rgba(214,58,74,.62)'; x.fillRect(i * 32, 0, 32, 256); x.fillRect(0, i * 32, 256, 32); }
+  const c = canvas(256, 256), x = c.getContext('2d'); x.fillStyle = '#fff3e0'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 8; i += 2) { x.fillStyle = 'rgba(214,58,74,.62)'; x.fillRect(i * 32, 0, 32, 256); x.fillRect(0, i * 32, 256, 32); }
   x.strokeStyle = INK; x.lineWidth = 7; x.strokeRect(3, 3, 250, 250); addGrain(x, 256, 256, 0.7); return c;
 }
 

@@ -5,8 +5,8 @@ import { store, rankBar, rankTitle, rankOf, ACH, DORD, MEDAL, hasMap, hasTower, 
 import { PERKS } from '../data/perks.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
-import { TOWERS, BUYABLE, ABILITIES } from '../data/towers.js';
-import { ENEMIES, TYPE_NAMES, CAMO } from '../data/enemies.js';
+import { TOWERS, BUYABLE } from '../data/towers.js';
+import { ENEMIES, TYPE_NAMES } from '../data/enemies.js';
 import { ESS, REACTIONS, fusionName, mixKey } from '../data/fusion.js';
 import { audio } from '../app/audio.js';
 import { saves } from './staende.js';

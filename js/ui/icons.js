@@ -1,16 +1,15 @@
 // Eigene Symbole, Porträts und Rahmen – alles aus derselben Feder wie die Figuren.
-import { Pen, canvas, addGrain, ell, INK, PAPER, rand } from '../art/ink.js';
+import { canvas, addGrain, ell, INK, PAPER, rand } from '../art/ink.js';
 import { cutout, piece } from '../gfx/atlas.js';
 import { HERO, star } from '../art/heroes.js';
 import { GLIB } from '../art/glibber.js';
 import { BIT, SHOT } from '../art/fx-art.js';
 import { drawBack, drawFront } from '../art/fusion-art.js';
-import { ENEMIES, EI } from '../data/enemies.js';
+import { ENEMIES } from '../data/enemies.js';
 
 const { PI, cos, sin } = Math, P2 = PI * 2;
 const G = '#ffc83d', GD = '#d98a1c', RD = '#e0525a', RDD = '#a92f45', BL = '#4aa3d8', BLD = '#2a6fa8', GR = '#7cc04e', GRD = '#4a8a34', LI = '#a988dd', LID = '#6d4ea6', CR = '#fff6df', CRD = '#e2cda4', BR = '#a06a3e', BRD = '#6d4128', GY = '#b9b2c4', GYD = '#857c98';
 const rot = (p, a) => p.map(([x, y, s]) => [x * cos(a) - y * sin(a), x * sin(a) + y * cos(a), s]);
-const at = (p, x, y) => p.map(q => [q[0] + x, q[1] + y, q[2]]);
 const box = (x, y, w, h, k = 1) => [[x, y, k], [x + w, y, k], [x + w, y + h, k], [x, y + h, k]];
 const medal = (c, d, l) => g => { g.shape([[-15, -24, 1], [-3, -24, 1], [3, -4, 1], [-7, -2, 1]], { fill: '#e0525a', shade: '#a92f45', s: [4, 0], w: 2.4 }); g.shape([[15, -24, 1], [3, -24, 1], [-3, -4, 1], [7, -2, 1]], { fill: '#4aa3d8', shade: '#2a6fa8', s: [-4, 0], w: 2.4 }); g.shape(ell(0, 8, 16, 16, 0, 16), { fill: c, shade: d, s: [-4, -5], w: 2.8 }); star(g, 0, 8.5, 8, l); };
 const face = (g, col, dk, f) => { g.shape([[-20, 14, 1], [-21, 0], [-14, -17], [0, -21], [14, -17], [21, 0], [20, 14, 1], [10, 18], [0, 15], [-10, 18]], { fill: col, shade: dk, s: [-5, -6], w: 2.8 }); f(g); };

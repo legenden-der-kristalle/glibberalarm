@@ -17,8 +17,8 @@ import { PCOL } from '../gfx/view.js';
 
 const { max, min, hypot, floor } = Math, STEP_MAX = 8;
 const EMO = ['e_gut', 'e_herz', 'e_hilfe', 'e_haha', 'e_wow', 'e_warte'], EMON = ['Gut!', 'Danke!', 'Hilfe!', 'Haha', 'Wow!', 'Warte!'];
-const SHOT_SND = { dorn: 'wurf', splitter: 'wurf', riese: 'wurf', bohrer: 'wurf', honig: 'honig', nuss: 'wurf', feder: 'feder', schnee: 'schnee', magie: 'magie', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', biene: 'summ', stamm: 'stamm', mammut: 'stamm', schaf: 'maeh', schafs: 'maeh', dornen: 'graben', feuerstein: 'graben', nagel: 'tacker', daune: 'wurf', ball: 'schluck', spuck: 'honig', licht: 'magie', jongl: 'wurf' };
-const BOOM_SND = { honig: 'honig', schnee: 'schnee', frost: 'schnee', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', stinki: 'dunst', magie: 'magie', licht: 'magie', spuck: 'platsch', ball: 'platsch', ei: 'plopp' };
+const SHOT_SND = { dorn: 'wurf', splitter: 'wurf', riese: 'wurf', bohrer: 'wurf', honig: 'honig', nuss: 'wurf', feder: 'feder', schnee: 'schnee', magie: 'magie', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', biene: 'summ', stamm: 'stamm', mammut: 'stamm', schaf: 'maeh', dornen: 'graben', feuerstein: 'graben', nagel: 'tacker', daune: 'wurf', ball: 'schluck', spuck: 'honig', licht: 'magie', jongl: 'wurf', gnuss: 'wurf', kugel: 'wurf', schaum: 'honig', sonne: 'magie', feuerstamm: 'stamm', schwarzschaf: 'maeh', mammutschaf: 'maeh', mine: 'graben' };
+const BOOM_SND = { honig: 'honig', schnee: 'schnee', frost: 'schnee', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', stinki: 'dunst', magie: 'magie', licht: 'magie', spuck: 'platsch', ball: 'platsch', schaum: 'platsch', ei: 'plopp' };
 /** weiche Trennstellen, damit lange Namen auf schmalen Knöpfen umbrechen */
 const trenn = n => n.replace(/^(Riesen|Mond|Trommel|Dornen|Stachel|Nuss|Über|Stink|Schaf|Honig|Damm|Beute)(?=[a-zäöü])/, '$1\u00AD');
 export const flagIcons = f => [f & CAMO ? ico('camo') : null, f & REGEN ? ico('regen') : null, f & CRUST ? ico('crust') : null];
@@ -46,7 +46,7 @@ export class Session {
   get S() { return this.sim.S; }
   get mine() { return this.S.pl[this.me]; }
   get mate() { return this.S.pl[1 - this.me]; }
-  get duo() { return !!(this.mate && !this.mate.gone); }
+  get duo() { return !!(this.mate && !this.mate.gone && !this.weg); } // weg = erst nach dem Spielende gegangen
   cmd(c) { this.drv.send({ ...c, p: this.me }); }
   music() { const S = this.S, b = S.phase === 'run' && (roundDef(S.round).some(g => ENEMIES[g.t].boss === 2) || S.round >= 60); audio.music(b ? 'boss' : 'spiel'); }
 
@@ -63,7 +63,11 @@ export class Session {
   price(k, x, y) { return this.sim.price(this.me, k, x, y); }
   /** Stand für einen Speicherplatz */
   snapshot() { const S = JSON.parse(this.sim.serialize()); if (!this.link) S.paused = 0; return { S, cp: this.link || S.phase === 'build' ? undefined : this.cp || undefined, me: this.me, t: Date.now() }; }
-  keep() { if (!this.link && this.wasDuo) { this.wasDuo = 0; const c = store.loadGame(), f = store.free(); if (c && f && !sameGame(c, { S: this.S }) && store.put(f, { ...c, ab: 1 })) this.mel([ico('save'), h('p', `Dein angefangenes Einzelspiel liegt jetzt auf Platz ${f[1]}.`)], 5000); } if (this.link) { if (this.me === 0) store.saveCoop({ code: this.link.code, S: this.S }); return; } if (this.S.phase === 'build' || !this.cp) this.cp = this.sim.serialize(); store.saveGame({ S: this.S, cp: this.S.phase === 'build' ? undefined : this.cp, me: this.me, t: Date.now() }); } // cp = Stand vor der Runde, für „Runde wiederholen“
+  keep() {
+    if (!this.link && this.wasDuo) { this.wasDuo = 0; const c = store.loadGame(), f = store.free() || 's0'; if (c && !sameGame(c, { S: this.S }) && store.put(f, { ...c, ab: 1 })) this.mel([ico('save'), h('p', `Dein angefangenes Einzelspiel liegt jetzt ${f === 's0' ? 'als Sicherung bei den Spielständen' : 'auf Platz ' + f[1]}.`)], 5000); }
+    if (this.link) { if (this.me === 0) store.saveCoop({ code: this.link.code, S: this.S }); return; } if (this.S.phase === 'build' || !this.cp) this.cp = this.sim.serialize(); // cp = Stand vor der Runde, für „Runde wiederholen“
+    store.saveGame({ S: this.S, cp: this.S.phase === 'build' ? undefined : this.cp, me: this.me, t: Date.now() });
+  }
   /** neuer Spielstand vom Gastgeber: Ansicht darauf umstellen */
   swap(sim, drv) { this.sim = sim; this.drv = drv; this.tally.sim = sim; const v = this.view; v.reset(); for (const t of sim.S.tw) v.towerView(t).born = -9; this.select(sim.byT.has(this.sel) ? this.sel : 0); this.gs = ''; this.abs = null; this.hud = 0; this.ana.reset(); this.closeAsk(); const ph = sim.S.phase; if (ph === 'build' || ph === 'run') { this.over = 0; if (this.ed) this.ed.close(); } else if (!this.over) this.finish(ph === 'won'); this.duoBar(); }
   /** Mitspieler nicht erreichbar */
@@ -71,8 +75,10 @@ export class Session {
     if (this.aw) { this.aw.close(); this.aw = null; } if (!on || this.dead) return; const n = this.link.mateName, self = !this.link.up_; this.aw = dialog(self ? 'Keine Verbindung' : 'Warte auf ' + n, h('p', self ? 'Deine Internetverbindung ist weg. Sobald sie wieder da ist, geht es weiter.' : `${n} ist gerade nicht erreichbar. Sobald die Verbindung steht, geht es von selbst weiter.`), [btn('gelb', 'Allein weiterspielen', () => this.alone()), btn('grau', 'Zum Menü', () => this.app.leaveGame())], { fest: 1 });
   }
   /** aus dem Koop-Spiel ein Einzelspiel machen; die Türme des anderen gehen auf uns über */
-  alone() { const l = this.link; if (!l) return; if (this.aw) { this.aw.close(); this.aw = null; } this.link = null; l.leave(); const o = 1 - this.me; this.drv = new SoloDriver(); this.sim.S.paused = 0; if (this.pm) this.pm.close(); this.step([{ k: 'leave', p: o }, { k: 'ready', v: 0, p: this.me }]); this.gs = ''; this.keep(); }
-  mateLeft() { const n = (this.mate && this.mate.name) || 'Dein Gegenüber'; if (this.aw) { this.aw.close(); this.aw = null; } if (this.over) { this.link = null; this.mel([ico('solo'), h('p', n + ' hat den Raum verlassen.')], 4000); this.drv = new SoloDriver(); this.sim.S.pl[1 - this.me].gone = 1; if (this.ed && this.ed.isConnected) { this.ed.close(); this.endD(); } return; } const d = dialog(n + ' ist gegangen', h('p', 'Du kannst allein weiterspielen. Alle Türme und das Gold gehören dann dir.'), [btn('grau', 'Zum Menü', () => { d.close(); this.alone(); this.app.quitGame(); }), btn('gruen', 'Allein weiterspielen', () => { d.close(); this.alone(); })], { fest: 1 }); this.drv = new SoloDriver(); this.sim.S.paused = 1; }
+  alone() { const l = this.link; if (!l) return; if (this.aw) { this.aw.close(); this.aw = null; } if (this.over) { l.leave(); return this.nachher(); } this.link = null; l.leave(); const o = 1 - this.me; this.drv = new SoloDriver(); this.sim.S.paused = 0; if (this.pm) this.pm.close(); this.step([{ k: 'leave', p: o }, { k: 'ready', v: 0, p: this.me }]); this.gs = ''; this.keep(); }
+  mateLeft() { const n = (this.mate && this.mate.name) || 'Dein Gegenüber'; if (this.aw) { this.aw.close(); this.aw = null; } if (this.over) { this.mel([ico('solo'), h('p', n + ' hat den Raum verlassen.')], 4000); return this.nachher(); } const d = dialog(n + ' ist gegangen', h('p', 'Du kannst allein weiterspielen. Alle Türme und das Gold gehören dann dir.'), [btn('grau', 'Zum Menü', () => { d.close(); this.alone(); this.app.quitGame(); }), btn('gruen', 'Allein weiterspielen', () => { d.close(); this.alone(); })], { fest: 1 }); this.drv = new SoloDriver(); this.sim.S.paused = 1; }
+  /** Das andere Gerät ist nach dem Spielende gegangen. Die Auswertung zeigt noch beide, erst mit dem Freispiel gehören uns alle Türme */
+  nachher() { this.link = null; this.weg = 1; this.drv = new SoloDriver(); if (this.ed && this.ed.isConnected) { this.ed.close(); this.endD(); } }
 
   // ---------- Ereignisse: Ton, Anzeige, Fortschritt ----------
   event(e) {
@@ -113,7 +119,7 @@ export class Session {
       case 'askNo': this.closeAsk(); if (e[1] !== me) this.mel([ico('x'), h('p', `${this.name(e[1])} möchte den Turm behalten.`)], 2800); break;
       case 'askEnd': this.closeAsk(); break;
       case 'leave': this.mel([ico('solo'), h('p', e[1] === me ? 'Du hast das Spiel verlassen.' : 'Du spielst allein weiter. Alle Türme gehören jetzt dir.')], 4200); this.sel = 0; this.paintShop(); this.duoBar(); break;
-      case 'poof': if (e[3] === 'stamm') audio.play('stamm', 0.6); break;
+      case 'poof': if (SHOT_SND[e[3]] === 'stamm') audio.play('stamm', 0.6); break;
       case 'mini': audio.play('tacker'); break;
     }
   }
@@ -138,7 +144,7 @@ export class Session {
 
   // ---------- Aufbau der Anzeige ----------
   build() {
-    const S = this.S, E = this.el = {}, r = this.root = h('.scr.spiel', { style: 'padding:0;pointer-events:none;animation:none' });
+    const E = this.el = {}, r = this.root = h('.scr.spiel', { style: 'padding:0;pointer-events:none;animation:none' });
     E.lives = h('span'); E.gold = h('span'); E.round = h('span'); E.cake = h('.pill', { title: 'Kuchen' }, ico('cake'), E.lives);
     E.hl = h('.hud#hl', E.cake, h('.pill', { title: 'Gold' }, ico('coin'), E.gold), h('.pill', { title: 'Runde' }, ico('clock'), E.round));
     E.speed = btn('gelb', ico('fast1'), () => this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }), { title: 'Tempo', 'aria-label': 'Tempo ändern' }); E.auto = btn('grau', 'Auto', () => { const v = this.S.auto ? 0 : 1; if (!this.link) store.p.set.auto = v; this.cmd({ k: 'auto', v }); }, { title: 'Runden automatisch starten' }); E.auto.classList.add('mini'); E.pause = btn('blau', ico('pause'), () => this.pauseMenu(), { title: 'Pause', 'aria-label': 'Pause' }); for (const b of [E.speed, E.pause]) b.classList.add('rund');
@@ -176,7 +182,7 @@ export class Session {
     on(window, 'keydown', e => this.key(e)); on(this.root, 'pointerdown', () => { this.hold = 1; }, true); for (const k of ['pointerup', 'pointercancel']) on(window, k, () => { this.hold = 0; }, true); // während eines Fingerdrucks nichts unter dem Finger austauschen
   }
   key(e) {
-    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key; if (topDialog()) { if (k === 'Escape' && !topDialog().fest) topDialog().close(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (topDialog()) { if (k === 'Escape' && !topDialog().fest) topDialog().close(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (k === ' ') { e.preventDefault(); if (this.S.phase === 'build') this.start(); else this.cmd({ k: 'speed', v: this.S.speed % 3 + 1 }); } else if (k === 'Escape') { if (this.pl) this.unplace(); else if (this.sel) this.select(0); else this.pauseMenu(); } else if (k === 'p') this.pauseMenu(); else if (k === 's') this.ana.toggle();
     else if (/^[1-9]$/.test(k)) { const l = BUYABLE.filter(hasTower)[+k - 1]; if (l) this.pick(l); } else if (this.sel && (k === 'q' || k === 'w')) this.upgrade(k === 'w' ? 1 : 0); else if (this.sel && (k === 'Delete' || k === 'x')) this.sell(); else if (this.sel && k === 'Tab') { e.preventDefault(); this.target(1); } else if (this.sel && k === 'f') this.fuseList(); else if (k === 'a') this.useAb(0);
   }
@@ -306,7 +312,7 @@ export class Session {
     this.endD = () => {
       if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); };
       const body = [won ? h('.row.mitte', h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal })) : h('.row.mitte', glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross')), h('p.mitte', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), won && rw && rw.again ? h('p.mitte.klein', 'Die Belohnung für dieses Spiel hast du schon bekommen.') : null, won && rw && rw.n ? h('.row.mitte', h('.pill', ico('acorn'), '+' + rw.n), rw.first ? h('span', `Neue Medaille: ${D.medal}`) : null) : null, h('.row.mitte.wrap.klein', h('span', `Erfahrung: +${num(this.xp)}`), ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null), h('.row.mitte', (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];
-      const bs = [], raum = this.link && this.link.st === 'lobby'; if (raum) body.push(h('p.mitte', `${this.name(1 - this.me)} wartet schon im Raum.`)); if (won && !raum) bs.push(btn('gruen', [ico('play'), 'Freispiel'], go(() => { this.cmd({ k: 'free' }); this.gs = ''; }))); else if (!this.link && S.diff !== 'albtraum' && this.cp) bs.push(btn('gruen', 'Runde wiederholen', go(() => this.app.resume(JSON.parse(this.cp), this.me))));
+      const bs = [], raum = this.link && this.link.st === 'lobby'; if (raum) body.push(h('p.mitte', `${this.name(1 - this.me)} wartet schon im Raum.`)); if (won && !raum) bs.push(btn('gruen', [ico('play'), 'Freispiel'], go(() => { if (this.weg) { this.weg = 0; this.step([{ k: 'leave', p: 1 - this.me }]); } this.cmd({ k: 'free' }); this.gs = ''; }))); else if (!this.link && S.diff !== 'albtraum' && this.cp) bs.push(btn('gruen', 'Runde wiederholen', go(() => this.app.resume(JSON.parse(this.cp), this.me))));
       if (!this.link) bs.push(btn('gelb', 'Neues Spiel', go(() => this.app.restart()))); if (this.link) bs.push(btn('gelb', 'Zurück in den Raum', go(() => this.app.toLobby()))); bs.push(btn('grau', this.link ? 'Beenden' : 'Zum Menü', go(() => (this.link ? this.app.leaveGame() : this.app.quitGame())))); this.ed = dialog(won ? 'Gewonnen!' : 'Alles weggeglibbert!', body, bs, { fest: 1 });
     }; setTimeout(() => { if (!this.dead) this.endD(); }, wieder ? 200 : won ? 1500 : 1900); this.gs = '';
   }

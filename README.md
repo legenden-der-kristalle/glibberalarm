@@ -58,7 +58,7 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, alle Doppelmischungen, Turmschule, Schadensanalyse, Speichern, Geräteabgleich und unsinnige Befehle.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, alle Doppelmischungen, Turmschule, Schadensanalyse, Speichern, Geräteabgleich und unsinnige Befehle, dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

@@ -29,10 +29,14 @@ export class Cloud {
   }
   /** nachsehen, was unter einem Code liegt */
   async look(code) { const c = await this.net.get(code); return c && typeof c.p === 'string' ? { code, r: c.r, t: c.t, parts: pick(c) } : null; }
-  /** Gerät mit einem Code verbinden. nur = Stand der Cloud nehmen, sonst zusammenführen */
+  /** Gerät mit einem Code verbinden. nur = Stand der Cloud nehmen, sonst zusammenführen. Klappt es nicht, gilt der bisherige Code weiter */
   async join(f, nur) {
-    this.put('.basis', null); this.put('.offen', null); if (!this.put('', { code: f.code, dev: roll(6), n: 0, k: 0, r: 0, t: 0 })) throw Object.assign(new Error('voll'), { code: 'voll' });
-    if (nur) { const m = this.meta(), a = this.read(); this.write(f.parts, Object.keys(diff(f.parts, a))); this.put('.basis', f.parts); m.r = f.r; this.put('', m); } try { await this.sync({ err: 1, pull: 1 }); } catch (e) { if (!nur) this.leave(); throw e; }
+    const alt = ['.basis', '.offen', ''].map(k => [k, this.load(k)]), fehl = c => Object.assign(new Error(c), { code: c }); clearTimeout(this.timer); this.timer = 0; this.hold = 0;
+    try {
+      this.put('.basis', null); this.put('.offen', null); if (!this.put('', { code: f.code, dev: roll(6), n: 0, k: 0, r: 0, t: 0 })) throw fehl('voll');
+      if (!nur) { await this.sync({ err: 1, pull: 1 }); if (this.code !== f.code) throw fehl('weg'); return; }
+    } catch (e) { this.leave(); if (alt[2][1]) { for (const [k, v] of alt) this.put(k, v); this.set('neu'); this.touch(); } throw e; }
+    const m = this.meta(), a = this.read(); this.write(f.parts, Object.keys(diff(f.parts, a))); this.put('.basis', f.parts); this.put('', { ...m, r: f.r }); await this.sync({ pull: 1 }); // schon geladen, alles Weitere darf warten
   }
   /** Verbindung auf diesem Gerät lösen; der Stand bleibt hier und in der Cloud */
   leave(s = 'aus') { clearTimeout(this.timer); this.timer = 0; for (const k of ['', '.basis', '.offen']) this.put(k, null); this.hold = 0; this.set(s); }
@@ -45,11 +49,11 @@ export class Cloud {
   check(ms = 30000) { if (this.meta() && (this.stale || this.fails || Date.now() - this.seen > ms)) { this.stale = 0; return this.sync({ pull: 1 }); } return null; }
   /** Abgleich. pull = auch nachsehen, ob es Neues gibt; bye = Seite wird geschlossen; err = Fehler weitergeben */
   sync(o = {}) {
-    if (o.bye) { if (Date.now() - this.byeT < 3000) return this.busy || Promise.resolve(); this.byeT = Date.now(); if (this.busy) return this.run(o).catch(() => { this.stale = 1; }); }
-    else if (this.busy) { this.again = { ...this.again, ...o }; return this.busy; }
+    if (o.bye) { if (Date.now() - this.byeT < 3000) return Promise.resolve(this.busy).catch(() => {}); this.byeT = Date.now(); if (this.busy) return this.run(o).catch(() => { this.stale = 1; }); }
+    else if (this.busy) { this.again = { ...this.again, ...o }; return o.err ? this.busy : this.busy.catch(() => {}); }
     clearTimeout(this.timer); this.timer = 0; if (!this.meta()) return Promise.resolve(); if (this.state !== 'ok') this.set('laeuft');
     const go = async () => { let e = null; try { await this.run(o); this.fails = 0; if (this.meta()) this.set('ok'); } catch (x) { if (o.bye && x.code === 'nein') { this.stale = 1; return; } e = x; this.fails++; this.set(x.code === 'nein' || x.code === 'voll' ? x.code : 'netz'); } finally { this.busy = null; } const w = this.again; this.again = null; if (w) await this.sync(w); else if (e && !o.err) this.touch(); if (e && o.err) throw e; };
-    return (this.busy = go());
+    const p = this.busy = go(); return o.err ? p : p.catch(() => {});
   }
   async run({ pull, bye, first }) {
     let m = this.meta(), base = this.load('.basis'), open = this.load('.offen', []), get = !first && (pull || !base || open.length > 0), nein = 0; const code = m.code, net = this.net;

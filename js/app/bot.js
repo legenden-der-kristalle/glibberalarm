@@ -3,7 +3,6 @@ import { Sim, newGame } from '../sim/sim.js';
 import { BUYABLE, TOWERS } from '../data/towers.js';
 import { ENEMIES } from '../data/enemies.js';
 import { essLevel } from '../data/fusion.js';
-import { STEP } from '../sim/path.js';
 
 export function mulberry(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 

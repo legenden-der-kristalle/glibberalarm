@@ -24,7 +24,7 @@ const app = window.glibberalarm = {
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = 1; }); cv.addEventListener('webglcontextrestored', () => this.rebuild()); this.resize();
   },
   /** nach verlorenem Grafikkontext alles neu aufbauen, das Spiel läuft danach weiter */
-  rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link, cp: s.cp }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); this.ses = new Session(this, o); if (s.link) { s.link.ses = this.ses; } } else { this.makeView(); this.startDemo(); } },
+  rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link, cp: s.cp }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); const n = this.ses = new Session(this, o); n.xp = s.xp; n.tally.leak = s.tally.leak; if (s.link) s.link.ses = n; } else { this.makeView(); this.startDemo(); } },
   resize() {
     const w = innerWidth, hh = innerHeight, s = store.p.set.q; if (!this.view || !w || !hh) return; let d = Math.min(devicePixelRatio || 1, 2); const lim = s === 'spar' ? 0.9e6 : s === 'hoch' ? 5e6 : 2.8e6; d = Math.min(d, Math.sqrt(lim / (w * hh))) * (s === 'auto' ? this.scale : 1);
     this.view.turn(hh > w); this.view.stage.pad = [4, 4, 4, 4]; this.view.stage.size(w, hh, Math.max(0.5, d)); if (this.ses) this.ses.layout(); else this.view.stage.fit(hh > w ? [-w * 0.12, hh * 0.02, -w * 0.12, 0] : [-w * 0.03, -hh * 0.05, -w * 0.03, -hh * 0.09]);
@@ -35,9 +35,9 @@ const app = window.glibberalarm = {
   maps() { return scr.maps(this); },
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
-  begin(o) { this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
-  start(map, diff) { const p = store.p; this.last = [map, diff]; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }] }); S.auto = p.set.auto ? 1 : 0; this.begin({ S, tut: !p.tut && p.st.games <= 2 }); },
-  resume(S, me = 0, cp = null) { this.last = [S.map, S.diff]; this.begin({ S, me, cp }); },
+  begin(o) { this.last = [o.S.map, o.S.diff]; this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
+  start(map, diff) { const p = store.p; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }] }); S.auto = p.set.auto ? 1 : 0; this.begin({ S, tut: !p.tut && p.st.games <= 2 }); },
+  resume(S, me = 0, cp = null) { this.begin({ S, me, cp }); },
   restart() { this.start(...this.last); },
   quitGame() { if (this.ses && !this.ses.over) this.ses.keep(); this.home(); },
   async toLobby() { const r = this.net; if (!r) return this.home(); this.leaveSes(); r.lobby(); this.startDemo(); audio.music('menue'); const m = await import('./net/lobby.js'); m.roomPage(this, r); },
@@ -63,12 +63,12 @@ store.on = () => { if (online()) app.cloud.touch(); };
 addEventListener('online', () => app.cloud.check(0));
 
 // ---------- Bildtakt mit Stromsparen ----------
-let last = 0, slow = 0, fast = 0, sec = 0;
+let last = 0, slow = 0, sec = 0;
 function loop(now) {
   requestAnimationFrame(loop); const fps = app.ses ? app.ses.fps : 30, dt = (now - last) / 1000; if (dt < 1 / fps - 0.004 || app.lost) return; last = now; const d = Math.min(dt, 0.25);
   if (app.ses) app.ses.frame(d); else if (app.demo) app.demo.frame(Math.min(d, 0.1)); if (app.net) app.net.frame();
   if (document.visibilityState === 'visible' && app.ses) { sec += d; if (sec > 5) { store.p.st.time += sec; sec = 0; } }
-  if (store.p.set.q === 'auto' && app.ses && fps === 60) { if (dt > 1 / 42) { slow += dt; fast = 0; } else { fast += dt; slow = Math.max(0, slow - dt * 0.5); } if (slow > 2.5 && app.scale > 0.6) { app.scale *= 0.85; slow = 0; app.resize(); } } // auf schwachen Geräten etwas gröber rechnen statt ruckeln
+  if (store.p.set.q === 'auto' && app.ses && fps === 60) { if (dt > 1 / 42) slow += dt; else slow = Math.max(0, slow - dt * 0.5); if (slow > 2.5 && app.scale > 0.6) { app.scale *= 0.85; slow = 0; app.resize(); } } // auf schwachen Geräten etwas gröber rechnen statt ruckeln
 }
 document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); } else app.cloud.check(); audio.sleep(!v); last = performance.now(); });
 addEventListener('pagehide', () => { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); });

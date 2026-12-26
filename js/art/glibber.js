@@ -1,5 +1,5 @@
 import { ell, INK } from './ink.js';
-import { star, flame } from './heroes.js';
+import { star } from './heroes.js';
 // Glibber im Maßstab 100 (Mitte bei 0,0; Breite rund 80). Jede Sorte hat eine eigene Silhouette.
 export const GLIB = {};
 

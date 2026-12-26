@@ -17,7 +17,7 @@ const fresh = () => ({
   st: { games: 0, wins: 0, coop: 0, coopWins: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, auto: 0, hold: 0 },
 });
-const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
+const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
 
 /** Taugt ein gespeichertes Spiel? Ein beschädigter Stand oder einer aus einer neueren Fassung wird nicht geladen */
 export const okGame = o => { const S = o && o.S; return !!(S && S.v === 1 && MAPS[S.map] && DIFFS[S.diff] && Number.isFinite(S.round) && Number.isFinite(S.lives) && Array.isArray(S.pl) && S.pl.length > 0 && S.pl.length < 3 && S.pl[o.me || 0] && Array.isArray(S.tw) && S.tw.every(t => t && TOWERS[t.t]) && Array.isArray(S.en) && S.en.every(e => e && ENEMIES[e.t]) && Array.isArray(S.sh) && Array.isArray(S.tr) && Array.isArray(S.grp)); };

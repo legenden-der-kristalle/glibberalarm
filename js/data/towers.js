@@ -3,7 +3,6 @@
 import { SP, KN, FR, MA, GI, WU, ALL } from './enemies.js';
 
 const a0 = s => s.atk[0];
-const each = (s, fn) => s.atk.forEach(fn);
 const shot = o => ({ k: 'shot', rate: 30, n: 1, spread: 0.2, dmg: 1, ty: SP, pc: 1, spd: 16, life: 0, r: 7, spr: 'dorn', ...o });
 
 export const TOWERS = {

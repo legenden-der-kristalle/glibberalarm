@@ -1,6 +1,6 @@
 // Der Spielkern. Läuft auf beiden Geräten identisch: gleicher Startzustand + gleiche Befehle = gleiches Ergebnis.
 // Alles Veränderliche liegt in S (reines JSON), damit Speichern, Wiederverbinden und Abgleich einfach bleiben.
-import { ENEMIES, EI, GROW, SP, KN, FR, MA, GI, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
+import { ENEMIES, EI, GROW, SP, KN, FR, MA, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, BUYABLE, ABILITIES } from '../data/towers.js';
 import { applyMix, essLevel, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
 import { roundDef, DIFFS } from '../data/rounds.js';
@@ -328,7 +328,7 @@ export class Sim {
   step(cmds) {
     const S = this.S;
     S.tick++;
-    if (cmds) for (const c of cmds) this.cmd(c);
+    if (cmds) { for (const c of cmds) this.cmd(c); this.pay(); } // Gold aus Fähigkeiten gehört noch zu diesem Schritt
     if (S.ask && S.tick > S.ask.till) { S.ask = null; this.emit('askEnd'); }
     if (S.paused || S.phase === 'won' || S.phase === 'lost') return;
     S.time++;
@@ -338,7 +338,6 @@ export class Sim {
       for (const p of S.pl) if (!p.gone && !p.ready) ok = false;
       if (ok || (S.auto && S.wait > 45)) this.startRound();
     }
-    this.inc = 0;
     if (S.phase === 'run') this.spawn();
     this.moveEnemies();
     this.buildGrid();
@@ -347,12 +346,17 @@ export class Sim {
     this.traps();
     this.statuses();
     this.cleanup();
-    if (this.inc) {
-      const n = this.active(), g = this.inc * this.goldRate() * (S.coop && n > 1 ? COOP_SHARE : 1);
-      for (const p of S.pl) if (!p.gone) p.gold += g;
-    }
+    this.pay();
     if (S.lives <= 0 && S.phase === 'run') { S.lives = 0; S.phase = 'lost'; this.emit('lost'); return; }
     if (S.phase === 'run' && !S.en.length && S.grp.every(g => g.i >= g.n)) this.endRound();
+  }
+
+  /** Gold für geplatzte Schichten auszahlen. inc steht nicht im Spielstand und muss deshalb am Ende jedes Schrittes leer sein */
+  pay() {
+    if (!this.inc) return;
+    const S = this.S, n = this.active(), g = this.inc * this.goldRate() * (S.coop && n > 1 ? COOP_SHARE : 1);
+    for (const p of S.pl) if (!p.gone) p.gold += g;
+    this.inc = 0;
   }
 
   goldRate() { const r = this.S.round; return r <= 50 ? 1 : r <= 60 ? 0.6 : r <= 75 ? 0.35 : r <= 90 ? 0.2 : 0.12; }
@@ -568,7 +572,7 @@ export class Sim {
     if (seen) seen.push(e.id);
     if (E.imm & ty) { this.emit('imm', e.x, e.y); return false; }
     if (fx && fx.gulp && !E.boss && this.total(e) <= fx.gulpL && rnd(S) < fx.gulp) {
-      const n = this.total(e); this.inc += n; this.credit(o, w, n); e.dead = 1;
+      this.swallow(e, o, w);
       this.emit('gulp', e.x, e.y, o); return true;
     }
     if (dmg > 0) {
@@ -601,6 +605,9 @@ export class Sim {
     return true;
   }
 
+  /** ganz weg mit allen Schichten; für nachgewachsene gibt es kein Gold */
+  swallow(e, o, w) { const n = this.total(e); e.dead = 1; this.inc += Math.max(0, n - e.gr); this.credit(o, w, n); }
+
   react(e, i, w, force) {
     const S = this.S;
     if (!force) { if (e.rx > S.time) return; e.rx = S.time + 30; }
@@ -625,8 +632,9 @@ export class Sim {
     if (fx.bite) e.bt = T + 90;
     if (fx.dot) {
       const k = fx.fire ? 'fd' : 'pd', q = e[k];
-      if (!q || q[0] * q[4] <= fx.dot * 60 / fx.dotE * q[4] / 60 || q[2] < T + 15) e[k] = [fx.dot, T + fx.dotE, T + fx.dotT, fx.dotE, o, w];
-      else q[2] = Math.max(q[2], T + 15);
+      const neu = q ? fx.dot * q[3] - q[0] * fx.dotE : 1; // Schaden je Zeit im Vergleich: > 0 stärker, 0 gleich, < 0 schwächer
+      // Schwächeres verdrängt Stärkeres erst, wenn das fast vorbei ist. Der Takt bleibt, sonst käme bei schnellen Treffern nie der nächste Schaden
+      if (neu >= 0 || q[2] < T + 15) e[k] = [fx.dot, q ? Math.min(q[1], T + fx.dotE) : T + fx.dotE, neu ? T + fx.dotT : Math.max(q[2], T + fx.dotT), fx.dotE, o, w];
     }
   }
 
@@ -815,7 +823,7 @@ export class Sim {
         });
         if (!best) return false;
         const n = this.total(best);
-        best.dead = 1; this.inc += best.gr ? Math.max(0, n - best.gr) : n; this.credit(t.id, t.p, n);
+        this.swallow(best, t.id, t.p);
         t.bag += n; t.lf = T;
         const dx = best.x - x, dy = best.y - y, l = Math.sqrt(dx * dx + dy * dy) || 1; t.ax = dx / l; t.ay = dy / l;
         this.emit('suck', best.x, best.y, t.id, best.t);
@@ -1033,7 +1041,7 @@ export class Sim {
         break;
       }
       case 'verkehrt': for (const e of list) { if (ENEMIES[e.t].boss) e.st = Math.max(e.st, T + 45); else { e.ch = T + 150; e.trt = 2; e.co = t.id; e.cp = p; } } break;
-      case 'mond': for (const e of list) { if (ENEMIES[e.t].boss) this.hurt(e, 4000, ALL, t.id, p); else { const n = this.total(e); this.inc += n; this.credit(t.id, p, n); this.emit('pop', e.x, e.y, e.t); e.dead = 1; } } break;
+      case 'mond': for (const e of list) { if (ENEMIES[e.t].boss) this.hurt(e, 4000, ALL, t.id, p); else { this.emit('pop', e.x, e.y, e.t); this.swallow(e, t.id, p); } } break;
     }
     this.born.length = 0;
   }

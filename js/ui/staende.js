@@ -57,7 +57,7 @@ export function saves(app) {
     const g = store.loadGame(), s0 = store.game('s0'); clear(list).append(
       g ? card(g, 'Laufendes Spiel', mini('gruen', [ico('play'), 'Weiter'], () => app.resume(copy(g.S), g.me || 0, g.cp || null))) : empty('Laufendes Spiel', 'Gerade ist keins offen.', mini('gruen', 'Neues Spiel', () => app.maps())),
       ...SLOTS.map(k => { const o = store.game(k); return o ? card(o, place(k), [mini('gruen', 'Laden', () => load(app, k)), mini('grau', ico('x'), weg(k, o), { 'aria-label': 'Löschen', title: 'Löschen' })], o.ab ? 'Vom Spiel hier abgelegt' : '') : empty(place(k), 'Noch frei', g ? mini('blau', 'Hier sichern', () => { if (!store.put(k, g)) return full(); audio.play('setzen'); draw(); }) : null); }),
-      s0 ? card(s0, 'Sicherung', [mini('gruen', 'Laden', () => load(app, 's0')), mini('grau', ico('x'), weg('s0', s0), { 'aria-label': 'Löschen', title: 'Löschen' })], 'Beim Abgleich war kein Platz frei') : ''); cloudCard(app, wolke);
+      s0 ? card(s0, 'Sicherung', [mini('gruen', 'Laden', () => load(app, 's0')), mini('grau', ico('x'), weg('s0', s0), { 'aria-label': 'Löschen', title: 'Löschen' })], 'Es war kein Platz mehr frei') : ''); cloudCard(app, wolke);
   };
   app.redraw = keys => { if (!el.isConnected) { app.redraw = null; return; } if (keys) draw(); else cloudCard(app, wolke); }; draw(); app.cloud.check(5000); return el;
 }
@@ -67,7 +67,7 @@ const STATE = {
   laeuft: () => 'Wird abgeglichen …', neu: () => 'Wird abgeglichen …', netz: () => 'Gerade keine Verbindung. Sobald sie wieder da ist, wird gesichert.', voll: () => 'Der Speicher dieses Geräts ist voll.',
   nein: () => 'Die Datenbank nimmt gerade nichts an. Dein Stand ist auf diesem Gerät sicher, in der Cloud noch nicht.', ok: c => (c.dirty ? 'Wird gleich gesichert.' : `Alles gesichert${c.when ? ', zuletzt ' + when(c.when) : ''}.`),
 };
-const WHY = { netz: 'Keine Verbindung. Bist du mit dem Internet verbunden?', dienst: 'Der Online-Dienst antwortet nicht. Versuche es bitte später noch einmal.', nein: 'Der Cloud-Speicher ist noch nicht freigeschaltet. Dafür müssen in Firebase die neuen Regeln veröffentlicht werden.', voll: 'Der Speicher dieses Geräts ist voll.' };
+const WHY = { netz: 'Keine Verbindung. Bist du mit dem Internet verbunden?', dienst: 'Der Online-Dienst antwortet nicht. Versuche es bitte später noch einmal.', nein: 'Der Cloud-Speicher ist noch nicht freigeschaltet. Dafür müssen in Firebase die neuen Regeln veröffentlicht werden.', voll: 'Der Speicher dieses Geräts ist voll.', weg: 'Diesen Spielstand gibt es nicht mehr.' };
 const why = e => { console.warn('Cloud:', e.code || '', e.message); audio.play('nein'); return WHY[e.code] || 'Das hat nicht geklappt. Bitte versuche es noch einmal.'; };
 function cloudCard(app, box) {
   const c = app.cloud; if (!online()) { clear(box).append(h('h3', 'Cloud-Spielstand'), h('p.klein', 'Der Online-Dienst ist nicht eingerichtet. Deine Spielstände liegen nur auf diesem Gerät.')); return; }
@@ -87,7 +87,7 @@ export function joinDialog(app, code = '') {
 }
 function found(app, f) {
   const p = parse(f.parts.p) || {}, r = rankOf(+p.xp || 0), n = ['g', 's0', ...SLOTS].filter(k => okGame(parse(f.parts[k]))).length, me = store.p, own = me.xp > 0 || ['g', 's0', ...SLOTS].some(k => store.game(k)), info = h('p.klein', { 'aria-live': 'polite' }, own ? 'Auf diesem Gerät gibt es schon Fortschritt. Beim Zusammenführen bleibt von beiden das Beste, nichts zählt doppelt.' : 'Ab jetzt bleiben beide Geräte von selbst auf demselben Stand.');
-  let busy = 0; const go = nur => async () => { if (busy) return; if (nur && own && !(await ask('Stand hier ersetzen?', `Rang ${rankOf(me.xp)} und alle Spiele auf diesem Gerät gehen dabei verloren.`, 'Ersetzen'))) return; busy = 1; info.textContent = 'Wird geladen …'; try { if (app.cloud.code) app.cloud.leave(); await app.cloud.join(f, nur); audio.play('neu'); d.close(); app.home(); app.toast(ico('wolkeok'), `Spielstand geladen: Rang ${rankOf(store.p.xp)}`); } catch (e) { info.textContent = why(e); busy = 0; } };
+  let busy = 0; const go = nur => async () => { if (busy) return; if (nur && own && !(await ask('Stand hier ersetzen?', `Rang ${rankOf(me.xp)} und alle Spiele auf diesem Gerät gehen dabei verloren.`, 'Ersetzen'))) return; busy = 1; info.textContent = 'Wird geladen …'; try { await app.cloud.join(f, nur); audio.play('neu'); d.close(); app.home(); app.toast(ico('wolkeok'), `Spielstand geladen: Rang ${rankOf(store.p.xp)}`); } catch (e) { info.textContent = why(e); busy = 0; } };
   const d = dialog('Spielstand gefunden', [h('.card.row', ico('wolke'), h('.grow', h('h3', p.name || 'Ohne Namen'), h('.klein', `Rang ${r} · ${rankTitle(r)} · ${num(+p.acorns || 0)} ${+p.acorns === 1 ? 'Goldeichel' : 'Goldeicheln'}`), h('.klein.leise', [n ? `${n} ${n === 1 ? 'Spiel' : 'Spiele'}` : 'Keine offenen Spiele', f.t ? 'gesichert ' + when(f.t) : ''].filter(Boolean).join(' · ')))), info], own ? [btn('grau', 'Abbrechen', () => d.close()), btn('blau', 'Nur Cloud-Stand', go(1)), btn('gruen', 'Zusammenführen', go(0))] : [btn('grau', 'Abbrechen', () => d.close()), btn('gruen', 'Laden', go(1))]);
 }
 function more(app) {

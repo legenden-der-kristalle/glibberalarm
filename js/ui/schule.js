@@ -1,6 +1,6 @@
 // Turmschule: Seite im Baumhaus, Lerntafel je Turm und die Anzeige des Gelernten an anderen Stellen
 import { h, clear, ico, hero, btn, num, dialog, ask } from './dom.js';
-import { store, hasTower, stand, lernbar, lernen, verlernen } from '../app/store.js';
+import { hasTower, stand, lernbar, lernen, verlernen } from '../app/store.js';
 import { TOWERS, BUYABLE } from '../data/towers.js';
 import { SCHULE, STUFEN, punkte, meister } from '../data/schule.js';
 import { audio } from '../app/audio.js';

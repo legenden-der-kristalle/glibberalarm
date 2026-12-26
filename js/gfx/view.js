@@ -7,27 +7,29 @@ import { Atlas, Sprites, piece } from './atlas.js';
 import { Build, mat, cyl, cone, ball, blob, toonMaterial, hullMaterial, TIME } from './props.js';
 import { HERO } from '../art/heroes.js';
 import { GLIB } from '../art/glibber.js';
-import { ANIM, frame, idleN, ATK, ATK_MS, WIND } from '../art/pose.js';
+import { frame, idleN, ATK, ATK_MS, WIND } from '../art/pose.js';
 import { verteile, statt } from './bilderplan.js';
 import { drawBack, drawFront } from '../art/fusion-art.js';
-import { SHOT, splat, SPLAT_N, puddle, drop, BOOM, BOOM_N, boom, FX, BIT, DECAL } from '../art/fx-art.js';
-import { INK, PAPER } from '../art/ink.js';
+import { SHOT, splat, SPLAT_N, puddle, drop, BOOM_N, boom, FX, BIT, DECAL } from '../art/fx-art.js';
+import { INK } from '../art/ink.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
 import { roundDef } from '../data/rounds.js';
 import { TPS } from '../sim/sim.js';
 import { mixOf } from '../data/fusion.js';
 import { punkte } from '../data/schule.js';
-import { TURN, FW, FH, CX, CY, setTurn, toView, toField, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
+import { TURN, FW, FH, CX, CY, setTurn, toView, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
 import { pathAt } from '../sim/path.js';
 
-const HS = 0.76, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2, sqrt } = Math, P2 = PI * 2;
+const HS = 0.76, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2 } = Math, P2 = PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = t => 1 - (1 - t) * (1 - t), backOut = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 export const PCOL = ['#e0525a', '#3f8fd2'];
 const POST = ATK_MS.slice(WIND).reduce((a, b) => a + b, 0) / 1000, PRE = (ATK_MS[0] + ATK_MS[1]) / 1000;
-const LOB = { nuss: 74, honig: 46, schnee: 40, stinki: 60, ball: 44, feuerball: 14, gas: 10, magie: 8 }; // Wurfhöhe
-const SPIN = { nuss: 14, splitter: 16, schnee: 10, stinki: 12, ball: 9, gas: 8 };
-const BOOMS = { nuss: 'nuss', gnuss: 'nuss', honig: 'honig', schnee: 'frost', frost: 'frost', feuerball: 'feuer', flamme: 'feuer', stinki: 'gas', gas: 'lila', schaf: 'wolle', ei: 'ei', ball: 'glibber', stich: 'stich', mine: 'nuss', licht: 'licht', magie: 'licht', sporen: 'lila' };
+// Ausgebaute Geschosse haben ein eigenes Bild und benehmen sich wie ihr Grundgeschoss (Mündung, Spur, Aufprall)
+const FAM = { riese: 'dorn', bohrer: 'dorn', gnuss: 'nuss', sonne: 'licht', feuerstamm: 'stamm', mammut: 'stamm', schwarzschaf: 'schaf', mammutschaf: 'schaf', feuerstein: 'dornen', mine: 'dornen' }, fam = s => FAM[s] || s;
+const LOB = { gnuss: 80, schaum: 34, kugel: 12, nuss: 74, honig: 46, schnee: 40, stinki: 60, ball: 44, feuerball: 14, gas: 10, magie: 8 }; // Wurfhöhe
+const SPIN = { gnuss: 11, schaum: 9, nuss: 14, splitter: 16, schnee: 10, stinki: 12, ball: 9, gas: 8 };
+const BOOMS = { nuss: 'nuss', gnuss: 'nuss', kugel: 'nuss', honig: 'honig', schnee: 'frost', frost: 'frost', feuerball: 'feuer', flamme: 'feuer', stinki: 'gas', gas: 'lila', schaf: 'wolle', schwarzschaf: 'wolle', mammutschaf: 'wolle', schaum: 'frost', ei: 'ei', ball: 'glibber', stich: 'stich', mine: 'nuss', licht: 'licht', magie: 'licht', sporen: 'lila' };
 // Austrittshöhe und Abstand der Waffe je Figur (Kunst-Einheiten)
 const MUZ = { igel: [48, 20], baer: [54, 66], stinktier: [48, 34], hoernchen: [40, 60], eule: [50, 56], hase: [44, 40], biber: [44, 34], fuchs: [68, 66], waschbaer: [58, 34], hirsch: [24, 110], hamster: [22, 38], krake: [14, 110], schaf: [18, 86], pilz: [16, 34], mini: [52, 42], ente: [10, 0], phoenix: [20, 0], bienen: [10, 40], maulwurf: [20, 20], dachs: [0, 44] };
 
@@ -166,7 +168,7 @@ export class View {
     });
   }
   bitImg(k) { return this.paint(this.fxa, 'b' + k, () => { if (k[0] === '#') { const E = ENEMIES[+k.slice(1)]; return piece(g => drop(g, E.col, E.dark), [40, 40, 20, 20], 1.8, 160, 160, 3, 0); } return piece(g => BIT[k](g), [70, 70, 35, 35], 1.8, 160, 160, 3, 0); }); }
-  decImg(k) { return this.paint(this.fxa, 'd' + k, () => { if (k[0] === '#') { const [i, v] = k.slice(1).split('.'), E = ENEMIES[+i]; return piece(g => puddle(g, +v, E.col, E.dark), [70, 60, 35, 30], 1.8, 160, 160, 3, 0); } return piece(g => DECAL[k](g), [146, 146, 73, 73], 1.05, 160, 160, 3, 0); }); }
+  decImg(k, must) { return this.paint(this.fxa, 'd' + k, () => { if (k[0] === '#') { const [i, v] = k.slice(1).split('.'), E = ENEMIES[+i]; return piece(g => puddle(g, +v, E.col, E.dark), [70, 60, 35, 30], 1.8, 160, 160, 3, 0); } return piece(g => DECAL[k](g), [146, 146, 73, 73], 1.05, 160, 160, 3, 0); }, must); }
   charImg(ch, col) { return this.paint(this.fxa, 'c' + ch + col, () => piece(g => { const c = g.c; c.font = '900 40px "Londrina Solid"'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = INK; c.strokeText(ch, 0, 14); c.fillStyle = col; c.fillText(ch, 0, 14); }, [70, 64, 35, 34], 1.7, 160, 160, 3, 0, { grain: 0 }), 1); }
   warmList() { const l = []; for (let i = 0; i < 11; i++) { l.push(() => this.glibImg(i, 'n')); for (let f = 0; f < SPLAT_N; f++) l.push(() => this.fxImg('#' + i, f)); l.push(() => this.bitImg('#' + i), () => this.decImg('#' + i + '.0'), () => this.decImg('#' + i + '.1'), () => this.glibImg(i, 'h'), () => this.glibImg(i, 'b')); } for (const k of ['hit', 'staub', 'poof', 'rauch', 'funkel', 'pling', 'muendung', 'schwung']) for (let f = 0; f < FX[k].n; f++) l.push(() => this.fxImg(k, f)); for (const k of ['nuss', 'honig', 'frost']) for (let f = 0; f < BOOM_N; f++) l.push(() => this.fxImg('*' + k, f)); for (const c of '+0123456789') l.push(() => this.charImg(c, '#ffd34d')); return l; }
 
@@ -204,7 +206,7 @@ export class View {
       case 'imm': F.anim('pling', e[1], e[2], 26, 0.7, { fps: 20 }); break;
       case 'gulp': F.anim('pling', e[1], e[2], 30, 1, {}); break;
       case 'rx': { const c = ['*honig', '*frost', '*stich', '*licht'][e[1]]; F.anim(c, e[2], e[3], 20, 0.62, { fps: 20 }); F.spray(['tropfen', 'eis', 'gift', 'sterne'][e[1]] in BIT ? ['tropfen', 'eis', 'sterne', 'sterne'][e[1]] : 'sterne', e[2], e[3], 20, 7, 120, 190, { s: 0.7 }); break; }
-      case 'poof': if (e[3] === 'stamm') { F.spray('span', e[1], e[2], 12, 12, 130, 200, { s: 1 }); F.anim('staub', e[1], e[2], 10, 1); } else if (e[3] === 'schaf' || e[3] === 'schafs') { F.anim('poof', e[1], e[2], 24, 0.8); F.spray('wolle', e[1], e[2], 20, 9, 90, 170, { s: 0.9, g: 200 }); } else { F.anim('poof', e[1], e[2], 10, 0.42, { fps: 20 }); F.spray('erde', e[1], e[2], 6, 4, 70, 130, { s: 0.6 }); } break;
+      case 'poof': { const art = fam(e[3]); if (art === 'stamm') { F.spray('span', e[1], e[2], 12, 12, 130, 200, { s: 1 }); F.anim('staub', e[1], e[2], 10, 1); } else if (art === 'schaf') { F.anim('poof', e[1], e[2], 24, 0.8); F.spray('wolle', e[1], e[2], 20, 9, 90, 170, { s: 0.9, g: 200 }); } else { F.anim('poof', e[1], e[2], 10, 0.42, { fps: 20 }); F.spray('erde', e[1], e[2], 6, 4, 70, 130, { s: 0.6 }); } break; }
       case 'place': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); v.born = F.now; F.anim('staub', t.x, t.y + 4, 8, 1.25, { d: 0.12, fps: 15 }); F.spray('blatt', t.x, t.y, 6, 7, 110, 150, { s: 0.7 }); F.dirty = 1; } break; }
       case 'up': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); v.sq += 0.5; v.fl = 0.3; F.decal('welle', t.x, t.y, 0.25, 0.4, { gr: 2.2, u: 1, r: 0 }); for (let i = 0; i < 8; i++) F.bit(e[3] ? 'herz' : 'pfeil', t.x + (rnd() - 0.5) * 50, t.y + 8, 6 + rnd() * 20, { vh: 90 + rnd() * 70, g: 0, vr: 0, r: 0, s: 0.75, l: 0.7, drag: 1 }); for (let i = 0; i < 5; i++) F.anim('funkel', t.x + (rnd() - 0.5) * 60, t.y, 20 + rnd() * 60, 1, { d: rnd() * 0.25, fps: 12, top: 1 }); F.dirty = 1; } break; }
       case 'sell': F.anim('poof', e[1], e[2], 26, 1); for (let i = 0; i < 9; i++) F.bit(i % 2 ? 'muenze' : 'muenze2', e[1], e[2], 20, { vx: (rnd() - 0.5) * 160, vy: (rnd() - 0.5) * 90, vh: 180 + rnd() * 120, s: 0.75, l: 0.8 }); F.text('+' + e[4], e[1], e[2], 60, '#ffd34d', 0.7, 1.1); F.dirty = 1; break;
@@ -212,7 +214,7 @@ export class View {
       case 'abil': F.abilityFx(sim, e[1], e[2], e[3], e[5]); break;
       case 'gold': F.text('+' + floor(e[3]), e[1], e[2], 88, '#ffd34d', 0.52); F.bit('muenze', e[1], e[2], 70, { vh: 150, vx: (rnd() - 0.5) * 40, s: 0.65, l: 0.6 }); { const v = F.near(e[1], e[2]); if (v) v.sq += 0.22; } break;
       case 'leak': F.cake = 1; F.shake(min(14, 3 + e[1] * 0.4)); F.spray(['kruemel', 'sahne', 'kruemel'], e[2], e[3], 26, min(16, 5 + e[1]), 130, 210, { s: 0.9 }); F.text('-' + e[1], e[2], e[3], 84, '#ff6a6a', 0.85, 1.1); break;
-      case 'drop': F.ghosts.push({ shot: 'nuss', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 620, h1: 20, t: 0, l: 0.24, s: 4.2, fall: 1 }); F.hold = F.now + 0.24; break;
+      case 'drop': F.ghosts.push({ shot: 'gnuss', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 620, h1: 20, t: 0, l: 0.24, s: 2.6, fall: 1 }); F.hold = F.now + 0.24; F.fall = 1; break;
       case 'mini': F.anim('staub', e[1], e[2], 6, 0.9); F.spray('span', e[1], e[2], 10, 5, 80, 140, { s: 0.6 }); F.dirty = 1; break;
       case 'gone': F.anim('poof', e[1], e[2], 20, 0.8); F.dirty = 1; break;
       case 'stun': { const t = sim.byT.get(e[1]); if (t) { F.ghosts.push({ bit: 'leim', x: e[2], y: e[3], x1: t.x, y1: t.y, h0: 60, h1: 30, t: 0, l: 0.35, arc: 110, s: 1.2 }); F.later(0.35, () => F.spray('sahne', t.x, t.y, 34, 8, 90, 140, { s: 0.8 })); } break; }
@@ -237,21 +239,23 @@ export class View {
   shoot(sim, id, spr, idx) {
     const t = sim.byT.get(id); if (!t) return; const v = this.strike(sim, id, idx), F = this, [mx, my, mh] = F.muzzle(t, v), an = atan2(t.ay, t.ax), sr = atan2(-t.ay * 0.8, abs(t.ax)) * v.dir, few = F.part.length > 300;
     if (!F.warmed(3)) return;
-    switch (spr) {
-      case 'dorn': F.anim('muendung', mx, my, mh, 0.42, { rot: sr, fl: v.dir, fps: 26 }); if (!few) F.spray('blatt', t.x, t.y, 10, 2, 60, 90, { dir: an + PI, s: 0.5, l: 0.4 }); break;
+    switch (fam(spr)) {
+      case 'dorn': F.anim('muendung', mx, my, mh, spr === 'dorn' ? 0.42 : 0.7, { rot: sr, fl: v.dir, fps: 26 }); if (!few) F.spray('blatt', t.x, t.y, 10, 2, 60, 90, { dir: an + PI, s: 0.5, l: 0.4 }); break;
       case 'nagel': F.anim('muendung', mx, my, mh, 0.72, { rot: sr, fl: v.dir, fps: 26 }); F.bit('span', mx - v.dir * 24, my, mh, { vx: -v.dir * 60, vh: 130, s: 0.5, l: 0.45 }); break;
       case 'honig': F.spray('tropfen', mx, my, mh, few ? 1 : 4, 90, 90, { dir: an, arc: 1.4, s: 0.65, l: 0.5 }); break;
       case 'nuss': F.anim('rauch', t.x + v.dir * 14, t.y, mh + 40, 0.55, {}); F.spray('schale', t.x, t.y, 60, 2, 60, 90, { s: 0.5, l: 0.5 }); break;
       case 'feder': F.spray('feder1', mx, my, mh, few ? 1 : 3, 70, 60, { s: 0.8, g: 130, l: 0.8, drag: 2 }); break;
       case 'schnee': F.anim('frost', mx, my, mh, 0.9, {}); F.spray('eis', mx, my, mh, few ? 0 : 3, 80, 80, { dir: an, s: 0.5, l: 0.4 }); break;
+      case 'schaum': F.spray('blase', mx, my, mh, few ? 1 : 4, 80, 70, { dir: an, arc: 1.4, s: 0.45, g: 60, l: 0.6 }); break;
+      case 'kugel': F.anim('muendung', mx, my, mh, 0.6, { rot: sr, fl: v.dir, fps: 24 }); if (!few) F.anim('rauch', mx, my, mh + 4, 0.4, {}); break;
       case 'magie': F.anim('funkel', mx, my, mh, 1.9, { fps: 22, top: 1 }); F.spray('sterne', mx, my, mh, few ? 1 : 3, 70, 80, { s: 0.45, l: 0.45 }); break;
       case 'feuerball': case 'flamme': F.anim('flammchen', mx, my, mh, 1, { fps: 20 }); if (!few) F.anim('rauch', mx - v.dir * 8, my, mh + 6, 0.6, { d: 0.05, vh: 40 }); break;
       case 'gas': F.anim('schwung', t.x, t.y, 30, 0.8, { fl: v.dir, fps: 22 }); break;
       case 'biene': F.anim('rauch', mx, my, mh, 0.4, {}); break;
       case 'stamm': F.anim('staub', t.x, t.y + 12, 6, 0.8, {}); F.spray('span', mx, my, mh, 4, 70, 110, { s: 0.6 }); break;
-      case 'schaf': case 'schafs': F.anim('staub', t.x - v.dir * 16, t.y + 12, 6, 0.8, {}); F.anim('schwung', t.x, t.y, 44, 0.95, { fl: v.dir, fps: 18 }); break;
+      case 'schaf': F.anim('staub', t.x - v.dir * 16, t.y + 12, 6, 0.8, {}); F.anim('schwung', t.x, t.y, 44, 0.95, { fl: v.dir, fps: 18 }); break;
       case 'dornen': F.spray('erde', t.x, t.y, 10, 9, 110, 190, { s: 0.8 }); F.anim('staub', t.x, t.y + 8, 6, 1.2, {}); break;
-      case 'daune': case 'licht': { if (spr === 'licht') F.anim('funkel', mx, my, mh, 1.6, { top: 1 }); else F.spray('feder1', v.x, v.y, v.h, 3, 60, 20, { s: 0.7, g: 90, l: 0.8, drag: 2 }); break; }
+      case 'daune': case 'licht': { if (spr !== 'daune') F.anim('funkel', mx, my, mh, spr === 'sonne' ? 2.2 : 1.6, { top: 1 }); else F.spray('feder1', v.x, v.y, v.h, 3, 60, 20, { s: 0.7, g: 90, l: 0.8, drag: 2 }); break; }
       case 'ball': F.spray('#0', mx, my, mh, 4, 90, 80, { dir: an, s: 0.7 }); break;
       case 'spuck': F.anim('muendung', mx, my, mh, 1.1, { rot: sr, fl: v.dir, fps: 20 }); F.spray(['#0', '#1', '#2'], mx, my, mh, 7, 130, 110, { dir: an, s: 0.8 }); v.vs += 3; break;
       case 'jongl': F.anim('funkel', v.x, v.y, 150, 1.3, { top: 1, fps: 20 }); break;
@@ -281,13 +285,13 @@ export class View {
     if (spr === 'feder') F.spray('feder1', mx, my, mh, 2, 50, 50, { s: 0.7, g: 120, l: 0.7 });
   }
   boomFx(sim, x, y, r, spr) {
-    if (spr === 'gnuss' && this.hold > this.now) { const d = this.hold - this.now; return this.later(d, () => { this.hold = 0; this.boomFx(sim, x, y, r * 2, 'gnuss'); this.shake(22); this.word('KRACH', x, y, 1.5); this.spray('schale', x, y, 20, 26, 280, 330, { s: 1.2, l: 1.1 }); }); }
+    if (spr === 'gnuss' && this.fall) { this.fall = 0; return this.later(max(0, this.hold - this.now), () => { this.boomFx(sim, x, y, r * 2, 'gnuss'); this.shake(22); this.spray('schale', x, y, 20, 26, 280, 330, { s: 1.2, l: 1.1 }); }); }
     const F = this, k = BOOMS[spr] || 'nuss', s = r / 58, h = F.hgt(x, y) + 14, busy = F.fx.length > 120; if (busy && rnd() < 0.5) return;
     F.anim('*' + k, x, y, h, s, { fps: 19, rot: (rnd() - 0.5) * 0.8 });
     switch (k) {
       case 'nuss': F.decal('russ', x, y, s * 0.8, 2.2, { u: 3 }); F.spray('schale', x, y, h, busy ? 2 : 6, 170, 210, { s: 0.75 }); if (r > 70) F.shake(3); break;
       case 'honig': F.decal('honig', x, y, s * 0.72, 2.6, { u: 2 }); F.spray('tropfen', x, y, h, busy ? 2 : 6, 130, 190, { s: 0.8 }); break;
-      case 'frost': F.decal('eisfleck', x, y, s * 0.72, 1.6, { u: 2 }); F.spray('eis', x, y, h, busy ? 2 : 6, 160, 190, { s: 0.75 }); break;
+      case 'frost': if (spr === 'schaum') { F.decal('welle', x, y, 0.2, 0.4, { gr: s * 1.5, u: 1, r: 0 }); F.spray('blase', x, y, h, busy ? 2 : 7, 110, 150, { s: 0.55, g: 120, l: 0.8 }); break; } F.decal('eisfleck', x, y, s * 0.72, 1.6, { u: 2 }); F.spray('eis', x, y, h, busy ? 2 : 6, 160, 190, { s: 0.75 }); break;
       case 'feuer': F.decal('russ', x, y, s * 0.75, 2.4, { u: 3 }); for (let i = 0; i < (busy ? 1 : 4); i++) F.anim('flammchen', x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r * 0.7, h - 8, 0.9, { d: 0.1 + rnd() * 0.2, fps: 9 }); break;
       case 'gas': case 'lila': F.decal('gift', x, y, s * 0.7, 1.8, { u: 2, a: 0.7 }); break;
       case 'wolle': F.spray('wolle', x, y, h, busy ? 2 : 6, 120, 180, { s: 0.85, g: 260 }); F.anim('staub', x, y + 6, h - 8, s * 1.2); break;
@@ -388,7 +392,7 @@ export class View {
       // Federung
       for (let r = min(g, 0.25); r > 0; r -= 1 / 60) { const d = min(r, 1 / 60); v.vs += (-v.sq * 260 - v.vs * 15) * d; v.sq = clamp(v.sq + v.vs * d, -0.35, 0.6); } // kleine Schritte, damit es auch bei wenigen Bildern nicht überschwingt
       // Ablauf: ausholen, Schlag, Überschwung, Nachfedern
-      let f; const K = v.k * 1000;
+      let f;
       if (stun) { v.at = -1; f = 'i0'; }
       else if (v.at >= 0) { v.at += g; let ms = v.at * 1000 / v.k, i = WIND; while (i < ATK && ms > ATK_MS[i]) { ms -= ATK_MS[i]; i++; } if (i >= ATK) { v.at = -1; } else f = 'a' + i; }
       if (!f) {
@@ -400,7 +404,7 @@ export class View {
       if (v.fl > 0) v.fl -= g * 1.4; let q = v.sq; if (L.s > 2 && !stun) { // wenige Zwischenbilder: Atmen, Ausholen und Ausfallschritt kommen aus der Bewegung statt aus dem Bild
         if (f[0] !== 'a') { const u = F.bob * 5 + v.ph * 3; q -= sin(u) * 0.014; rot += sin(u * 0.5) * 0.018; } else if (L.s > 4) { const u = v.at < 0 ? -1 : 1 - min(1, v.at / (POST * v.k)); rot -= u < 0 ? -0.07 : 0.13 * u * u; } }
       const wf = max(0, v.fl), base = fly ? 0 : D.water && F.world.field.at(F.world.field.water, t.x, t.y) < 0 ? 2 : 1;
-      const hh = fly ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : 9.4), al = F.sel && F.sel !== t.id && 0 ? 0.6 : 1;
+      const hh = fly ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : 9.4), al = 1;
       (fly ? F.air : F.heroes).put(e, x - CX, hh, y - CY + (base ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up), sc * (1 - q) * up, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, fly ? h : hh - h, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
       if (stun) { const l = F.bitImg('leim'); if (l) { F.over.put(l, x - CX, hh + 46, y - CY + 2, 1.7, 1.7, 1, 0.3, 1, 0); F.over.put(l, x - CX - 14, hh + 16, y - CY + 2, 1.25, 1.25, 1, 2, 1, 0); } }
       if (buff && !stun && !fly && (v.bp = (v.bp || 0) - g) < 0) { v.bp = 0.42; F.decal('welle', t.x, t.y, 0.22, 0.4, { gr: 1.2, u: 1, r: 0 }); } // im Takt pulsierender Boden
@@ -429,7 +433,7 @@ export class View {
       const born = e.d < 78 ? clamp((e.d - 40) / 34, 0, 1) : 1; if (born <= 0) continue;
       const frz = e.fz > T, stn = e.st > T, chm = e.ch > T, W1 = E.boss ? 0.055 : 0.13, ph = e.d * W1 + v.ph, hop = frz || stn ? 0 : abs(sin(ph)), land = frz || stn ? 0 : max(0, 1 - hop * 3), amp = E.boss ? E.r * 0.12 : 9;
       if (E.boss === 2 && land > 0.6 && v.st > 0.4 && mv) { F.anim('staub', x + (rnd() - 0.5) * E.r, y + 8, -4, E.r / 40, { fps: 11 }); } v.st = 1 - land;
-      const sq = v.sq + land * 0.13, gz = F.hgt(x, y), k = E.r * 2.45 / 80 * (0.3 + 0.7 * born), hh = gz + hop * amp, cy = E.boss ? 0.36 : 0.36;
+      const sq = v.sq + land * 0.13, gz = F.hgt(x, y), k = E.r * 2.45 / 80 * (0.3 + 0.7 * born), hh = gz + hop * amp;
       const f = v.hu > 0 ? 'h' : (F.bob * 0.7 + v.ph) % 4 < 0.12 ? 'b' : 'n', img = F.glibImg(e.t, f) || F.glibImg(e.t, 'n'), sx = k * (1 + sq * 0.8), sy = k * (1 - sq);
       let r = 1, gg = 1, b = 1, ta = v.hu > 0.05 ? 0.62 : 0; if (!ta) { if (frz) { r = 0.6; gg = 0.86; b = 1; ta = 0.35; } else if (chm) { r = 0.85; gg = 0.5; b = 1; ta = 0.3; } else if (e.hn > T) { r = 0.96; gg = 0.7; b = 0.18; ta = 0.24; } else if (e.pd) { r = 0.6; gg = 0.8; b = 0.2; ta = 0.24; } }
       const camo = e.f & CAMO, lean = mv ? sin(ph) * 0.06 : 0, X = x - CX, Z = y - CY, oy = 30 * k * (1 - sq);
@@ -461,15 +465,16 @@ export class View {
       }
       v.seen = mark; const gz = F.hgt(x, y);
       if (q.roll) { F.rollDraw(sim, q, v, x, y, a, g, gz); continue; }
-      const D = SHOT[q.spr] || SHOT.dorn, l = hypot(x - v.x0, y - v.y0), u = clamp(l / v.dist, 0, 1), lob = v.frag ? 0 : (LOB[q.spr] || 0) * min(1, v.dist / 150), h = lerp(v.h0, gz + 16, u) + lob * 4 * u * (1 - u);
+      const l = hypot(x - v.x0, y - v.y0), u = clamp(l / v.dist, 0, 1), lob = v.frag ? 0 : (LOB[q.spr] || 0) * min(1, v.dist / 150), h = lerp(v.h0, gz + 16, u) + lob * 4 * u * (1 - u);
       // Start an der Waffe, dann weich auf die echte Flugbahn
       let X = x, Y = y; if (v.mx) { const w = 1 - clamp(l / min(v.dist, 150), 0, 1); X = x + (v.mx[0] - v.x0) * w; Y = y + (v.mx[1] - v.y0) * w; }
-      const f = SPIN[q.spr] ? floor(F.now * SPIN[q.spr] + v.ph) : floor(F.now * 14 + v.ph), im = F.shotImg(q.spr, f), rot = SPIN[q.spr] ? 0 : atan2(-q.vy * 0.8 + (lob ? lob * 4 * (1 - 2 * u) / v.dist * 6 : 0), abs(q.vx)), fl = q.vx < 0 ? -1 : 1, sz = q.spr === 'ball' ? 1.15 : q.r > 11 ? 1.2 : 1;
+      const f = SPIN[q.spr] ? floor(F.now * SPIN[q.spr] + v.ph) : floor(F.now * 14 + v.ph), im = F.shotImg(q.spr, f), rot = SPIN[q.spr] ? 0 : atan2(-q.vy * 0.8 + (lob ? lob * 4 * (1 - 2 * u) / v.dist * 6 : 0), abs(q.vx)), fl = q.vx < 0 ? -1 : 1, sz = q.spr === 'ball' ? 1.15 : q.r > 11 && !FAM[q.spr] ? 1.2 : 1;
       F.shots.put(im, X - CX, h, Y - CY + 1, sz, sz, fl, rot * 1, 1, h - gz);
       // Flugspuren
       v.tr -= g; if (v.tr <= 0 && sp && !few) { v.tr = 0.045; const bx = X - q.vx, by = Y - q.vy;
-        switch (q.spr) {
-          case 'nuss': F.anim('rauch', bx, by, h + 8, 0.42, { fps: 13, vh: 14 }); break;
+        switch (fam(q.spr)) {
+          case 'schaum': F.bit('blase', bx, by, h, { g: 40, vr: 0, r: 0, s: 0.3, l: 0.4 }); v.tr = 0.07; break;
+          case 'nuss': F.anim('rauch', bx, by, h + 8, q.spr === 'gnuss' ? 0.62 : 0.42, { fps: 13, vh: 14 }); break;
           case 'feuerball': F.anim('flammchen', bx, by, h, 0.55, { fps: 16 }); break;
           case 'schnee': F.bit('eis', bx, by, h, { vh: 10, g: 160, s: 0.35, l: 0.35 }); break;
           case 'magie': F.anim('funkel', bx + (rnd() - 0.5) * 10, by, h + (rnd() - 0.5) * 10, 0.65, { fps: 13 }); break;
@@ -479,17 +484,17 @@ export class View {
           case 'ball': F.bit('#0', bx, by, h, { g: 300, s: 0.6, l: 0.4 }); break;
           case 'gas': F.bit('spore', bx, by, h, { g: 20, s: 0.5, l: 0.4 }); break;
         } }
-      if (!few && (q.spr === 'dorn' || q.spr === 'nagel' || q.spr === 'feder' || q.spr === 'licht' || q.spr === 'daune')) { const vv = hypot(q.vx, q.vy) || 1, L = min(l, q.spr === 'licht' ? 44 : 26), dx = q.vx / vv, dy = q.vy / vv, A = [X - CX - dx * (L + 10), h, Y - CY - dy * (L + 10)], B = [X - CX - dx * 8, h, Y - CY - dy * 8]; if (L > 8) F.rib.strip([A, B], t => t * 2.4, 1, 0.99, 0.92, 0.62); }
+      const art = fam(q.spr); if (!few && (art === 'dorn' || art === 'nagel' || art === 'feder' || art === 'licht' || art === 'daune')) { const vv = hypot(q.vx, q.vy) || 1, L = min(l, art === 'licht' ? 44 : q.spr === 'dorn' || art !== 'dorn' ? 26 : 38), dx = q.vx / vv, dy = q.vy / vv, A = [X - CX - dx * (L + 10), h, Y - CY - dy * (L + 10)], B = [X - CX - dx * 8, h, Y - CY - dy * 8]; if (L > 8) F.rib.strip([A, B], t => t * 2.4, 1, 0.99, 0.92, 0.62); }
       v.px = X; v.py = Y; v.hh = h; v.spr = q.spr; v.fl = fl; v.rot = rot;
     }
-    if (F.sv.size > S.sh.length) for (const [k, v] of F.sv) if (v.seen !== mark) { F.sv.delete(k); if (v.spr && !few && !LOB[v.spr] && F.fx.length < 90) { F.anim('hit', v.px, v.py, v.hh, 0.42, { fps: 22 }); if (v.spr === 'nagel' || v.spr === 'dorn') F.bit('span', v.px, v.py, v.hh, { vx: (rnd() - 0.5) * 120, vy: (rnd() - 0.5) * 90, vh: 120, s: 0.45, l: 0.4 }); } }
+    if (F.sv.size > S.sh.length) for (const [k, v] of F.sv) if (v.seen !== mark) { F.sv.delete(k); if (v.spr && !few && !LOB[v.spr] && F.fx.length < 90) { F.anim('hit', v.px, v.py, v.hh, 0.42, { fps: 22 }); if (v.spr === 'nagel' || fam(v.spr) === 'dorn') F.bit('span', v.px, v.py, v.hh, { vx: (rnd() - 0.5) * 120, vy: (rnd() - 0.5) * 90, vh: 120, s: 0.45, l: 0.4 }); } }
   }
   rollDraw(sim, q, v, x, y, a, g, gz) {
     const F = this; let X = x, Y = y, h = gz + 10, sheep = q.roll === 2;
     if (q.fly > 0) { const u = clamp(1 - (q.fly - a) / 9, 0, 1); X = lerp(q.sx, q.x, u); Y = lerp(q.sy, q.y, u); h = lerp(sheep ? 70 : 44, gz + 10, u) + 4 * u * (1 - u) * (sheep ? 90 : 46); v.rr += g * 14; }
-    else if (!sheep) v.rr += hypot(X - v.px, Y - v.py) / 10;
-    if (sheep) { const c = q.fly > 0 ? 0 : clamp((q.hp + q.v * a) / 62, 0, 1), up = q.fly > 0 ? 0 : 4 * c * (1 - c) * 44, ld = q.fly > 0 ? 0 : max(0, 1 - up / 14) * 0.22; const f = q.fly > 0 ? floor(F.now * 10) : up > 26 ? 2 : up < 8 ? 1 : 0, im = F.shotImg(q.fx && q.fx.stun ? 'schafs' : 'schaf', f), d = X - v.px; if (abs(d) > 0.2) v.fl = d > 0 ? 1 : -1; F.shots.put(im, X - CX, h + up + 8, Y - CY, 0.86 * (1 + ld), 0.86 * (1 - ld), v.fl || 1, q.fly > 0 ? F.now * 9 : 0, 1, h + up + 8 - gz); if (ld > 0.17 && !v.la) { v.la = 1; F.anim('staub', X, Y + 5, gz + 5, 0.9, { fps: 16 }); } else if (up > 20) v.la = 0; }
-    else { const dx = X - v.px, dy = Y - v.py; if (hypot(dx, dy) > 0.3 && q.fly <= 0) v.an = atan2(dy, dx); if (v.an === undefined) { const o1 = {}, o2 = {}, P = sim.paths[q.p]; pathAt(P, q.d, o1); pathAt(P, q.d - 6, o2); v.an = atan2(o2.y - o1.y, o2.x - o1.x); } const an = v.an; this.qt.setFromEuler(this.eu.set(0, -an, 0)); const q2 = new T.Quaternion().setFromAxisAngle(this.v2.set(0, 0, 1), -v.rr); this.qt.multiply(q2); F.logs.add(this.m4.compose(this.v1.set(X - CX, h, Y - CY), this.qt, this.v2.set(1, 1, 1))); if (q.fly <= 0 && rnd() < g * 9) F.anim('staub', X - cos(an) * 12, Y - sin(an) * 12 + 4, gz + 3, 0.5, { fps: 15 }); if (q.fx && q.fx.fire) for (let i = 0; i < 3; i++) { const o = F.fxImg('flammchen', (floor(F.bob * 11) + i) % 4); if (o) F.over.put(o, X - CX - sin(an) * (i - 1) * 15, h + 16, Y - CY + cos(an) * (i - 1) * 15 + 6, 0.95, 0.95, 1, 0, 1, 0); } }
+    else if (!sheep) v.rr += hypot(X - v.px, Y - v.py) / (10 * clamp(q.r / 20, 1, 1.5));
+    if (sheep) { const c = q.fly > 0 ? 0 : clamp((q.hp + q.v * a) / 62, 0, 1), up = q.fly > 0 ? 0 : 4 * c * (1 - c) * 44, ld = q.fly > 0 ? 0 : max(0, 1 - up / 14) * 0.22; const f = q.fly > 0 ? floor(F.now * 10) : up > 26 ? 2 : up < 8 ? 1 : 0, gr = q.spr === 'mammutschaf' ? 1.18 : 0.86, o = sim.byT.get(q.o), im = F.shotImg(gr > 1 && o && o.t === 'schaf' && o.b >= 2 ? 'mammutschafs' : q.spr, f), d = X - v.px; if (abs(d) > 0.2) v.fl = d > 0 ? 1 : -1; F.shots.put(im, X - CX, h + up + 8 + (gr - 0.86) * 26, Y - CY, gr * (1 + ld), gr * (1 - ld), v.fl || 1, q.fly > 0 ? F.now * 9 : 0, 1, h + up + 8 - gz); if (ld > 0.17 && !v.la) { v.la = 1; F.anim('staub', X, Y + 5, gz + 5, 0.9, { fps: 16 }); } else if (up > 20) v.la = 0; }
+    else { const dx = X - v.px, dy = Y - v.py; if (hypot(dx, dy) > 0.3 && q.fly <= 0) v.an = atan2(dy, dx); if (v.an === undefined) { const o1 = {}, o2 = {}, P = sim.paths[q.p]; pathAt(P, q.d, o1); pathAt(P, q.d - 6, o2); v.an = atan2(o2.y - o1.y, o2.x - o1.x); } const an = v.an; this.qt.setFromEuler(this.eu.set(0, -an, 0)); const q2 = new T.Quaternion().setFromAxisAngle(this.v2.set(0, 0, 1), -v.rr); this.qt.multiply(q2); const dick = clamp(q.r / 20, 1, 1.5); F.logs.add(this.m4.compose(this.v1.set(X - CX, h + (dick - 1) * 10, Y - CY), this.qt, this.v2.set(dick, dick, 0.6 + dick * 0.4))); if (q.fly <= 0 && rnd() < g * 9) F.anim('staub', X - cos(an) * 12, Y - sin(an) * 12 + 4, gz + 3, 0.5, { fps: 15 }); if (q.fx && q.fx.fire) for (let i = 0; i < 3; i++) { const o = F.fxImg('flammchen', (floor(F.bob * 11) + i) % 4); if (o) F.over.put(o, X - CX - sin(an) * (i - 1) * 15, h + 16, Y - CY + cos(an) * (i - 1) * 15 + 6, 0.95, 0.95, 1, 0, 1, 0); } }
     v.px = X; v.py = Y; v.spr = 0;
   }
   trapsDraw(sim, a) {
@@ -513,7 +518,7 @@ export class View {
     // eingesaugte Glibber, fallende Nüsse, fliegende Fusionspartner
     dead = 0; for (const q of F.ghosts) { q.t += g; const u = q.t / q.l; if (u >= 1) { q.x0 = dead = 1; continue; } const e = q.spin ? u * u : u, x = lerp(q.x, q.x1, e), y = lerp(q.y, q.y1, e); let h = lerp(q.h0 === undefined ? 16 : q.h0, q.h1, q.fall ? u * u : e) + (q.arc || 0) * 4 * u * (1 - u), s = q.s || 1, o;
       if (q.bounce) { h = q.h1 + abs(sin(q.t * 5)) * 26; s *= u > 0.85 ? (1 - u) / 0.15 : 1; }
-      if (q.g !== undefined) { o = F.glibImg(q.g, 'h'); s = ENEMIES[q.g].r * 2.45 / 80 * (1 - e * 0.75); } else if (q.hero) { const im = F.heroImg(q.hero, 0, 0, null, 'i0', 1); s = HS * (1 - e * 0.6); F.air.put(im, x - W2, h, y - H2, s, s, 1, u * 9, 1, h, 1, 1, 0.9, u * 0.7); continue; } else if (q.shot) o = F.shotImg(q.shot, floor(q.t * 12)); else if (q.bit) o = F.bitImg(q.bit); else if (q.moon) { const p = []; o = F.decImg('mond'); s = 1.7; F.top.put(o, x - W2, h, y - H2, s, s, 1, 0, min(1, u * 5, (1 - u) * 5), 0); continue; }
+      if (q.g !== undefined) { o = F.glibImg(q.g, 'h'); s = ENEMIES[q.g].r * 2.45 / 80 * (1 - e * 0.75); } else if (q.hero) { const im = F.heroImg(q.hero, 0, 0, null, 'i0', 1); s = HS * (1 - e * 0.6); F.air.put(im, x - W2, h, y - H2, s, s, 1, u * 9, 1, h, 1, 1, 0.9, u * 0.7); continue; } else if (q.shot) o = F.shotImg(q.shot, floor(q.t * 12)); else if (q.bit) o = F.bitImg(q.bit); else if (q.moon) { o = F.decImg('mond', 1); s = 1.7; F.top.put(o, x - W2, h, y - H2, s, s, 1, 0, min(1, u * 5, (1 - u) * 5), 0); continue; }
       if (o) F.top.put(o, x - W2, h, y - H2, s, s * (q.flip ? -1 : 1), 1, q.spin ? u * 8 : q.shot ? 0 : 0, 1, 0); if (q.fall) F.dec.put(F.decImg('russ') || o, x - W2, F.hgt(x, y) + 1, y - H2, s * 0.25 * u, s * 0.25 * u, 1, 0, 0.8, 0); }
     if (dead) F.ghosts = F.ghosts.filter(p => !p.x0);
     // Strahlen

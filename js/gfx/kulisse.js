@@ -8,7 +8,6 @@ const cloud = (g, col = '#ffffff', sh = '#d5e6f7', face) => { g.shape([[-52, 0],
 const box = (g, x, y, w, h, fill, shade) => g.shape([[x, y, 1], [x, y - h, 1], [x + w, y - h, 1], [x + w, y, 1]], { fill, shade, s: [-6, -4], w: 3, wob: 0.8 });
 const roof = (g, x, y, w, h, fill, shade) => g.shape([[x, y, 1], [x + w / 2, y - h, 1], [x + w, y, 1]], { fill, shade, s: [-7, -4], w: 3, wob: 0.8 });
 const pane = (g, x, y, s) => { g.shape([[x, y, 1], [x, y - s, 1], [x + s, y - s, 1], [x + s, y, 1]], { fill: '#ffe894', w: 2.4 }); g.stroke([[x + s / 2, y], [x + s / 2, y - s]], 2, INK, 1, 1); g.stroke([[x, y - s / 2], [x + s, y - s / 2]], 2, INK, 1, 1); };
-const spiral = (g, x, y, r, col) => { const p = []; for (let i = 0; i < 22; i++) { const t = i * 0.55; p.push([x + cos(t) * r * i / 22, y + sin(t) * r * i / 22]); } g.stroke(p, 4, col, 0.8, 0.8); };
 
 // Dinge in der mittleren Kulisse
 const DING = {

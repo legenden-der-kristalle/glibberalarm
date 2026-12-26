@@ -1,6 +1,6 @@
 // Kamera, Licht und Renderer – gemeinsam genutzt von Spiel, Titelbild und Kartenvorschau
 import * as T from '../../vendor/three.js';
-import { FW, FH, CX, CY, toView, toField } from './blick.js';
+import { CX, CY, toView, toField } from './blick.js';
 
 T.ColorManagement.enabled = false;
 const FOV = 17; // lange Brennweite: Das Feld wird kaum trapezförmig, hinten bleibt es fast so breit wie vorn

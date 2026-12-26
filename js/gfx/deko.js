@@ -29,7 +29,6 @@ export function face(b, x, y, z, R, o = {}) {
   b.add(ring(1, 0.22, PI, 10), mat(...at(0, -0.08, 1.02), SCHRAEG, 0, PI, k * 0.15), DARK, sw);
 }
 const petals = (b, x, y, z, r, n, c, o = {}) => { for (let i = 0; i < n; i++) { const a = i / n * 2 * PI; b.add(ball(0), mat(x + cos(a) * r, y + sin(a) * r * 0.68, z + sin(a) * -r * 0.7, SCHRAEG, 0, a, r * 0.5, r * 0.3, r * 0.2), c, { hull: 0.7, sway: o.sway || 0, top: o.top }); } };
-const sprinkle = (b, x, y, z, R, n, cols, s) => { for (let i = 0; i < n; i++) { const a = b.r() * 2 * PI, q = b.r() * 0.75, h = sqrt(1 - q * q); b.add(ball(), mat(x + cos(a) * q * R, y + h * R, z + sin(a) * q * R, 0, 0, 0, s), pick(b, cols), { hull: 0 }); } };
 const window4 = (b, x, y, z, s, col = '#ffe48a') => { b.add(box, mat(x, y, z, 0, 0, 0, s, s, 1.4), col, { hull: 0.7 }); b.add(box, mat(x, y, z + 0.7, 0, 0, 0, s * 0.14, s, 0.6), '#fff8e6', { hull: 0 }); b.add(box, mat(x, y, z + 0.7, 0, 0, 0, s, s * 0.14, 0.6), '#fff8e6', { hull: 0 }); };
 
 Object.assign(PROPS, {
