@@ -138,11 +138,21 @@ Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` 
 - Wer was trägt, steht in `View.skins` (je Person). Bilder im Skin haben in allen Bildspeichern ein `*` im Schlüssel, in `icons.js` den Zusatz `sk`.
 - Ansehen: `tests/skins.html?t=igel,baer&z=3` (`&alt` daneben das Original, `&es=fuchs` gemischt, `&blink`, `&gitter` mit Maßen) und `tests/laeufer.html`.
 
+## Geheimnisse
+
+Auf jeder Karte sitzen drei versteckte Dinge zum Antippen, zusammen 108. Reine Zier: Weder die Simulation noch das andere Gerät weiß davon, jede Person sucht für sich.
+
+- Namen, Hinweise, Platz, Bewegung, Klang und Teilchen: `js/data/geheim.js`. Der Platz hängt an einem Hindernis der Karte (`b`), darum steht dort nie ein Turm, und er stimmt quer wie hoch. Wer Hindernisse umsortiert, muss die Nummern mitziehen.
+- Bilder: `js/art/geheim.js`, je eines in Ruhe und eines als Antwort. Ansehen: `tests/geheim.html?k=wiese,garten&z=2.6`.
+- Zeichnen, Bewegen, Treffer: `js/gfx/geheim.js`. Alles rechnet sich aus der Uhrzeit, die gemerkte Landschaft bleibt unberührt.
+- Beim Tippen gilt: Turm setzen, Turm antippen, erst dann Geheimnis (`js/app/session.js`).
+- Funde stehen als `fund` im Fortschritt, das Album ist ein Reiter im Waldbuch. `tests/geheim.mjs` prüft Tafel, Lage und Zählung.
+
 ## Neue Fassung veröffentlichen
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

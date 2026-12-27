@@ -11,7 +11,8 @@ import { TURBO } from '../sim/sim.js';
 import { damage } from './schaden.js';
 import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
 import { needXP, rankOf, behalten } from './raenge.js';
-import { fixVitrine, kaufSumme } from './vitrine.js';
+import { fixVitrine, kaufSumme, funde } from './vitrine.js';
+import { GEHEIM_ZAHL } from '../data/geheim.js';
 
 const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
@@ -193,6 +194,10 @@ export const ACH = [
   ['mi1', 'Fleißige Biene', 'Schaffe 10 Tagesmissionen.', 1, 10, p => p.st.mis, 'i:mission'],
   ['mi2', 'Auf dich ist Verlass', 'Schaffe 100 Tagesmissionen.', 3, 100, p => p.st.mis, 'i:mission'],
   ['mi3', 'Rundum gelungene Wochen', 'Schaffe in 8 Wochen alle Wochenmissionen.', 5, 8, p => p.st.wochen, 'i:mission'],
+  ['ge1', 'Adleraugen', 'Finde 10 Geheimnisse auf den Karten.', 1, 10, funde, 'i:geheim'],
+  ['ge2', 'Spürnase', 'Finde 36 Geheimnisse.', 2, 36, funde, 'i:geheim'],
+  ['ge3', 'Nichts bleibt verborgen', 'Finde 72 Geheimnisse.', 4, 72, funde, 'i:geheim'],
+  ['ge4', 'Album komplett', `Finde alle ${GEHEIM_ZAHL} Geheimnisse.`, 6, GEHEIM_ZAHL, funde, 'i:geheim'],
   ['bmh', 'Ausgebaut', 'Kaufe 15 Verbesserungen im Baumhaus.', 2, 15, p => sum(p.perks), 'i:house'],
 ];
 /** prüft alle Erfolge und liefert die neu geschafften */

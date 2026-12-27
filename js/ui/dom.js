@@ -1,5 +1,5 @@
 // Kleine Helfer für die Oberfläche
-import { icoURL, heroURL, heroDa, glibURL, bitURL } from './icons.js';
+import { icoURL, heroURL, heroDa, glibURL, bitURL, geheimURL, geheimDa } from './icons.js';
 import { KATEGORIEN, sortiert } from '../data/towers.js';
 import { audio } from '../app/audio.js';
 import { KUCHEN, KUCHENL } from '../data/vitrine.js';
@@ -21,6 +21,14 @@ export const hero = (k, a = 0, b = 0, es = null, c = '', sk = 0) => img(heroURL(
 export function heroBald(k, a = 0, b = 0, es = null, c = '', sk = 0) { if (heroDa(k, a, b, es, undefined, sk)) return hero(k, a, b, es, c, sk); const i = hero(k, 0, 0, null, c, sk && heroDa(k, 0, 0, null, undefined, 1)); warte.push([i, k, a, b, es, undefined, sk]); if (warte.length === 1) requestAnimationFrame(malen); return i; }
 const warte = [];
 function malen() { const t = performance.now(); while (warte.length && performance.now() - t < 5) { const [i, ...a] = warte.shift(); if (i.isConnected) i.src = heroURL(...a); } if (warte.length) requestAnimationFrame(malen); }
+/** ein Geheimnis: geheimBild sofort, geheimBald erst, wenn es in die Nähe des sichtbaren Bereichs kommt (108 Bilder auf einmal würden stocken) */
+export const geheimBild = (k, a = 0, c = '') => img(geheimURL(k, a), 'fig ' + c);
+const LEERBILD = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; let blicke = null; const reihe = [];
+function album() { const t = performance.now(); while (reihe.length && performance.now() - t < 6) { const i = reihe.shift(); if (i.isConnected) i.src = geheimURL(i.dataset.g); } if (reihe.length) requestAnimationFrame(album); }
+export function geheimBald(k, c = '') {
+  if (geheimDa(k) || !window.IntersectionObserver) return geheimBild(k, 0, c); const i = img(LEERBILD, 'fig ' + c); i.dataset.g = k;
+  blicke ||= new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { blicke.unobserve(e.target); reihe.push(e.target); if (reihe.length === 1) requestAnimationFrame(album); } }, { rootMargin: '260px' }); blicke.observe(i); return i;
+}
 /** getragene Skins im Menü in Ruhe vormalen, dann ist der Laden im Spiel sofort richtig angezogen */
 let vorT = 0; export function vormalen(l) { clearTimeout(vorT); const weiter = () => { const k = l.find(k => !heroDa(k, 0, 0, null, undefined, 1)); if (!k) return; heroURL(k, 0, 0, null, undefined, 1); vorT = setTimeout(weiter, 160); }; vorT = setTimeout(weiter, 1200); }
 /** Bild eines Kuchens aus dem Blatt img/kuchen.webp, sechs nebeneinander in der Reihenfolge von KUCHEN */

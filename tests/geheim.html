@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><base href="../"><title>Geheimnisse</title><body style="margin:0;background:#a9c98a;font:11px sans-serif"><canvas id=c></canvas><script type=module>
+// Alle Geheimnisse der Karten ansehen: ?k=wiese,garten  z=Maßstab. Links Ruhe, rechts die Antwort auf das Antippen
+import { piece } from './js/gfx/atlas.js'; import { GEHEIM } from './js/art/geheim.js';
+const q = new URLSearchParams(location.search), Z = +(q.get('z') || 2.4), K = q.get('k'), L = Object.keys(GEHEIM).filter(k => !K || K.split(',').includes(k.split('.')[0])), bw = 76, bh = 74, W = innerWidth, cols = Math.max(1, Math.floor(W / (bw * Z * 2))), c = document.getElementById('c'); c.width = W; c.height = Math.ceil(L.length / cols) * bh * Z; const x = c.getContext('2d'); let ms = 0;
+L.forEach((k, i) => { for (const a of [0, 1]) { const X = (i % cols * 2 + a) * bw * Z, Y = Math.floor(i / cols) * bh * Z, t = performance.now(), p = piece(g => GEHEIM[k](g, a), [84, 78, 42, 68], 2.2, 160, 160, 3, 0, { saum: 0.9 }); ms += performance.now() - t; const s = Z; x.drawImage(p.cv, X + 38 * Z - p.ox * p.w * s, Y + 66 * Z - (1 - p.oy) * p.h * s, p.w * s, p.h * s); if (!a) { x.fillStyle = '#222'; x.fillText(k, X + 3, Y + 11); } } });
+document.title = 'fertig ' + Math.round(ms / L.length / 2 * 10) / 10 + ' ms';
+</script>

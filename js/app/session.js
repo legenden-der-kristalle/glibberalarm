@@ -1,5 +1,5 @@
 // Ein laufendes Spiel: Bedienung, Anzeige, Ton und Fortschritt. Der Takt kommt vom Treiber (allein, Gastgeber oder Gast).
-import { h, clear, ico, hero, heroBald, glib, kuchen, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
+import { h, clear, ico, hero, heroBald, glib, kuchen, geheimBild, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
 import { Sim, TPS, AIR_MODES, warteZeit } from '../sim/sim.js';
 import { TOWERS, KATEGORIEN, sortiert, ABILITIES, TARGET_MODES } from '../data/towers.js';
 import { essenz, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
@@ -17,6 +17,9 @@ import { Analyse, damageDialog } from '../ui/schaden.js';
 import { saveDialog } from '../ui/staende.js';
 import { sameGame } from './abgleich.js';
 import { PCOL } from '../gfx/view.js';
+import { geheimAt, geheimTipp, GEHEIM_DAUER } from '../gfx/geheim.js';
+import { toField } from '../gfx/blick.js';
+import { gefunden } from '../data/geheim.js';
 import { Mitspieler, blechPlatz } from './mitspieler.js';
 import { aussehen, lies } from './vitrine.js';
 import { vitrineMeldung } from '../ui/vitrine.js';
@@ -50,7 +53,7 @@ export class Session {
     this.app = app; this.view = app.view; this.cv = app.cv; this.me = o.me || 0; this.drv = o.drv || new SoloDriver(); this.link = o.link || null; this.wasDuo = o.link ? 1 : 0;
     this.sim = new Sim(o.S); const bp = this.link ? -1 : blechPlatz(o.S); this.blech = bp >= 0 && bp !== this.me ? new Mitspieler(this.sim, bp) : null; /* Computer-Mitspieler */ this.tally = new Tally(this.sim, this.me, new Zaehler(this.sim, this.me, l => this.missionen(l))); this.sel = 0; this.pl = null; this.fus = 0; this.kat = ''; this.t = 0; this.hud = 0; this.cp = null; this.over = 0; this.tut = o.tut ? 1 : 0; this.pingM = 0; this.cutT = 0; this.msgs = []; this.sellT = 0; this.nw = 0; this.xp = 0; if (o.cp) this.cp = o.cp;
     { const wer = i => i === this.me ? aussehen(store.p) : this.link ? this.link.aussehen(i) : lies(''); this.aus = o.aus || [wer(0), wer(1)]; this.view.kuchen = this.aus[this.link ? 0 : this.me].ku; this.view.skins = this.aus.map(a => a.sk); } // Aussehen beider Plätze: reine Optik, steht nicht im Spielzustand. Zu zweit gilt der Kuchen der Person, die den Raum eröffnet hat
-    this.view.setMap(o.S.map); this.view.dim = 0; this.view.tore = 1; this.view.torA = o.S.phase === 'build' ? 1 : 0; for (const t of o.S.tw) this.view.towerView(t);
+    this.view.setMap(o.S.map); this.view.dim = 0; this.view.tore = 1; this.view.torA = o.S.phase === 'build' ? 1 : 0; for (const t of o.S.tw) this.view.towerView(t); this.view.gehAn = 1; this.view.gehNeu = [0, 1, 2].map(i => store.p.fund[o.S.map + '.' + i] ? 0 : 1); // Geheimnisse: Jede Person sucht für sich, auch zu zweit
     this.build(); this.bind(); this.layout(); this.dunkel(); if (!o.S.paused || this.link) this.keep(); this.music(); if (o.S.phase === 'won' || o.S.phase === 'lost') this.finish(o.S.phase === 'won', 1); if (o.S.paused && !this.link) this.cmd({ k: 'pause', v: 0 });
   }
   get S() { return this.sim.S; }
@@ -249,12 +252,18 @@ export class Session {
       F.delete(e.pointerId); if (zwei) { if (F.size < 2) { zwei = null; this.nahEnde(); const [r] = F; if (r && !this.pl) d = { id: r[0], x: r[1][0], y: r[1][1], lx: r[1][0], ly: r[1][1], mv: 1 }; } return; } // der zweite Finger darf weiter schieben
       if (!d || d.id !== e.pointerId) return; const q = d; d = null; if (this.pl) { this.drop(e.shiftKey); return; } if (q.mv) return; const [x, y] = this.view.stage.pick(e.clientX, e.clientY, 4);
       if (this.pingM) { this.pingM = 0; this.duoBar(); if (x > 0 && y > 0 && x < W && y < H) this.cmd({ k: 'ping', x: Math.round(x), y: Math.round(y) }); return; }
-      const id = this.view.towerAt(this.sim, e.clientX, e.clientY, e.pointerType !== 'mouse'); audio.play('klick', 0.6); this.select(id === this.sel ? 0 : id); if (e.pointerType !== 'mouse') this.nahTipp(e.clientX, e.clientY);
+      const id = this.view.towerAt(this.sim, e.clientX, e.clientY, e.pointerType !== 'mouse'); if (!id) { const g = geheimAt(this.view, e.clientX, e.clientY, e.pointerType !== 'mouse'); if (g >= 0) { if (this.sel) this.select(0); return this.geheimnis(g); } } audio.play('klick', 0.6); this.select(id === this.sel ? 0 : id); if (e.pointerType !== 'mouse') this.nahTipp(e.clientX, e.clientY);
     });
     on(cv, 'touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // sonst trifft derselbe Fingertipp noch einen Knopf, der gerade erst unter dem Finger erscheint
     on(cv, 'wheel', e => { e.preventDefault(); st.zoomen(st.nah.z * Math.exp(-max(-120, min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? 0.01 : 0.0025)), [e.clientX, e.clientY]); if (e.deltaY > 0 && st.nah.z < 1.08) st.fliegen(1); if (this.pl && !this.pl.drag) this.ghost(e.clientX, e.clientY); this.nahBild(); }, { passive: false });
     on(cv, 'pointercancel', e => { F.delete(e.pointerId); if (zwei) { zwei = null; this.nahEnde(); } if (d && d.id === e.pointerId) { d = null; if (this.pl && !this.pl.drag) this.pl.show = 0; } }); on(cv, 'contextmenu', e => { e.preventDefault(); if (this.pl) this.unplace(); else this.select(0); });
     on(window, 'keydown', e => this.key(e)); on(this.root, 'pointerdown', () => { this.hold = 1; }, true); for (const k of ['pointerup', 'pointercancel']) on(window, k, () => { this.hold = 0; }, true); // während eines Fingerdrucks nichts unter dem Finger austauschen
+  }
+  /** Eines der drei versteckten Dinge wurde angetippt. Reine Zier, der Spielstand der Partie erfährt nichts davon */
+  geheimnis(i) {
+    const p = store.p, g = this.view.geh[i], o = g.o, neu = !p.fund[g.k]; geheimTipp(this.view, i, neu); this.busy = max(this.busy || 0, this.t + GEHEIM_DAUER + 0.3); this.zeig = 4; audio.play(o.w, 1, this.port ? 0 : this.view.stage.project(...toField(g.x, g.y))[0] / innerWidth * 1.4 - 0.7);
+    if (!neu) return; p.fund[g.k] = 1; const n = gefunden(p.fund, this.S.map); setTimeout(() => { if (!this.dead) audio.play('neu', 0.7); }, 420);
+    this.mel([geheimBild(g.k), h('div', h('h3', 'Geheimnis gefunden!'), h('p', `${o.n}. ${n === 3 ? 'Damit hast du auf dieser Karte alle drei.' : `Das ${n === 1 ? 'erste' : 'zweite'} von dreien auf dieser Karte.`}`))], 4200); for (const a of checkAch()) this.achieved(a); this.kuchenDa(); store.save();
   }
   key(e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (topDialog()) { if (k === 'Escape' && !topDialog().fest) topDialog().close(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;

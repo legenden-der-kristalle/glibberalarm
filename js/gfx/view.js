@@ -24,6 +24,7 @@ import { mixOf, mixKey } from '../data/fusion.js';
 import { punkte } from '../data/schule.js';
 import { TURN, FW, FH, CX, CY, setTurn, toView, toField, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
 import { pathAt } from '../sim/path.js';
+import { orte, geheimDraw } from './geheim.js';
 
 const HS = 0.88, MINI = 0.62 /* das Geschütz des Waschbären ist kleiner */, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2 } = Math, P2 = PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = t => 1 - (1 - t) * (1 - t), backOut = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
@@ -142,7 +143,7 @@ export class View {
     this.tore = 0; this.torA = 1; this.tor = []; this.lage = new Float64Array(37); this.lage2 = new Float64Array(37); this.merkt = 0; this.merkP = 1; this.merkAus = 0; this.merkT = new T.Texture(); // Notweg: gemerkter Boden, siehe boden()
     this.land = new Merkbild(st); for (const b of [this.stump, this.band, this.leaf, this.berry, this.orden, this.nest]) for (const m of [b.a, b.b]) m.layers.set(BAU);
     this.fx = []; this.part = []; this.pud = []; this.beam = []; this.txt = []; this.lat = []; this.ghosts = []; this.nv = new Map(); this.maul = []; this.blz = [-9, 0, 0];
-    this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.kuchen = 'picknick'; this.skins = []; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
+    this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.kuchen = 'picknick'; this.skins = []; this.geh = []; this.gehAn = 0; this.gehNeu = [1, 1, 1]; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
     this.m4 = new T.Matrix4(); this.qt = new T.Quaternion(); this.eu = new T.Euler(); this.v1 = new T.Vector3(); this.v2 = new T.Vector3(); this.cols = PCOL.map(c => new T.Color(c)); this.neutral = new T.Color('#e8c48c');
     this.warm = this.warmList(); this.rev = 0; this.built = -1; this.bauT = 0; this.gross = 0; this.o1 = { x: 0, y: 0 }; this.o2 = { x: 0, y: 0 }; this.moving = [this.dec, this.glib, this.bosss, this.shots, this.heroes, this.over, this.top, this.air, this.pad, this.trap, this.logs, this.nets, this.rib, this.grd]; this.looks = new Map(); this.todo = []; this.next = 0; this.pms = 5; this.fresh = 1;
   }
@@ -205,7 +206,7 @@ export class View {
   setMap(key) {
     if (this.world && this.world.key === key && this.world.turn === TURN) return this.reset();
     if (this.world) { this.stage.scene.remove(this.world.group); this.world.dispose(); }
-    this.world = buildWorld(key, { kuchen: this.kuchen }); this.world.nr = this.wnr = (this.wnr || 0) + 1; this.tor = paths(key).map(p => { let k = 0; while (k < p.xs.length - 80 && (p.xs[k] < 4 || p.xs[k] > FW - 4 || p.ys[k] < 4 || p.ys[k] > FH - 4)) k++; return { k, xs: p.xs, ys: p.ys }; }); this.stage.scene.add(this.world.group); this.stage.mood(this.world.th.dark); this.amb0 = this.stage.amb.intensity; this.sun0 = this.stage.sun.intensity; this.reset();
+    this.world = buildWorld(key, { kuchen: this.kuchen }); this.world.nr = this.wnr = (this.wnr || 0) + 1; this.tor = paths(key).map(p => { let k = 0; while (k < p.xs.length - 80 && (p.xs[k] < 4 || p.xs[k] > FW - 4 || p.ys[k] < 4 || p.ys[k] > FH - 4)) k++; return { k, xs: p.xs, ys: p.ys }; }); this.geh = orte(key); this.stage.scene.add(this.world.group); this.stage.mood(this.world.th.dark); this.amb0 = this.stage.amb.intensity; this.sun0 = this.stage.sun.intensity; this.reset();
   }
   /** Hochformat: Buch gedreht aufschlagen. Das Spiel läuft dabei weiter, nur die Welt wird neu gebaut */
   turn(on) { if (!!on === !!TURN) return; const { sel, place } = this; setTurn(on); this.stage.lamp(); if (this.world) { this.setMap(this.world.key); this.sel = sel; this.place = place; } }
@@ -458,7 +459,7 @@ export class View {
     st.flug(dt); F.dim = max(0, F.dim - g); const dm = 1 - min(1, F.dim * 3) * 0.55; st.amb.intensity = F.amb0 * dm; st.sun.intensity = F.sun0 * dm;
     if (F.world.setCake(S.maxLives > 1 ? S.lives / S.maxLives : S.lives > 0 ? 1 : 0, F.kuchen)) F.dirty = 1;
     const wechsel = F.moving; for (const b of wechsel) b.begin();
-    F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.glutDraw(sim, a, g, sp); F.netzeDraw(sim, a, g, sp); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a, g); F.fxDraw(g, sp); F.lifeDraw(); F.torDraw(S, g); F.placeDraw(sim);
+    F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.glutDraw(sim, a, g, sp); F.netzeDraw(sim, a, g, sp); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a, g); F.fxDraw(g, sp); F.lifeDraw(); if (F.gehAn) geheimDraw(F); F.torDraw(S, g); F.placeDraw(sim);
     for (const b of wechsel) b.end(); if (!ernst || !S.en.length) F.ahead(S);
     if (F.warm.length && F.budget > 0 && !F.todo.length) { const t = performance.now(); while (F.warm.length && performance.now() - t < 5) { F.budget = 9; F.warm.shift()(); } }
     F.hero.flush(); F.fxa.flush(); F.boss.flush();

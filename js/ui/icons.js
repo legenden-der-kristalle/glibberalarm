@@ -4,6 +4,7 @@ import { cutout, piece } from '../gfx/atlas.js';
 import { star } from '../art/heroes.js';
 import { GLIB } from '../art/glibber.js';
 import { BIT, SHOT } from '../art/fx-art.js';
+import { GEHEIM } from '../art/geheim.js';
 import { figur } from '../art/fusion-art.js';
 import { ENEMIES } from '../data/enemies.js';
 
@@ -69,6 +70,8 @@ export const ICO = {
   mondstein: g => { medal('#5f78f0', '#2e3a9c', '#c9d6ff')(g); g.shape(ell(0, 8, 11.5, 11.5, 0, 14), { fill: '#33409f', line: 0 }); g.shape(sichel(-1, 8, 9.5), { fill: '#ffeeb0', shade: '#e8b95a', s: [-1.5, -2], w: 1.8 }); star(g, 6, 4, 3.6, CR); },
   // finstere Runde der Kuchendämmerung
   nacht: g => { g.shape(sichel(-2, 0, 21), { fill: '#c9c4ff', shade: '#8a7be0', s: [-4, -5], hi: '#f1efff', h: [4, 4], w: 3 }); star(g, 13, -9, 7, G); star(g, 16, 9, 4.6, CR); },
+  // Geheimnisse: Zwei Augen lugen aus dem Busch
+  geheim: g => { const l = [[-13, -5, 9], [-2, -13, 10], [11, -8, 9.5], [-18, 8, 8], [18, 6, 8]]; for (const [x, y, r] of l) g.shape(ell(x, y, r, r, 0, 12), { fill: '#6fb545', shade: '#3c7a30', s: [-2, -3], w: 2.8 }); g.shape([[-24, 20, 1], [-24, 9], [-13, 3], [0, 0], [13, 3], [24, 9], [24, 20, 1]], { fill: '#6fb545', shade: '#3c7a30', s: [0, -4], w: 0 }); g.stroke([[-24, 20], [24, 20]], 2.8, INK); g.shape(ell(0, 5, 15, 7.6, 0, 16), { fill: '#1f3320', w: 1.6 }); for (const x of [-6.6, 6.6]) { g.shape(ell(x, 5, 5.2, 5.8, 0, 12), { fill: '#fffdf2', w: 1.4 }); g.dot(x + 1.2, 5.8, 2.6, INK); g.dot(x + 0.2, 4.2, 0.9, '#fff'); } for (const [x, y] of [[-13, -8], [10, -12], [19, 14]]) { g.dot(x, y, 3.3, INK); g.dot(x, y, 2.1, RD); } },
   // Spielersuche: Fernglas
   suche: g => { for (const x of [-1, 1]) { g.shape([[x * 3, -15, 1], [x * 13, -15, 1], [x * 19, 6, 1], [x * 3, 6, 1]], { fill: BL, shade: BLD, s: [-3, -4], w: 2.8 }); g.shape(box(Math.min(x * 4, x * 12), -21, 8, 7), { fill: G, shade: GD, s: [-2, -2], w: 2.4 }); g.shape(ell(x * 11.5, 10, 10.5, 10.5, 0, 14), { fill: BLD, w: 2.8 }); g.shape(ell(x * 11.5, 10, 6.4, 6.4, 0, 12), { fill: '#d9f2fb', shade: '#9cc8e0', s: [-2, -2], w: 2 }); } g.shape(box(-4, -7, 8, 9), { fill: G, shade: GD, s: [-2, -2], w: 2.4 }); },
   keine: g => { g.c.globalAlpha = 0.32; g.shape(ell(0, 8, 16, 16, 0, 16), { fill: '#b9a98c', line: 0 }); g.c.globalAlpha = 1; },
@@ -97,6 +100,9 @@ export const heroURL = (k, a = 0, b = 0, es = null, s = 1.5, sk = 0) => url(['h'
 /** ist das Bild schon gemalt? */
 export const heroDa = (k, a = 0, b = 0, es = null, s = 1.5, sk = 0) => cache.has(['h', k, a, b, es, s, sk ? 1 : 0].join());
 export const glibURL = (i, s = 1.3) => { const E = ENEMIES[i]; return url('g' + i + s, () => fit(g => GLIB[E.key](g), E.boss ? [240, 230, 120, 140] : [150, 150, 75, 90], E.boss ? s : s * 1.3, i + 2, 2.4, { alt: 1 })); };
+/** ein Geheimnis fürs Album, a = 1: die Antwort aufs Antippen */
+export const geheimURL = (k, a = 0) => url('G' + k + a, () => fit(g => GEHEIM[k](g, a), [88, 82, 44, 71], 1.9, 3, 0, { saum: 0.9 }));
+export const geheimDa = (k, a = 0) => cache.has('G' + k + a);
 export const bitURL = k => url('b' + k, () => fit(g => (BIT[k] ? BIT[k](g) : SHOT[k].d(g, 0)), [80, 80, 40, 40], 2, 3, 0));
 /** Titelschriftzug: handgesetzte Buchstaben, aus denen Glibber tropft */
 export function logo() {
