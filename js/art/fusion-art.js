@@ -43,9 +43,7 @@ export const ANCHOR = {
 for (const k in ANCHOR) { const A = ANCHOR[k]; for (const n of ['h', 'hb', 'e', 'b', 'n']) if (A[n]) { A[n].j = n !== 'b' && n !== 'n' ? HEADJ[k] : null; A[n].p = BODYP[k] || [0, 0]; } }
 /** g.schlag: gemalte Figuren rücken im Schlagbild vor (an.s), Hut, Brille und Kragen gehen mit */
 for (const n of ['h', 'e']) { const A = ANCHOR.schaf[n]; A.j = ['sling', 2, -41]; A.j2 = ['ammo', -38, -46]; A.fort = 1; } // Hut und Brille sitzen auf dem Schaf im Korb und fliegen mit ihm davon
-/** welche Haltung zeigt die gemalte Figur gerade? Nur für Türme mit mehreren Haltungen (posen.js); an.sv = Lage des Kopfes je Haltung */
-export const WAHL = {};
-const T = (g, an, fn) => { if (an.fort && g.schlag) return; const c = g.c, v = (an.sv ? an.sv[g.bild] : g.schlag && an.s) || [0, 0]; g.o('body', an.p[0], an.p[1]); if (an.j) g.o(...an.j); if (an.j2) g.o(...an.j2); c.save(); c.translate(an[0] + v[0], an[1] + v[1]); c.scale(an[2] * (an[3] || 1), an[2]); fn(); c.restore(); if (an.j2) g.q(); if (an.j) g.q(); g.q(); };
+const T = (g, an, fn) => { if (an.fort && g.schlag) return; const c = g.c, v = (g.schlag && an.s) || [0, 0]; g.o('body', an.p[0], an.p[1]); if (an.j) g.o(...an.j); if (an.j2) g.o(...an.j2); c.save(); c.translate(an[0] + v[0], an[1] + v[1]); c.scale(an[2] * (an[3] || 1), an[2]); fn(); c.restore(); if (an.j2) g.q(); if (an.j) g.q(); g.q(); };
 
 const BACK = {
   igel: (g, A) => T(g, A.b, () => { const p = []; for (let i = 0; i < 22; i++) { const a = Math.PI * (0.92 + i / 21 * 1.16), r = i % 2 ? 58 : 42; p.push([Math.cos(a) * r, Math.sin(a) * r * 0.98 + 6, 1]); } g.shape(p, { fill: '#6d4630', shade: '#4a2b26', s: [5, -8], w: 3 }); }),
@@ -146,7 +144,7 @@ function zwilling(g, k, a, b, act) {
 }
 /** Die ganze Figur: Ausbau, Verkleidung (es: Schlüssel aus mixKey, also eine Zutat oder zwei) und act = Schlag */
 export function figur(g, k, a, b, es, act) {
-  const l = es ? es.split('+') : [], ich = l.includes(k), z = ich ? l.filter(q => q !== k).join() : es, weg = g.v('weg'); g.bild = WAHL[k] ? WAHL[k](g, a, b, act) : '';
+  const l = es ? es.split('+') : [], ich = l.includes(k), z = ich ? l.filter(q => q !== k).join() : es, weg = g.v('weg');
   if (z && !weg) drawBack(g, k, z);
   HERO[k](g, a, b, act);
   if (z && weg) { const c = g.c; c.save(); c.translate(0, 38); c.scale(0.72, 0.72); drawFront(g, k, z); c.restore(); } else if (z) drawFront(g, k, z); // unterwegs: Hut und Kette bleiben auf der Feder oder im Nest liegen

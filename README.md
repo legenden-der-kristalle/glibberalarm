@@ -108,8 +108,8 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | --- | --- |
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
 | `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus, Turmschule |
-| `js/gfx`, `js/art` | 3D-Bühne und alle gezeichneten Figuren (werden beim Start im Gerät gezeichnet) |
-| `img/figuren` | Fertig gemalte Figuren: 14 der 34 Türme. Ameise, Backmaus, Chamäleon, Dachs, Elefant, Elster, Faultier, Fliegenfalle, Frosch, Gürteltier, Hamster, Hirsch, Känguru, Lama, Meerschweinchen, Nashorn, Pilz, Schildkröte, Spinne und Zitteraal sind gezeichnet. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js`; Ente und Schaf haben mehrere Haltungen, siehe `js/art/posen.js` |
+| `js/gfx`, `js/art` | 3D-Bühne, Glibber, Geschosse, Verkleidungen und Kulissen (werden beim Start im Gerät gezeichnet) |
+| `img/figuren` | Fertig gemalte Figuren: alle 34 Türme, dazu Tüftels Geschütz und Funkels Phönix. Wie sie sitzen, steht in `js/art/bilder.js`. Fehlt ein Blatt, zeigt das Spiel die gezeichnete Figur aus `js/art/heroes.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
 | `js/net` | Räume und Gleichlauf zu zweit, Cloud-Speicher |

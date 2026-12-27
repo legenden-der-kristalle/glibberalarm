@@ -261,10 +261,8 @@ export const WIND = 2, ATK = 7; // Bilder 0,1 = ausholen, ab 2 = Schlag
 export const ATK_MS = [75, 95, 45, 75, 80, 85, 90];
 export const idleN = k => (ANIM[k] && ANIM[k].n) || 6;
 /** Bild f: 'i0'..'iN' Ruhe, 'b' Blinzeln, 'a0'..'a6' Angriff → [Haltung, act] */
-export function frame(k, f) { const [p, act] = lage(k, f); return [p && { ...p, f }, act]; } // f: gemalte Figuren mit mehreren Haltungen wählen danach ihr Bild
-function lage(k, f) {
+export function frame(k, f) {
   const A = ANIM[k]; if (!A) return [null, 0];
-  if (f === 'p') return [A.fly ? { flap: 0.5 } : { ...A.I(0, 0, 0) }, 0]; if (f === 'j') return [{ ...A.I(0, 0, 0), body: { sx: 0.97, sy: 1.04, y: -2 }, flap: 0.3 }, 0]; // Schild und Laden, Freude
   if (f[0] === 'w' && (k === 'elster' || k === 'nashorn')) return [{ weg: 1, t: +f[1] / 4 }, 0]; // unterwegs: das leere Nest, der leere Startplatz
   if (f[0] === 'w') return [{ weg: [1, -0.9, 0.6, -0.35][+f[1]] || 0.01, band: { r: [0.16, -0.12, 0.07, -0.03][+f[1]] || 0 } }, 0]; // unterwegs (Gürteltier): die Feder wippt aus
   if (f[0] === 'i' || f === 'b') {
