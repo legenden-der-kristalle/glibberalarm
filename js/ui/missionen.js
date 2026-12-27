@@ -12,7 +12,7 @@ const bild = m => { const M = MISSIONEN[m.k]; return M.x === 'turm' ? hero(m.x) 
 export const punkte = l => h('.stf.mispkt', l.map(m => h('i' + (m.f ? '.an' : ''))));
 function karte(a, m, i, o) {
   const M = MISSIONEN[m.k], L = lohn(a, m), knopf = (art, was, tu, name) => { const b = btn(art, was, tu, { 'aria-label': name, title: name }); b.classList.add('mini'); return b; };
-  return h('.card.mission' + (m.f ? '.gold' : ''), bild(m), h('.grow', h('h3', M.n), h('.klein', M.t(m.z, m.x)),
+  return h('.card.mission' + (m.f ? '.gold' : ''), bild(m), h('.grow', h('h3', M.n), h('.klein', M.t(m)),
     m.f ? h('.klein.leise', 'Geschafft') : [h('.row.misz', h('.balken', { role: 'progressbar', 'aria-valuenow': Math.floor(m.n), 'aria-valuemax': m.z, 'aria-label': M.n }, h('i', { style: `width:${Math.min(1, m.n / m.z) * 100}%` })), h('b', `${num(m.n)}/${num(m.z)}`)),
       h('.klein.leise', `+${num(L.xp)} Erfahrung${L.ub ? `, +${L.ub} Übung für ${TOWERS[m.x].short}` : ''}`)]),
     m.f || !o ? null : h('.col.misb', M.x === 'karte' ? knopf('gelb', ico('play'), () => o.hin(m.x), `${MAPS[m.x].name} spielen`) : null, a === 'd' && tauschFrei() ? knopf('grau', ico('refresh'), () => { if (tausche(i)) { audio.play('neu', 0.6); o.neu(); } }, `„${M.n}“ tauschen`) : null));

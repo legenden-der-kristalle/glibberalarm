@@ -96,12 +96,12 @@ D6/140 T16/50+160
 T34#/28 G60/10+100
 D8/110 P80#/9+90
 G110#/6 D5/140+120
-T50#/20 D6/120+140
+T44#/24 D6/130+160
 D12/80 G80#/8+100
 P160#/5 D10/90+120
-D16/60 T40#/24+120
+D15/70 T36#/28+140
 G160#/5 D12/80+100
-D22#/50 T50#/20+160
+D18#/68 T42#/26+180
 K1/1+90 D8/170+200 G40#/18+400
 P190#/4 T30#/30+90
 G170#/5 D14/78+100
@@ -142,8 +142,8 @@ export function roundTotal(r) { return layers(roundDef(r)); }
 
 // ---------- Zu zweit: dieselbe Runde in mehreren Schüben ----------
 const TEILE = [[0.5, 1], [0.65, 0.8, 1], [0.6, 0.7, 0.8, 1]], BOSSE = 0.3, PAUSE = 150; // Größe der Schübe (der letzte ist die ganze Runde), Anteil der Bosse vor dem letzten Schub, Atempause in Ticks
-/** lange Runde: Liste wie bei roundDef, dazu w = Schub (ab 1). Bosse kommen fast alle und Getarnte ausschließlich im letzten Schub. Weil es zu zweit doppeltes Gold gibt, wächst dieser Schub von Runde 16 bis 40 auf bis zu 1,4-mal so viele Glibber an und kommt dichter; einzelne Bosse bleiben einzeln. Das Freispiel wächst von selbst schnell genug */
-export const mehr = r => r > ROUNDS.length ? 1 : 1 + 0.4 * Math.min(1, Math.max(0, r - 15) / 25);
+/** lange Runde: Liste wie bei roundDef, dazu w = Schub (ab 1). Bosse kommen fast alle und Getarnte ausschließlich im letzten Schub. Weil es zu zweit doppeltes Gold gibt, wächst dieser Schub von Runde 16 bis 40 auf bis zu 1,5-mal so viele Glibber an und kommt dichter; einzelne Bosse bleiben einzeln. Das Freispiel wächst von selbst schnell genug */
+export const mehr = r => r > ROUNDS.length ? 1 : 1 + 0.5 * Math.min(1, Math.max(0, r - 15) / 25);
 export function langDef(r) {
   const base = roundDef(r), out = [], m = mehr(r), teile = TEILE[r > 10 ? 2 : r > 3 ? 1 : 0]; let start = 0, w = 0;
   teile.forEach((q, k) => {
@@ -159,7 +159,7 @@ export const langGold = r => LOHN * roundTotal(r) / layers(langDef(r));
 const LOHN = 1.1;
 
 /** Die Schwierigkeit zieht erst nach dem Anfang an: Zahl der Runden seit Runde 15, höchstens 85, zu zweit deutlich steiler. Je Runde werden Glibber um eile schneller und Bosse um boss zäher */
-export const druck = (r, lang) => Math.max(0, Math.min(r, 100) - 15) * (lang ? 2.4 : 1);
+export const druck = (r, lang) => Math.max(0, Math.min(r, 100) - 15) * (lang ? 3 : 1);
 
 export const DIFFS = {
   leicht: { name: 'Leicht', lives: 175, gold: 650, boss: 0.003, eile: 0.0015, cost: 0.87, speed: 0.94, end: 50, xp: 1, medal: 'Bronze', col: '#7ed957', acorns: 1, d: '50 Runden · 175 Leben · günstige Türme' },

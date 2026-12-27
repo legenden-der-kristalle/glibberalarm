@@ -1,23 +1,24 @@
 // Spielfeld: 1280 × 720. paths = Wege (Start außerhalb oder am Glibberloch, Ende am Picknick).
 // block = Hindernisse: [Art, x, y, rx, ry?]. 'water' und 'lava' sind Flächen, alles andere steht als Modell auf dem Feld
 // (tree und rock sehen je nach Thema anders aus, die übrigen Namen stehen in js/gfx/props.js).
+// tempo = Tempo der Glibber auf dieser Karte (ohne Angabe 1). Damit passt die gemessene Schwierigkeit zur Einstufung.
 export const W = 1280, H = 720, PATH_R = 27;
 
 export const MAPS = {
   wiese: {
-    name: 'Waldwiese', level: 'Anfänger', rank: 1, theme: 'wiese',
+    name: 'Waldwiese', level: 'Anfänger', rank: 1, tempo: 0.95, theme: 'wiese',
     desc: 'Lange, gemütliche Kurven. Ideal zum Kennenlernen.',
     paths: [[[-50, 190], [150, 185], [320, 110], [500, 150], [560, 290], [430, 390], [250, 400], [150, 510], [260, 625], [480, 625], [650, 540], [740, 390], [700, 220], [800, 95], [980, 105], [1080, 220], [1010, 360], [900, 450], [930, 590], [1080, 620], [1170, 540]]],
     block: [['tree', 330, 250, 34], ['tree', 80, 330, 38], ['rock', 580, 60, 30], ['water', 860, 240, 62, 44], ['tree', 1200, 120, 40], ['rock', 1190, 330, 26], ['tree', 400, 510, 32], ['tree', 60, 660, 36], ['log', 1235, 650, 26]],
   },
   garten: {
-    name: 'Blumengarten', level: 'Anfänger', rank: 1, theme: 'garten',
+    name: 'Blumengarten', level: 'Anfänger', rank: 1, tempo: 0.92, theme: 'garten',
     desc: 'Trittsteine schlängeln sich zwischen den Beeten hindurch. Viel Platz zum Aufstellen.',
     paths: [[[165, -50], [165, 120], [160, 400], [190, 580], [310, 630], [405, 540], [410, 260], [450, 120], [570, 80], [665, 170], [670, 450], [715, 590], [830, 630], [930, 540], [935, 270], [985, 120], [1105, 100], [1180, 220], [1165, 430]]],
     block: [['beet', 288, 330, 40], ['gewaechshaus', 540, 330, 44], ['beet', 802, 330, 40], ['tree', 60, 330, 34], ['gnom', 1052, 330, 24], ['tree', 60, 650, 36], ['water', 1110, 620, 78, 46], ['tree', 300, 60, 34], ['tree', 800, 60, 32], ['blume', 540, 560, 28]],
   },
   teich: {
-    name: 'Seerosenteich', level: 'Anfänger', rank: 1, theme: 'teich',
+    name: 'Seerosenteich', level: 'Anfänger', rank: 1, tempo: 0.95, theme: 'teich',
     desc: 'Der Weg umrundet den großen Teich. Biber und Enten dürfen ins Wasser.',
     paths: [[[-50, 110], [140, 105], [380, 80], [640, 75], [900, 85], [1100, 170], [1185, 340], [1110, 520], [900, 630], [640, 650], [370, 630], [170, 520], [110, 370], [200, 250], [360, 215], [500, 290], [520, 400]]],
     block: [['water', 790, 360, 225, 165], ['tree', 60, 230, 32], ['tree', 40, 640, 40], ['rock', 1230, 90, 34], ['tree', 1230, 640, 40], ['rock', 300, 420, 30]],
@@ -35,7 +36,7 @@ export const MAPS = {
     block: [['muehle', 400, 240, 40], ['tulpe', 200, 235, 28], ['tulpe', 900, 545, 28], ['water', 1120, 560, 90, 60], ['holzschuh', 400, 495, 32], ['tree', 60, 520, 38], ['tree', 780, 640, 36], ['tree', 1220, 90, 38], ['holzschuh', 760, 250, 28], ['tree', 60, 230, 32]],
   },
   lager: {
-    name: 'Zeltlager', level: 'Anfänger', rank: 2, theme: 'lager',
+    name: 'Zeltlager', level: 'Anfänger', rank: 2, tempo: 1.02, theme: 'lager',
     desc: 'Der Weg malt ein Kleeblatt um die Zelte. Durch die Mitte kommt alles dreimal.',
     paths: [[[560, 770], [600, 650], [630, 520], [640, 400], [668, 285], [748, 190], [735, 110], [640, 68], [545, 110], [532, 190], [612, 285], [640, 400], [740, 510], [880, 610], [1060, 645], [1185, 555], [1160, 420], [1000, 345], [820, 352], [640, 400], [470, 352], [290, 340], [125, 415], [95, 550], [215, 645], [375, 610]]],
     block: [['campzelt', 985, 490, 58], ['feuer', 262, 492, 44], ['campzelt', 640, 172, 34], ['wohnwagen', 300, 195, 66], ['campzelt', 935, 185, 56], ['water', 1165, 150, 96, 66], ['kanu', 1172, 268, 40], ['tree', 70, 80, 42], ['tree', 62, 290, 38], ['tree', 455, 80, 34], ['tree', 445, 515, 34], ['tree', 1235, 660, 38], ['tree', 740, 655, 38], ['tree', 55, 680, 34], ['log', 430, 690, 26], ['tree', 850, 60, 30], ['rock', 880, 470, 22]],
@@ -47,49 +48,49 @@ export const MAPS = {
     block: [['tree', 40, 60, 42], ['tree', 1235, 90, 38], ['rock', 440, 340, 28], ['tree', 1010, 320, 34], ['tree', 30, 690, 36], ['log', 1240, 540, 26]],
   },
   spiel: {
-    name: 'Kinderzimmer', level: 'Anfänger', rank: 3, theme: 'spiel',
+    name: 'Kinderzimmer', level: 'Anfänger', rank: 3, tempo: 1.03, theme: 'spiel',
     desc: 'Eine lange Spielstraße quer über den Teppich. Zwischen den Kurven ist überall Platz.',
     paths: [[[-50, 130], [130, 125], [350, 85], [640, 80], [930, 80], [1120, 130], [1190, 260], [1100, 375], [900, 375], [730, 300], [560, 270], [420, 350], [450, 470], [620, 515], [860, 510], [1060, 515], [1150, 590], [1060, 655], [820, 650], [560, 650], [300, 640], [140, 550], [115, 400], [230, 270]]],
     block: [['teddy', 600, 392, 40], ['bauklotz', 860, 200, 40], ['kreisel', 330, 500, 32], ['ball', 1010, 235, 34], ['bauklotz', 60, 640, 38], ['ball', 60, 270, 30], ['kreisel', 720, 585, 24], ['bauklotz', 1225, 420, 36], ['teddy', 1230, 70, 34]],
   },
   oase: {
-    name: 'Wüstenoase', level: 'Anfänger', rank: 3, theme: 'oase',
+    name: 'Wüstenoase', level: 'Anfänger', rank: 3, tempo: 0.96, theme: 'oase',
     desc: 'Über drei Dünen bis zum Wasser. Wo die Wege sich nähern, treffen eure Türme beide.',
     paths: [[[1330, 120], [1150, 105], [960, 80], [790, 130], [640, 215], [490, 130], [320, 80], [160, 130], [95, 270], [190, 390], [360, 400], [500, 350], [640, 430], [780, 350], [930, 300], [1100, 340], [1185, 470], [1110, 600], [930, 640], [770, 580], [640, 540], [500, 590], [330, 620]]],
     block: [['water', 640, 322, 92, 52], ['pyramide', 330, 235, 56], ['kamel', 960, 440, 40], ['tree', 780, 238, 32], ['kaktus', 1040, 215, 30], ['kaktus', 180, 540, 32], ['tree', 60, 420, 36], ['tree', 1230, 640, 40], ['rock', 1220, 240, 30], ['kaktus', 760, 660, 28], ['tree', 60, 60, 36], ['kaktus', 500, 480, 26]],
   },
   kirsch: {
-    name: 'Kirschblütenpark', level: 'Fortgeschritten', rank: 4, theme: 'kirsch',
+    name: 'Kirschblütenpark', level: 'Fortgeschritten', rank: 4, tempo: 0.97, theme: 'kirsch',
     desc: 'Der Weg malt ein großes Herz unter blühenden Bäumen. In der Mitte wartet der Kuchen.',
     paths: [[[640, -50], [635, 50], [555, 125], [420, 75], [270, 95], [165, 215], [200, 385], [370, 530], [640, 650], [910, 530], [1080, 385], [1115, 215], [1010, 95], [860, 75], [735, 150], [655, 270], [640, 395]]],
     block: [['water', 395, 285, 96, 60], ['tree', 885, 270, 40], ['laterne', 520, 440, 22], ['laterne', 765, 440, 22], ['tree', 70, 80, 42], ['tree', 1210, 80, 42], ['tree', 90, 560, 44], ['tree', 1190, 560, 44], ['rock', 300, 640, 30], ['tree', 960, 660, 36], ['tree', 640, 545, 26]],
   },
   bahn: {
-    name: 'Alte Eisenbahn', level: 'Fortgeschritten', rank: 4, theme: 'bahn',
+    name: 'Alte Eisenbahn', level: 'Fortgeschritten', rank: 4, tempo: 1.07, theme: 'bahn',
     desc: 'Zwei große Schleifen und eine Weiche. Wer die Weiche hält, hält den Bahnhof.',
     paths: [[[-50, 635], [120, 630], [330, 625], [500, 560], [590, 440], [590, 280], [500, 150], [330, 95], [170, 150], [110, 290], [180, 425], [350, 460], [590, 440], [760, 360], [820, 220], [930, 110], [1080, 110], [1180, 220], [1180, 400], [1100, 540], [940, 600], [790, 570], [800, 480], [930, 420]]],
     block: [['bahnhof', 330, 280, 62], ['lok', 1010, 280, 50], ['signal', 690, 200, 22], ['signal', 690, 520, 22], ['wagen', 720, 90, 36], ['tree', 60, 500, 38], ['tree', 60, 70, 40], ['wagen', 640, 645, 34], ['tree', 1220, 640, 40], ['rock', 1235, 90, 30], ['tree', 470, 330, 26]],
   },
   kuerbis: {
-    name: 'Kürbisacker', level: 'Fortgeschritten', rank: 5, theme: 'kuerbis',
+    name: 'Kürbisacker', level: 'Fortgeschritten', rank: 5, tempo: 1.04, theme: 'kuerbis',
     desc: 'Im Zickzack durch die Felder. Eine große Kreuzung lädt zum Aufstellen ein.',
     paths: [[[-50, 610], [170, 600], [330, 480], [400, 290], [490, 130], [650, 110], [740, 240], [700, 420], [760, 590], [930, 630], [1070, 530], [1050, 390], [900, 330], [640, 320], [420, 380], [200, 350], [120, 220], [180, 95], [320, 70]]],
     block: [['rock', 560, 230, 30], ['tree', 60, 430, 36], ['water', 560, 520, 74, 50], ['tree', 910, 180, 40], ['tree', 1190, 140, 44], ['rock', 1200, 420, 34], ['tree', 1190, 660, 38], ['log', 890, 470, 28]],
   },
   heft: {
-    name: 'Malheft', level: 'Fortgeschritten', rank: 5, theme: 'heft',
+    name: 'Malheft', level: 'Fortgeschritten', rank: 5, tempo: 1.09, theme: 'heft',
     desc: 'Ein Stern in einem Zug, mit Wachsmalstift gemalt. Überall kreuzt sich die Linie.',
     paths: [[[290, 770], [370, 645], [398, 577], [464, 465], [539, 336], [615, 190], [640, 134], [667, 138], [699, 198], [766, 336], [842, 473], [899, 577], [894, 609], [858, 599], [741, 521], [573, 413], [354, 297], [235, 246], [228, 221], [262, 212], [438, 224], [674, 233], [926, 224], [1036, 215], [1050, 240], [1018, 267], [858, 353], [657, 456], [472, 551], [398, 577], [290, 590], [190, 555], [165, 455]]],
     block: [['farbtopf', 655, 340, 56], ['radierer', 1130, 485, 48], ['spitzer', 648, 628, 42], ['farbtopf', 292, 440, 38], ['tree', 1215, 645, 42], ['tree', 415, 80, 38], ['tree', 865, 82, 38], ['tree', 60, 310, 34], ['tree', 985, 440, 32], ['tree', 1222, 335, 36], ['radierer', 1220, 80, 34], ['spitzer', 60, 660, 32], ['tree', 68, 70, 34], ['farbtopf', 1010, 642, 40], ['tree', 470, 662, 32]],
   },
   savanne: {
-    name: 'Löwensavanne', level: 'Fortgeschritten', rank: 5, theme: 'savanne',
+    name: 'Löwensavanne', level: 'Fortgeschritten', rank: 5, tempo: 0.99, theme: 'savanne',
     desc: 'Der Weg windet sich wie eine Löwenmähne um die Mitte. In jeder Locke ist Platz für einen Turm.',
     paths: [[[-50, 330], [90, 320], [185, 262], [345, 262], [378, 205], [350, 118], [432, 100], [545, 165], [606, 140], [680, 62], [760, 88], [786, 176], [855, 182], [1000, 142], [1042, 196], [966, 270], [1015, 304], [1150, 330], [1130, 390], [990, 418], [985, 462], [1068, 530], [995, 566], [850, 528], [806, 564], [780, 650], [690, 650], [618, 565], [552, 576], [440, 642], [372, 602], [402, 506], [500, 425], [640, 362]]],
     block: [['baobab', 150, 105, 56], ['baobab', 1190, 150, 58], ['baobab', 1190, 630, 56], ['loewe', 790, 350, 42], ['giraffe', 540, 300, 34], ['loewe', 640, 490, 34], ['water', 190, 520, 120, 70], ['giraffe', 62, 418, 30], ['akazie', 905, 55, 34], ['akazie', 520, 55, 32], ['termiten', 905, 290, 26], ['termiten', 440, 350, 26], ['akazie', 900, 655, 38], ['akazie', 55, 215, 32], ['akazie', 70, 650, 38], ['termiten', 300, 655, 26], ['akazie', 1225, 430, 36], ['rock', 560, 665, 26], ['termiten', 890, 430, 28]],
   },
   rummel: {
-    name: 'Jahrmarkt', level: 'Fortgeschritten', rank: 6, theme: 'rummel',
+    name: 'Jahrmarkt', level: 'Fortgeschritten', rank: 6, tempo: 1.06, theme: 'rummel',
     desc: 'Rauf, runter und dreimal im Kreis: Der Weg fährt Achterbahn.',
     paths: [[[-50, 560], [90, 565], [260, 520], [385, 390], [400, 220], [285, 120], [165, 200], [185, 370], [330, 510], [520, 560], [690, 490], [790, 340], [775, 185], [655, 110], [545, 200], [570, 370], [710, 510], [890, 560], [1050, 490], [1140, 340], [1110, 190], [990, 130], [900, 230], [945, 370]]],
     block: [['zelt', 660, 268, 40], ['zelt', 288, 250, 40], ['ballons', 1020, 270, 22], ['zelt', 470, 660, 34], ['ballons', 60, 420, 24], ['tree', 60, 80, 38], ['karussell', 1190, 620, 50], ['tree', 1230, 60, 36], ['ballons', 480, 60, 24], ['ballons', 860, 60, 24], ['tree', 160, 670, 30]],
@@ -101,13 +102,13 @@ export const MAPS = {
     block: [['dino', 560, 270, 58], ['water', 705, 575, 88, 56], ['nest', 170, 500, 38], ['nest', 860, 90, 34], ['knochen', 1000, 420, 32], ['tree', 90, 170, 42], ['tree', 80, 640, 42], ['tree', 1225, 520, 42], ['tree', 300, 70, 36], ['rock', 1225, 660, 32], ['tree', 730, 300, 26], ['rock', 220, 400, 26]],
   },
   strand: {
-    name: 'Muschelstrand', level: 'Fortgeschritten', rank: 7, theme: 'strand',
+    name: 'Muschelstrand', level: 'Fortgeschritten', rank: 7, tempo: 0.97, theme: 'strand',
     desc: 'Schmaler Strand, viel Meer. Gute Plätze sind rar.',
     paths: [[[420, -50], [410, 90], [250, 170], [110, 280], [170, 420], [360, 430], [520, 330], [640, 190], [830, 130], [990, 210], [960, 370], [790, 440], [720, 560], [840, 640], [1060, 600], [1180, 470]]],
     block: [['water', 300, 640, 330, 100], ['water', 1190, 60, 170, 130], ['rock', 560, 510, 30], ['tree', 90, 90, 44], ['tree', 660, 60, 34], ['rock', 820, 280, 34], ['tree', 1230, 300, 34], ['rock', 340, 300, 26]],
   },
   tisch: {
-    name: 'Frühstückstisch', level: 'Fortgeschritten', rank: 7, theme: 'tisch',
+    name: 'Frühstückstisch', level: 'Fortgeschritten', rank: 7, tempo: 1.03, theme: 'tisch',
     desc: 'Der Weg ist eine Brezel aus Schokolade. In der Mitte kreuzen sich die Schlaufen.',
     paths: [[[330, 770], [345, 640], [420, 520], [530, 440], [640, 370], [760, 290], [860, 180], [1000, 95], [1140, 130], [1205, 280], [1160, 460], [1010, 590], [800, 645], [560, 650], [345, 640], [170, 570], [80, 420], [90, 250], [200, 110], [370, 95], [490, 200], [560, 300], [640, 370], [760, 460], [900, 460], [980, 340]]],
     block: [['tasse', 290, 270, 52], ['teller', 1080, 260, 44], ['toast', 640, 545, 40], ['ei', 250, 440, 32], ['saft', 640, 170, 34], ['teller', 860, 340, 38], ['saft', 60, 60, 30], ['ei', 1220, 640, 32], ['toast', 60, 650, 32], ['tasse', 1235, 60, 34]],
@@ -119,7 +120,7 @@ export const MAPS = {
     block: [['wanne', 480, 180, 84], ['badeente', 905, 195, 44], ['schwamm', 850, 450, 46], ['shampoo', 830, 310, 34], ['seife', 480, 455, 40], ['shampoo', 290, 105, 36], ['becher', 90, 340, 42], ['shampoo', 50, 60, 34], ['badeente', 1160, 440, 46], ['schwamm', 1140, 620, 46], ['seife', 1200, 80, 38], ['becher', 650, 70, 38], ['shampoo', 1235, 330, 32], ['seife', 70, 640, 40], ['becher', 1045, 680, 28], ['shampoo', 620, 440, 28], ['shampoo', 1225, 530, 30]],
   },
   keks: {
-    name: 'Lebkuchendorf', level: 'Fortgeschritten', rank: 8, theme: 'keks',
+    name: 'Lebkuchendorf', level: 'Fortgeschritten', rank: 8, tempo: 0.99, theme: 'keks',
     desc: 'Vier lange Dorfstraßen aus Keks. Zwischen den Häuschen ist es eng.',
     paths: [[[-50, 95], [280, 95], [880, 90], [1120, 115], [1195, 200], [1110, 280], [860, 285], [360, 275], [150, 295], [80, 385], [165, 465], [400, 475], [900, 465], [1120, 490], [1195, 575], [1100, 650], [860, 655], [500, 650]]],
     block: [['lebhaus', 300, 185, 36], ['lebhaus', 760, 188, 36], ['lebhaus', 480, 375, 36], ['lebhaus', 930, 375, 36], ['lutscher', 540, 185, 20], ['lutscher', 700, 378, 20], ['water', 690, 562, 84, 34], ['lebhaus', 290, 575, 38], ['lutscher', 980, 190, 20], ['tree', 90, 610, 40], ['tree', 1235, 385, 30], ['lutscher', 1010, 570, 20]],
@@ -131,7 +132,7 @@ export const MAPS = {
     block: [['pagode', 420, 420, 58], ['panda', 790, 370, 32], ['water', 280, 375, 60, 72], ['laterne', 560, 540, 22], ['laterne', 720, 175, 22], ['tree', 1080, 370, 30], ['tree', 60, 600, 42], ['tree', 1220, 90, 40], ['tree', 1215, 630, 42], ['tree', 60, 190, 30], ['tree', 960, 190, 26]],
   },
   schnee: {
-    name: 'Schneegipfel', level: 'Schwierig', rank: 9, theme: 'schnee',
+    name: 'Schneegipfel', level: 'Schwierig', rank: 9, tempo: 1.03, theme: 'schnee',
     desc: 'Zwei Pfade vereinen sich erst spät. Verteilt eure Türme gut!',
     paths: [
       [[-50, 90], [130, 95], [300, 130], [320, 260], [170, 340], [110, 450], [230, 540], [420, 500], [540, 390], [690, 350], [850, 380], [960, 480], [900, 600], [740, 640], [560, 610]],
@@ -155,19 +156,19 @@ export const MAPS = {
     block: [['wolke', 1045, 290, 46], ['wolke', 235, 430, 46], ['stern', 640, 275, 26], ['stern', 640, 445, 26], ['water', 1015, 420, 66, 44], ['water', 265, 300, 66, 44], ['regenbogen', 1236, 60, 34], ['regenbogen', 44, 660, 34], ['tree', 740, 285, 24], ['tree', 540, 435, 24]],
   },
   markt: {
-    name: 'Lichtermarkt', level: 'Schwierig', rank: 10, theme: 'markt',
+    name: 'Lichtermarkt', level: 'Schwierig', rank: 10, tempo: 1.03, theme: 'markt',
     desc: 'Die Glibber teilen sich und laufen von beiden Seiten um den Markt. Der Kuchen steht mittendrin.',
     paths: [[[-50, 360], [90, 358], [200, 260], [340, 140], [560, 80], [800, 80], [1010, 140], [1140, 250], [1150, 380], [1040, 440], [920, 360], [800, 235], [620, 215], [460, 290], [430, 410], [540, 500], [660, 470], [690, 370]], [[-50, 360], [90, 362], [200, 470], [340, 580], [560, 645], [800, 640], [1010, 590], [1140, 490], [1150, 380], [1040, 440], [920, 360], [800, 235], [620, 215], [460, 290], [430, 410], [540, 500], [660, 470], [690, 370]]],
     block: [['tree', 560, 382, 44], ['karussell', 835, 478, 62], ['bude', 285, 360, 52], ['bude', 390, 232, 34], ['schlitten', 1020, 288, 40], ['schneefreund', 105, 130, 38], ['tree', 1205, 95, 44], ['tree', 1212, 635, 46], ['tree', 240, 62, 36], ['water', 110, 610, 84, 58], ['laterne', 920, 212, 24], ['laterne', 365, 485, 24], ['bude', 720, 562, 34], ['schneefreund', 1240, 470, 28], ['tree', 58, 252, 32], ['tree', 390, 685, 28]],
   },
   musik: {
-    name: 'Klavierzimmer', level: 'Schwierig', rank: 10, theme: 'musik',
+    name: 'Klavierzimmer', level: 'Schwierig', rank: 10, tempo: 1.12, theme: 'musik',
     desc: 'Ein liegender Notenschlüssel aus Klaviertasten. Er kreuzt sich selbst, aber Platz ist nur zwischen den Instrumenten.',
     paths: [[[110, -50], [110, 90], [85, 250], [95, 420], [190, 500], [340, 480], [530, 436], [808, 380], [976, 350], [1110, 390], [1190, 480], [1090, 560], [954, 492], [774, 310], [618, 128], [461, 80], [326, 184], [282, 380], [330, 580], [472, 650], [573, 540], [562, 360], [460, 280]]],
     block: [['fluegel', 935, 150, 92], ['trommel', 450, 560, 40], ['geige', 200, 330, 42], ['grammofon', 720, 560, 52], ['metronom', 1065, 470, 30], ['trommel', 1190, 280, 46], ['geige', 870, 630, 42], ['grammofon', 215, 120, 46], ['metronom', 690, 310, 28], ['trommel', 130, 625, 44], ['metronom', 1215, 90, 36], ['geige', 1205, 640, 42], ['trommel', 600, 250, 30], ['metronom', 750, 90, 34], ['grammofon', 1040, 650, 38], ['metronom', 415, 390, 26], ['metronom', 620, 665, 28], ['metronom', 40, 520, 28], ['geige', 800, 480, 34]],
   },
   grotte: {
-    name: 'Pilzgrotte', level: 'Schwierig', rank: 11, theme: 'grotte',
+    name: 'Pilzgrotte', level: 'Schwierig', rank: 11, tempo: 0.94, theme: 'grotte',
     desc: 'Zwei getrennte Wege im Schein der Leuchtpilze. Perfekt, um sich zu zweit aufzuteilen.',
     paths: [
       [[-50, 90], [120, 85], [230, 170], [170, 280], [280, 340], [420, 270], [410, 130], [540, 65], [690, 110], [700, 240], [820, 320], [960, 250], [930, 110], [1060, 60], [1190, 140], [1200, 280], [1130, 365]],
@@ -197,7 +198,7 @@ export const MAPS = {
     block: [['gaube', 350, 125, 54], ['schornstein', 128, 575, 50], ['waesche', 700, 590, 62], ['gaube', 975, 140, 54], ['katze', 985, 335, 38], ['schornstein', 698, 380, 44], ['schornstein', 95, 370, 40], ['schornstein', 1190, 630, 46], ['katze', 505, 88, 38], ['schornstein', 415, 440, 36], ['gaube', 1225, 435, 36], ['katze', 250, 662, 34], ['schornstein', 60, 52, 34], ['schornstein', 468, 262, 32], ['katze', 850, 655, 34], ['schornstein', 1210, 70, 38], ['gaube', 560, 660, 36], ['schornstein', 830, 65, 30]],
   },
   vulkan: {
-    name: 'Zuckervulkan', level: 'Experte', rank: 13, theme: 'vulkan',
+    name: 'Zuckervulkan', level: 'Experte', rank: 13, tempo: 1.05, theme: 'vulkan',
     desc: 'Kurzer Weg, wenig Platz, überall Lava. Nur für eingespielte Teams.',
     paths: [[[640, -50], [630, 90], [470, 190], [300, 240], [210, 380], [330, 510], [540, 500], [660, 380], [830, 300], [1010, 360], [1060, 510], [950, 620]]],
     block: [['lava', 640, 230, 78, 44], ['lava', 860, 480, 110, 70], ['rock', 130, 170, 50], ['lava', 110, 600, 130, 80], ['rock', 440, 340, 40], ['lava', 1130, 150, 150, 90], ['rock', 700, 600, 38], ['rock', 1210, 420, 40], ['rock', 360, 90, 32]],
@@ -209,7 +210,7 @@ export const MAPS = {
     block: [['standuhr', 325, 375, 60], ['zahnrad', 480, 485, 50], ['tree', 465, 270, 36], ['standuhr', 935, 330, 56], ['zahnrad', 800, 445, 46], ['zahnrad', 1185, 610, 58], ['zahnrad', 98, 118, 58], ['tree', 815, 215, 36], ['tree', 1195, 95, 44], ['tree', 88, 630, 44], ['zahnrad', 1222, 440, 40], ['zahnrad', 55, 290, 36], ['tree', 1015, 665, 34], ['tree', 262, 60, 34], ['rock', 520, 60, 28], ['rock', 760, 665, 28]],
   },
   mond: {
-    name: 'Käsemond', level: 'Experte', rank: 15, theme: 'mond',
+    name: 'Käsemond', level: 'Experte', rank: 15, tempo: 1.05, theme: 'mond',
     desc: 'Der Mond ist wirklich aus Käse! Drei Wege, viele Krater. Hier zählt jeder Platz.',
     paths: [
       [[-50, 130], [150, 130], [330, 170], [440, 290], [390, 430], [440, 560], [580, 606], [690, 585], [690, 500], [615, 430], [580, 335], [660, 255]],
@@ -219,19 +220,19 @@ export const MAPS = {
     block: [['krater', 230, 300, 58], ['krater', 1120, 290, 62], ['rakete', 140, 540, 44], ['krater', 1130, 560, 60], ['water', 285, 625, 86, 50], ['krater', 800, 130, 44], ['krater', 480, 80, 40], ['krater', 800, 400, 46], ['rock', 960, 60, 28], ['rock', 1230, 420, 28], ['rock', 500, 480, 26]],
   },
   ufo: {
-    name: 'Raumstation', level: 'Experte', rank: 16, theme: 'ufo',
+    name: 'Raumstation', level: 'Experte', rank: 16, tempo: 1.03, theme: 'ufo',
     desc: 'Kurze Gänge, zwei Schleusen, kaum Zeit. Hier entscheidet der erste Turm.',
     paths: [[[-50, 170], [190, 170], [270, 215], [390, 330], [420, 400], [420, 520], [470, 575], [600, 610], [740, 575], [860, 460], [900, 380], [900, 250], [850, 185], [740, 165], [650, 215], [640, 330]], [[1330, 560], [1100, 560], [1020, 520], [860, 460], [900, 380], [900, 250], [850, 185], [740, 165], [650, 215], [640, 330]]],
     block: [['ufo', 185, 475, 64], ['planet', 1115, 175, 58], ['roboter', 480, 135, 40], ['ufo', 1165, 385, 54], ['radar', 290, 620, 46], ['roboter', 905, 625, 40], ['planet', 88, 305, 44], ['crystal', 955, 85, 36], ['radar', 315, 85, 40], ['roboter', 785, 305, 34], ['radar', 520, 330, 40], ['planet', 1045, 655, 40], ['planet', 650, 480, 44], ['crystal', 620, 65, 32], ['crystal', 60, 62, 32], ['crystal', 1232, 660, 32], ['crystal', 60, 650, 34], ['roboter', 1225, 60, 32]],
   },
   tempel: {
-    name: 'Dschungeltempel', level: 'Experte', rank: 17, theme: 'tempel',
+    name: 'Dschungeltempel', level: 'Experte', rank: 17, tempo: 0.97, theme: 'tempel',
     desc: 'Zwei Treppen führen die alte Pyramide hinauf, oben geht es hinein. Kurze Wege, wenig Zeit.',
     paths: [[[-50, 610], [90, 610], [160, 608], [185, 580], [188, 500], [215, 475], [300, 472], [328, 445], [330, 365], [358, 340], [440, 337], [468, 310], [470, 230], [498, 205], [580, 200], [628, 215], [640, 270], [640, 440]], [[1330, 610], [1190, 610], [1120, 608], [1095, 580], [1092, 500], [1065, 475], [980, 472], [952, 445], [950, 365], [922, 340], [840, 337], [812, 310], [810, 230], [782, 205], [700, 200], [652, 215], [640, 270], [640, 440]]],
     block: [['stufentempel', 640, 585, 76], ['steinkopf', 215, 200, 60], ['steinkopf', 1065, 200, 60], ['totem', 560, 310, 28], ['totem', 720, 310, 28], ['schlange', 450, 480, 44], ['schlange', 830, 480, 44], ['tree', 330, 100, 42], ['tree', 950, 100, 42], ['tree', 70, 70, 46], ['tree', 1210, 70, 46], ['totem', 90, 350, 36], ['totem', 1190, 350, 36], ['tree', 70, 490, 36], ['tree', 1210, 490, 36], ['tree', 350, 620, 42], ['tree', 930, 620, 42], ['saeule', 500, 640, 28], ['saeule', 780, 640, 28], ['saeule', 230, 350, 28], ['saeule', 1050, 350, 28], ['water', 640, 85, 120, 50], ['saeule', 450, 90, 26], ['saeule', 830, 90, 26], ['rock', 215, 680, 26], ['rock', 1065, 680, 26], ['totem', 440, 405, 24], ['totem', 840, 405, 24]],
   },
   labor: {
-    name: 'Glibberlabor', level: 'Experte', rank: 18, theme: 'labor',
+    name: 'Glibberlabor', level: 'Experte', rank: 18, tempo: 1.03, theme: 'labor',
     desc: 'Hier kommen die Glibber her! Vier Rohre, vier Ströme, ein Kuchen. Die letzte Prüfung.',
     paths: [[[-50, 130], [130, 130], [270, 200], [350, 330], [440, 250], [560, 165], [720, 165], [860, 250], [900, 370], [830, 500], [680, 555], [540, 520], [500, 420], [560, 350], [660, 355]], [[-50, 590], [130, 590], [270, 500], [350, 330], [440, 250], [560, 165], [720, 165], [860, 250], [900, 370], [830, 500], [680, 555], [540, 520], [500, 420], [560, 350], [660, 355]], [[1330, 130], [1160, 130], [1050, 200], [1010, 320], [900, 370], [830, 500], [680, 555], [540, 520], [500, 420], [560, 350], [660, 355]], [[1330, 590], [1160, 590], [1050, 500], [1010, 400], [900, 370], [830, 500], [680, 555], [540, 520], [500, 420], [560, 350], [660, 355]]],
     block: [['kessel', 125, 335, 62], ['kessel', 1172, 360, 60], ['kolben', 385, 615, 48], ['roehre', 940, 610, 46], ['rechner', 935, 110, 52], ['rechner', 380, 110, 50], ['kolben', 540, 655, 36], ['roehre', 780, 335, 36], ['kolben', 1222, 230, 34], ['kolben', 1225, 490, 34], ['roehre', 60, 465, 34], ['kolben', 400, 460, 34], ['kolben', 660, 62, 36], ['roehre', 250, 668, 32], ['kolben', 60, 60, 32], ['kolben', 1220, 60, 32], ['roehre', 1075, 660, 34], ['rechner', 790, 655, 34]],

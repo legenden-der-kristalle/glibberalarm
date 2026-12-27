@@ -1,6 +1,6 @@
 // Tägliche und wöchentliche Missionen: aussuchen, zählen, belohnen.
 // Ausgesucht wird nach dem Datum, also bekommen alle mit gleichem Fortschritt dieselben. Wer eine verpasst, verliert nichts: Am nächsten Tag gibt es neue.
-import { MISSIONEN, GRUPPEN, HELFER, EICHELN } from '../data/missionen.js';
+import { MISSIONEN, GRUPPEN, HELFER, EICHELN, HAERTE, GRADE } from '../data/missionen.js';
 import { TOWERS, BUYABLE } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { KLASSEN, SCHULE, klasse } from '../data/schule.js';
@@ -21,27 +21,32 @@ function folge(a, g, nr) {
   const i = nr - b * n; return [...l.slice(i), ...l.slice(0, i)];
 }
 const tuerme = k => BUYABLE.filter(t => hasTower(t) && (k !== 'sch' || !HELFER.includes(t)));
+/** Härtestufe nach dem Rang */
+export const haerte = () => HAERTE.filter(r => rankOf(store.p.xp) >= r).length - 1;
 /** Lässt sich die Mission mit dem bisherigen Fortschritt schaffen? */
-const geht = (a, k) => { const M = MISSIONEN[k], j = a === 'd' ? 0 : 1; return M.z[j] > 0 && rankOf(store.p.xp) >= (M.ab || 0) && (k !== 'kla' || BUYABLE.filter(t => hasTower(t) && klasse(store.p.ueb[t] || 0) < KLASSEN.length - 1).length > 2) && (k !== 'art' || tuerme(k).length > 3); };
+const geht = (a, k) => { const M = MISSIONEN[k]; return !!M[a] && rankOf(store.p.xp) >= (M.ab || 0) && (k !== 'kla' || BUYABLE.filter(t => hasTower(t) && klasse(store.p.ueb[t] || 0) < KLASSEN.length - 1).length > 2) && (k !== 'art' || tuerme(k).length > 3); };
+/** Ziel und Bedingungen auf Härtestufe h: { h, z, s?, g? } */
+function ziel(a, k, h, x) { const M = MISSIONEN[k], o = { h, z: M.f ? M.f(M[a][h], x) : M[a][h] }; if (M.s) o.s = M.s[h]; if (M.g) o.g = M.g[h]; if (k === 'art') o.z = Math.min(o.z, tuerme(k).length); return o; }
 function baue(a, k, w) {
-  const M = MISSIONEN[k], m = { k, z: M.z[a === 'd' ? 0 : 1], n: 0, f: 0 }, l = M.x === 'turm' ? tuerme(k) : M.x === 'karte' ? MAP_ORDER.filter(hasMap) : null;
-  if (l) m.x = l[Math.floor(w * l.length)]; if (k === 'art') { m.z = Math.min(m.z, tuerme(k).length); m.l = []; } return m;
+  const M = MISSIONEN[k], m = { k, z: 0, n: 0, f: 0 }, l = M.x === 'turm' ? tuerme(k) : M.x === 'karte' ? MAP_ORDER.filter(hasMap) : null;
+  if (l) m.x = l[Math.floor(w * l.length)]; if (k === 'art') m.l = []; return Object.assign(m, ziel(a, k, haerte(), m.x));
 }
 /** die drei Missionen eines Zeitraums; t = Tag oder Montag */
 export function stelle(a, t) {
   const nr = a === 'd' ? tagNr(t) : Math.floor((tagNr(t) + 3) / 7), da = [];
   return GRUPPEN[a].map((_, g) => { const k = folge(a, g, nr).find(q => geht(a, q) && !da.includes(q)); da.push(k); return baue(a, k, wurf(a, t, g, 'x')); });
 }
-const gut = (l, a) => Array.isArray(l) && l.length === 3 && l.every(m => m && MISSIONEN[m.k] && MISSIONEN[m.k].z[a === 'd' ? 0 : 1] > 0 && (!MISSIONEN[m.k].x || (MISSIONEN[m.k].x === 'turm' ? TOWERS[m.x] : MAPS[m.x])) && m.z > 0 && m.n >= 0 && (m.k !== 'art' || Array.isArray(m.l)));
+const gut = (l, a) => Array.isArray(l) && l.length === 3 && l.every(m => m && MISSIONEN[m.k] && MISSIONEN[m.k][a] && (!MISSIONEN[m.k].x || (MISSIONEN[m.k].x === 'turm' ? TOWERS[m.x] : MAPS[m.x])) && m.z > 0 && m.n >= 0 && (m.k !== 'art' || Array.isArray(m.l)));
 /** Missionen von heute und dieser Woche. Beginnt ein neuer Tag oder eine neue Woche, gibt es neue: { t, w, d: […], s: […], n } */
 export function missionen(jetzt = new Date()) {
   const p = store.p, t = heute(jetzt), w = montag(jetzt); let m = p.mis; if (!m || typeof m !== 'object') m = p.mis = { t: '', w: '', d: [], s: [], n: 0 };
+  for (const [a, l] of [['d', m.d], ['w', m.s]]) if (gut(l, a)) for (const q of l) if (!q.f && !(q.h >= 0)) Object.assign(q, ziel(a, q.k, haerte(), q.x)); // aus der Zeit vor den Härtestufen: neues Ziel, Gezähltes bleibt
   if (m.t !== t || !gut(m.d, 'd')) { m.t = t; m.d = stelle('d', t); m.n = 0; }
   if (m.w !== w || !gut(m.s, 'w')) { m.w = w; m.s = stelle('w', w); }
   return m;
 }
 /** Belohnung für eine Mission: Erfahrung und, wenn es um einen Turm geht, Übung für ihn */
-export function lohn(a, m) { const f = (1 + 0.1 * (store.p.perks.xp || 0)) * (a === 'd' ? 1 : 5); return { xp: Math.round((30 + 12 * Math.min(20, rankOf(store.p.xp))) * f), ub: MISSIONEN[m.k].x === 'turm' && SCHULE[m.x] ? Math.round(15 * f) : 0 }; }
+export function lohn(a, m) { const f = (1 + 0.1 * (store.p.perks.xp || 0)) * (a === 'd' ? 2 : 10); return { xp: Math.round((30 + 12 * Math.min(20, rankOf(store.p.xp))) * f), ub: MISSIONEN[m.k].x === 'turm' && SCHULE[m.x] ? Math.round(15 * f) : 0 }; }
 const schein = (a, m) => a + (a === 'd' ? m.t : m.w); // jede Tages- und Wochenbelohnung gibt es nur einmal, auch über mehrere Geräte
 function fertig(a, m, M) {
   const p = store.p, L = lohn(a, m), r = { a, m, xp: L.xp, ub: L.ub, eich: 0, up: addXP(L.xp), kl: L.ub ? uebeZu(m.x, L.ub) : [] }; m.n = m.z; m.f = 1; p.st[a === 'd' ? 'mis' : 'misw']++; r.eich = alle(a, M); return r;
@@ -53,11 +58,11 @@ export function nachholen() {
   const M = missionen(), out = []; for (const [a, l] of [['d', M.d], ['w', M.s]]) { for (const m of l) if (!m.f && m.n >= m.z) { out.push(fertig(a, m, M)); if (a === 'd') out.push(...zaehle('tag')); } const e = alle(a, M); if (e) out.push({ a, m: null, xp: 0, ub: 0, eich: e, up: [], kl: [] }); }
   return out;
 }
-/** Etwas ist passiert: k = Art der Mission, n = wie oft, x = Turm oder Karte. Liefert die Missionen, die damit geschafft sind */
-export function zaehle(k, n = 1, x = '') {
+/** Etwas ist passiert: k = Art der Mission, n = wie oft, x = Turm oder Karte, passt = erfüllt das Spiel die Bedingungen der Mission? Liefert die Missionen, die damit geschafft sind */
+export function zaehle(k, n = 1, x = '', passt = null) {
   const M = missionen(), out = []; if (!(n > 0)) return out;
   for (const [a, l] of [['d', M.d], ['w', M.s]]) for (const m of l) {
-    if (m.k !== k || m.f || (m.x && m.x !== x)) continue;
+    if (m.k !== k || m.f || (m.x && m.x !== x) || (passt && !passt(m))) continue;
     if (m.l) { if (!m.l.includes(x)) m.l = [...m.l, x].sort(); m.n = m.l.length; } else m.n = Math.min(m.z, m.n + n);
     if (m.n >= m.z) { out.push(fertig(a, m, M)); if (a === 'd') out.push(...zaehle('tag')); }
   }
@@ -78,7 +83,7 @@ export function rest(a, d = new Date()) {
 
 /** Zählt während eines Spiels mit. me = eigener Platz, neu(liste) wird gerufen, wenn etwas geschafft ist */
 export class Zaehler {
-  constructor(sim, me, neu) { this.sim = sim; this.me = me; this.neu = neu; this.pop = this.rx = this.leak = 0; missionen(); }
+  constructor(sim, me, neu) { this.sim = sim; this.me = me; this.neu = neu; this.pop = this.rx = this.leak = 0; this.frisch = new Map(); missionen(); }
   zu(...a) { const l = zaehle(...a); if (l.length) this.neu(l); }
   schaden(k, d) { this.zu('sch', d, k); }
   event(e) {
@@ -87,14 +92,21 @@ export class Zaehler {
       case 'rx': this.rx++; break;
       case 'leak': this.leak += e[1]; break;
       case 'bossDead': this.zu('bos'); break;
-      case 'place': if (e[2] === this.me && t.has(e[1])) { const k = t.get(e[1]).t; this.zu('bau', 1, k); this.zu('art', 1, k); } break;
+      case 'place': if (e[2] === this.me && t.has(e[1])) this.frisch.set(e[1], t.get(e[1]).t); break; // zählt erst, wenn der Turm am Ende der Runde noch steht
+      case 'sell': for (const id of this.frisch.keys()) if (!t.has(id)) this.frisch.delete(id); break;
       case 'up': if (e[2] === this.me) { this.zu('up'); const q = t.get(e[1]); if (q && (e[3] ? q.b : q.a) === 4) this.zu('max'); } break;
-      case 'fuse': if (e[2] === this.me) { this.zu('mix'); if (e[9]) this.zu('dop'); } break;
+      case 'fuse': if (e[2] === this.me) { this.steht(1); this.zu('mix'); if (e[9]) this.zu('dop'); } break;
       case 'abil': if (e[4] === this.me) this.zu('abi'); break;
-      case 'roundEnd': this.ende(); this.zu('run', this.sim.S.pl.length > 1 && !this.sim.S.pl[1 - this.me].gone ? 2 : 1); if (!this.leak) this.zu('san'); this.leak = 0; this.zu('kar', 1, this.sim.S.map); break;
+      case 'roundEnd': this.steht(); this.ende(); this.zu('run', this.sim.S.pl.length > 1 && !this.sim.S.pl[1 - this.me].gone ? 2 : 1); if (!this.leak) this.zu('san'); this.leak = 0; this.zu('kar', 1, this.sim.S.map); break;
     }
   }
+  /** Neue Türme zählen, die noch stehen; weg = nur die eben in einen anderen gemischten */
+  steht(weg) { for (const [id, k] of this.frisch) if (this.sim.byT.has(id) !== !!weg) { this.frisch.delete(id); this.zu('bau', 1, k); this.zu('art', 1, k); } else if (!weg) this.frisch.delete(id); }
   /** Gesammeltes verrechnen */
   ende() { const { pop, rx } = this; this.pop = this.rx = 0; this.zu('pop', pop); this.zu('rx', rx); }
-  sieg(map) { this.zu('sie'); this.zu('kwi', 1, map); }
+  /** Gewonnen: Welche Herausforderungen hat das Spiel erfüllt? mt, ar, fus führt der Spielkern; fehlen sie (alter Spielstand), zählt die Bedingung als nicht erfüllt */
+  sieg(map) {
+    const S = this.sim.S, P = S.pl[this.me], d = GRADE.indexOf(S.diff), J = { sie: () => 1, kwi: () => 1, kle: m => P.mt > 0 && P.mt <= m.g, eig: m => P.ar && P.ar.length <= m.g, ohn: () => !P.fus, hei: () => !S.leaked };
+    for (const k in J) this.zu(k, 1, map, m => d >= (m.s || 0) && J[k](m));
+  }
 }

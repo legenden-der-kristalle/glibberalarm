@@ -35,7 +35,7 @@ export const SCHULE = {
   hoernchen: [
     { n: 'Schnelle Backe', ...tempo(5, 'Wirft # schneller.') }, { n: 'Weiter Wurf', ...weit(4) },
     { n: 'Großer Knall', d: l => `Explosionen sind ${5 * l} % größer.`, f: (s, l) => { a0(s).splash *= 1 + 0.05 * l; } },
-    { n: 'Harte Schale', d: () => 'Nüsse treffen auch Lakritz und Marmor. Das Nussbeben kann das schon und macht dafür 2 Schaden mehr.', f: s => { if (a0(s).ty === KN) a0(s).ty = WU; else a0(s).dmg += 2; } }],
+    { n: 'Harte Schale', d: () => 'Nüsse treffen auch Lakritz und Marmor. Ab der Königsnuss können sie das schon und machen dafür 1 Schaden mehr.', f: s => { if (a0(s).ty === KN) a0(s).ty = WU; else a0(s).dmg += 1; } }],
   eule: [
     { n: 'Ruhige Kralle', ...tempo(5, 'Schießt # schneller.') }, { n: 'Großwildjagd', ...boss(8) }, { n: 'Nachtschicht', ...billig(3) },
     { n: 'Zweiter Streich', d: () => 'Jede Feder springt auf 1 weiteren Glibber über.', f: s => { a0(s).bounce = (a0(s).bounce || 0) + 1; } }],

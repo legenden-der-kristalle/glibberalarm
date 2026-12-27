@@ -29,7 +29,7 @@ export function newGame({ map, diff, seed, players }) {
   return {
     v: 1, map, diff, seed, rng: seed | 0, tick: 0, time: 0, coop: coop ? 1 : 0,
     lives, maxLives: lives, round: 1, phase: 'build', speed: 1, tb: 0, tbT: 0, paused: 0, auto: 0, free: 0, wait: 0,
-    pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.66) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, r0: 0, fus: 0, built: 0, abil: 0, gave: 0 })),
+    pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.66) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, r0: 0, fus: 0, built: 0, mt: 0, ar: [], abil: 0, gave: 0 })),
     nid: 1, spn: 0, grp: [], lang: 0, sb: 1, en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0,
   };
 }
@@ -290,6 +290,7 @@ export class Sim {
         if (!this.canPlace(c.t, x, y)) return this.emit('deny', p, 'Hier ist kein Platz');
         P.gold -= cost; P.built++;
         const t = this.addTower(c.t, p, x, y, cost);
+        { const n = S.tw.filter(q => q.p === p && !TOWERS[q.t].hidden).length; if (n > (P.mt || 0)) P.mt = n; if (P.ar && !P.ar.includes(c.t)) P.ar.push(c.t); } // für die Missionen: meiste Türme zugleich und alle aufgestellten Arten
         this.emit('place', t.id, p, c.n | 0);
         break;
       }
@@ -518,7 +519,7 @@ export class Sim {
   total(e) { const E = ENEMIES[e.t]; return E.total - E.hp + e.hp; }
 
   /** Grundtempo aller Glibber in dieser Runde */
-  grund() { return this.D.speed * (1 + this.D.eile * this.zug) / TPS; }
+  grund() { return this.D.speed * (this.map.tempo || 1) * (1 + this.D.eile * this.zug) / TPS; }
 
   moveEnemies() {
     const S = this.S, T = S.time, base = this.grund(), haste = S.haste > T ? 1.3 : 1, list = S.en;

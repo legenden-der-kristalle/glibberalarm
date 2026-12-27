@@ -66,7 +66,7 @@ export function diff(app, k, o = {}) {
 
 // ---------- Missionen ----------
 export function missionsSeite(app) {
-  const o = { hin: k => diff(app, k), neu: () => { const y = roll.scrollTop; missionsSeite(app).querySelector('.roll').scrollTop = y; } }, roll = h('.roll', listen(o), h('p.klein.mishilf', 'Missionen zählen im Einzelspiel und zu zweit. Um Mitternacht gibt es drei neue für den Tag, jeden Montag drei für die Woche. Wer eine auslässt, verliert nichts.'));
+  const o = { hin: k => diff(app, k), neu: () => { const y = roll.scrollTop; missionsSeite(app).querySelector('.roll').scrollTop = y; } }, roll = h('.roll', listen(o), h('p.klein.mishilf', 'Missionen zählen im Einzelspiel und zu zweit. Um Mitternacht gibt es drei neue für den Tag, jeden Montag drei für die Woche. Wer eine auslässt, verliert nichts. Ab Rang 8 und noch einmal ab Rang 20 werden die Ziele schwerer.'));
   return show(h('.scr.seite', head('Missionen', () => app.home(), acorns()), roll));
 }
 
@@ -123,7 +123,7 @@ const PAGES = {
     line('i:fast5', 'Tempo', 'Der gelbe Knopf oben schaltet zwischen einfach, doppelt und dreifach um. Zu zweit folgt danach das Blitztempo: fünfmal so schnell. Es läuft erst, wenn beide zugestimmt haben. Mit einem Tipp auf den Knopf wird es für beide wieder langsamer.'),
     line('i:gold', 'Schwierigkeit und Medaillen', `Jede Karte gibt es in Leicht, Mittel, Schwer und Albtraum. Für jede geschaffte bekommst du eine Medaille: Bronze, Silber, Gold oder Kristall. Ab Runde 16 werden die Glibber nach und nach schneller und die Bosse zäher, zu zweit deutlich mehr als allein. Albtraum ist gesperrt, bis du auf allen ${MAP_ORDER.length} Karten Gold hast. Zu zweit müsst ihr ihn beide freigeschaltet haben.`),
     line('i:acorn', 'Goldeicheln', 'Gibt es für jede neue Medaille, jeden zweiten Rang, für Erfolge und für Missionen. Schaffst du Schwer oder Albtraum noch einmal, kommt eine dazu. Im Baumhaus tauschst du sie gegen dauerhafte Vorteile. Im ganzen Spiel gibt es nichts zu kaufen.'),
-    line('i:mission', 'Missionen', 'Jeden Tag warten drei neue Aufgaben, jeden Montag drei größere für die Woche. Sie bringen Erfahrung und Übung. Sind alle drei geschafft, gibt es Goldeicheln dazu. Den Stand siehst du auch in der Pause.'),
+    line('i:mission', 'Missionen', 'Jeden Tag warten drei neue Aufgaben, jeden Montag drei größere für die Woche. Manche verlangen ein besonderes Spiel, etwa mit wenigen Türmen oder ohne ein verlorenes Kuchenstück. Mit Rang 8 und Rang 20 werden die Ziele schwerer. Missionen bringen Erfahrung und Übung. Sind alle drei geschafft, gibt es Goldeicheln dazu. Den Stand siehst du auch in der Pause.'),
     line('i:hut', 'Turmschule', 'Auch im Baumhaus. Türme, die mitspielen, sammeln mit jeder geschafften Runde Übung und steigen in Klassen auf. Je Klasse darf eine Turmart etwas lernen: schneller werden, weiter treffen und einiges mehr. Nach neun Lektionen folgt die Meisterprüfung, danach öffnet sich die Oberstufe, und ganz am Ende steht der Großmeister. Beim Mischen zählt, was der Turm gelernt hat, der bleibt. Zu zweit bringen beide ihre eigenen Lektionen mit.'),
     line('i:play', 'Tasten am PC', 'Leertaste: Runde starten und Tempo. 1 bis 9: Turm wählen, in der Reihenfolge im Laden. K: nächste Kategorie. Q und W: ausbauen. F: mischen. X: verkaufen. Tab: Ziel. A: nächste Fähigkeit. E: Fähigkeiten zeigen. Z: heranzoomen und zurück. S: Schadensanalyse. Umschalt beim Setzen: gleich noch einen.'),
   ]),

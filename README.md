@@ -73,10 +73,19 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 - Ein Spiel merkt sich beim Start als kurze Zeichenfolge, was beide Personen gelernt haben. Später Gelerntes gilt erst im nächsten Spiel, so rechnen beide Geräte gleich.
 - Neue Türme in `SCHULE` nur hinten anfügen, sonst passt die Zeichenfolge in alten Spielständen nicht mehr. Die ältere Form mit vier Ziffern je Turm wird weiter gelesen.
 
+## Schwierigkeit und Balance
+
+- `DIFFS` in `js/data/rounds.js` legt die vier Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zu zweit dreimal so stark. `mehr` vergrößert zu zweit den letzten Schub auf bis zu das Anderthalbfache.
+- Karten können in `js/data/maps.js` ein eigenes `tempo` haben (1 = normal). Damit laufen Glibber auf leichten Karten etwas schneller und auf schweren etwas langsamer.
+- `node tests/balance.mjs` lässt den Automaten spielen und zeigt, wie weit er kommt.
+
 ## Missionen
 
 Drei Aufgaben für den Tag und drei für die Woche (ab Montag). Welche es sind, ergibt sich aus dem Datum, bei gleichem Fortschritt sind es für alle dieselben. Aufgaben und Ziele stehen in `js/data/missionen.js`, Auswahl, Zählen und Belohnung in `js/app/missionen.js`.
 
+- Es gibt drei Härtestufen, ab Rang 1, 8 und 20 (`HAERTE`). Eine Tagesmission entspricht auf ihrer Stufe etwa einer ganzen gewonnenen Partie, eine Wochenmission sechs bis acht.
+- Herausforderungen (`sie`, `kle`, `eig`, `ohn`, `hei`, `kwi`) zählen nur gewonnene Spiele. Der Spielkern merkt sich dafür je Person die meisten Türme zugleich (`mt`) und alle aufgestellten Arten (`ar`).
+- „Aufstellung“ und „Bunte Truppe“ zählen einen Turm erst, wenn er am Ende der Runde noch steht oder eingemischt wurde.
 - Der Stand liegt im Fortschritt (`mis`) und wandert mit in die Cloud. Zwei Geräte am selben Tag zählen zusammen.
 - `mb` merkt sich, für welche Tage und Wochen es schon Goldeicheln gab, damit nichts doppelt ausgezahlt wird.
 - Mit dem Vorteil „Schwarzes Brett“ lassen sich Tagesmissionen tauschen.
