@@ -10,7 +10,8 @@ import { frame, idleN, ATK, ATK_MS, WIND } from '../art/pose.js';
 import { verteile, statt } from './bilderplan.js';
 import { figur } from '../art/fusion-art.js';
 import { SHOT, splat, SPLAT_N, puddle, drop, BOOM_N, boom, maulbild, FX, BIT, DECAL } from '../art/fx-art.js';
-import { nashornlauf } from '../art/heroes.js';
+import { nashornlauf } from '../art/laeufer.js';
+import { weg } from '../art/bilder.js';
 import { INK } from '../art/ink.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
@@ -173,8 +174,8 @@ export class View {
     if (S.phase === 'build' && this.next !== S.round) { this.next = S.round; for (const g of roundDef(S.round)) if (ENEMIES[g.t].boss) for (const f of 'nhb') this.warm.unshift(() => this.glibImg(g.t, f)); } // große Bosse sind teuer zu malen
     const l = this.todo; while (l.length && this.budget > 0) { const [k, f] = l.shift(); if (this.looks.get(k.key) !== k) continue; const e = this.lookImg(k, f); if (e) e.keep = 1; }
   }
-  glibImg(i, f) { const E = ENEMIES[i], B = E.boss; return this.paint(B ? this.boss : this.fxa, 'g' + E.key + f, () => piece(g => { g.pose = f === 'b' ? { blink: 1 } : f === 'h' ? { mood: -1 } : null; GLIB[E.key](g); }, B ? [240, 230, 120, 140] : GBOX, B ? 2.6 : 1.05, B ? 512 : 160, B ? 512 : 160, i + 2, B ? 2 : 2.8), f === 'n'); }
-  shotImg(k, f) { const D = SHOT[k] || SHOT.dorn; f %= D.n; return this.paint(this.fxa, 's' + k + f, () => piece(g => D.d(g, f), [D.w + 12, D.h + 12, D.w / 2 + 6, D.h / 2 + 6], 2.1, 160, 160, 3, 1.6, { w: 2.2 }), 1); }
+  glibImg(i, f) { const E = ENEMIES[i], B = E.boss; return this.paint(B ? this.boss : this.fxa, 'g' + E.key + f, () => piece(g => { g.pose = f === 'b' ? { blink: 1 } : f === 'h' ? { mood: -1 } : null; GLIB[E.key](g); }, B ? [240, 230, 120, 140] : GBOX, B ? 2.6 : 1.05, B ? 512 : 160, B ? 512 : 160, i + 2, B ? 2 : 2.8, { alt: 1 }), f === 'n'); }
+  shotImg(k, f) { const D = SHOT[k] || SHOT.dorn; f %= D.n; return this.paint(this.fxa, 's' + k + f, () => piece(g => D.d(g, f), [D.w + 12, D.h + 12, D.w / 2 + 6, D.h / 2 + 6], 2.1, 160, 160, 3, 1.5, { w: 2.2, saum: 0.6 }), 1); }
   fxImg(set, f, a) {
     return this.paint(this.fxa, set + '_' + f, () => {
       if (set[0] === '#') { const E = ENEMIES[+set.slice(1)]; return piece(g => splat(g, f, E.col, E.dark, E.i + 1), [150, 150, 75, 75], 1.1, 160, 160, 3, 0, FLOTT); }
@@ -183,11 +184,12 @@ export class View {
     });
   }
   /** große Bilder, die scharf bleiben müssen, wohnen bei den Figuren: rennendes Nashorn (a = Ausbau, 9 = der kleine Vetter) und Schnappis Maul */
-  rennImg(a, f) { return this.paint(this.hero, 'R' + a + f, () => piece(g => { g.c.translate(0, -37); nashornlauf(g, f, a > 4 ? 0 : a, 0, a > 4); }, [160, 126, 80, 110], this.S1, this.sw, this.sh, 3, 2.6), 1); }
+  /** w: Ausbau wie am Startplatz (n, a, b), j = Kleines */
+  rennImg(w, f) { return this.paint(this.hero, 'R' + w + f, () => piece(g => { g.c.translate(0, -37); nashornlauf(g, f, w === 'j' ? 'n' : w, w === 'j'); }, [184, 150, 92, 122], this.S1, this.sw, this.sh, 3, 2.6, { saum: 0.9 }), 1); }
   maulImg(f) { return this.paint(this.hero, 'H' + f, () => piece(g => maulbild(g, f), [136, 184, 68, 162], this.S1, this.sw, this.sh, 3, 2.6), 1); }
   bitImg(k) { return this.paint(this.fxa, 'b' + k, () => { if (k[0] === '#') { const E = ENEMIES[+k.slice(1)]; return piece(g => drop(g, E.col, E.dark), [40, 40, 20, 20], 1.8, 160, 160, 3, 0, FLOTT); } return piece(g => BIT[k](g), [70, 70, 35, 35], 1.8, 160, 160, 3, 0, FLOTT); }); }
   decImg(k, must) { return this.paint(this.fxa, 'd' + k, () => { if (k[0] === '#') { const [i, v] = k.slice(1).split('.'), E = ENEMIES[+i]; return piece(g => puddle(g, +v, E.col, E.dark), [70, 60, 35, 30], 1.8, 160, 160, 3, 0, FLOTT); } return piece(g => DECAL[k](g), [146, 146, 73, 73], 1.05, 160, 160, 3, 0, FLOTT); }, must); }
-  charImg(ch, col) { return this.paint(this.fxa, 'c' + ch + col, () => piece(g => { const c = g.c; c.font = '900 40px "Londrina Solid"'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = INK; c.strokeText(ch, 0, 14); c.fillStyle = col; c.fillText(ch, 0, 14); }, [70, 64, 35, 34], 1.7, 160, 160, 3, 0, { grain: 0 }), 1); }
+  charImg(ch, col) { return this.paint(this.fxa, 'c' + ch + col, () => piece(g => { const c = g.c; c.font = '900 40px "Londrina Solid"'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = g.ink; c.strokeText(ch, 0, 14); c.fillStyle = col; c.fillText(ch, 0, 14); }, [70, 64, 35, 34], 1.7, 160, 160, 3, 0, { grain: 0 }), 1); }
   warmList() { const l = []; for (let i = 0; i < 11; i++) { l.push(() => this.glibImg(i, 'n')); for (let f = 0; f < SPLAT_N; f++) l.push(() => this.fxImg('#' + i, f)); l.push(() => this.bitImg('#' + i), () => this.decImg('#' + i + '.0'), () => this.decImg('#' + i + '.1'), () => this.glibImg(i, 'h'), () => this.glibImg(i, 'b')); } for (const k of ['hit', 'staub', 'poof', 'rauch', 'funkel', 'pling', 'muendung', 'schwung']) for (let f = 0; f < FX[k].n; f++) l.push(() => this.fxImg(k, f)); for (const k of ['nuss', 'honig', 'frost']) for (let f = 0; f < BOOM_N; f++) l.push(() => this.fxImg('*' + k, f)); for (const c of '+0123456789') l.push(() => this.charImg(c, '#ffd34d')); return l; }
 
   // ---------- Karte ----------
@@ -606,7 +608,7 @@ export class View {
       if (q.roll) { if (q.roll === 3) F.wolkeDraw(q, v, x, y, a, g, gz, sp); else F.rollDraw(sim, q, v, x, y, a, g, gz); continue; }
       if (q.rn !== undefined) { F.rennDraw(sim, q, v, x, y, g, gz, sp, few); continue; }
       if (q.bu) { F.bogenDraw(q, v, x, y, a, gz, sp); continue; }
-      if (q.fl !== undefined && q.spr === 'elster') { F.vogelDraw(q, v, x, y, g, gz, sp, few); continue; }
+      if (q.fl !== undefined && q.spr === 'elster') { F.vogelDraw(sim, q, v, x, y, g, gz, sp, few); continue; }
       if (q.fl !== undefined) { F.kugelDraw(q, v, x, y, g, gz, sp, few); continue; }
       const l = hypot(x - v.x0, y - v.y0), u = clamp(l / v.dist, 0, 1), lob = v.frag ? 0 : (LOB[q.spr] || 0) * min(1, v.dist / 150), h = lerp(v.h0, gz + 16, u) + lob * 4 * u * (1 - u);
       // Start an der Waffe, dann weich auf die echte Flugbahn
@@ -657,7 +659,7 @@ export class View {
   }
   /** Nashorn: galoppiert mit Staubwolke und Hufspuren quer übers Feld, dreht um und trottet heim */
   rennDraw(sim, q, v, x, y, g, gz, sp, few) {
-    const F = this, t = sim.byT.get(q.o), eig = q.ix >= 0, jung = q.spr === 'jungnashorn', lk = jung ? 9 : t && t.t === 'nashorn' ? t.a : 0, k = HS * (jung ? 0.5 + q.r * 0.004 : q.hd ? 1.02 : 0.98), wart = q.wt > 0; if (v.tn === undefined) { v.tn = v.fl = q.vx < 0 ? -1 : 1; v.nk = 0; v.weg = 0; v.pt = F.now; }
+    const F = this, t = sim.byT.get(q.o), eig = q.ix >= 0, jung = q.spr === 'jungnashorn', lk = jung ? 'j' : t && t.t === 'nashorn' ? weg(t.a, t.b) : 'n', k = HS * (jung ? 0.5 + q.r * 0.004 : q.hd ? 1.02 : 0.98), wart = q.wt > 0; if (v.tn === undefined) { v.tn = v.fl = q.vx < 0 ? -1 : 1; v.nk = 0; v.weg = 0; v.pt = F.now; }
     v.px = x; v.py = y; v.spr = 0; if (eig && wart && !q.hb) { v.fl = v.tn = q.vx < 0 ? -1 : 1; return; } // scharrt noch: das zeigt der Turm selbst
     const heim = q.hb && !q.rk, l = hypot(q.x - q.ox, q.y - q.oy); if (abs(q.vx) > 0.15 && !wart) v.fl = q.vx > 0 ? 1 : -1; v.tn += (v.fl - v.tn) * min(1, g * 13); let tn = v.tn; if (abs(tn) < 0.12) tn = 0.12 * v.fl;
     const nk = wart ? 0 : clamp(atan2(-q.vy * 0.8, abs(q.vx)), -0.5, 0.5) * (heim ? 0.5 : 0.85); v.nk += (nk - v.nk) * min(1, g * 12); v.lf = (v.lf || 0) + g * (wart ? 7 : heim ? 9 : 17); const f = floor(v.lf + v.ph) % 6, sch = wart ? sin(F.now * 50) * 1.6 : 0, ruck = max(0, 1 - (F.now - (v.st || -9)) * 7) * 0.12, e = F.rennImg(lk, f), hp = wart ? 0 : abs(sin((v.lf + v.ph) * PI / 3)) * (heim ? 3 : 7);
@@ -667,13 +669,15 @@ export class View {
     if (!sp) return; v.weg += l; if (v.weg > (heim ? 60 : 34)) { v.weg = 0; if (!few) F.anim('staub', x - q.vx * 30, y - q.vy * 30 + 6, gz + 5, (heim ? 0.5 : 0.95) * (jung ? 0.65 : 1), { fps: 15 }); if (!heim && F.pud.length < 260) F.decal('huf', x - q.vx * 26, y - q.vy * 26 + 6, jung ? 0.2 : 0.3, 1.5, { r: atan2(q.vy, q.vx), u: 2 }); if (!heim && !few) F.spray(F.world.th.dark ? 'erde' : ['erde', 'blatt'], x - q.vx * 20, y - q.vy * 20 + 4, gz + 6, 1, 90, 150, { s: 0.55, l: 0.5 }); }
     if (!heim) { const m = jung ? 0.6 : 1, nx = -q.vy, ny = q.vx; for (const [o, L, h] of [[16, 62, 44], [-14, 78, 24], [2, 50, 62]]) { const a0 = 34 * m, X = x - q.vx * a0 + nx * o * 0.4, Y = y - q.vy * a0 + ny * o * 0.4, j = 1 + 0.35 * sin(F.now * 31 + o); F.rib.strip([[X - q.vx * L * m * j - CX, gz + h * m, Y - q.vy * L * m * j - CY], [X - CX, gz + h * m, Y - CY]], u => u * 2.6 * m, 1, 0.99, 0.92, 0.6); } } // Fahrtwind
   }
+  /** Die Elster fliegt mit dem Schmuck los, den sie im Nest trägt */
+  vogelkleid(sim, q) { const t = q.ix >= 0 && sim.byT.get(q.o), w = t && t.t === 'elster' ? weg(t.a, t.b) : 'n'; return w === 'n' ? 'elster' : 'elster' + w; }
   /** Elster: fliegt hoch, stürzt sich auf ihr Ziel, pickt zu und trägt die Beute heim */
-  vogelDraw(q, v, x, y, g, gz, sp, few) {
+  vogelDraw(sim, q, v, x, y, g, gz, sp, few) {
     const F = this, z = q.hb ? 0 : F.ev.get(q.tg), X1 = z ? z.X : q.sx, Y1 = z ? z.Y : q.sy, d = hypot(X1 - x, Y1 - y), k = q.r / 13 * (q.ix < 0 ? 0.78 : 1) * 0.95; if (v.hg === undefined) { v.hg = F.hgt(q.sx, q.sy) + 62; v.nk = 0; v.fl = q.vx < 0 ? -1 : 1; }
     const ziel = z ? gz + 21 + min(1, max(0, d - 14) / 90) * 52 : q.hb ? gz + 54 + min(1, d / 110) * 24 : gz + 74, alt = v.hg, dx = x - v.px, l = hypot(dx, y - v.py); v.hg += (ziel - v.hg) * min(1, g * 12); if (abs(dx) > 0.8) v.fl = dx > 0 ? 1 : -1;
     if (l > 0.5) v.nk += (clamp((v.hg - alt) * 1.1 / l - (y - v.py) / l * 0.35, -0.75, 0.75) - v.nk) * min(1, g * 14);
     const pick = F.now - (v.pk || -9) < 0.2, stz = z && d < 95 && v.hg - alt < -0.4 && !pick, f = stz ? 4 : (q.be ? 5 : 0) + (floor(F.now * (pick ? 26 : 15) + v.ph) & 3), h = v.hg + (stz ? 0 : sin(F.now * 15 + v.ph) * 1.6);
-    if (v.auf === undefined) v.auf = F.now; if (F.now - v.auf > 0.13) /* so lange hebt sie im Nest noch ab */ F.shots.put(F.shotImg('elster', f), x - CX, h, y - CY + 2, k, k, v.fl, v.nk, 1, h - gz);
+    if (v.auf === undefined) v.auf = F.now; if (F.now - v.auf > 0.13) /* so lange hebt sie im Nest noch ab */ F.shots.put(F.shotImg(v.kl || (v.kl = F.vogelkleid(sim, q)), f), x - CX, h, y - CY + 2, k, k, v.fl, v.nk, 1, h - gz);
     const L = v.sp || (v.sp = []); if (sp) { L.push([x - CX, h, y - CY]); if (L.length > 8) L.shift(); } if (L.length > 2 && !few) { F.rib.strip(L, t => t * 5 * k, 0.25, 0.31, 0.55, 0.3); F.rib.strip(L, t => t * 1.8 * k, 0.62, 0.9, 0.86, 0.75); } // schillernde Bahn
     if (q.be && sp && rnd() < g * 7) F.bit('glanz', x, y, h - 14, { vh: -10, g: 60, s: 0.34, l: 0.4 });
     v.px = x; v.py = y; v.spr = 0;

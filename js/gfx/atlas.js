@@ -1,6 +1,10 @@
 // Zeichnet Figuren einmalig als "Pappaufsteller" (mit hellem Schnittrand) in eine Textur.
 import * as T from '../../vendor/three.js';
 import { Pen, canvas, addGrain, PAPER } from '../art/ink.js';
+import { Maler, filz, TINTE } from '../art/maler.js';
+/** Papierstruktur über das Gezeichnete; s = Bildpunkte je Einheit, damit die Flecken auf jeder Größe gleich groß wirken */
+const addFilz = (x, w, h, s, a, X, Y) => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; const p = x.createPattern(filz(), 'repeat'), k = Math.max(0.5, s / 3); p.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0])); x.fillStyle = p; x.fillRect(X, Y, w, h); x.restore(); };
+const stift = (x, seed, o) => new (o && o.alt ? Pen : Maler)(x, seed, o);
 
 /** Zeichnet fn in eine Leinwand w×h (Kunst-Einheiten) bei Maßstab s und legt einen Papierrand an */
 export function cutout(w, h, ox, oy, s, fn, seed = 1, border = 2.6, o = {}) {
@@ -19,11 +23,12 @@ export function cutout(w, h, ox, oy, s, fn, seed = 1, border = 2.6, o = {}) {
 
 /** Zeichnet fn auf eine große Fläche, schneidet den leeren Rand weg und passt das Ergebnis in ein Fach sw×sh ein.
  *  o.grow: stößt die Figur an den Rand (hohe Hüte, ausgestreckte Arme), wird sie mit so viel mehr Platz auf dieser Seite noch einmal gezeichnet.
+ *  o.saum: so viel kräftiger ist die Kontur außen herum (wie bei den gemalten Figuren); o.alt: mit dem alten Pinsel (Glibber)
  *  Ergebnis: {cv, w, h} Größe in Kunst-Einheiten, {ox, oy} Ursprung als Anteil (von links / von unten) */
 export function piece(fn, box, s, sw, sh, seed, border, o) {
   const [w, h, X, Y] = box, W = Math.ceil(w * s), H = Math.ceil(h * s), a = canvas(W, H), x = a.getContext('2d', { willReadFrequently: true });
-  x.setTransform(s, 0, 0, s, X * s, Y * s); fn(new Pen(x, seed, { masz: s, ...o })); x.setTransform(1, 0, 0, 1, 0, 0);
-  const d = x.getImageData(0, 0, W, H).data, b = border * s, B = Math.ceil(b); let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  x.setTransform(s, 0, 0, s, X * s, Y * s); fn(stift(x, seed, { masz: s, ...o })); x.setTransform(1, 0, 0, 1, 0, 0);
+  const d = x.getImageData(0, 0, W, H).data, S = ((o && o.saum) || 0) * s, b = border * s + S, B = Math.ceil(b); let x0 = W, x1 = 0, y0 = H, y1 = 0;
   for (let y = 0; y < H; y++) for (let q = 0, i = y * W * 4 + 3; q < W; q++, i += 4) if (d[i] > 8) { if (q < x0) x0 = q; if (q > x1) x1 = q; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (o && o.grow && x1 >= x0) { const q = o.grow, l = x0 > B ? 0 : q, t = y0 > B ? 0 : q, r = x1 < W - 1 - B ? 0 : q, u = y1 < H - 1 - B ? 0 : q; if (l + t + r + u) return piece(fn, [w + l + r, h + t + u, X + l, Y + t], s, sw, sh, seed, border, { ...o, grow: 0 }); }
   if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 1; }
@@ -32,7 +37,8 @@ export function piece(fn, box, s, sw, sh, seed, border, o) {
   const bw = x1 - x0, bh = y1 - y0, P = 2, k = Math.min(1, (sw - P * 2) / bw, (sh - P * 2) / bh), cw = Math.ceil(bw * k), ch = Math.ceil(bh * k), cv = canvas(cw + P * 2, ch + P * 2), y = cv.getContext('2d', { willReadFrequently: true });
   const leg = (dx, dy) => y.drawImage(a, x0, y0, bw, bh, P + dx * k, P + dy * k, cw, ch);
   if (border) { const n = b < 4 ? 8 : 12; for (let i = 0; i < n; i++) leg(Math.cos(i / n * 6.283) * b, Math.sin(i / n * 6.283) * b); y.globalCompositeOperation = 'source-in'; y.fillStyle = (o && o.border) || PAPER; y.fillRect(0, 0, cv.width, cv.height); y.globalCompositeOperation = 'source-over'; }
-  if (!o || o.grain !== 0) addGrain(x, bw, bh, (o && o.grain) || 0.7, x0, y0);
+  if (!o || o.grain !== 0) { if (o && o.alt) addGrain(x, bw, bh, o.grain || 0.7, x0, y0); else addFilz(x, bw, bh, s, (o && o.grain) || 1, x0, y0); }
+  if (S) { const q = canvas(cv.width, cv.height), z = q.getContext('2d'); for (let i = 0; i < 8; i++) z.drawImage(a, x0, y0, bw, bh, P + Math.cos(i / 8 * 6.283) * S * k, P + Math.sin(i / 8 * 6.283) * S * k, cw, ch); z.globalCompositeOperation = 'source-in'; z.fillStyle = TINTE; z.fillRect(0, 0, q.width, q.height); y.drawImage(q, 0, 0); }
   leg(0, 0);
   const e = P / k; // durchsichtiger Rand zählt mit
   return { cv, w: (bw + e * 2) / s, h: (bh + e * 2) / s, ox: (X * s - x0 + e) / (bw + e * 2), oy: 1 - (Y * s - y0 + e) / (bh + e * 2) };

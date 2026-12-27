@@ -1,4 +1,4 @@
-// Pinsel & Tusche: Alle Bilder im Spiel entstehen aus diesen wenigen Werkzeugen.
+// Pinsel & Tusche: Glibber, Kulissen und Menüzeichen entstehen aus diesen wenigen Werkzeugen. Alles, was zu den gemalten Figuren gehört, malt der Maler aus maler.js, der darauf aufbaut.
 //  - Konturen sind kräftige, dunkle Pinselstriche: auf der Schattenseite etwas dicker als zum Licht hin
 //  - Das Licht kommt immer von oben links. Jede Fläche bekommt einen weichen Kernschatten, einen Lichtfleck und feine Pinselhaare
 //  - Körper werden dadurch rund statt flach, ohne dass die Figuren selbst etwas davon wissen müssen
@@ -21,7 +21,7 @@ export function ell(cx, cy, rx, ry = rx, rot = 0, n = 14) {
   return o;
 }
 /** weiche Kurve durch Punkte; ein Punkt mit drittem Wert 1 ist eine Ecke */
-function dense(pts, closed, step) {
+export function dense(pts, closed, step) {
   const n = pts.length, out = [], m = closed ? n : n - 1;
   for (let i = 0; i < m; i++) {
     const g = k => closed ? pts[(k + n) % n] : pts[Math.max(0, Math.min(n - 1, k))];

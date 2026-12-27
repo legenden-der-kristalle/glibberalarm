@@ -234,7 +234,8 @@ const BLATT = {
 const FUSS = [5, 4]; // hier steht die Fußmitte
 const NEIG = { W: -0.07, S: 0.05, O: 0.09, N: -0.02 }, ZUG = { W: -3, S: 6, O: 7 }; // Haltung und Schritt nach vorn, gleich für alle ohne eigene Angabe
 /** ab Stufe 3 zeigt der Turm seinen Weg */
-const weg = (a, b) => (a >= 3 && a >= b ? 'a' : b >= 3 ? 'b' : 'n');
+/** welches Bild welche Ausbaustufe zeigt: n Grundform, a linker, b rechter Weg */
+export const weg = (a, b) => (a >= 3 && a >= b ? 'a' : b >= 3 ? 'b' : 'n');
 const lade = k => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = new URL(`../../img/figuren/${k}.webp`, import.meta.url).href; });
 
 function setze(k, im) {

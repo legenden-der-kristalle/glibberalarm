@@ -75,8 +75,8 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 
 ## Zeichnen
 
-- Alle Figuren entstehen mit dem Stift in `js/art/ink.js`. Licht kommt immer von oben links; `shape` malt Schatten, Lichtfleck und Pinselhaare von selbst. `gel` macht eine Form durchscheinend wie Wackelpudding, `glanz` setzt einen Glanzfleck, `fell: 0` lässt die Haare weg.
-- `HERO` in `js/art/heroes.js` sind die Türme, `GLIB` in `js/art/glibber.js` die Gegner, Haltungen stehen in `js/art/pose.js`. Kostüme für Mischungen hängen an den Punkten in `ANCHOR` (`js/art/fusion-art.js`): nach einer Änderung am Kopf dort nachziehen.
+- Gezeichnet wird mit zwei Stiften: `Maler` (`js/art/maler.js`) malt Geschosse, Effekte, Läufer und Verkleidungen im Stil der gemalten Figuren, `Pen` (`js/art/ink.js`) die Glibber, Kulissen und Menüzeichen. Beide verstehen dieselben Befehle. Licht kommt immer von oben links; `shape` malt Schatten, Lichtfleck und Pinselhaare von selbst. `gel` macht eine Form durchscheinend wie Wackelpudding, `glanz` setzt einen Glanzfleck, `fell: 0` lässt die Haare weg.
+- `HERO` in `js/art/heroes.js` sind die Türme, `GLIB` in `js/art/glibber.js` die Gegner, Haltungen stehen in `js/art/pose.js`. Wer seinen Turm verlässt (Elster, Nashorn, Gürteltier, Schafe, Meerschweinchen), steht in `js/art/laeufer.js`. Verkleidungen für Mischungen stehen in `js/art/kostueme.js` und hängen an den Punkten in `ANCHOR` (`js/art/fusion-art.js`): nach einer Änderung am Kopf dort nachziehen.
 - `tests/art.html` zeigt alle Figuren, `?m=f` die Mischungen, `?m=g` die Glibber.
 
 ## Schwierigkeit und Balance

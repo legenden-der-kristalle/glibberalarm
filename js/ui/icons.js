@@ -84,7 +84,7 @@ const fit = (fn, bx, s, seed, bd, o) => { const p = piece(fn, bx, s, 400, 400, s
 export const heroURL = (k, a = 0, b = 0, es = null, s = 1.5) => url(['h', k, a, b, es, s].join(), () => fit(g => figur(g, k, a, b, es, 0), [214, 196, 104, 172], s, 3, 2.8, { grow: es || (a > 3 && b > 3) ? 40 : 0 }));
 /** ist das Bild schon gemalt? */
 export const heroDa = (k, a = 0, b = 0, es = null, s = 1.5) => cache.has(['h', k, a, b, es, s].join());
-export const glibURL = (i, s = 1.3) => { const E = ENEMIES[i]; return url('g' + i + s, () => fit(g => GLIB[E.key](g), E.boss ? [240, 230, 120, 140] : [150, 150, 75, 90], E.boss ? s : s * 1.3, i + 2, 2.4)); };
+export const glibURL = (i, s = 1.3) => { const E = ENEMIES[i]; return url('g' + i + s, () => fit(g => GLIB[E.key](g), E.boss ? [240, 230, 120, 140] : [150, 150, 75, 90], E.boss ? s : s * 1.3, i + 2, 2.4, { alt: 1 })); };
 export const bitURL = k => url('b' + k, () => fit(g => (BIT[k] ? BIT[k](g) : SHOT[k].d(g, 0)), [80, 80, 40, 40], 2, 3, 0));
 /** Titelschriftzug: handgesetzte Buchstaben, aus denen Glibber tropft */
 export function logo() {
