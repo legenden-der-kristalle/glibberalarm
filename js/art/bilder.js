@@ -3,11 +3,12 @@
 // u = Kunst-Einheiten je Bildpunkt, t = [x, y, Breite, Höhe, Fußmitte als Anteil der Breite], lid = Augen im Ruhebild zum Blinzeln [x, y, halbe Breite, halbe Höhe],
 // neig = Neigung beim Ausholen, Schlag, Überschwung (im Schlagbild lehnt die Figur sich schon selbst vor), vor = so weit rückt der Kopf im Schlagbild vor,
 // an = Haltepunkte für Verkleidungen (siehe fusion-art.js), fest = Füße (oder Erdhügel) bleiben am Boden, los = freies Teil in der Luft (Ball, Biene) [x, y, Breite, Höhe, links, oben im Bild]
-// Ein neuer Turm braucht hier einen Eintrag und sein Blatt. Fehlt das Blatt, bleibt die gezeichnete Figur aus heroes.js.
+// Ein neuer Turm braucht hier einen Eintrag und sein Blatt. Figuren mit mehr als zwei Haltungen stehen in posen.js. Fehlt das Blatt, bleibt die gezeichnete Figur aus heroes.js.
 import { HERO } from './heroes.js';
 import { ANCHOR } from './fusion-art.js';
 import { ANIM, BODYP } from './pose.js';
 import { INK } from './ink.js';
+import { POSEN, setzePosen } from './posen.js';
 
 const BLATT = {
   igel: {
@@ -90,7 +91,7 @@ const FUSS = [5, 4]; // hier steht die Fußmitte
 const NEIG = { W: -0.07, S: 0.05, O: 0.09, N: -0.02 }, ZUG = { W: -3, S: 6, O: 7 }; // Haltung und Schritt nach vorn, gleich für alle ohne eigene Angabe
 /** ab Stufe 3 zeigt der Turm seinen Weg */
 const weg = (a, b) => (a >= 3 && a >= b ? 'a' : b >= 3 ? 'b' : 'n');
-const lade = k => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/figuren/${k}.webp`; });
+const lade = k => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = new URL(`../../img/figuren/${k}.webp`, import.meta.url).href; });
 
 function setze(k, im) {
   const S = BLATT[k], A = ANCHOR[k], [bx, by] = BODYP[k] || [0, 0], u = S.u;
@@ -110,4 +111,4 @@ function setze(k, im) {
   };
 }
 /** lädt alle Blätter, bevor die erste Figur gemalt wird */
-export const gemalte = () => Promise.all(Object.keys(BLATT).map(async k => { const im = await lade(k); if (im) setze(k, im); }));
+export const gemalte = () => Promise.all([[BLATT, setze], [POSEN, setzePosen]].flatMap(([B, fn]) => Object.keys(B).map(async k => { const im = await lade(k); if (im) fn(k, im); })));

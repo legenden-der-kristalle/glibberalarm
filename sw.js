@@ -1,5 +1,5 @@
 // Erzeugt von werkzeug/bauen.mjs. Hält das ganze Spiel offline bereit; wann eine neue Fassung übernommen wird, entscheidet js/app/fassung.js.
-const STAND = '7d6d3182', NAME = 'glibberalarm-' + STAND;
+const STAND = 'ea85d042', NAME = 'glibberalarm-' + STAND;
 const DATEIEN = [
   "./",
   "css/fonts.css",
@@ -10,6 +10,7 @@ const DATEIEN = [
   "img/figuren/baer.webp",
   "img/figuren/biber.webp",
   "img/figuren/bienen.webp",
+  "img/figuren/ente.webp",
   "img/figuren/eule.webp",
   "img/figuren/fuchs.webp",
   "img/figuren/hase.webp",
@@ -17,6 +18,7 @@ const DATEIEN = [
   "img/figuren/igel.webp",
   "img/figuren/krake.webp",
   "img/figuren/maulwurf.webp",
+  "img/figuren/schaf.webp",
   "img/figuren/stinktier.webp",
   "img/figuren/waschbaer.webp",
   "img/karte-bad.webp",
@@ -78,6 +80,7 @@ const DATEIEN = [
   "js/art/heroes.js",
   "js/art/ink.js",
   "js/art/pose.js",
+  "js/art/posen.js",
   "js/data/enemies.js",
   "js/data/fusion.js",
   "js/data/maps.js",
