@@ -79,7 +79,7 @@ Drei Aufgaben für den Tag und drei für die Woche (ab Montag). Welche es sind, 
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt und unsinnige Befehle, dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt, unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

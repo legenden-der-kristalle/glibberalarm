@@ -73,7 +73,7 @@ export function tausche(i) {
 /** Zeit bis zu den nächsten Missionen in Worten */
 export function rest(a, d = new Date()) {
   const e = a === 'd' ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 - (d.getDay() + 6) % 7), m = Math.max(1, Math.ceil((e - d) / 6e4)), st = Math.floor(m / 60), t = Math.floor(st / 24);
-  return t > 1 ? `noch ${t} Tage` : t === 1 ? 'noch 1 Tag' : st > 1 ? `noch ${st} Stunden` : st === 1 ? 'noch 1 Stunde' : m === 1 ? 'noch 1 Minute' : `noch ${m} Minuten`;
+  return t > 1 ? `noch ${t}\u00a0Tage` : t === 1 ? 'noch 1\u00a0Tag' : st > 1 ? `noch ${st}\u00a0Stunden` : st === 1 ? 'noch 1\u00a0Stunde' : m === 1 ? 'noch 1\u00a0Minute' : `noch ${m}\u00a0Minuten`;
 }
 
 /** Zählt während eines Spiels mit. me = eigener Platz, neu(liste) wird gerufen, wenn etwas geschafft ist */
