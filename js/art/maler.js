@@ -9,7 +9,8 @@ const PI2 = 6.28319, RAND = 0.64; // RAND: Konturen der gezeichneten Vorlagen si
 
 export class Maler extends Pen {
   constructor(ctx, seed, o = {}) { super(ctx, seed, { ...o, wob: 0, ink: o.ink || TINTE }); this.fein = (o.masz || 2) < 1.4; }
-  f(col) { return col === INK ? this.ink : col; }
+  /** tausch: andere Farben für Läufer mit Skin (skinlauf.js), [Farbe in der Vorlage] → neue Farbe */
+  f(col) { return col === INK ? this.ink : (this.tausch && this.tausch[col]) || col; }
   trace(d) { const c = this.c; c.moveTo(d[0][0], d[0][1]); for (let i = 1; i < d.length; i++) c.lineTo(d[i][0], d[i][1]); c.closePath(); }
   /** o wie bei Pen.shape; dazu: glanz = weißer Fleck oben links (0..1), matt = ohne Licht und Schatten */
   shape(pts, o = {}) {
@@ -31,7 +32,7 @@ export class Maler extends Pen {
     return d;
   }
   /** Schattenfarbe: die der Vorlage, sonst die dunklere Farbe selbst */
-  tief(L, o) { return (o.shade && rgb(o.shade)) || L.map((v, i) => Math.round(v * [0.6, 0.55, 0.64][i])); }
+  tief(L, o) { return (o.shade && rgb(this.f(o.shade))) || L.map((v, i) => Math.round(v * [0.6, 0.55, 0.64][i])); }
   verlauf(k, w, h, L, o) { // oben heller, unten dunkler
     const c = this.c, hell = (L[0] * 0.3 + L[1] * 0.59 + L[2] * 0.11) / 255, t = this.tief(L, o), g = c.createLinearGradient(k[0] + w * 0.36, k[1], k[0] + w * 0.6, k[3]), st = this.mal;
     g.addColorStop(0, `rgba(255,255,255,${(0.1 + (1 - hell) * 0.09) * st})`); g.addColorStop(0.42, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(${t.join()},0)`); g.addColorStop(1, `rgba(${t.join()},${0.42 * st})`);
@@ -64,6 +65,7 @@ export class Maler extends Pen {
     for (const i of [0, n - 1]) { c.beginPath(); c.arc(d[i][0] + dx, d[i][1] + dy, K(i), 0, PI2); c.fill(); }
   }
   limb(pts, w, fill, o = {}) {
+    fill = this.f(fill);
     const k = o.k === undefined ? 1 : o.k, e = o.t1 === undefined ? k : o.t1, d = dense(pts, false, this.step), L = rgb(fill), lw = (o.w || this.w) * RAND;
     const W = w + lw * 2, a = (w * k + lw * 2) / W, b = (w * e + lw * 2) / W; this.band(d, W * 0.985, this.ink, a, b); // Kontur
     if (!L || !this.mal || w < 2.6) { this.band(d, w, fill, k, e); return; }
@@ -83,7 +85,7 @@ export class Maler extends Pen {
     else if (r > 2.2) { c.beginPath(); c.ellipse(X + p * 0.3, Y + p * 0.6, p * 0.56, p * 0.34, 0, 0, PI2); c.fillStyle = '#1f3b6e'; c.fill(); if (r > 3.4) { c.beginPath(); c.arc(X + p * 0.42, Y + p * 0.44, p * 0.13, 0, PI2); c.fillStyle = '#f4f7ff'; c.fill(); } }
     c.beginPath(); c.arc(X - p * 0.3, Y - p * 0.42, Math.max(0.5, p * 0.36), 0, PI2); c.fillStyle = '#fff'; c.fill();
     const lid = o.lid || (mo < 0 ? 0.3 * -mo : 0); if (lid) { const T = (o.tilt || 0) * r, u = y - ry + 2 * ry * lid; c.fillStyle = o.lidCol && o.lidCol.length < 8 ? o.lidCol : 'rgba(40,24,40,.4)'; c.beginPath(); c.moveTo(x - r * 1.3, y - ry * 1.3); c.lineTo(x + r * 1.3, y - ry * 1.3); c.lineTo(x + r * 1.3, u + T); c.lineTo(x - r * 1.3, u - T); c.fill(); this.stroke([[x - r * 1.2, u - T], [x + r * 1.2, u + T]], lw * 1.35); }
-    if (o.boese) { c.fillStyle = o.haut || '#999'; c.beginPath(); c.moveTo(x - r * 1.5, y - ry * 1.4); c.lineTo(x + r * 1.5, y - ry * 1.4); c.lineTo(x + r * 1.5, y - ry * 0.12 + r * 0.32 * o.boese); c.lineTo(x - r * 1.5, y - ry * 0.52 - r * 0.42 * o.boese); c.fill(); }
+    if (o.boese) { c.fillStyle = this.f(o.haut) || '#999'; c.beginPath(); c.moveTo(x - r * 1.5, y - ry * 1.4); c.lineTo(x + r * 1.5, y - ry * 1.4); c.lineTo(x + r * 1.5, y - ry * 0.12 + r * 0.32 * o.boese); c.lineTo(x - r * 1.5, y - ry * 0.52 - r * 0.42 * o.boese); c.fill(); }
     c.restore(); c.beginPath(); c.ellipse(x, y, r, ry, o.rot || 0, 0, PI2); c.lineWidth = lw; c.strokeStyle = this.ink; c.stroke();
     if (o.boese) { const s = o.boese; this.shape([[x - r * 1.42, y - ry * 0.98 * (0.6 + 0.4 * s), 1], [x - r * 0.4, y - ry * 0.82], [x + r * 0.86, y - ry * 0.34], [x + r * 1.16, y + ry * 0.02], [x + r * 0.8, y + ry * 0.16], [x - r * 0.4, y - ry * 0.44]], { fill: this.ink, line: 0 }); }
   }

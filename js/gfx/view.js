@@ -13,6 +13,8 @@ import { figur } from '../art/fusion-art.js';
 import { SHOT, splat, SPLAT_N, puddle, drop, BOOM_N, boom, maulbild, FX, BIT, DECAL } from '../art/fx-art.js';
 import { nashornlauf } from '../art/laeufer.js';
 import { weg } from '../art/bilder.js';
+import { SKIN } from '../art/skins.js';
+import { kleide } from '../art/skinlauf.js';
 import { INK } from '../art/ink.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
@@ -140,7 +142,7 @@ export class View {
     this.tore = 0; this.torA = 1; this.tor = []; this.lage = new Float64Array(37); this.lage2 = new Float64Array(37); this.merkt = 0; this.merkP = 1; this.merkAus = 0; this.merkT = new T.Texture(); // Notweg: gemerkter Boden, siehe boden()
     this.land = new Merkbild(st); for (const b of [this.stump, this.band, this.leaf, this.berry, this.orden, this.nest]) for (const m of [b.a, b.b]) m.layers.set(BAU);
     this.fx = []; this.part = []; this.pud = []; this.beam = []; this.txt = []; this.lat = []; this.ghosts = []; this.nv = new Map(); this.maul = []; this.blz = [-9, 0, 0];
-    this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.kuchen = 'picknick'; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
+    this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.kuchen = 'picknick'; this.skins = []; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
     this.m4 = new T.Matrix4(); this.qt = new T.Quaternion(); this.eu = new T.Euler(); this.v1 = new T.Vector3(); this.v2 = new T.Vector3(); this.cols = PCOL.map(c => new T.Color(c)); this.neutral = new T.Color('#e8c48c');
     this.warm = this.warmList(); this.rev = 0; this.built = -1; this.bauT = 0; this.gross = 0; this.o1 = { x: 0, y: 0 }; this.o2 = { x: 0, y: 0 }; this.moving = [this.dec, this.glib, this.bosss, this.shots, this.heroes, this.over, this.top, this.air, this.pad, this.trap, this.logs, this.nets, this.rib, this.grd]; this.looks = new Map(); this.todo = []; this.next = 0; this.pms = 5; this.fresh = 1;
   }
@@ -149,15 +151,19 @@ export class View {
     const e = atlas.get(key); if (e) return e; if (!must && this.budget <= 0) return null;
     const t = performance.now(), n = atlas.get(key, make, must), d = performance.now() - t; this.budget -= d; if (n) this.pms += (min(d, 60) - this.pms) * 0.1; return n;
   }
-  heroImg(t, a, b, es, f, must) { return this.lookImg({ t, a, b, es, key: t + a + b + (es || '') }, f, must); }
+  /** Trägt der Turm t von Platz p einen Skin? skins kommt je Platz aus der Sitzung und steht nie im Spielzustand */
+  kleid(p, t) { const S = this.skins[p]; return S && S[t] && SKIN[t] ? 1 : 0; }
+  /** Skin für das, was ein Turm losschickt (Läufer, Kugel, Maul): die Turmart oder '' */
+  laufKleid(sim, id, k) { const t = sim.byT.get(id); return t && t.t === k && this.kleid(t.p, k) ? k : ''; }
+  heroImg(t, a, b, es, f, must, sk) { return this.lookImg({ t, a, b, es, sk, key: t + a + b + (es || '') + (sk ? '*' : '') }, f, must); }
   lookImg(l, f, must) {
-    return this.paint(this.hero, l.key + f, () => { const { t, a, b, es } = l, [p, act] = frame(t, f); return piece(g => { g.pose = p; g.schlag = act; figur(g, t, a, b, es, act); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: es || (a > 3 && b > 3) ? 100 : 0 }); }, must);
+    return this.paint(this.hero, l.key + f, () => { const { t, a, b, es, sk } = l, [p, act] = frame(t, f); return piece(g => { g.pose = p; g.schlag = act; figur(g, t, a, b, es, act, sk); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: es || (a > 3 && b > 3) ? 100 : 0 }); }, must);
   }
   /** Bild f. Fehlt es noch: das Ruhebild; kommen sehr viele neue Türme auf einmal (Spielstand geladen), kurz das Bild ohne Ausbau */
   lookBest(l, f) {
     const e = this.lookImg(l, f) || this.hero.get(l.key + 'i0'); if (e) return e;
     if (this.soon > 0) { const t = performance.now(), n = this.lookImg(l, 'i0', 1); this.soon -= performance.now() - t; return n; }
-    return this.heroImg(l.t, 0, 0, null, 'i0', 1);
+    return this.heroImg(l.t, 0, 0, null, 'i0', 1, l.sk);
   }
   /**
    * Der Bilderspeicher fasst nur einige hundert Figurenbilder. Stehen viele verschiedene Türme auf dem Feld, bekommt jede Sorte weniger Zwischenbilder,
@@ -165,7 +171,7 @@ export class View {
    */
   plan(S, st) {
     const m = new Map(); for (const t of S.tw) { const vor = st.get(t.id)?.vor, es = mixOf(t) || (vor ? mixKey(vor[0], vor[1] || '') : ''), // das Chamäleon verkleidet sich als der Nachbar, den es nachmacht
-      key = t.t + t.a + t.b + (es || ''); let l = m.get(key); if (!l) m.set(key, l = { t: t.t, a: t.a, b: t.b, es, key, n: 0 }); l.n++; const v = this.tv.get(t.id); if (v) v.look = l; }
+      sk = this.kleid(t.p, t.t), key = t.t + t.a + t.b + (es || '') + (sk ? '*' : ''); let l = m.get(key); if (!l) m.set(key, l = { t: t.t, a: t.a, b: t.b, es, sk, key, n: 0 }); l.n++; const v = this.tv.get(t.id); if (v) v.look = l; }
     const L = verteile(m.values(), this.hero.n - 24), keep = new Set(); this.looks = m; this.todo = [];
     for (const l of L) for (const f of l.f) keep.add(l.key + f);
     for (let i = 0; i < 16; i++) for (const l of L) if (i < l.f.length && !this.hero.has(l.key + l.f[i])) this.todo.push([l, l.f[i]]);
@@ -177,7 +183,8 @@ export class View {
     const l = this.todo; while (l.length && this.budget > 0) { const [k, f] = l.shift(); if (this.looks.get(k.key) !== k) continue; const e = this.lookImg(k, f); if (e) e.keep = 1; }
   }
   glibImg(i, f) { const E = ENEMIES[i], B = E.boss; return this.paint(B ? this.boss : this.fxa, 'g' + E.key + f, () => piece(g => { g.pose = f === 'b' ? { blink: 1 } : f === 'h' ? { mood: -1 } : null; GLIB[E.key](g); }, B ? [240, 230, 120, 140] : GBOX, B ? 2.6 : 1.05, B ? 512 : 160, B ? 512 : 160, i + 2, B ? 2 : 2.8, { alt: 1 }), f === 'n'); }
-  shotImg(k, f) { const D = SHOT[k] || SHOT.dorn; f %= D.n; return this.paint(this.fxa, 's' + k + f, () => piece(g => D.d(g, f), [D.w + 12, D.h + 12, D.w / 2 + 6, D.h / 2 + 6], 2.1, 160, 160, 3, 1.5, { w: 2.2, saum: 0.6 }), 1); }
+  /** sk: Turmart, deren Skin der Läufer trägt */
+  shotImg(k, f, sk) { const D = SHOT[k] || SHOT.dorn, z = sk ? D.w * 0.2 : 0; f %= D.n; return this.paint(this.fxa, 's' + k + f + (sk ? '*' : ''), () => piece(g => { if (sk) kleide(g, sk); D.d(g, f); }, [D.w + 12 + z * 2, D.h + 12 + z * 2, D.w / 2 + 6 + z, D.h / 2 + 6 + z], 2.1, 160, 160, 3, 1.5, { w: 2.2, saum: 0.6 }), 1); }
   fxImg(set, f, a) {
     return this.paint(this.fxa, set + '_' + f, () => {
       if (set[0] === '#') { const E = ENEMIES[+set.slice(1)]; return piece(g => splat(g, f, E.col, E.dark, E.i + 1), [150, 150, 75, 75], 1.1, 160, 160, 3, 0, FLOTT); }
@@ -187,8 +194,8 @@ export class View {
   }
   /** große Bilder, die scharf bleiben müssen, wohnen bei den Figuren: rennendes Nashorn (a = Ausbau, 9 = der kleine Vetter) und Schnappis Maul */
   /** w: Ausbau wie am Startplatz (n, a, b), j = Kleines */
-  rennImg(w, f) { return this.paint(this.hero, 'R' + w + f, () => piece(g => { g.c.translate(0, -37); nashornlauf(g, f, w === 'j' ? 'n' : w, w === 'j'); }, [184, 150, 92, 122], this.S1, this.sw, this.sh, 3, 2.6, { saum: 0.9 }), 1); }
-  maulImg(f) { return this.paint(this.hero, 'H' + f, () => piece(g => maulbild(g, f), [136, 184, 68, 162], this.S1, this.sw, this.sh, 3, 2.6), 1); }
+  rennImg(w, f, sk) { return this.paint(this.hero, 'R' + w + f + (sk ? '*' : ''), () => piece(g => { if (sk) kleide(g, sk); g.c.translate(0, -37); nashornlauf(g, f, w === 'j' ? 'n' : w, w === 'j'); }, [184, 150, 92, 122], this.S1, this.sw, this.sh, 3, 2.6, { saum: 0.9 }), 1); }
+  maulImg(f, sk) { return this.paint(this.hero, 'H' + f + (sk ? '*' : ''), () => piece(g => { if (sk) kleide(g, sk); maulbild(g, f); }, [136, 184, 68, 162], this.S1, this.sw, this.sh, 3, 2.6), 1); }
   bitImg(k) { return this.paint(this.fxa, 'b' + k, () => { if (k[0] === '#') { const E = ENEMIES[+k.slice(1)]; return piece(g => drop(g, E.col, E.dark), [40, 40, 20, 20], 1.8, 160, 160, 3, 0, FLOTT); } return piece(g => BIT[k](g), [70, 70, 35, 35], 1.8, 160, 160, 3, 0, FLOTT); }); }
   decImg(k, must) { return this.paint(this.fxa, 'd' + k, () => { if (k[0] === '#') { const [i, v] = k.slice(1).split('.'), E = ENEMIES[+i]; return piece(g => puddle(g, +v, E.col, E.dark), [70, 60, 35, 30], 1.8, 160, 160, 3, 0, FLOTT); } return piece(g => DECAL[k](g), [146, 146, 73, 73], 1.05, 160, 160, 3, 0, FLOTT); }, must); }
   charImg(ch, col) { return this.paint(this.fxa, 'c' + ch + col, () => piece(g => { const c = g.c; c.font = '900 40px "Londrina Solid"'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = g.ink; c.strokeText(ch, 0, 14); c.fillStyle = col; c.fillText(ch, 0, 14); }, [70, 64, 35, 34], 1.7, 160, 160, 3, 0, { grain: 0 }), 1); }
@@ -229,7 +236,7 @@ export class View {
       case 'uhr': { const x = e[1], y = e[2], h = F.hgt(x, y) + 16; F.beam.push({ spr: 'uhr', x, y, R: e[3], st: e[5], pts: [], t: 0, l: 0.8 + e[5] * 0.12, s: 0 }); if (e[5] > 1) F.shake(4); if (F.fx.length < 120) for (let i = 0; i < 4 + e[5] * 2; i++) { const w = i * P2 / (4 + e[5] * 2) + rnd(), q = e[3] * 0.7; F.bit(['rom0', 'rom1', 'rom2', 'rom3', 'zahnr'][floor(rnd() * 5)], x + cos(w) * q, y + sin(w) * q, h, { vx: sin(w) * 130, vy: -cos(w) * 130, vh: 90 + rnd() * 50, g: 90, vr: -5, r: 0, s: 0.62, l: 0.85, drag: 0.8 }); } break; }
       case 'ramm': { const v = F.sv.get(e[3]), x = e[1], y = e[2], h = F.hgt(x, y) + 20; if (v) v.st = F.now; if (F.fx.length > 130) break; F.anim('hit', x, y, h, 0.85, { fps: 20, rot: rnd() * 6 }); F.spray(['sterne', 'erde'], x, y, h, 2, 130, 200, { s: 0.6, l: 0.5 }); break; }
       case 'happs': { const x = e[1], y = e[2], t = sim.byT.get(e[3]), E = ENEMIES[e[4]], v = e[5] < 9 && t ? F.strike(sim, e[3], 0) : null, h = F.hgt(x, y); if (v) { if (abs(x - v.x) > 8) v.dir = x > v.x ? 1 : -1; for (let i = 1; i < 5; i++) { const u = i / 5; if (F.fx.length < 120) F.anim('staub', lerp(v.x, x, u), lerp(v.y, y, u) + 4, F.hgt(lerp(v.x, x, u), lerp(v.y, y, u)) + 3, 0.42, { d: u * 0.05, fps: 22 }); } } // die Wurzel gräbt sich hin
-        if (F.maul.length > 26) F.maul.shift(); F.maul.push({ x, y, t: 0, fl: rnd() < 0.5 ? -1 : 1, s: E.boss ? 1.5 : 0.82 + E.r * 0.011 }); if (e[6]) F.ghosts.push({ g: e[4], x, y, x1: x, y1: y, h0: h + 18, h1: h + 62, t: 0, l: ZU + 0.03 });
+        if (F.maul.length > 26) F.maul.shift(); F.maul.push({ x, y, sk: F.laufKleid(sim, e[3], 'schnappi'), t: 0, fl: rnd() < 0.5 ? -1 : 1, s: E.boss ? 1.5 : 0.82 + E.r * 0.011 }); if (e[6]) F.ghosts.push({ g: e[4], x, y, x1: x, y1: y, h0: h + 18, h1: h + 62, t: 0, l: ZU + 0.03 });
         F.later(ZU, () => { if (F.fx.length > 130) return; F.anim('hit', x, y, h + 52, 0.7, { fps: 22, rot: rnd() * 6 }); F.spray(e[6] ? ['#' + e[4], 'erde'] : ['zahnm', 'sterne', '#' + e[4]], x, y, h + 48, 5, 120, 170, { s: 0.7 }); if (E.boss) F.shake(5); }); break; }
       case 'suck': { const t = sim.byT.get(e[3]), v = F.tv.get(e[3]); F.strike(sim, e[3], 0); if (t && v) F.ghosts.push({ g: e[4], x: e[1], y: e[2], x1: v.x + v.dir * 8, y1: v.y, h1: 34, t: 0, l: 0.26, spin: 1 }); break; }
       case 'egg': { const v = [...F.tv.values()].find(v => v.air && hypot(v.x - e[1], v.y - e[2]) < 40); F.bit('ei', e[1], e[2], v ? v.h : 80, { vh: -520, g: 0, l: 0.12, vr: 0, r: 0, s: 1 }); break; }
@@ -255,7 +262,7 @@ export class View {
       case 'place': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); v.born = F.now; F.anim('staub', t.x, t.y + 4, 8, 1.25, { d: 0.12, fps: 15 }); F.spray('blatt', t.x, t.y, 6, 7, 110, 150, { s: 0.7 }); F.dirty = 1; } break; }
       case 'up': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); v.sq += 0.5; v.fl = 0.3; F.decal('welle', t.x, t.y, 0.25, 0.4, { gr: 2.2, u: 1, r: 0 }); for (let i = 0; i < 8; i++) F.bit(e[3] ? 'herz' : 'pfeil', t.x + (rnd() - 0.5) * 50, t.y + 8, 6 + rnd() * 20, { vh: 90 + rnd() * 70, g: 0, vr: 0, r: 0, s: 0.75, l: 0.7, drag: 1 }); for (let i = 0; i < 5; i++) F.anim('funkel', t.x + (rnd() - 0.5) * 60, t.y, 20 + rnd() * 60, 1, { d: rnd() * 0.25, fps: 12, top: 1 }); F.dirty = 1; } break; }
       case 'sell': F.anim('poof', e[1], e[2], 26, 1); for (let i = 0; i < 9; i++) F.bit(i % 2 ? 'muenze' : 'muenze2', e[1], e[2], 20, { vx: (rnd() - 0.5) * 160, vy: (rnd() - 0.5) * 90, vh: 180 + rnd() * 120, s: 0.75, l: 0.8 }); F.text('+' + e[4], e[1], e[2], 60, '#ffd34d', 0.7, 1.1); F.dirty = 1; break;
-      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); F.ghosts.push({ hero: e[3], x: e[4], y: e[5], x1: t.x, y1: t.y, h1: 20, t: 0, l: 0.5, spin: 1, arc: 90 }); F.anim('poof', e[4], e[5], 14, 0.8); F.later(0.5, () => { v.sq += 0.8; v.fl = 0.6; F.decal('welle', t.x, t.y, 0.3, 0.6, { gr: 3.4, u: 1, r: 0 }); F.anim('*licht', t.x, t.y, 34, 1.25, { fps: 15 }); F.spray(['sterne', 'herz', 'sterne'], t.x, t.y, 34, 22, 190, 260, { s: 0.9, l: 1 }); F.shake(6); }); F.dirty = 1; } break; }
+      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { const v = F.towerView(t); const w = F.tv.get(e[7]); F.ghosts.push({ hero: e[3], sk: w ? F.kleid(w.p, e[3]) : 0, x: e[4], y: e[5], x1: t.x, y1: t.y, h1: 20, t: 0, l: 0.5, spin: 1, arc: 90 }); F.anim('poof', e[4], e[5], 14, 0.8); F.later(0.5, () => { v.sq += 0.8; v.fl = 0.6; F.decal('welle', t.x, t.y, 0.3, 0.6, { gr: 3.4, u: 1, r: 0 }); F.anim('*licht', t.x, t.y, 34, 1.25, { fps: 15 }); F.spray(['sterne', 'herz', 'sterne'], t.x, t.y, 34, 22, 190, 260, { s: 0.9, l: 1 }); F.shake(6); }); F.dirty = 1; } break; }
       case 'abil': F.abilityFx(sim, e[1], e[2], e[3], e[5]); break;
       case 'gold': F.text('+' + floor(e[3]), e[1], e[2], 88, '#ffd34d', 0.52); F.bit('muenze', e[1], e[2], 70, { vh: 150, vx: (rnd() - 0.5) * 40, s: 0.65, l: 0.6 }); { const v = F.near(e[1], e[2]); if (v) v.sq += 0.22; } break;
       case 'leak': F.cake = 1; F.shake(min(14, 3 + e[1] * 0.4)); F.spray(['kruemel', 'sahne', 'kruemel'], e[2], e[3], 26, min(16, 5 + e[1]), 130, 210, { s: 0.9 }); F.text('-' + e[1], e[2], e[3], 84, '#ff6a6a', 0.85, 1.1); break;
@@ -396,7 +403,7 @@ export class View {
     const up = this.stage.up, w = this.tv.get(u.id), aal = t.t === 'aal', f = t.t === 'elster' ? 0.7 : 1, mh = (aal ? 89 : 58 * f) * HS; return [[aal ? v.x - v.turn * 37 * HS : v.x, v.h + TOWERS[t.t].r * 0.38 + up.y * mh, v.y + up.z * mh + 2], [u.x + clamp((v.x - u.x) * 0.5, -0.85, 0.85) * TOWERS[u.t].r, (w ? w.hg : this.hgt(u.x, u.y)) + 15, u.y + TOWERS[u.t].r * 0.42]];
   }
   /** Ein Gardist trottet nach Hause */
-  heimlauf(sim, v, x, y) { const t = sim.byT.get(v.o); if (t) this.ghosts.push({ lauf: v.spr, c: v.nr * 4, x, y, x1: t.x, y1: t.y + 10, t: 0, l: 0.75 }); else this.anim('poof', x, y, 20, 0.6); }
+  heimlauf(sim, v, x, y) { const t = sim.byT.get(v.o); if (t) this.ghosts.push({ lauf: v.spr, sk: this.laufKleid(sim, v.o, 'garde'), c: v.nr * 4, x, y, x1: t.x, y1: t.y + 10, t: 0, l: 0.75 }); else this.anim('poof', x, y, 20, 0.6); }
   /** läuft in Wellen über den ganzen Weg */
   sweep(key, x, y, step, sp, fn) { paths(key).forEach(p => { for (let i = 8; i < p.xs.length - 4; i += step) { const X = p.xs[i], Y = p.ys[i]; if (X < 0 || X > CX * 2 || Y < 0 || Y > CY * 2) continue; const d = hypot(X - x, Y - y) / sp; this.later(d, () => fn(X + (rnd() - 0.5) * 14, Y + (rnd() - 0.5) * 14)); } }); }
   abilityFx(sim, k, x, y, id) {
@@ -611,7 +618,7 @@ export class View {
       if (q.rn !== undefined) { F.rennDraw(sim, q, v, x, y, g, gz, sp, few); continue; }
       if (q.bu) { F.bogenDraw(q, v, x, y, a, gz, sp); continue; }
       if (q.fl !== undefined && q.spr === 'elster') { F.vogelDraw(sim, q, v, x, y, g, gz, sp, few); continue; }
-      if (q.fl !== undefined) { F.kugelDraw(q, v, x, y, g, gz, sp, few); continue; }
+      if (q.fl !== undefined) { F.kugelDraw(sim, q, v, x, y, g, gz, sp, few); continue; }
       const l = hypot(x - v.x0, y - v.y0), u = clamp(l / v.dist, 0, 1), lob = v.frag ? 0 : (LOB[q.spr] || 0) * min(1, v.dist / 150), h = lerp(v.h0, gz + 16, u) + lob * 4 * u * (1 - u);
       // Start an der Waffe, dann weich auf die echte Flugbahn
       let X = x, Y = y; if (v.mx) { const w = 1 - clamp(l / min(v.dist, 150), 0, 1); X = x + (v.mx[0] - v.x0) * w; Y = y + (v.mx[1] - v.y0) * w; }
@@ -646,9 +653,9 @@ export class View {
     v.px = X; v.py = Y; v.fang = 1;
   }
   /** Flipperkugel: rollt, hüpft bei jedem Abpraller */
-  kugelDraw(q, v, x, y, g, gz, sp, few) {
+  kugelDraw(sim, q, v, x, y, g, gz, sp, few) {
     const F = this, d = hypot(x - v.px, y - v.py), k = q.r / 14, dx = x - v.px; if (abs(dx) > 0.4) v.fl = dx > 0 ? 1 : -1; v.rr += d / (15 * k); v.hop = q.sc !== v.sc ? 1 : max(0, (v.hop || 0) - g * 4.5); v.sc = q.sc;
-    const h = gz + 18 * k + sin(v.hop * PI) * 26 + (q.hb ? abs(sin(v.rr * 0.7)) * 9 : 0), im = F.shotImg(q.spr, 0); F.shots.put(im, x - CX, h, y - CY + 1, k * 1.32, k * 1.32, v.fl || 1, -v.rr, 1, h - gz);
+    const h = gz + 18 * k + sin(v.hop * PI) * 26 + (q.hb ? abs(sin(v.rr * 0.7)) * 9 : 0), im = F.shotImg(q.spr, 0, F.laufKleid(sim, q.o, 'guertel')); F.shots.put(im, x - CX, h, y - CY + 1, k * 1.32, k * 1.32, v.fl || 1, -v.rr, 1, h - gz);
     const L = v.sp || (v.sp = []); if (sp) { L.push([x - CX, h, y - CY]); if (L.length > 7) L.shift(); } if (L.length > 2 && !few) F.rib.strip(L, t => t * 9 * k, 1, 0.94, 0.78, 0.36);
     v.tr -= g; if (v.tr <= 0 && sp && !few && d > 2) { v.tr = 0.1; F.anim('staub', x, y + 3, gz + 4, 0.42 * k, { fps: 17 }); }
     v.px = x; v.py = y; v.spr = 0;
@@ -664,7 +671,7 @@ export class View {
     const F = this, t = sim.byT.get(q.o), eig = q.ix >= 0, jung = q.spr === 'jungnashorn', lk = jung ? 'j' : t && t.t === 'nashorn' ? weg(t.a, t.b) : 'n', k = HS * (jung ? 0.5 + q.r * 0.004 : q.hd ? 1.02 : 0.98), wart = q.wt > 0; if (v.tn === undefined) { v.tn = v.fl = q.vx < 0 ? -1 : 1; v.nk = 0; v.weg = 0; v.pt = F.now; }
     v.px = x; v.py = y; v.spr = 0; if (eig && wart && !q.hb) { v.fl = v.tn = q.vx < 0 ? -1 : 1; return; } // scharrt noch: das zeigt der Turm selbst
     const heim = q.hb && !q.rk, l = hypot(q.x - q.ox, q.y - q.oy); if (abs(q.vx) > 0.15 && !wart) v.fl = q.vx > 0 ? 1 : -1; v.tn += (v.fl - v.tn) * min(1, g * 13); let tn = v.tn; if (abs(tn) < 0.12) tn = 0.12 * v.fl;
-    const nk = wart ? 0 : clamp(atan2(-q.vy * 0.8, abs(q.vx)), -0.5, 0.5) * (heim ? 0.5 : 0.85); v.nk += (nk - v.nk) * min(1, g * 12); v.lf = (v.lf || 0) + g * (wart ? 7 : heim ? 9 : 17); const f = floor(v.lf + v.ph) % 6, sch = wart ? sin(F.now * 50) * 1.6 : 0, ruck = max(0, 1 - (F.now - (v.st || -9)) * 7) * 0.12, e = F.rennImg(lk, f), hp = wart ? 0 : abs(sin((v.lf + v.ph) * PI / 3)) * (heim ? 3 : 7);
+    const nk = wart ? 0 : clamp(atan2(-q.vy * 0.8, abs(q.vx)), -0.5, 0.5) * (heim ? 0.5 : 0.85); v.nk += (nk - v.nk) * min(1, g * 12); v.lf = (v.lf || 0) + g * (wart ? 7 : heim ? 9 : 17); const f = floor(v.lf + v.ph) % 6, sch = wart ? sin(F.now * 50) * 1.6 : 0, ruck = max(0, 1 - (F.now - (v.st || -9)) * 7) * 0.12, e = F.rennImg(lk, f, F.laufKleid(sim, q.o, 'nashorn')), hp = wart ? 0 : abs(sin((v.lf + v.ph) * PI / 3)) * (heim ? 3 : 7);
     if (e) F.heroes.put(e, x + sch - CX, gz + 9 + hp, y - CY + 6, k * (1 + ruck), k * (1 - ruck), tn, v.nk, 1, hp + 9, 1, 1, 1, 0);
     if (wart) { if (q.hb && !v.drh) { v.drh = 1; F.anim('staub', x + v.fl * 20, y + 8, gz + 6, 1.2, { fps: 14 }); } return; }
     if (!v.los) { v.los = 1; F.anim('poof', x, y + 6, gz + 14, 0.75, { fps: 17 }); F.decal('ring', x, y, 0.2, 0.45, { gr: 1.3, u: 1, r: 0 }); if (!jung) F.shake(3); }
@@ -679,7 +686,7 @@ export class View {
     const ziel = z ? gz + 21 + min(1, max(0, d - 14) / 90) * 52 : q.hb ? gz + 54 + min(1, d / 110) * 24 : gz + 74, alt = v.hg, dx = x - v.px, l = hypot(dx, y - v.py); v.hg += (ziel - v.hg) * min(1, g * 12); if (abs(dx) > 0.8) v.fl = dx > 0 ? 1 : -1;
     if (l > 0.5) v.nk += (clamp((v.hg - alt) * 1.1 / l - (y - v.py) / l * 0.35, -0.75, 0.75) - v.nk) * min(1, g * 14);
     const pick = F.now - (v.pk || -9) < 0.2, stz = z && d < 95 && v.hg - alt < -0.4 && !pick, f = stz ? 4 : (q.be ? 5 : 0) + (floor(F.now * (pick ? 26 : 15) + v.ph) & 3), h = v.hg + (stz ? 0 : sin(F.now * 15 + v.ph) * 1.6);
-    if (v.auf === undefined) v.auf = F.now; if (F.now - v.auf > 0.13) /* so lange hebt sie im Nest noch ab */ F.shots.put(F.shotImg(v.kl || (v.kl = F.vogelkleid(sim, q)), f), x - CX, h, y - CY + 2, k, k, v.fl, v.nk, 1, h - gz);
+    if (v.auf === undefined) v.auf = F.now; if (F.now - v.auf > 0.13) /* so lange hebt sie im Nest noch ab */ F.shots.put(F.shotImg(v.kl || (v.kl = F.vogelkleid(sim, q)), f, F.laufKleid(sim, q.o, 'elster')), x - CX, h, y - CY + 2, k, k, v.fl, v.nk, 1, h - gz);
     const L = v.sp || (v.sp = []); if (sp) { L.push([x - CX, h, y - CY]); if (L.length > 8) L.shift(); } if (L.length > 2 && !few) { F.rib.strip(L, t => t * 5 * k, 0.25, 0.31, 0.55, 0.3); F.rib.strip(L, t => t * 1.8 * k, 0.62, 0.9, 0.86, 0.75); } // schillernde Bahn
     if (q.be && sp && rnd() < g * 7) F.bit('glanz', x, y, h - 14, { vh: -10, g: 60, s: 0.34, l: 0.4 });
     v.px = x; v.py = y; v.spr = 0;
@@ -731,7 +738,7 @@ export class View {
       if (v.rd && dt < 0.3) { f = 2; dreh = cos(dt / 0.3 * PI * 3); if (abs(dreh) < 0.15) dreh = 0.15; } // Wirbelangriff
       if (q.kr < q.mx * 0.35 && rnd() < g * 5) F.bit('wasser', x - v.dir * 8, y + 2, F.hgt(x, y) + 40, { vh: 70, vx: -v.dir * 40, s: 0.3, l: 0.4, vr: 0, r: 0 });
     }
-    const gz = F.hgt(x, y), k = q.spr === 'goldgarde' ? 1.08 : 1; F.shots.put(F.shotImg(q.spr, v.nr * 4 + f), x - CX, gz + 25 * k * (1 - sq) + hop, y - CY + 3, k * (1 + sq * 0.8), k * (1 - sq), v.dir * dreh, 0, 1, hop + 25 * k);
+    const gz = F.hgt(x, y), k = q.spr === 'goldgarde' ? 1.08 : 1; F.shots.put(F.shotImg(q.spr, v.nr * 4 + f, F.laufKleid(sim, q.o, 'garde')), x - CX, gz + 25 * k * (1 - sq) + hop, y - CY + 3, k * (1 + sq * 0.8), k * (1 - sq), v.dir * dreh, 0, 1, hop + 25 * k);
     if (q.kr < q.mx && age > 20) { const h = gz + 52 * k, u = max(0, q.kr / q.mx), X = x - CX, Z = y - CY; F.rib.strip([[X - 14, h, Z], [X + 14, h, Z]], () => 3.4, IR, IG, IB, 1); if (u > 0.02) F.rib.strip([[X - 12.6, h, Z], [X - 12.6 + 25.2 * u, h, Z]], () => 1.9, u > 0.35 ? 0.55 : 0.94, u > 0.35 ? 0.82 : 0.4, 0.33, 1); } // wie lange er noch durchhält
   }
   /** Schildwall: fünf Schilde wachsen quer über den Weg aus dem Boden */
@@ -781,8 +788,8 @@ export class View {
     const F = this; let X = x, Y = y, h = gz + 10, sheep = q.roll === 2;
     if (q.fly > 0) { const u = clamp(1 - (q.fly - a) / 9, 0, 1); X = lerp(q.sx, q.x, u); Y = lerp(q.sy, q.y, u); let h0 = sheep ? 70 : 44; if (sheep) { const o = sim.byT.get(q.o), w = F.tv.get(q.o); if (o && w && o.t === 'schaf') { const m = F.muzzle(o, w); X += (m[0] - w.x) * (1 - u); Y += (m[1] - w.y) * (1 - u); h0 = m[2] - 8; } } /* startet aus der Schleuder, nicht aus der Mitte des Turms */ h = lerp(h0, gz + 10, u) + 4 * u * (1 - u) * (sheep ? 90 : 46); v.rr += g * 14; }
     else if (!sheep) v.rr += hypot(X - v.px, Y - v.py) / (10 * clamp(q.r / 20, 1, 1.5));
-    if (q.spr === 'riesenkugel') { const k = q.r / 48, d = X - v.px; if (abs(d) > 0.3) v.fl = d > 0 ? 1 : -1; v.rg = (v.rg || 0) + hypot(X - v.px, Y - v.py) / q.r; const u = abs(sin(v.rg * 1.3)) * 6; F.shots.put(F.shotImg('riesenkugel', 0), X - CX, h + q.r - 8 + u, Y - CY + 2, k, k, v.fl || 1, -v.rg, 1, h + q.r - 8 + u - gz); if (rnd() < g * 26) F.anim('staub', X + (rnd() - 0.5) * 50, Y + 12, gz + 5, 0.9 + rnd() * 0.5, { fps: 14 }); if (rnd() < g * 12) F.bit('erde', X, Y, gz + 8, { vx: (rnd() - 0.5) * 220, vy: (rnd() - 0.5) * 140, vh: 200, s: 0.8 }); if (q.fly <= 0 && F.stage.shake < 4) F.shake(4); }
-    else if (sheep) { const c = q.fly > 0 ? 0 : clamp((q.hp + q.v * a) / 62, 0, 1), up = q.fly > 0 ? 0 : 4 * c * (1 - c) * 44, ld = q.fly > 0 ? 0 : max(0, 1 - up / 14) * 0.22; const f = q.fly > 0 ? floor(F.now * 10) : up > 26 ? 2 : up < 8 ? 1 : 0, gr = q.spr === 'mammutschaf' ? 1.18 : 0.86, o = sim.byT.get(q.o), im = F.shotImg(gr > 1 && o && o.t === 'schaf' && o.b >= 2 ? 'mammutschafs' : q.spr, f), d = X - v.px; if (abs(d) > 0.2) v.fl = d > 0 ? 1 : -1; F.shots.put(im, X - CX, h + up + 8 + (gr - 0.86) * 26, Y - CY, gr * (1 + ld), gr * (1 - ld), v.fl || 1, q.fly > 0 ? F.now * 9 : 0, 1, h + up + 8 - gz); if (ld > 0.17 && !v.la) { v.la = 1; F.anim('staub', X, Y + 5, gz + 5, 0.9, { fps: 16 }); } else if (up > 20) v.la = 0; }
+    if (q.spr === 'riesenkugel') { const k = q.r / 48, d = X - v.px; if (abs(d) > 0.3) v.fl = d > 0 ? 1 : -1; v.rg = (v.rg || 0) + hypot(X - v.px, Y - v.py) / q.r; const u = abs(sin(v.rg * 1.3)) * 6; F.shots.put(F.shotImg('riesenkugel', 0, F.laufKleid(sim, q.o, 'guertel')), X - CX, h + q.r - 8 + u, Y - CY + 2, k, k, v.fl || 1, -v.rg, 1, h + q.r - 8 + u - gz); if (rnd() < g * 26) F.anim('staub', X + (rnd() - 0.5) * 50, Y + 12, gz + 5, 0.9 + rnd() * 0.5, { fps: 14 }); if (rnd() < g * 12) F.bit('erde', X, Y, gz + 8, { vx: (rnd() - 0.5) * 220, vy: (rnd() - 0.5) * 140, vh: 200, s: 0.8 }); if (q.fly <= 0 && F.stage.shake < 4) F.shake(4); }
+    else if (sheep) { const c = q.fly > 0 ? 0 : clamp((q.hp + q.v * a) / 62, 0, 1), up = q.fly > 0 ? 0 : 4 * c * (1 - c) * 44, ld = q.fly > 0 ? 0 : max(0, 1 - up / 14) * 0.22; const f = q.fly > 0 ? floor(F.now * 10) : up > 26 ? 2 : up < 8 ? 1 : 0, gr = q.spr === 'mammutschaf' ? 1.18 : 0.86, o = sim.byT.get(q.o), im = F.shotImg(gr > 1 && o && o.t === 'schaf' && o.b >= 2 ? 'mammutschafs' : q.spr, f, F.laufKleid(sim, q.o, 'schaf')), d = X - v.px; if (abs(d) > 0.2) v.fl = d > 0 ? 1 : -1; F.shots.put(im, X - CX, h + up + 8 + (gr - 0.86) * 26, Y - CY, gr * (1 + ld), gr * (1 - ld), v.fl || 1, q.fly > 0 ? F.now * 9 : 0, 1, h + up + 8 - gz); if (ld > 0.17 && !v.la) { v.la = 1; F.anim('staub', X, Y + 5, gz + 5, 0.9, { fps: 16 }); } else if (up > 20) v.la = 0; }
     else { const dx = X - v.px, dy = Y - v.py; if (hypot(dx, dy) > 0.3 && q.fly <= 0) v.an = atan2(dy, dx); if (v.an === undefined) { const o1 = {}, o2 = {}, P = sim.paths[q.p]; pathAt(P, q.d, o1); pathAt(P, q.d - 6, o2); v.an = atan2(o2.y - o1.y, o2.x - o1.x); } const an = v.an; this.qt.setFromEuler(this.eu.set(0, -an, 0)); const q2 = new T.Quaternion().setFromAxisAngle(this.v2.set(0, 0, 1), -v.rr); this.qt.multiply(q2); const dick = clamp(q.r / 20, 1, 1.5); F.logs.add(this.m4.compose(this.v1.set(X - CX, h + (dick - 1) * 10, Y - CY), this.qt, this.v2.set(dick, dick, 0.6 + dick * 0.4))); if (q.fly <= 0 && rnd() < g * 9) F.anim('staub', X - cos(an) * 12, Y - sin(an) * 12 + 4, gz + 3, 0.5, { fps: 15 }); if (q.fx && q.fx.fire) for (let i = 0; i < 3; i++) { const o = F.fxImg('flammchen', (floor(F.bob * 11) + i) % 4); if (o) F.over.put(o, X - CX - sin(an) * (i - 1) * 15, h + 16, Y - CY + cos(an) * (i - 1) * 15 + 6, 0.95, 0.95, 1, 0, 1, 0); } }
     v.px = X; v.py = Y; v.spr = 0;
   }
@@ -809,7 +816,7 @@ export class View {
   fxDraw(g, sp) {
     const F = this, W2 = CX, H2 = CY;
     // Schnappis Mäuler
-    if (F.maul.length) { for (const m of F.maul) { let u = m.t, i = 0; while (i < 10 && u >= MAULT[i]) u -= MAULT[i++]; m.t += g; if (i > 9) { m.x0 = 1; continue; } const o = F.maulImg(i), q = i === 4 ? 1.08 : 1; if (o) F.heroes.put(o, m.x - W2, F.hgt(m.x, m.y) + 1, m.y - H2 + 5, m.s * HS * q, m.s * HS * (2 - q), m.fl, 0, 1, 0, 1, 1, 1, 0); } if (F.maul.some(m => m.x0)) F.maul = F.maul.filter(m => !m.x0); }
+    if (F.maul.length) { for (const m of F.maul) { let u = m.t, i = 0; while (i < 10 && u >= MAULT[i]) u -= MAULT[i++]; m.t += g; if (i > 9) { m.x0 = 1; continue; } const o = F.maulImg(i, m.sk), q = i === 4 ? 1.08 : 1; if (o) F.heroes.put(o, m.x - W2, F.hgt(m.x, m.y) + 1, m.y - H2 + 5, m.s * HS * q, m.s * HS * (2 - q), m.fl, 0, 1, 0, 1, 1, 1, 0); } if (F.maul.some(m => m.x0)) F.maul = F.maul.filter(m => !m.x0); }
     // Bodenbilder. u: 1 = Schockwelle (wächst, verblasst), 2 = Lache (ploppt auf, trocknet), 3 = Ruß
     for (const d of F.pud) { d.t += g; if (d.t < 0) continue; if (d.u === 1 && (d.k === 'welle' || d.k === 'ring')) { const u = d.t / d.l; if (u >= 1) { d.x0 = 1; continue; } const R = (d.s + d.gr * ease(u)) * 60, w = (d.k === 'ring' ? 2.6 : 6.5) * (1 - u) * min(1.8, 0.6 + d.gr * 0.24), h = F.hgt(d.x, d.y) + 1.3; F.grd.hoop(d.x - W2, h, d.y - H2, R, w + 2.2 * (1 - u), d.k === 'ring' ? 0 : 0.03, d.r + d.x, IR, IG, IB, 0.9 * (1 - u * u)); F.grd.hoop(d.x - W2, h + 0.2, d.y - H2, R, w, d.k === 'ring' ? 0 : 0.03, d.r + d.x, d.c ? d.c[0] : 1, d.c ? d.c[1] : 0.99, d.c ? d.c[2] : 0.94, 1 - u * u * u); continue; } const o = F.decImg(d.k); if (!o) continue; const u = d.t / d.l; if (u >= 1) { d.x0 = 1; continue; } let s = d.s, al = d.a; if (d.u === 1) { s = d.s + d.gr * ease(u); al *= 1 - u * u; } else { const p = min(1, d.t / 0.16); s *= p < 1 ? backOut(p) : 1; al *= u > 0.7 ? (1 - u) / 0.3 : 1; } F.dec.put(o, d.x - W2, F.hgt(d.x, d.y) + 0.9, d.y - H2, s, s, 1, d.r, al, 0); }
     if (F.pud.some(d => d.x0)) F.pud = F.pud.filter(d => !d.x0);
@@ -824,8 +831,8 @@ export class View {
     // eingesaugte Glibber, fallende Nüsse, fliegende Fusionspartner
     dead = 0; for (const q of F.ghosts) { q.t += g; const u = max(0, q.t / q.l); if (u >= 1) { q.x0 = dead = 1; continue; } const e = q.spin ? u * u : u, x = lerp(q.x, q.x1, e), y = lerp(q.y, q.y1, e); let h = lerp(q.h0 === undefined ? 16 : q.h0, q.h1, q.fall ? u * u : e) + (q.arc || 0) * 4 * u * (1 - u), s = q.s || 1, o;
       if (q.bounce) { h = q.h1 + abs(sin(q.t * 5)) * 26; s *= u > 0.85 ? (1 - u) / 0.15 : 1; }
-      if (q.lauf) { const x = lerp(q.x, q.x1, u), y = lerp(q.y, q.y1, u), z = F.hgt(x, y), hp = abs(sin(u * 14)) * 10, k = u > 0.85 ? (1 - u) / 0.15 : 1; F.shots.put(F.shotImg(q.lauf, q.c + (floor(q.t * 9) & 1 ? 3 : 0)), x - W2, z + 25 * k + hp, y - H2 + 3, k, k, q.x1 > q.x ? 1 : -1, 0, 1, hp + 25); continue; }
-      if (q.g !== undefined) { o = F.glibImg(q.g, 'h'); s = ENEMIES[q.g].r * 2.45 / 80 * (1 - e * 0.75); } else if (q.hero) { const im = F.heroImg(q.hero, 0, 0, null, 'i0', 1); s = HS * (1 - e * 0.6); F.air.put(im, x - W2, h, y - H2, s, s, 1, u * 9, 1, h, 1, 1, 0.9, u * 0.7); continue; } else if (q.shot) o = F.shotImg(q.shot, floor(q.t * 12)); else if (q.bit) o = F.bitImg(q.bit); else if (q.moon) { o = F.decImg('mond', 1); s = q.moon < 1 ? q.moon : 1.7; F.top.put(o, x - W2, h, y - H2, s, s, 1, 0, min(1, u * 5, (1 - u) * 5), 0); continue; }
+      if (q.lauf) { const x = lerp(q.x, q.x1, u), y = lerp(q.y, q.y1, u), z = F.hgt(x, y), hp = abs(sin(u * 14)) * 10, k = u > 0.85 ? (1 - u) / 0.15 : 1; F.shots.put(F.shotImg(q.lauf, q.c + (floor(q.t * 9) & 1 ? 3 : 0), q.sk), x - W2, z + 25 * k + hp, y - H2 + 3, k, k, q.x1 > q.x ? 1 : -1, 0, 1, hp + 25); continue; }
+      if (q.g !== undefined) { o = F.glibImg(q.g, 'h'); s = ENEMIES[q.g].r * 2.45 / 80 * (1 - e * 0.75); } else if (q.hero) { const im = F.heroImg(q.hero, 0, 0, null, 'i0', 1, q.sk); s = HS * (1 - e * 0.6); F.air.put(im, x - W2, h, y - H2, s, s, 1, u * 9, 1, h, 1, 1, 0.9, u * 0.7); continue; } else if (q.shot) o = F.shotImg(q.shot, floor(q.t * 12)); else if (q.bit) o = F.bitImg(q.bit); else if (q.moon) { o = F.decImg('mond', 1); s = q.moon < 1 ? q.moon : 1.7; F.top.put(o, x - W2, h, y - H2, s, s, 1, 0, min(1, u * 5, (1 - u) * 5), 0); continue; }
       if (o) F.top.put(o, x - W2, h, y - H2, s, s * (q.flip ? -1 : 1), 1, q.spin ? u * 8 : q.shot ? 0 : 0, 1, 0); if (q.fall) F.dec.put(F.decImg('russ') || o, x - W2, F.hgt(x, y) + 1, y - H2, s * 0.25 * u, s * 0.25 * u, 1, 0, 0.8, 0); }
     if (dead) F.ghosts = F.ghosts.filter(p => !p.x0);
     // Strahlen
@@ -892,7 +899,7 @@ export class View {
   }
   placeDraw(sim) {
     const F = this; let p = F.place; if (!p) { F.ring2.off(); return; } if (p.t === 'aal') F.kabelVorschau(sim, p); if (TURN) { const [x, y] = toView(p.x, p.y); p = { ...p, x, y }; }
-    const h = F.hgt(p.x, p.y), im = F.heroImg(p.t, p.a || 0, p.b || 0, p.es || null, 'i' + floor(F.bob * 6.4 % idleN(p.t)), 1), bob = abs(sin(F.bob * 5)) * 5; F.ring2.set(p.x, p.y, h, p.r > 900 ? 40 : p.r, p.ok ? '#c8f7a0' : '#ff6a6a');
+    const h = F.hgt(p.x, p.y), im = F.heroImg(p.t, p.a || 0, p.b || 0, p.es || null, 'i' + floor(F.bob * 6.4 % idleN(p.t)), 1, F.kleid(p.von || 0, p.t)), bob = abs(sin(F.bob * 5)) * 5; F.ring2.set(p.x, p.y, h, p.r > 900 ? 40 : p.r, p.ok ? '#c8f7a0' : '#ff6a6a');
     F.top.n < 0; F.air.put(im, p.x - CX, h + 8 + bob, p.y - CY, HS, HS, p.x > CX ? -1 : 1, 0, 0.92, 8 + bob, 1, 0.25, 0.25, p.ok ? 0 : 0.5);
   }
   /** Turm unter dem Finger: sucht am Fuß und auf Körperhöhe, danach unter den fliegenden */

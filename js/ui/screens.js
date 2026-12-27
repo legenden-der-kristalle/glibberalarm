@@ -14,6 +14,7 @@ import { ESS, REACTIONS, fusionName, essenz, mixKey } from '../data/fusion.js';
 import { audio } from '../app/audio.js';
 import { saves } from './staende.js';
 import { vitrine, vitrineNeu } from './vitrine.js';
+import { SKINKLASSE, SKINPREIS } from '../data/vitrine.js';
 import { schulSeite, gelernt, klassenName } from './schule.js';
 import { klasse } from '../data/schule.js';
 import { BLECH } from '../app/mitspieler.js';
@@ -118,6 +119,7 @@ const PAGES = {
     line('h:schnappi', 'Verschlungen', 'Schnappi schluckt Glibber im Ganzen, mit allem, was in ihnen steckt. Je dicker der Happen, desto länger verdaut sie. Gold gibt es dafür genauso viel.'),
     line('i:chart', 'Schadensanalyse', 'Die drei Balken oben klappen eine Liste auf und wieder zu: Welcher Turm macht wie viel Schaden, in dieser Runde oder im ganzen Spiel? Die Platznummer steht auch am Turm. Bremser und Helfer lohnen sich auch ohne eigenen Schaden.'),
     line('k:erdbeer', 'Vitrine', 'Hier suchst du dir aus, welcher Kuchen auf der Picknickdecke steht. Neue gibt es für Ränge, Medaillen und Erfolge, einige kosten Goldeicheln. Am Spiel ändern sie nichts, sie sehen nur anders aus. Zu zweit gilt der Kuchen der Person, die den Raum eröffnet hat.'),
+    line(hero('igel', 0, 0, null, '', 1), 'Skins', `Jeder Turm hat ein zweites Aussehen. Du bekommst es mit Klasse ${SKINKLASSE} in der Turmschule oder für ${SKINPREIS} Goldeicheln, sobald der Turm bei dir mitspielt. An- und ausziehen kannst du es in der Vitrine und in der Turmschule. Bei gemischten Türmen bleiben die Farben, das Zubehör macht Platz für die Verkleidung. Zu zweit seht ihr auch die Skins der anderen Person.`),
     line('i:save', 'Speichern', 'Ein Einzelspiel sichert sich nach jeder Runde und beim Schließen von selbst. Dazu gibt es fünf Speicherplätze: im Spiel über die Pause, im Menü unter „Spielstände“. Auch ein Spiel zu zweit lässt sich dort ablegen und später gemeinsam fortsetzen.'),
     line('i:wolke', 'Cloud-Spielstand', 'Dein Fortschritt und deine Spiele sichern sich von selbst in der Cloud und lassen sich dort nicht löschen. Leg unter „Spielstände“ Name und Passwort fest, dann meldest du dich auf jedem Gerät an und hast überall denselben Stand. Das klappt auch, wenn du zwischendurch ohne Internet spielst.'),
     line('i:duo', 'Mehrere auf einem Gerät', 'Unter „Spielstände“, bei „Mehr“, kann eine zweite Person einen neuen Spielstand beginnen. Der erste bleibt erhalten, gewechselt wird auf derselben Seite.'),

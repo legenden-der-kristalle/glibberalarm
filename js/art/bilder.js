@@ -10,6 +10,9 @@ import { HERO } from './heroes.js';
 import { ANCHOR } from './fusion-art.js';
 import { ANIM, BODYP } from './pose.js';
 import { INK } from './ink.js';
+import { Maler } from './maler.js';
+import { SKIN } from './skins.js';
+import { faerbe, farbeVon, flaechen } from './faerben.js';
 
 const BLATT = {
   igel: {
@@ -238,6 +241,12 @@ const NEIG = { W: -0.07, S: 0.05, O: 0.09, N: -0.02 }, ZUG = { W: -3, S: 6, O: 7
 export const weg = (a, b) => (a >= 3 && a >= b ? 'a' : b >= 3 ? 'b' : 'n');
 const lade = k => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = new URL(`../../img/figuren/${k}.webp`, import.meta.url).href; });
 
+/** umgefärbte Ausschnitte; nur die zuletzt gebrauchten bleiben im Speicher, je rund 260 KB. Genug für 40 verschieden angezogene und ausgebaute Türme mit Ruhe und Angriff, auf schwachen Geräten für die Hälfte */
+const gefaerbt = new Map(), MERKEN = (navigator.deviceMemory || 8) <= 3 ? 44 : 88;
+function skinBild(k, bild, im, teil, X, Y, u, zub) {
+  const n = k + bild + (zub ? 'z' : ''); let c = gefaerbt.get(n); if (c) gefaerbt.delete(n); else c = faerbe(SKIN[k], im, teil, x => x.setTransform(1 / u, 0, 0, 1 / u, -X / u, -Y / u), bild, x => new Maler(x, 5, { masz: 1 / u }), zub);
+  gefaerbt.set(n, c); if (gefaerbt.size > MERKEN) gefaerbt.delete(gefaerbt.keys().next().value); return c;
+}
 function setze(k, im) {
   const S = BLATT[k], A = ANCHOR[k], [bx, by] = BODYP[k] || [0, 0], u = S.u;
   for (const n in S.an) { S.an[n].forEach((v, i) => { A[n][i] = v; }); if (n !== 'b' && n !== 'n') A[n].j = A[n].j2 = null; } // ein ganzes Bild hat kein eigenes Kopfgelenk, Hüte bewegen sich mit dem Körper
@@ -246,13 +255,15 @@ function setze(k, im) {
   if (S.neig) for (const n in S.neig) ANIM[k][n].body.r = S.neig[n]; else { for (const n in NEIG) ANIM[k][n].body.r = NEIG[n]; for (const n in ZUG) ANIM[k][n].body.x = ZUG[n]; }
   if (S.fest) for (const n of 'WSON') Object.assign(ANIM[k][n].body, { y: 0, sx: n === 'S' ? 0.97 : 1.03, sy: n === 'S' ? 1.05 : n === 'W' ? 0.9 : 0.98, r: 0, x: 0 });
   HERO[k] = (g, a, b, act) => {
-    const w = (S.weg || weg)(a, b), fl = S.flug ? g.v('flap', act ? 1 : 0) : 0, bild = w + (S.flug ? (S.t[w + 'm'] && fl > 0.2 && fl < 0.8 ? 'm' : fl > 0.5 ? 's' : 'r') : S.t[w + 'w'] && g.v('weg') ? 'w' : act ? 's' : 'r'), [x, y, bw, bh, f, tief = 0] = S.t[bild], X = FUSS[0] - bw * f * u, Y = FUSS[1] - (bh - tief) * u, c = g.c; c.imageSmoothingQuality = 'high';
+    const w = (S.weg || weg)(a, b), fl = S.flug ? g.v('flap', act ? 1 : 0) : 0, bild = w + (S.flug ? (S.t[w + 'm'] && fl > 0.2 && fl < 0.8 ? 'm' : fl > 0.5 ? 's' : 'r') : S.t[w + 'w'] && g.v('weg') ? 'w' : act ? 's' : 'r'), [x, y, bw, bh, f, tief = 0] = S.t[bild], X = FUSS[0] - bw * f * u, Y = FUSS[1] - (bh - tief) * u, c = g.c, sk = g.skin && SKIN[k]; c.imageSmoothingQuality = 'high'; // g.skin: 1 = nur die Farben, 2 = mit Zubehör
     if (S.los && S.los[bild]) { const [lx, ly, lw, lh, dx, dy] = S.los[bild], q = g.v('t') * 6.283; c.drawImage(im, lx, ly, lw, lh, X + dx * u + Math.sin(q) * 2.5, Y + dy * u + Math.cos(q) * 4, lw * u, lh * u); }
-    g.o('body', bx, by); c.drawImage(im, x, y, bw, bh, X, Y, bw * u, bh * u);
+    g.o('body', bx, by); const zub = sk && g.skin > 1 && bild[1] !== 'w'; if (zub && sk.hinten) sk.hinten(g, bild, act);
+    if (sk) c.drawImage(skinBild(k, bild, im, [x, y, bw, bh], X, Y, u, zub), 0, 0, bw, bh, X, Y, bw * u, bh * u); else c.drawImage(im, x, y, bw, bh, X, Y, bw * u, bh * u);
     if (bild[1] === 'r' && g.v('blink')) for (const [ex, ey, rx, ry] of S.lid[w]) {
-      const px = X + (ex - x) * u, py = Y + (ey - y) * u; c.beginPath(); c.ellipse(px, py, rx * u, ry * u, 0, 0, 7); c.fillStyle = S.lid.haut[w] || S.lid.haut; c.fill();
+      const px = X + (ex - x) * u, py = Y + (ey - y) * u; c.beginPath(); c.ellipse(px, py, rx * u, ry * u, 0, 0, 7); const haut = S.lid.haut[w] || S.lid.haut; c.fillStyle = sk ? sk.lid || farbeVon(sk, haut) : haut; c.fill();
       c.beginPath(); c.ellipse(px, py - ry * u * 0.1, rx * u * 0.9, ry * u * 0.55, 0, 0.25, Math.PI - 0.25); c.lineWidth = 1.7; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke();
     }
+    if (zub && sk.vorn) { sk.vorn(g, bild, act); const L = sk.oben && (sk.oben[bild] || sk.oben[bild[1]]); if (L) { c.save(); c.beginPath(); flaechen(c, L); c.clip(); c.drawImage(skinBild(k, bild, im, [x, y, bw, bh], X, Y, u, zub), 0, 0, bw, bh, X, Y, bw * u, bh * u); c.restore(); } } // oben: was vor dem Zubehör liegt (Schnauze vor dem Schal, Laterne vor dem Hut)
     g.q();
   };
 }

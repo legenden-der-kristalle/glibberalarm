@@ -76,10 +76,11 @@ function zwilling(g, k, a, b, act) {
   const c = g.c, [x, y, m] = NEBEN[k] || [-45, 7, 0.46]; c.save(); c.translate(x, y); c.scale(m, m); HERO[k](g, a >= b ? 0 : a, a >= b ? b : 0, act); c.restore();
 }
 /** Die ganze Figur: Ausbau, Verkleidung (es: Schlüssel aus mixKey, also eine Zutat oder zwei) und act = Schlag */
-export function figur(g, k, a, b, es, act) {
+/** skin: Farben und, solange keine Verkleidung im Weg ist, das Zubehör */
+export function figur(g, k, a, b, es, act, skin) {
   const l = es ? es.split('+') : [], ich = l.includes(k), z = ich ? l.filter(q => q !== k).join() : es, weg = g.v('weg');
   if (z && !weg) drawBack(g, k, z);
-  HERO[k](g, a, b, act);
+  g.skin = skin ? (z ? 1 : 2) : 0; HERO[k](g, a, b, act);
   if (z && weg) { const c = g.c; c.save(); c.translate(0, 38); c.scale(0.72, 0.72); drawFront(g, k, z); c.restore(); } else if (z) drawFront(g, k, z); // unterwegs: Hut und Kette bleiben auf der Feder oder im Nest liegen
   if (ich) zwilling(g, k, a, b, act);
 }

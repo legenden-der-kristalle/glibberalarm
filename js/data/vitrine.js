@@ -29,7 +29,43 @@ export const KUCHEN = {
   sahne: { n: 'Sahnewolke', d: 'So leicht, dass sie beinahe davonschwebt.', preis: 15 },
 };
 export const KUCHENL = Object.keys(KUCHEN), START = 'picknick';
-/** Skins: einer je Turm, Klasse 10 in der Turmschule oder Goldeicheln */
+/** Skins: einer je Turm, Klasse 10 in der Turmschule oder Goldeicheln. Gemalt werden sie in js/art/skins.js */
+export const SKINS = {
+  igel: { n: 'Kaktus', d: 'Sticht wie immer, blüht aber dabei.' },
+  baer: { n: 'Eisbär', d: 'Den Schal hat er selbst gestrickt. Sagt er.' },
+  stinktier: { n: 'Rosenduft', d: 'Riecht jetzt nach Rosen. Und ein bisschen nach Stinktier.' },
+  hoernchen: { n: 'Nussknacker', d: 'In Uniform knackt es sich gleich viel feierlicher.' },
+  eule: { n: 'Schneeeule', d: 'Lautlos, scharfsichtig und endlich warm eingepackt.' },
+  hase: { n: 'Sommerhase', d: 'Mit Strohhut. Die Schneebälle sind trotzdem kalt.' },
+  biber: { n: 'Kapitän', d: 'Jeder Baumstamm ist ein Schiff, man muss nur wollen.' },
+  bienen: { n: 'Knusperhaus', d: 'Zuckerguss auf dem Dach, Honig im Keller.' },
+  maulwurf: { n: 'Astronaut', d: 'Auf dem Mond gibt es die besten Löcher.' },
+  fuchs: { n: 'Polarfuchs', d: 'Im Sternenmantel zaubert es sich wie von selbst.' },
+  waschbaer: { n: 'Zeit\u00adreisender', d: 'Kommt aus dem Jahr 1888 und hat alles selbst gelötet.' },
+  ente: { n: 'Badeente', d: 'Quietscht nur ganz leise. Die Haube sitzt.' },
+  dachs: { n: 'Pirat', d: 'Bumm sagt jetzt Arrr.' },
+  hirsch: { n: 'Rubinhirsch', d: 'Funkelt rot wie der Himmel kurz vor der Nacht.' },
+  hamster: { n: 'Superheld', d: 'Rettet jeden Tag die Welt. Oder wenigstens den Kuchen.' },
+  krake: { n: 'Tiefsee', d: 'Leuchtet da, wo sonst nichts mehr leuchtet.' },
+  schaf: { n: 'Zuckerwatte', d: 'Bitte nicht ablecken. Mähtilda merkt das.' },
+  pilz: { n: 'Mitternacht', d: 'Um zwölf leuchten seine Punkte wie Sterne.' },
+  kaenguru: { n: 'Boxchampion', d: 'Der goldene Gürtel ist echt. Der Rest der Geschichte auch.' },
+  spinne: { n: 'Discokugel', d: 'Acht Beine und alle im Takt.' },
+  guertel: { n: 'Ritter', d: 'Die Rüstung hatte er schon, jetzt glänzt sie auch.' },
+  frosch: { n: 'Pfeilgift\u00adfrosch', d: 'Bunt heißt: Finger weg! Das Wetter bleibt schlecht.' },
+  ameise: { n: 'Feuerwehr', d: 'Wer so gerne zündelt, sollte auch löschen können.' },
+  chamaeleon: { n: 'Galaxie', d: 'Mimi macht gerade den Sternenhimmel nach.' },
+  elster: { n: 'Paradies\u00advogel', d: 'Klunker trägt jetzt selbst, was glitzert.' },
+  elefant: { n: 'Rosa Elefant', d: 'Den gibt es wirklich. Und er duscht mit Badekappe.' },
+  faultier: { n: 'Schlafanzug', d: 'Mit kleinen Monden drauf. Aufstehen war nie geplant.' },
+  aal: { n: 'Neonlicht', d: 'Leuchtet in Pink und Türkis. Die Stromrechnung auch.' },
+  garde: { n: 'Musketiere', d: 'Eine für alle, alle für eine Möhre.' },
+  lama: { n: 'Regenbogen', d: 'Spuckt immer noch, sieht dabei aber fröhlich aus.' },
+  maus: { n: 'Sterneküche', d: 'Drei Sterne am Hut und kein Krümel daneben.' },
+  nashorn: { n: 'Dino', d: 'Vor 70 Millionen Jahren war das der letzte Schrei.' },
+  kroete: { n: 'Blumenbeet', d: 'Oma Tick gießt jeden Morgen ihren Panzer.' },
+  schnappi: { n: 'Sonnenblume', d: 'Dreht sich zur Sonne und schnappt trotzdem zu.' },
+};
 export const SKINKLASSE = 10, SKINPREIS = 10;
 /** Geheimnisse je Karte */
 export const FUNDE = 3;

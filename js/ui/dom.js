@@ -15,11 +15,14 @@ const add = (el, c) => { for (const x of c) if (Array.isArray(x)) add(el, x); el
 export const clear = el => { el.replaceChildren(); return el; };
 const img = (u, c, alt = '') => { const i = new Image(); i.src = u; i.alt = alt; i.className = c; i.draggable = false; return i; };
 export const ico = (k, c = '') => img(icoURL(k), 'ico ' + c);
-export const hero = (k, a = 0, b = 0, es = null, c = '') => img(heroURL(k, a, b, es), 'fig ' + c);
+/** sk = 1: im Skin */
+export const hero = (k, a = 0, b = 0, es = null, c = '', sk = 0) => img(heroURL(k, a, b, es, undefined, sk), 'fig ' + c);
 /** für lange Listen: sofort die Grundfigur, das genaue Bild wird Stück für Stück nachgemalt, damit nichts stockt */
-export function heroBald(k, a = 0, b = 0, es = null, c = '') { if (heroDa(k, a, b, es)) return hero(k, a, b, es, c); const i = hero(k, 0, 0, null, c); warte.push([i, k, a, b, es]); if (warte.length === 1) requestAnimationFrame(malen); return i; }
+export function heroBald(k, a = 0, b = 0, es = null, c = '', sk = 0) { if (heroDa(k, a, b, es, undefined, sk)) return hero(k, a, b, es, c, sk); const i = hero(k, 0, 0, null, c, sk && heroDa(k, 0, 0, null, undefined, 1)); warte.push([i, k, a, b, es, undefined, sk]); if (warte.length === 1) requestAnimationFrame(malen); return i; }
 const warte = [];
 function malen() { const t = performance.now(); while (warte.length && performance.now() - t < 5) { const [i, ...a] = warte.shift(); if (i.isConnected) i.src = heroURL(...a); } if (warte.length) requestAnimationFrame(malen); }
+/** getragene Skins im Menü in Ruhe vormalen, dann ist der Laden im Spiel sofort richtig angezogen */
+let vorT = 0; export function vormalen(l) { clearTimeout(vorT); const weiter = () => { const k = l.find(k => !heroDa(k, 0, 0, null, undefined, 1)); if (!k) return; heroURL(k, 0, 0, null, undefined, 1); vorT = setTimeout(weiter, 160); }; vorT = setTimeout(weiter, 1200); }
 /** Bild eines Kuchens aus dem Blatt img/kuchen.webp, sechs nebeneinander in der Reihenfolge von KUCHEN */
 export const kuchen = (k, c = '') => { const i = Math.max(0, KUCHENL.indexOf(k)); return h('span.ku' + c, { role: 'img', 'aria-label': KUCHEN[KUCHENL[i]].n, style: `background-position:${i % 6 * 20}% ${Math.floor(i / 6) * 100 / (Math.ceil(KUCHENL.length / 6) - 1)}%` }); };
 export const glib = (i, c = '') => img(glibURL(i), 'fig ' + c);

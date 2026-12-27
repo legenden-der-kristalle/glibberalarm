@@ -121,7 +121,7 @@ export function maulbild(g, f) {
   if (f === 9) { erd(0, 0.72); g.shape(ell(0, by - 3, 20, 8), { fill: '#3a2028', w: 2.4 }); erd(1, 0.72); return; }
   erd(0, 1); c.save(); c.beginPath(); c.rect(-90, -160, 180, 162); c.clip(); const top = by - 50 * H, sw = f === 4 ? 1.12 : 1;
   g.limb([[0, by + 20], [f === 3 ? 2 : -2, by - 10], [0, top + 6]], 15 * sw, '#6fbf5a', { k: 1 }); g.stroke([[-5, by], [-5, top + 12]], 3, '#b5e58a', 0.4, 0.4);
-  c.translate(0, top); c.scale(0.9 * sw, f === 4 ? 0.8 : f === 5 ? 0.96 : 0.9); c.rotate(-PI / 2 + [0, 0.1, 0.06, -0.04, 0.04, 0.02, -0.03, 0.03, 0, 0][f]); klappmaul(g, A, { auge: 0 }); if (f === 5 || f === 6) { const r = f === 5 ? 1 : 0.6; g.shape(ell(20, -26 * r, 12 * r, 10 * r), { fill: '#6fbf5a', shade: '#35804a', s: [-3, -3], hi: '#b5e58a', h: [2, 3], w: 2.6 }); g.shape(ell(18, 24 * r, 12 * r, 10 * r), { fill: '#6fbf5a', shade: '#35804a', s: [-3, -3], w: 2.6 }); }
+  c.translate(0, top); c.scale(0.9 * sw, f === 4 ? 0.8 : f === 5 ? 0.96 : 0.9); c.rotate(-PI / 2 + [0, 0.1, 0.06, -0.04, 0.04, 0.02, -0.03, 0.03, 0, 0][f]); const K = g.kopf || { f: '#6fbf5a', d: '#35804a', hi: '#b5e58a' }; if (g.zub) g.zub('kranz', A); klappmaul(g, A, { auge: 0, ...K }); if (f === 5 || f === 6) { const r = f === 5 ? 1 : 0.6; g.shape(ell(20, -26 * r, 12 * r, 10 * r), { fill: K.f, shade: K.d, s: [-3, -3], hi: K.hi, h: [2, 3], w: 2.6 }); g.shape(ell(18, 24 * r, 12 * r, 10 * r), { fill: K.f, shade: K.d, s: [-3, -3], w: 2.6 }); }
   c.restore(); erd(1, 1);
 }
 

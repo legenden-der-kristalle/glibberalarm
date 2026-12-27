@@ -1,6 +1,6 @@
 // Startpunkt: lädt Schriften, baut die Bühne auf und verbindet Menüs, Spiel und Netz.
 import { frames } from './ui/icons.js';
-import { h, closeDialogs, dialog, topDialog, btn, ico, ask } from './ui/dom.js';
+import { h, closeDialogs, dialog, topDialog, btn, ico, ask, vormalen } from './ui/dom.js';
 import * as scr from './ui/screens.js';
 import { View } from './gfx/view.js';
 import { Session, SoloDriver } from './app/session.js';
@@ -28,7 +28,7 @@ const app = window.glibberalarm = {
   // ---------- Grafik ----------
   makeView() {
     const old = this.cv, cv = h('canvas#cv'); if (old) old.replaceWith(cv); else document.body.prepend(cv); this.cv = cv; const s = store.p.set, low = s.q === 'spar' || (navigator.deviceMemory && navigator.deviceMemory < 4);
-    this.view = new View(cv, { hi: low ? 0 : 1, particles: s.q === 'spar' ? 0 : 1, sway: s.sway, shake: s.shake }); this.view.kuchen = store.p.ku;
+    this.view = new View(cv, { hi: low ? 0 : 1, particles: s.q === 'spar' ? 0 : 1, sway: s.sway, shake: s.shake }); this.view.kuchen = store.p.ku; this.kleider();
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = 1; }); cv.addEventListener('webglcontextrestored', () => this.rebuild()); this.resize();
   },
   /** nach verlorenem Grafikkontext alles neu aufbauen, das Spiel läuft danach weiter */
@@ -40,7 +40,9 @@ const app = window.glibberalarm = {
   },
   apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
   // ---------- Wege durch das Spiel ----------
-  home() { this.leaveSes(); closeDialogs(); this.view.kuchen = store.p.ku; this.startDemo(); this.nachholen(); this.neuesFach(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); if (!this.fassung.melden()) erinnern(this); },
+  home() { this.leaveSes(); closeDialogs(); this.view.kuchen = store.p.ku; this.kleider(); this.startDemo(); this.nachholen(); this.neuesFach(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); if (!this.fassung.melden()) erinnern(this); },
+  /** eigene Skins für die Vorführung hinter dem Menü; im Spiel setzt sie die Sitzung */
+  kleider() { if (this.ses) return; this.view.skins = [store.p.sk]; this.view.tvn = -1; vormalen(Object.keys(store.p.sk)); },
   maps() { return scr.maps(this); },
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },

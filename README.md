@@ -122,18 +122,27 @@ Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` 
 
 ## Vitrine
 
-24 Kuchen für die Picknickdecke, reine Optik. Nichts davon steht im Spielzustand.
+24 Kuchen für die Picknickdecke und ein Skin für jeden der 34 Türme, reine Optik. Nichts davon steht im Spielzustand.
 
 - Liste, Bedingungen und Preise: `js/data/vitrine.js`. Neues nur hinten anfügen, zu zweit reisen Kuchen als Nummern. Regeln (freischalten, kaufen, wählen): `js/app/vitrine.js`, Seite im Menü: `js/ui/vitrine.js`.
 - Die Modelle stehen in `js/gfx/kuchen.js`. `backe(b, kuchen, x, y, z, n)` baut den Kuchen mit n von 8 Stücken. `teig` wird angeschnitten und zeigt sein Innenleben, `zier` verschwindet mit dem Stück, auf dem es sitzt, `fest` bleibt.
 - Die Bilder in Menü und Lebensanzeige sind Aufnahmen dieser Modelle: `tests/kuchen.html` zeigt alle (`?n=5` angeschnitten), mit `?blatt` entsteht `img/kuchen.webp` (steht danach in `window.BLATT`).
 - Zu zweit gilt der Kuchen der Person, die den Raum eröffnet hat (`Session.aus`).
 
+### Skins
+
+- Namen und Texte stehen in `js/data/vitrine.js` (`SKINS`), das Aussehen in `js/art/skins.js` (`SKIN`). Ein neuer Turm braucht beides, `tests/skins.mjs` merkt, wenn etwas fehlt.
+- Es gibt keine eigenen Bildblätter. `js/art/faerben.js` legt einzelne Farbbereiche des gemalten Blatts auf eine neue Farbtreppe (`f`, in Teilen des Bilds `zonen`) und lässt Muster darauf haften (`malen`). Helligkeit, Kontur, Augen und Schatten bleiben. `hinten` und `vorn` malen Zubehör mit dem Malstift dazu.
+- `g.skin`: 1 = nur die Farben (gemischte Türme, damit die Verkleidung erkennbar bleibt), 2 = mit Zubehör.
+- Was unterwegs gezeichnet wird (Elster, Nashorn, Gürteltier, Schafe, Garde, Schnappis Maul), bekommt in `js/art/skinlauf.js` andere Stiftfarben und eigenes Zubehör.
+- Wer was trägt, steht in `View.skins` (je Person). Bilder im Skin haben in allen Bildspeichern ein `*` im Schlüssel, in `icons.js` den Zusatz `sk`.
+- Ansehen: `tests/skins.html?t=igel,baer&z=3` (`&alt` daneben das Original, `&es=fuchs` gemischt, `&blink`, `&gitter` mit Maßen) und `tests/laeufer.html`.
+
 ## Neue Fassung veröffentlichen
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 
