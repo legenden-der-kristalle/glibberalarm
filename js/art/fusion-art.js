@@ -16,12 +16,12 @@ export const ANCHOR = {
   maulwurf: { h: [0, -82, 1.1], e: [6, -51, 1.1], b: [0, -34, 1.2], n: [2, -22, 1.15] },
   fuchs: { h: [2, -86, 1.1], e: [8, -66, 1], b: [0, -30, 1], n: [2, -44, 0.9] },
   waschbaer: { h: [2, -80, 1.05], e: [5, -58, 1.1], b: [0, -28, 1], n: [3, -40, 0.95] },
-  ente: { h: [24, -86, 0.8], e: [36, -70, 0.8], b: [-10, -46, 0.9], n: [14, -48, 0.8] },
-  dachs: { h: [2, -90, 1.05], e: [3, -67, 1.05], b: [0, -40, 1.25], n: [2, -44, 1.05] },
-  hirsch: { h: [2, -94, 0.85], e: [3, -72, 0.95], b: [2, -40, 1.2], n: [2, -46, 1.05] },
+  ente: { h: [28, -99, 0.78], e: [38, -79, 0.8], b: [-10, -46, 0.9], n: [16, -54, 0.8] },
+  dachs: { h: [2, -99, 1], e: [7, -76, 1], b: [0, -42, 1.2], n: [2, -48, 1.05] },
+  hirsch: { h: [18, -108, 0.8], e: [30, -88, 0.85], b: [-6, -48, 1.1], n: [12, -62, 1] },
   hamster: { h: [2, -78, 1.1], e: [1, -58, 1.1], b: [0, -40, 1.25], n: [2, -30, 1.3] },
   krake: { h: [2, -92, 1.05], e: [2, -56, 1.2], b: [2, -50, 1.25], n: [2, -26, 1.15] },
-  schaf: { h: [-22, -88, 0.8], e: [-17, -71, 0.6], b: [0, -30, 1], n: [2, -46, 0.7] },
+  schaf: { h: [-20, -90, 0.8], e: [-15, -79.5, 0.78], b: [0, -30, 1], n: [2, -46, 0.7] },
   pilz: { h: [2, -99, 1.1], e: [3, -28, 1], b: [2, -50, 1.2], n: [2, -14, 0.9] },
   kaenguru: { h: [4, -100, 0.95], e: [12, -83, 0.95], b: [-2, -40, 1.1], n: [4, -58, 0.8] },
   spinne: { h: [6, -72, 1], e: [8, -43, 1.05], b: [0, -44, 1.15], n: [6, -20, 1] },
@@ -42,7 +42,8 @@ export const ANCHOR = {
 };
 for (const k in ANCHOR) { const A = ANCHOR[k]; for (const n of ['h', 'hb', 'e', 'b', 'n']) if (A[n]) { A[n].j = n !== 'b' && n !== 'n' ? HEADJ[k] : null; A[n].p = BODYP[k] || [0, 0]; } }
 /** g.schlag: gemalte Figuren rücken im Schlagbild vor (an.s), Hut, Brille und Kragen gehen mit */
-const T = (g, an, fn) => { const c = g.c, v = (g.schlag && an.s) || [0, 0]; g.o('body', an.p[0], an.p[1]); if (an.j) g.o(...an.j); c.save(); c.translate(an[0] + v[0], an[1] + v[1]); c.scale(an[2] * (an[3] || 1), an[2]); fn(); c.restore(); if (an.j) g.q(); g.q(); };
+for (const n of ['h', 'e']) { const A = ANCHOR.schaf[n]; A.j = ['sling', 2, -41]; A.j2 = ['ammo', -38, -46]; A.fort = 1; } // Hut und Brille sitzen auf dem Schaf im Korb und fliegen mit ihm davon
+const T = (g, an, fn) => { if (an.fort && g.schlag) return; const c = g.c, v = (g.schlag && an.s) || [0, 0]; g.o('body', an.p[0], an.p[1]); if (an.j) g.o(...an.j); if (an.j2) g.o(...an.j2); c.save(); c.translate(an[0] + v[0], an[1] + v[1]); c.scale(an[2] * (an[3] || 1), an[2]); fn(); c.restore(); if (an.j2) g.q(); if (an.j) g.q(); g.q(); };
 
 const BACK = {
   igel: (g, A) => T(g, A.b, () => { const p = []; for (let i = 0; i < 22; i++) { const a = Math.PI * (0.92 + i / 21 * 1.16), r = i % 2 ? 58 : 42; p.push([Math.cos(a) * r, Math.sin(a) * r * 0.98 + 6, 1]); } g.shape(p, { fill: '#6d4630', shade: '#4a2b26', s: [5, -8], w: 3 }); }),

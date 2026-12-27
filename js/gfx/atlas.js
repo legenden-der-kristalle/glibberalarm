@@ -21,14 +21,19 @@ export function cutout(w, h, ox, oy, s, fn, seed = 1, border = 2.6, o = {}) {
  *  o.grow: stößt die Figur an den Rand (hohe Hüte, ausgestreckte Arme), wird sie mit so viel mehr Platz auf dieser Seite noch einmal gezeichnet.
  *  Ergebnis: {cv, w, h} Größe in Kunst-Einheiten, {ox, oy} Ursprung als Anteil (von links / von unten) */
 export function piece(fn, box, s, sw, sh, seed, border, o) {
-  const [w, h, X, Y] = box, a = cutout(w, h, X, Y, s, fn, seed, border, { ...o, read: 1 }), W = a.width, H = a.height, d = a.getContext('2d').getImageData(0, 0, W, H).data;
-  let x0 = W, x1 = 0, y0 = H, y1 = 0;
-  for (let y = 0; y < H; y++) for (let x = 0, i = y * W * 4 + 3; x < W; x++, i += 4) if (d[i] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (o && o.grow && x1 >= x0) { const q = o.grow, l = x0 ? 0 : q, t = y0 ? 0 : q, r = x1 < W - 1 ? 0 : q, u = y1 < H - 1 ? 0 : q; if (l + t + r + u) return piece(fn, [w + l + r, h + t + u, X + l, Y + t], s, sw, sh, seed, border, { ...o, grow: 0 }); }
+  const [w, h, X, Y] = box, W = Math.ceil(w * s), H = Math.ceil(h * s), a = canvas(W, H), x = a.getContext('2d', { willReadFrequently: true });
+  x.setTransform(s, 0, 0, s, X * s, Y * s); fn(new Pen(x, seed, { masz: s, ...o })); x.setTransform(1, 0, 0, 1, 0, 0);
+  const d = x.getImageData(0, 0, W, H).data, b = border * s, B = Math.ceil(b); let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (let y = 0; y < H; y++) for (let q = 0, i = y * W * 4 + 3; q < W; q++, i += 4) if (d[i] > 8) { if (q < x0) x0 = q; if (q > x1) x1 = q; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (o && o.grow && x1 >= x0) { const q = o.grow, l = x0 > B ? 0 : q, t = y0 > B ? 0 : q, r = x1 < W - 1 - B ? 0 : q, u = y1 < H - 1 - B ? 0 : q; if (l + t + r + u) return piece(fn, [w + l + r, h + t + u, X + l, Y + t], s, sw, sh, seed, border, { ...o, grow: 0 }); }
   if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 1; }
-  x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W, x1 + 2); y1 = Math.min(H, y1 + 2);
-  const bw = x1 - x0, bh = y1 - y0, P = 2, k = Math.min(1, (sw - P * 2) / bw, (sh - P * 2) / bh), cw = Math.ceil(bw * k), ch = Math.ceil(bh * k), cv = canvas(cw + P * 2, ch + P * 2);
-  cv.getContext('2d', { willReadFrequently: true }).drawImage(a, x0, y0, bw, bh, P, P, cw, ch);
+  x0 = Math.max(0, x0 - 1 - B); y0 = Math.max(0, y0 - 1 - B); x1 = Math.min(W, x1 + 2 + B); y1 = Math.min(H, y1 + 2 + B);
+  // Körnung und Papierrand nur noch auf dem Ausschnitt, der auch gebraucht wird: das spart den größten Teil der Arbeit
+  const bw = x1 - x0, bh = y1 - y0, P = 2, k = Math.min(1, (sw - P * 2) / bw, (sh - P * 2) / bh), cw = Math.ceil(bw * k), ch = Math.ceil(bh * k), cv = canvas(cw + P * 2, ch + P * 2), y = cv.getContext('2d', { willReadFrequently: true });
+  const leg = (dx, dy) => y.drawImage(a, x0, y0, bw, bh, P + dx * k, P + dy * k, cw, ch);
+  if (border) { const n = b < 4 ? 8 : 12; for (let i = 0; i < n; i++) leg(Math.cos(i / n * 6.283) * b, Math.sin(i / n * 6.283) * b); y.globalCompositeOperation = 'source-in'; y.fillStyle = (o && o.border) || PAPER; y.fillRect(0, 0, cv.width, cv.height); y.globalCompositeOperation = 'source-over'; }
+  if (!o || o.grain !== 0) addGrain(x, bw, bh, (o && o.grain) || 0.7, x0, y0);
+  leg(0, 0);
   const e = P / k; // durchsichtiger Rand zählt mit
   return { cv, w: (bw + e * 2) / s, h: (bh + e * 2) / s, ox: (X * s - x0 + e) / (bw + e * 2), oy: 1 - (Y * s - y0 + e) / (bh + e * 2) };
 }

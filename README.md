@@ -73,6 +73,12 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 - Ein Spiel merkt sich beim Start als kurze Zeichenfolge, was beide Personen gelernt haben. Später Gelerntes gilt erst im nächsten Spiel, so rechnen beide Geräte gleich.
 - Neue Türme in `SCHULE` nur hinten anfügen, sonst passt die Zeichenfolge in alten Spielständen nicht mehr. Die ältere Form mit vier Ziffern je Turm wird weiter gelesen.
 
+## Zeichnen
+
+- Alle Figuren entstehen mit dem Stift in `js/art/ink.js`. Licht kommt immer von oben links; `shape` malt Schatten, Lichtfleck und Pinselhaare von selbst. `gel` macht eine Form durchscheinend wie Wackelpudding, `glanz` setzt einen Glanzfleck, `fell: 0` lässt die Haare weg.
+- `HERO` in `js/art/heroes.js` sind die Türme, `GLIB` in `js/art/glibber.js` die Gegner, Haltungen stehen in `js/art/pose.js`. Kostüme für Mischungen hängen an den Punkten in `ANCHOR` (`js/art/fusion-art.js`): nach einer Änderung am Kopf dort nachziehen.
+- `tests/art.html` zeigt alle Figuren, `?m=f` die Mischungen, `?m=g` die Glibber.
+
 ## Schwierigkeit und Balance
 
 - `DIFFS` in `js/data/rounds.js` legt die vier Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zu zweit dreimal so stark. `mehr` vergrößert zu zweit den letzten Schub auf bis zu das Anderthalbfache.

@@ -22,7 +22,7 @@ const dunst = (g, f, c, d) => { const q = rand(23), n = 7, l = [], z = [8, 14, 1
 
 // ---------- Geschosse ----------
 const spucke = (g, f, k) => { const w = [0, 2.4, -2.2][f]; g.c.scale(k, k); g.shape([[22, 0], [16, -9 - w * 0.4], [4, -10], [-6, -6 + w], [-24, -7 + w, 1], [-13, -1], [-27, 3 - w, 1], [-10, 5], [2, 10], [15, 8 + w * 0.4]], { fill: '#d9f0a6', shade: '#9cc25e', s: [-3, -4], hi: '#f7ffe0', h: [3, 3], w: 2.5 }); g.shape(ell(8, -3, 4.4, 2.8, -0.3), { fill: '#ffffff', line: 0 }); g.shape(ell(-21, 10 + w, 3.4, 2.6), { fill: '#d9f0a6', w: 1.7 }); };
-const wache = (g, f, gold) => { g.c.translate(-14, 25); g.c.scale(gold ? 0.52 : 0.47, gold ? 0.52 : 0.47); schwein(g, f >> 2, [0, -1, 1, -0.12][f % 4], { gold, panzer: 1, helm: gold ? 2 : 1, lang: gold }); };
+const wache = (g, f, gold) => { g.c.translate(-14, 25); g.c.scale(gold ? 0.52 : 0.47, gold ? 0.52 : 0.47); g.klein = 1; schwein(g, f >> 2, [0, -1, 1, -0.12][f % 4], { gold, panzer: 1, helm: gold ? 2 : 1, lang: gold }); };
 const maeh = (black, helm) => ({ n: 3, w: 62, h: 56, d: (g, f) => { const s = [[1, 1], [1.06, 0.93], [0.94, 1.08]][f]; g.c.rotate([0, 0.16, -0.18][f]); g.c.scale(s[0], s[1]); sheep(g, -3, 2, 0.88, black, helm); } });
 export const SHOT = {
   dorn: { n: 1, w: 34, h: 10, d: g => { g.shape([[-15, -3.4, 1], [-13, 0, 1], [-15, 3.4, 1], [4, 3, 1], [16, 0, 1], [4, -3, 1]], { fill: '#6d4630', shade: '#3e241f', s: [0, -2], w: 2 }); g.stroke([[-10, -0.6], [4, -0.8]], 1.6, '#d9a066', 0.4, 0.2); } },
