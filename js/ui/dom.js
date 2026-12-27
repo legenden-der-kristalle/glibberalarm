@@ -1,5 +1,6 @@
 // Kleine Helfer für die Oberfläche
 import { icoURL, heroURL, heroDa, glibURL, bitURL } from './icons.js';
+import { KATEGORIEN, sortiert } from '../data/towers.js';
 import { audio } from '../app/audio.js';
 /** h('div.klasse#id', {onclick, ...}, Kinder...) */
 export function h(sel, at, ...ch) {
@@ -20,6 +21,8 @@ const warte = [];
 function malen() { const t = performance.now(); while (warte.length && performance.now() - t < 5) { const [i, ...a] = warte.shift(); if (i.isConnected) i.src = heroURL(...a); } if (warte.length) requestAnimationFrame(malen); }
 export const glib = (i, c = '') => img(glibURL(i), 'fig ' + c);
 export const pic = (s, c = '') => { const [t, k] = s.split(':'); if (t === 'h') return hero(k, 0, 0, null, c); if (t === 'g') return glib(+k, c); if (t === 'b') return img(bitURL(k), 'fig ' + c); if (t === 'f') { const [x, y] = k.split('.'); return hero(x, 2, 2, y, c); } return ico(k, c); };
+/** Turmliste nach Kategorien: je eine Überschrift, darunter die Türme nach Preis, gesperrte zuletzt */
+export const nachArt = (frei, karte) => Object.entries(KATEGORIEN).map(([k, K]) => [h('.katt', ico(K.ico), h('.grow', h('h3', K.n), h('.klein', K.d))), h('.liste', sortiert(k, frei).map(karte))]);
 export const num = n => Math.floor(n).toLocaleString('de-DE');
 export const short = n => (n < 1e4 ? num(n) : n < 1e6 ? (n / 1e3).toLocaleString('de-DE', { maximumFractionDigits: n < 1e5 ? 1 : 0 }) + ' Tsd.' : (n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Mio.');
 /** Knopf mit Ton. art = Farbe */

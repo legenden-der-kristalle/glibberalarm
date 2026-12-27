@@ -2,6 +2,7 @@
 // Vergleich zu dritt: base = letzter gemeinsamer Stand, a = dieses Gerät, b = Cloud. Ohne base zählt jeweils das Beste aus beiden.
 import { PERKS } from '../data/perks.js';
 import { EICHELN } from '../data/missionen.js';
+import { behalten } from './raenge.js';
 import { SCHULE, STUFEN, ALLES, klasse, stimmig, punkte } from '../data/schule.js';
 
 /** JSON mit fester Reihenfolge der Schlüssel, damit sich gleiche Stände auch als Text gleichen */
@@ -25,7 +26,7 @@ function teil(o, a, b, t, l) {
 /** Fortschritt (Rang, Eicheln, Medaillen, Statistik …). rewards: Eicheln je Erfolg, damit doppelt Geschafftes nicht doppelt zählt */
 export function mergeProgress(base, a, b, rewards = {}) {
   const o = base || null, r = { ...b, ...a };
-  r.xp = count(o ? num(o.xp) : null, a.xp, b.xp);
+  r.xp = count(o ? num(o.xp) : null, a.xp, b.xp); if (a.da || b.da) r.da = best(behalten(a), behalten(b)); // Türme von früher, siehe raenge.js
   for (const k of ['medals', 'fus', 'fus2', 'seen', 'best', 'done']) r[k] = best(a[k], b[k]);
   r.ach = {}; let twice = 0; for (const k of keys(a.ach, b.ach)) { const x = num(a.ach && a.ach[k]), y = num(b.ach && b.ach[k]); r.ach[k] = x && y ? min(x, y) : x || y; if (o && x && y && !(o.ach && o.ach[k])) twice += rewards[k] || 0; }
   if (o) for (const k of keys(a.mb)) if (num(b.mb && b.mb[k]) && !num(o.mb && o.mb[k])) twice += EICHELN[k[0]] || 0; // dieselbe Mission auf beiden Geräten geschafft

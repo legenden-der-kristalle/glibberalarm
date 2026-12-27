@@ -7,7 +7,7 @@ const shot = o => ({ k: 'shot', rate: 30, n: 1, spread: 0.2, dmg: 1, ty: SP, pc:
 
 export const TOWERS = {
   igel: {
-    name: 'Igel Pieks', short: 'Igel', cost: 200, rank: 1, r: 28, kind: 'Schütze', col: '#c98b4e',
+    name: 'Igel Pieks', short: 'Igel', cost: 200, rank: 1, r: 28, kind: 'Schütze', kat: 'schuss', col: '#c98b4e',
     desc: 'Wirft flink seine Stacheln. Günstig, treu und am Anfang unverzichtbar.',
     base: () => ({ range: 130, atk: [shot({ rate: 25, pc: 2 })] }),
     A: [
@@ -24,7 +24,7 @@ export const TOWERS = {
     ],
   },
   baer: {
-    name: 'Honigbär Brumm', short: 'Honigbär', cost: 280, rank: 1, r: 32, kind: 'Bremser', col: '#a8703c',
+    name: 'Honigbär Brumm', short: 'Honigbär', cost: 280, rank: 1, r: 32, kind: 'Bremser', kat: 'bremse', col: '#a8703c',
     desc: 'Wirft klebrigen Honig, der Glibber stark verlangsamt. Macht am Anfang keinen Schaden.',
     base: () => ({ range: 145, atk: [shot({ rate: 32, dmg: 0, ty: ALL, spr: 'honig', r: 10, spd: 12, fx: { slow: 0.5, slowT: 180, honey: 1 } })] }),
     A: [
@@ -41,7 +41,7 @@ export const TOWERS = {
     ],
   },
   stinktier: {
-    name: 'Stinktier Müffi', short: 'Stinktier', cost: 360, rank: 1, r: 29, kind: 'Nahkampf', col: '#4b4560',
+    name: 'Stinktier Müffi', short: 'Stinktier', cost: 360, rank: 1, r: 29, kind: 'Nahkampf', kat: 'flaeche', col: '#4b4560',
     desc: 'Verpestet alles in seiner Nähe. Am stärksten an Kurven, wo viele Glibber vorbeikommen.',
     base: () => ({ range: 98, atk: [{ k: 'nova', rate: 30, dmg: 1, ty: GI, max: 18, spr: 'gas' }] }),
     A: [
@@ -58,7 +58,7 @@ export const TOWERS = {
     ],
   },
   hoernchen: {
-    name: 'Eichhörnchen Knack', short: 'Eichhörnchen', cost: 550, rank: 2, r: 28, kind: 'Flächenschaden', col: '#d8622a',
+    name: 'Eichhörnchen Knack', short: 'Eichhörnchen', cost: 550, rank: 3, r: 28, kind: 'Flächenschaden', kat: 'flaeche', col: '#d8622a',
     desc: 'Schleudert explosive Walnüsse mitten in die Menge. Lakritz lässt das kalt.',
     base: () => ({ range: 140, atk: [shot({ rate: 40, dmg: 1, ty: KN, spr: 'nuss', r: 11, spd: 12, splash: 50, smax: 18 })] }),
     A: [
@@ -75,7 +75,7 @@ export const TOWERS = {
     ],
   },
   eule: {
-    name: 'Eule Huberta', short: 'Eule', cost: 400, rank: 2, r: 28, kind: 'Scharfschützin', col: '#8a6a52', global: 1,
+    name: 'Eule Huberta', short: 'Eule', cost: 400, rank: 2, r: 28, kind: 'Scharfschützin', kat: 'schuss', col: '#8a6a52', global: 1,
     desc: 'Trifft punktgenau auf der ganzen Karte und sieht auch getarnte Glibber.',
     base: () => ({ range: 9999, camo: 1, atk: [{ k: 'hit', rate: 62, dmg: 2, ty: SP, spr: 'feder' }] }),
     A: [
@@ -92,7 +92,7 @@ export const TOWERS = {
     ],
   },
   hase: {
-    name: 'Schneehase Flocke', short: 'Schneehase', cost: 380, rank: 3, r: 28, kind: 'Frost', col: '#e9f3ff',
+    name: 'Schneehase Flocke', short: 'Schneehase', cost: 380, rank: 4, r: 28, kind: 'Frost', kat: 'bremse', col: '#e9f3ff',
     desc: 'Friert alle Glibber in der Nähe kurz ein. Kokos bleibt cool.',
     base: () => ({ range: 92, atk: [{ k: 'nova', rate: 64, dmg: 1, ty: FR, max: 36, spr: 'frost', fx: { freeze: 40 } }] }),
     A: [
@@ -109,7 +109,7 @@ export const TOWERS = {
     ],
   },
   biber: {
-    name: 'Biber Bodo', short: 'Biber', cost: 520, rank: 4, r: 30, kind: 'Roller', col: '#8d5a34', water: 1,
+    name: 'Biber Bodo', short: 'Biber', cost: 520, rank: 5, r: 30, kind: 'Roller', kat: 'weg', col: '#8d5a34', water: 1,
     desc: 'Rollt Baumstämme den Weg entlang, den Glibbern entgegen. Darf auch im Wasser stehen.',
     base: () => ({ range: 150, atk: [{ k: 'log', rate: 62, dmg: 1, ty: WU, pc: 14, spd: 6.5, life: 300, r: 20, n: 1, spr: 'stamm' }] }),
     A: [
@@ -126,7 +126,7 @@ export const TOWERS = {
     ],
   },
   bienen: {
-    name: 'Bienenstock', short: 'Bienenstock', cost: 1000, rank: 5, r: 30, kind: 'Wirtschaft', col: '#f2b632',
+    name: 'Bienenstock', short: 'Bienenstock', cost: 1000, rank: 10, r: 30, kind: 'Wirtschaft', kat: 'hilfe', col: '#f2b632',
     desc: 'Produziert während jeder Runde Honig, der sich in Gold verwandelt. Lohnt sich, wenn er früh steht.',
     base: () => ({ range: 120, farm: { n: 4, g: 20 }, atk: [] }),
     A: [
@@ -143,7 +143,7 @@ export const TOWERS = {
     ],
   },
   maulwurf: {
-    name: 'Maulwurf Buddel', short: 'Maulwurf', cost: 700, rank: 6, r: 29, kind: 'Fallen', col: '#5c5470',
+    name: 'Maulwurf Buddel', short: 'Maulwurf', cost: 700, rank: 9, r: 29, kind: 'Fallen', kat: 'weg', col: '#5c5470',
     desc: 'Legt spitze Steinhaufen auf den Weg. Die perfekte letzte Verteidigung vor dem Picknick.',
     base: () => ({ range: 115, atk: [{ k: 'trap', rate: 58, ch: 8, dmg: 1, ty: SP, life: 1500, max: 40, spr: 'dornen' }] }),
     A: [
@@ -160,7 +160,7 @@ export const TOWERS = {
     ],
   },
   fuchs: {
-    name: 'Fuchs Funkel', short: 'Fuchs', cost: 580, rank: 7, r: 28, kind: 'Magie', col: '#f07a2c',
+    name: 'Fuchs Funkel', short: 'Fuchs', cost: 580, rank: 11, r: 28, kind: 'Magie', kat: 'schuss', col: '#f07a2c',
     desc: 'Zaubert Lichtkugeln, die ihr Ziel von selbst finden. Wahlweise Meister des Feuers oder des Blitzes.',
     base: () => ({ range: 145, atk: [shot({ rate: 31, ty: MA, pc: 3, spr: 'magie', hm: 0.16, spd: 11, r: 10, life: 330 })] }),
     A: [
@@ -177,7 +177,7 @@ export const TOWERS = {
     ],
   },
   waschbaer: {
-    name: 'Waschbär Tüftel', short: 'Waschbär', cost: 450, rank: 8, r: 28, kind: 'Erfinder', col: '#7d8794',
+    name: 'Waschbär Tüftel', short: 'Waschbär', cost: 450, rank: 14, r: 28, kind: 'Erfinder', kat: 'schuss', col: '#7d8794',
     desc: 'Schießt mit der Nagelpistole und baut kleine Geschütze auf, die eine Weile helfen.',
     base: () => ({ range: 125, atk: [shot({ rate: 24, pc: 3, spr: 'nagel', spd: 18, r: 6 })] }),
     A: [
@@ -194,7 +194,7 @@ export const TOWERS = {
     ],
   },
   ente: {
-    name: 'Entenstaffel Quack', short: 'Ente', cost: 900, rank: 10, r: 32, kind: 'Luftangriff', col: '#ffd95a', water: 1, global: 1,
+    name: 'Entenstaffel Quack', short: 'Ente', cost: 900, rank: 17, r: 32, kind: 'Luftangriff', kat: 'schuss', col: '#ffd95a', water: 1, global: 1,
     desc: 'Fliegt ihre Runden über der Karte und streut Federn in alle Richtungen. Darf auch auf Wasser landen. Ihr Nest bleibt stehen, dort findest du sie wieder.',
     base: () => ({ range: 9999, air: 1, atk: [{ k: 'ring', rate: 50, n: 8, dmg: 1, ty: SP, pc: 4, spd: 13, life: 520, r: 8, spr: 'daune' }] }),
     A: [
@@ -211,7 +211,7 @@ export const TOWERS = {
     ],
   },
   dachs: {
-    name: 'Dachs Bumm', short: 'Dachs', cost: 1200, rank: 12, r: 33, kind: 'Unterstützung', col: '#6b6f7a',
+    name: 'Dachs Bumm', short: 'Dachs', cost: 1200, rank: 20, r: 33, kind: 'Unterstützung', kat: 'hilfe', col: '#6b6f7a',
     desc: 'Trommelt im Dorf den Takt: Türme in der Nähe schießen schneller und weiter.',
     base: () => ({ range: 160, sup: { rate: 0.1, range: 0.08 }, atk: [] }),
     A: [
@@ -228,7 +228,7 @@ export const TOWERS = {
     ],
   },
   hirsch: {
-    name: 'Kristallhirsch Aurelio', short: 'Kristallhirsch', cost: 3600, rank: 15, r: 35, kind: 'Legende', col: '#7fd8e8',
+    name: 'Kristallhirsch Aurelio', short: 'Kristallhirsch', cost: 3600, rank: 25, r: 35, kind: 'Legende', kat: 'schuss', col: '#7fd8e8',
     desc: 'Eine lebende Legende. Verschießt pausenlos gleißendes Licht – teuer, aber überwältigend.',
     base: () => ({ range: 165, atk: [shot({ rate: 3, pc: 2, spr: 'licht', spd: 20, r: 8, dmg: 1, ty: SP })] }),
     A: [
@@ -245,7 +245,7 @@ export const TOWERS = {
     ],
   },
   hamster: {
-    name: 'Hamster Hugo', short: 'Hamster', cost: 650, rank: 4, r: 29, kind: 'Verrückt', col: '#e8a95c',
+    name: 'Hamster Hugo', short: 'Hamster', cost: 650, rank: 8, r: 29, kind: 'Verrückt', kat: 'flaeche', col: '#e8a95c',
     desc: 'Saugt kleine Glibber in seine Backentaschen und spuckt sie als Glibberkugel wieder aus. Je voller, desto wuchtiger. Große knabbert er nur an.',
     base: () => ({ range: 135, atk: [{ k: 'suck', rate: 30, lim: 5, cap: 24, mul: 0.25, ty: WU, splash: 58, smax: 18, spd: 12, r: 14, spr: 'ball' }] }),
     A: [
@@ -262,7 +262,7 @@ export const TOWERS = {
     ],
   },
   krake: {
-    name: 'Jonglierkrake Kuddel', short: 'Krake', cost: 720, rank: 6, r: 32, kind: 'Verrückt', col: '#e0567c', water: 1,
+    name: 'Jonglierkrake Kuddel', short: 'Krake', cost: 720, rank: 13, r: 32, kind: 'Verrückt', kat: 'schuss', col: '#e0567c', water: 1,
     desc: 'Zirkusreif! Jongliert Stacheln, Nüsse, Honig, Schnee und Feuer durcheinander und wirft, was gerade in der Hand liegt.',
     base: () => ({ range: 145, atk: [{ k: 'jongl', rate: 27, n: 1, dmg: 1, pc: 5, els: 5, spd: 13 }] }),
     A: [
@@ -279,7 +279,7 @@ export const TOWERS = {
     ],
   },
   schaf: {
-    name: 'Schafskatapult Mähtilda', short: 'Katapult', cost: 820, rank: 9, r: 33, kind: 'Verrückt', col: '#f2ead8',
+    name: 'Schafskatapult Mähtilda', short: 'Katapult', cost: 820, rank: 18, r: 33, kind: 'Verrückt', kat: 'flaeche', col: '#f2ead8',
     desc: 'Schleudert freiwillige Schafe auf den Weg. Die hüpfen den Glibbern entgegen, und bei jedem Hüpfer kracht es. (Den Schafen geht es gut.)',
     base: () => ({ range: 170, atk: [{ k: 'sheep', rate: 96, n: 1, hops: 4, dmg: 1, ty: KN, splash: 56, smax: 20, spr: 'schaf' }] }),
     A: [
@@ -296,7 +296,7 @@ export const TOWERS = {
     ],
   },
   pilz: {
-    name: 'Hypnopilz Schwurbel', short: 'Hypnopilz', cost: 640, rank: 11, r: 29, kind: 'Verrückt', col: '#8e5bd0',
+    name: 'Hypnopilz Schwurbel', short: 'Hypnopilz', cost: 640, rank: 23, r: 29, kind: 'Verrückt', kat: 'bremse', col: '#8e5bd0',
     desc: 'Verdreht Glibbern den Kopf: Sie laufen eine Weile rückwärts. Bosse lassen sich davon nicht beirren.',
     base: () => ({ range: 140, atk: [{ k: 'hit', rate: 36, dmg: 2, ty: MA, spr: 'hypno', fx: { charm: 55 } }] }),
     A: [
@@ -313,7 +313,7 @@ export const TOWERS = {
     ],
   },
   kaenguru: {
-    name: 'Känguru Kalle', short: 'Känguru', cost: 360, rank: 3, r: 30, kind: 'Bumerang', col: '#c8875a',
+    name: 'Känguru Kalle', short: 'Känguru', cost: 360, rank: 6, r: 30, kind: 'Bumerang', kat: 'schuss', col: '#c8875a',
     desc: 'Wirft Bumerangs in weitem Bogen. Sie treffen auf dem Hinweg und auf dem Rückweg noch einmal.',
     base: () => ({ range: 135, atk: [{ k: 'bume', rate: 44, n: 1, dmg: 1, ty: SP, pc: 10, r: 14, dauer: 30, spr: 'bumerang' }] }),
     A: [
@@ -330,7 +330,7 @@ export const TOWERS = {
     ],
   },
   spinne: {
-    name: 'Spinne Strickliesel', short: 'Spinne', cost: 540, rank: 7, r: 30, kind: 'Netze', col: '#7a4f8f',
+    name: 'Spinne Strickliesel', short: 'Spinne', cost: 540, rank: 12, r: 30, kind: 'Netze', kat: 'bremse', col: '#7a4f8f',
     desc: 'Strickt Netze quer über den Weg. Wer hineinläuft, zappelt erst einmal fest. Bosse werden nur langsamer.',
     base: () => ({ range: 135, atk: [{ k: 'web', rate: 84, ch: 12, dmg: 1, ty: WU, halt: 40, r: 26, max: 3, life: 2400, spr: 'netz' }] }),
     A: [
@@ -347,7 +347,7 @@ export const TOWERS = {
     ],
   },
   guertel: {
-    name: 'Gürteltier Rollo', short: 'Gürteltier', cost: 780, rank: 9, r: 30, kind: 'Flipper', col: '#b08a6a',
+    name: 'Gürteltier Rollo', short: 'Gürteltier', cost: 780, rank: 16, r: 30, kind: 'Flipper', kat: 'weg', col: '#b08a6a',
     desc: 'Rollt sich ein und saust als Flipperkugel los: von Glibber zu Glibber, und dann wieder nach Hause.',
     base: () => ({ range: 145, atk: [{ k: 'flip', rate: 22, fl: 7, dmg: 2, up: 0, ty: WU, spd: 13, r: 14, eig: 1, kind: 0, spr: 'rollkugel' }] }),
     A: [
@@ -364,7 +364,7 @@ export const TOWERS = {
     ],
   },
   frosch: {
-    name: 'Wetterfrosch Niesel', short: 'Wetterfrosch', cost: 980, rank: 13, r: 31, kind: 'Wetter', col: '#6fae4a', water: 1,
+    name: 'Wetterfrosch Niesel', short: 'Wetterfrosch', cost: 980, rank: 24, r: 31, kind: 'Wetter', kat: 'flaeche', col: '#6fae4a', water: 1,
     desc: 'Schickt Regenwolken über den Weg. Nasse Glibber leiten Blitze: Die treffen dann doppelt. Darf auch im Wasser stehen.',
     base: () => ({ range: 165, atk: [{ k: 'wolke', rate: 150, dmg: 1, ty: ALL, r: 46, max: 14, takt: 14, spd: 1.1, life: 190, bl: 0, bd: 0, spr: 'wolke', fx: { nass: 60 } }] }),
     A: [
@@ -381,7 +381,7 @@ export const TOWERS = {
     ],
   },
   ameise: {
-    name: 'Ameise Zündel', short: 'Ameise', cost: 1350, rank: 14, r: 29, kind: 'Brennglas', col: '#a8402c',
+    name: 'Ameise Zündel', short: 'Ameise', cost: 1350, rank: 28, r: 29, kind: 'Brennglas', kat: 'schuss', col: '#a8402c',
     desc: 'Bündelt Sonnenlicht mit der Lupe. Je länger ihr Strahl auf demselben Glibber bleibt, desto heißer wird er. Stark gegen Bosse.',
     base: () => ({ range: 160, atk: [{ k: 'brenn', rate: 7, n: 1, dmg: 1, ty: MA, hmax: 4, ha: 0.2, rest: 0, spr: 'lupe', fx: { dot: 1, dotE: 30, dotT: 60, fire: 1 } }] }),
     A: [
@@ -398,7 +398,7 @@ export const TOWERS = {
     ],
   },
   chamaeleon: {
-    name: 'Chamäleon Mimi', short: 'Chamäleon', cost: 1100, rank: 16, r: 31, kind: 'Nachahmerin', col: '#5fc46a',
+    name: 'Chamäleon Mimi', short: 'Chamäleon', cost: 1100, rank: 30, r: 31, kind: 'Nachahmerin', kat: 'hilfe', col: '#5fc46a',
     desc: 'Macht den nächsten Nachbarturm nach, bis zu dessen Ausbaustufe 2. Nur den Kristallhirsch kann sie nicht nachmachen. Ganz allein spuckt sie Farbe.',
     base: () => ({ range: 150, nach: { n: 1, lv: 2, v: 0.8 }, atk: [shot({ rate: 26, dmg: 1, pc: 3, ty: ALL, spr: 'farbe', r: 10, spd: 14 })] }),
     A: [
@@ -415,7 +415,7 @@ export const TOWERS = {
     ],
   },
   elster: {
-    name: 'Elster Klunker', short: 'Elster', cost: 520, rank: 5, r: 28, kind: 'Diebin', col: '#3d4f8c',
+    name: 'Elster Klunker', short: 'Elster', cost: 520, rank: 7, r: 28, kind: 'Diebin', kat: 'hilfe', col: '#3d4f8c',
     desc: 'Stürzt sich auf Glibber, pickt zu und klaut ihnen etwas Glänzendes. Jedes Beutestück bringt Gold, bis zu 16 Stück je Runde.',
     base: () => ({ range: 160, atk: [{ k: 'dieb', rate: 18, fl: 1, dmg: 3, up: 0, ty: WU, spd: 13, r: 13, eig: 1, kind: 0, g: 3, cap: 16, spr: 'elster' }] }),
     A: [
@@ -432,7 +432,7 @@ export const TOWERS = {
     ],
   },
   elefant: {
-    name: 'Elefant Planscher', short: 'Elefant', cost: 880, rank: 8, r: 34, kind: 'Rasensprenger', col: '#8ea6c8',
+    name: 'Elefant Planscher', short: 'Elefant', cost: 880, rank: 15, r: 34, kind: 'Rasensprenger', kat: 'bremse', col: '#8ea6c8',
     desc: 'Dreht sich im Planschbecken und spritzt im Kreis. Der Strahl schubst alle Glibber zurück und macht sie nass: Blitze treffen sie dann doppelt.',
     base: () => ({ range: 145, atk: [{ k: 'strahl', rate: 3, n: 1, um: 96, dmg: 2, max: 5, ty: WU, spr: 'strahl', fx: { kb: 20, nass: 90 } }] }),
     A: [
@@ -449,7 +449,7 @@ export const TOWERS = {
     ],
   },
   faultier: {
-    name: 'Faultier Schnarchi', short: 'Faultier', cost: 640, rank: 10, r: 30, kind: 'Schlafmütze', col: '#a58c66',
+    name: 'Faultier Schnarchi', short: 'Faultier', cost: 640, rank: 19, r: 30, kind: 'Schlafmütze', kat: 'bremse', col: '#a58c66',
     desc: 'Gähnt so ansteckend, dass Glibber einschlafen. Der nächste Treffer weckt sie und macht dabei doppelten Schaden. Bosse werden nur müde.',
     base: () => ({ range: 140, atk: [{ k: 'gaehn', rate: 96, dmg: 1, ty: ALL, max: 12, keg: 0.6, spr: 'gaehn', fx: { schl: 70, wk: 2, bossSlow: 0.75, slowT: 70 } }] }),
     A: [
@@ -466,7 +466,7 @@ export const TOWERS = {
     ],
   },
   aal: {
-    name: 'Zitteraal Volti', short: 'Zitteraal', cost: 1150, rank: 12, r: 30, kind: 'Starkstrom', col: '#3f78b0', water: 1,
+    name: 'Zitteraal Volti', short: 'Zitteraal', cost: 1150, rank: 22, r: 30, kind: 'Starkstrom', kat: 'flaeche', col: '#3f78b0', water: 1,
     desc: 'Spannt Stromleitungen zu nahen Türmen, am liebsten quer über den Weg. Wer darunter durchläuft, bekommt einen Schlag. Ohne passenden Nachbarn zappt er nur den nächsten Glibber. Darf auch im Wasser stehen.',
     base: () => ({ range: 180, leit: 2, atk: [{ k: 'zaun', rate: 9, dmg: 2, ty: MA, br: 12, max: 10, spr: 'strom' }] }),
     A: [
@@ -483,7 +483,7 @@ export const TOWERS = {
     ],
   },
   garde: {
-    name: 'Meerschweinchen-Garde', short: 'Garde', cost: 1500, rank: 17, r: 32, kind: 'Leibgarde', col: '#d2703c',
+    name: 'Meerschweinchen-Garde', short: 'Garde', cost: 1500, rank: 31, r: 32, kind: 'Leibgarde', kat: 'weg', col: '#d2703c',
     desc: 'Drei tapfere Meerschweinchen stellen sich auf den Weg, halten Glibber auf und piksen mit Möhren. Sind sie erschöpft, ruhen sie sich kurz aus. An Bossen beißen sie sich die Zähne aus.',
     base: () => ({ range: 135, atk: [{ k: 'garde', rate: 20, n: 3, halt: 3, dmg: 3, ty: WU, kr: 60, ruh: 210, r: 26, spr: 'garde' }] }),
     A: [
@@ -500,7 +500,7 @@ export const TOWERS = {
     ],
   },
   lama: {
-    name: 'Lama Spucki', short: 'Lama', cost: 480, rank: 11, r: 30, kind: 'Lästermaul', col: '#d9b48a',
+    name: 'Lama Spucki', short: 'Lama', cost: 480, rank: 21, r: 30, kind: 'Lästermaul', kat: 'hilfe', col: '#d9b48a',
     desc: 'Schnell beleidigt! Spuckt Glibber an, und wer angespuckt ist, nimmt von allen Türmen 20 % mehr Schaden. Bei Bossen wirkt es halb so stark.',
     base: () => ({ range: 150, atk: [shot({ rate: 42, dmg: 1, ty: WU, spr: 'spucke', r: 10, spd: 13, splash: 38, smax: 5, fx: { wund: 0.2, wundT: 120 } })] }),
     A: [
@@ -517,7 +517,7 @@ export const TOWERS = {
     ],
   },
   maus: {
-    name: 'Backmaus Krümel', short: 'Backmaus', cost: 760, rank: 13, r: 30, kind: 'Konditorin', col: '#e6a8b8',
+    name: 'Backmaus Krümel', short: 'Backmaus', cost: 760, rank: 27, r: 30, kind: 'Konditorin', kat: 'flaeche', col: '#e6a8b8',
     desc: 'Wirft heiße Muffins. Je länger niemand in der Nähe ist, desto größer gehen sie im Ofen auf. Nach jeder Runde flickt sie den Kuchen um 1 Stück. Von mehreren Backmäusen zählt dafür nur die beste.',
     base: () => ({ range: 150, heil: 1, atk: [{ k: 'back', rate: 40, n: 1, spread: 0.34, dmg: 2, ty: KN, spd: 12, r: 11, splash: 52, smax: 16, auf: 210, spr: 'muffin' }] }),
     A: [
@@ -534,7 +534,7 @@ export const TOWERS = {
     ],
   },
   nashorn: {
-    name: 'Nashorn Rumpel', short: 'Nashorn', cost: 1020, rank: 14, r: 34, kind: 'Dampfwalze', col: '#9aa3b4',
+    name: 'Nashorn Rumpel', short: 'Nashorn', cost: 1020, rank: 26, r: 34, kind: 'Dampfwalze', kat: 'weg', col: '#9aa3b4',
     desc: 'Nimmt Anlauf und donnert geradeaus quer über die Karte, dorthin, wo die meisten Glibber im Weg stehen. Wen es erwischt, der fliegt ein Stück zurück. Danach trottet es gemütlich heim.',
     base: () => ({ range: 185, atk: [{ k: 'ramm', rate: 30, dmg: 6, ty: WU, r: 30, spd: 12, weg: 430, eig: 1, spr: 'nashorn', fx: { kb: 46 } }] }),
     A: [
@@ -551,7 +551,7 @@ export const TOWERS = {
     ],
   },
   kroete: {
-    name: 'Schildkröte Oma Tick', short: 'Oma Tick', cost: 1180, rank: 15, r: 32, kind: 'Zeitmeisterin', col: '#7fa66a',
+    name: 'Schildkröte Oma Tick', short: 'Oma Tick', cost: 1180, rank: 29, r: 32, kind: 'Zeitmeisterin', kat: 'bremse', col: '#7fa66a',
     desc: 'Dreht an ihrer Taschenuhr, und eine ganze Gruppe Glibber ist wieder dort, wo sie vor drei Sekunden war. Bosse springen nur ein kleines Stück zurück.',
     base: () => ({ range: 160, atk: [{ k: 'uhr', rate: 120, dmg: 2, ty: ALL, r: 74, max: 10, spr: 'uhr', fx: { zur: 1, zurS: 90, zurB: 18 } }] }),
     A: [
@@ -568,7 +568,7 @@ export const TOWERS = {
     ],
   },
   schnappi: {
-    name: 'Fliegenfalle Schnappi', short: 'Schnappi', cost: 1450, rank: 18, r: 32, kind: 'Feinschmeckerin', col: '#5fae52',
+    name: 'Fliegenfalle Schnappi', short: 'Schnappi', cost: 1450, rank: 32, r: 32, kind: 'Feinschmeckerin', kat: 'weg', col: '#5fae52',
     desc: 'Ihre Wurzeln reichen bis unter den Weg. Plötzlich schießt ein Maul aus dem Boden und verschlingt den dicksten Glibber samt Inhalt. Dann muss sie erst verdauen. Bosse und Krokant sind ihr zu groß, die beißt sie nur.',
     base: () => ({ range: 170, atk: [{ k: 'happs', rate: 46, n: 1, lim: 47, je: 0.03, biss: 6, ty: ALL, spr: 'happs' }] }),
     A: [
@@ -599,9 +599,20 @@ export const TOWERS = {
   },
 };
 
-// Reihenfolge im Laden: nach Freischalt-Rang, dann nach Preis
+// Alle Türme, die es zu kaufen gibt, nach Freischalt-Rang: drei zum Anfang, danach einer je Rang. Ein neuer Turm bekommt den nächsten freien Rang. Angezeigt werden sie überall mit sortiert()
 export const BUYABLE = Object.keys(TOWERS).filter(k => !TOWERS[k].hidden)
   .sort((x, y) => TOWERS[x].rank - TOWERS[y].rank || TOWERS[x].cost - TOWERS[y].cost);
+/** Kategorien für Laden, Waldbuch und Turmschule. Jeder Turm nennt seine mit „kat“, alles andere ergibt sich daraus von selbst, auch bei neuen Türmen */
+export const KATEGORIEN = {
+  schuss: { n: 'Schuss', ico: 'target', d: 'Zielen auf einzelne Glibber, oft über weite Strecken.' },
+  flaeche: { n: 'Fläche', ico: 'knall', d: 'Treffen viele Glibber auf einmal.' },
+  weg: { n: 'Weg', ico: 'weg', d: 'Kämpfen direkt auf dem Weg: Fallen, Walzen und Wachen.' },
+  bremse: { n: 'Bremse', ico: 'schnecke', d: 'Halten die Glibber auf, damit die anderen mehr Zeit haben.' },
+  hilfe: { n: 'Hilfe', ico: 'e_herz', d: 'Bringen Gold oder machen andere Türme stärker.' },
+};
+/** Reihenfolge in allen Turmlisten: das Günstigste zuerst. Gesperrte Türme stehen dahinter, der nächste Rang zuerst */
+export const sortiert = (kat = '', frei = () => true, preis = k => TOWERS[k].cost) => BUYABLE.filter(k => !kat || TOWERS[k].kat === kat).map(k => ({ k, T: TOWERS[k], f: frei(k), p: preis(k) }))
+  .sort((x, y) => y.f - x.f || (x.f ? x.p - y.p || x.T.cost - y.T.cost : x.T.rank - y.T.rank || x.T.cost - y.T.cost) || x.T.rank - y.T.rank).map(x => x.k);
 /** Anzahl der einfachen und der doppelten Mischungen */
 export const PAARE = BUYABLE.length * BUYABLE.length, DREIER = PAARE * (BUYABLE.length - 1) / 2;
 

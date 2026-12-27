@@ -59,6 +59,12 @@ Sobald es etwas zu sichern gibt, legt das Spiel von selbst einen Eintrag unter `
 - Möchte jemand seine Daten entfernt haben, geht das nur in der Firebase-Konsole: *Realtime Database → Daten → saves*, dort den Eintrag löschen. Vorher muss die Person die Browserdaten des Spiels auf ihren Geräten löschen, sonst wird er neu angelegt.
 - Beim Entwickeln auf `localhost` wird nichts von selbst in die echte Datenbank geschrieben.
 
+## Laden und Kategorien
+
+Türme stehen im Laden, im Waldbuch und in der Turmschule nach Preis sortiert, gesperrte dahinter nach Rang. Jeder Turm in `js/data/towers.js` nennt mit `kat` seine Kategorie, die Kategorien selbst stehen dort in `KATEGORIEN` (Name, Symbol, Beschreibung). Reihenfolge, Tafeln und Überschriften entstehen daraus von selbst. In den Einstellungen lässt sich der Laden auf die Reihenfolge nach Rang umstellen.
+
+Zum Anfang gibt es drei Türme, danach mit jedem Rang einen. Ein neuer Turm bekommt als `rank` den nächsten freien Rang. Wird ein Rang nachträglich erhöht, verliert niemand etwas: Türme aus älteren Spielständen stehen unter `da` im Fortschritt (`js/app/raenge.js`). Fehlt eine Kategorie oder ist ein Rang doppelt vergeben, meldet das `tests/laden.mjs`.
+
 ## Turmschule
 
 Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Turmart, die eine Runde lang auf der Karte steht, sammelt Übung, je weiter ausgebaut, desto mehr. Siebzehn Klassen bringen siebzehn Lernpunkte. Zehn davon gehen in die Grundschule: drei Lektionen mit je drei Stufen und die Meisterprüfung. Danach öffnet sich die Oberstufe mit zwei weiteren Lektionen und dem Großmeister. Alles steht in `js/data/schule.js`.
@@ -79,7 +85,7 @@ Drei Aufgaben für den Tag und drei für die Woche (ab Montag). Welche es sind, 
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt, unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt, unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

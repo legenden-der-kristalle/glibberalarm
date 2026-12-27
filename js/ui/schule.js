@@ -1,7 +1,7 @@
 // Turmschule: Seite im Baumhaus, Lerntafel je Turm und die Anzeige des Gelernten an anderen Stellen
-import { h, clear, ico, hero, btn, num, dialog, ask } from './dom.js';
+import { h, clear, ico, hero, nachArt, btn, num, dialog, ask } from './dom.js';
 import { hasTower, stand, lernbar, lernen, verlernen } from '../app/store.js';
-import { TOWERS, BUYABLE } from '../data/towers.js';
+import { TOWERS } from '../data/towers.js';
 import { SCHULE, STUFEN, ALLES, punkte, meister, grossmeister, offen } from '../data/schule.js';
 import { audio } from '../app/audio.js';
 
@@ -21,7 +21,7 @@ export function schulSeite(app, neu) {
       h('.grow', h('.row', { style: 'gap:6px' }, h('h3.grow', { style: 'margin:0' }, T.name), ok && s.frei > 0 ? h('b.frei', { title: lp(s.frei) }, '+' + s.frei) : null),
         ok ? [h('.klein', [grossmeister(s.lk) ? 'Großmeister' : m ? 'Meister' : '', klassenName(s.k), s.need > 0 ? `Übung ${num(s.have)} von ${num(s.need)}` : ''].filter(Boolean).join(' · ')), leiste(s), h('.row.lekt', P.map((L, i) => (i < 4 || m ? pips(s.lk[i], STUFEN[i]) : null)))] : h('.klein', 'Ab Rang ' + T.rank)));
   };
-  return h('div', h('p', { style: 'color:#fff6df' }, 'Türme üben, wenn sie mitspielen: Jede geschaffte Runde zählt, und je besser ausgebaut, desto mehr. Jede neue Klasse bringt einen Lernpunkt. Nach der Meisterprüfung geht es in der Oberstufe weiter bis zum Großmeister. Was ein Turm hier lernt, kann er ab dem nächsten Spiel für immer.'), h('.liste', BUYABLE.map(karte)));
+  return h('div', h('p', { style: 'color:#fff6df' }, 'Türme üben, wenn sie mitspielen: Jede geschaffte Runde zählt, und je besser ausgebaut, desto mehr. Jede neue Klasse bringt einen Lernpunkt. Nach der Meisterprüfung geht es in der Oberstufe weiter bis zum Großmeister. Was ein Turm hier lernt, kann er ab dem nächsten Spiel für immer.'), nachArt(hasTower, karte));
 }
 
 /** Lerntafel eines Turms */

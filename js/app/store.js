@@ -10,13 +10,14 @@ import { mixKey, mixOf } from '../data/fusion.js';
 import { TURBO } from '../sim/sim.js';
 import { damage } from './schaden.js';
 import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
+import { needXP, rankOf, behalten } from './raenge.js';
 
 const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
-  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, // konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, // da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
   st: { games: 0, wins: 0, coop: 0, coopWins: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, zur: 0, mis: 0, misw: 0, wochen: 0 },
-  set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, auto: 0, hold: 0 },
+  set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, auto: 0, hold: 0, ord: 'preis' },
 });
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
 
@@ -47,7 +48,7 @@ export const store = {
   fremd: 0,
   save() { if (this.fremd) return; try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } this.on(); },
   /** Werte prüfen, damit ein beschädigter Spielstand nichts kaputt macht */
-  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; const mb = Object.keys(p.mb).filter(k => /^[dw]\d{4}-\d\d-\d\d$/.test(k) && p.mb[k] > 0).sort((a, b) => (a.slice(1) < b.slice(1) ? 1 : -1)); p.mb = Object.fromEntries(mb.slice(0, 60).map(k => [k, 1])); fixSchule(p); },
+  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.da = behalten(p); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; const mb = Object.keys(p.mb).filter(k => /^[dw]\d{4}-\d\d-\d\d$/.test(k) && p.mb[k] > 0).sort((a, b) => (a.slice(1) < b.slice(1) ? 1 : -1)); p.mb = Object.fromEntries(mb.slice(0, 60).map(k => [k, 1])); fixSchule(p); },
   /** von vorn anfangen, nur die Einstellungen bleiben. Vorher muss der alte Stand sicher abgelegt sein: cloud.frei() */
   reset() { const s = this.p.set; this.p = fresh(); this.p.set = s; this.fix(); try { localStorage.removeItem(ALT); } catch (e) { /* egal */ } for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
   // Gespeicherte Spiele: g = laufendes Spiel, s1 bis s5 = feste Plätze, s0 = Sicherung aus dem Abgleich
@@ -75,8 +76,7 @@ export const store = {
 store.fix();
 
 // ---------- Rang ----------
-export const needXP = r => Math.round(150 * Math.pow(r - 1, 1.9)); // gesamte Erfahrung für Rang r
-export function rankOf(xp) { let r = 1; while (r < 999 && xp >= needXP(r + 1)) r++; return r; }
+export { needXP, rankOf };
 export const rankBar = xp => { const r = rankOf(xp), a = needXP(r), b = needXP(r + 1); return { r, have: Math.floor(xp - a), need: b - a, f: (xp - a) / (b - a) }; };
 const TITLE = [[1, 'Krümelwache'], [3, 'Flinke Pfote'], [5, 'Tortenwache'], [8, 'Glibberschreck'], [12, 'Lichtungswacht'], [16, 'Kuchengarde'], [20, 'Waldkrone'], [26, 'Glibberalbtraum'], [34, 'Waldlegende'], [45, 'Ewige Tortenwacht']];
 export const rankTitle = r => { let t = TITLE[0][1]; for (const [k, n] of TITLE) if (r >= k) t = n; return t; };
@@ -84,8 +84,8 @@ const TEMPO = 0.5; // Rang und Turmschule: Zuwachs je Runde. Hier drehen statt a
 export const LANG = 1.6; // Lange Runden zu zweit dauern mehr als doppelt so lang und bringen deshalb mehr Erfahrung und Übung
 export const roundXP = (round, diff, pk, lang) => Math.round((20 + 4 * Math.min(round, 120)) * DIFFS[diff].xp * (1 + 0.1 * ((pk && pk.xp) || 0)) * (lang ? LANG : 1) * TEMPO);
 /** schreibt Erfahrung gut und liefert, was dadurch neu freigeschaltet wurde */
-export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const b = rankOf(p.xp), out = []; for (let r = a + 1; r <= b; r++) { const e = r % 2 ? 0 : 1; p.acorns += e; out.push({ r, e, t: BUYABLE.filter(k => TOWERS[k].rank === r), m: MAP_ORDER.filter(k => MAPS[k].rank === r) }); } return out; }
-export const hasTower = k => rankOf(store.p.xp) >= TOWERS[k].rank;
+export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const b = rankOf(p.xp), out = []; for (let r = a + 1; r <= b; r++) { const e = r % 2 ? 0 : 1; p.acorns += e; out.push({ r, e, t: BUYABLE.filter(k => TOWERS[k].rank === r && !(p.da || {})[k]), m: MAP_ORDER.filter(k => MAPS[k].rank === r) }); } return out; }
+export const hasTower = k => rankOf(store.p.xp) >= TOWERS[k].rank || !!(store.p.da || {})[k];
 export const hasMap = k => rankOf(store.p.xp) >= MAPS[k].rank;
 export const DORD = Object.keys(DIFFS), MEDAL = { leicht: 'bronze', mittel: 'silber', schwer: 'gold', albtraum: 'kristall' };
 /** Karten mit Gold. Erst wenn es alle sind, öffnet sich Albtraum */
