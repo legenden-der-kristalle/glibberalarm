@@ -1,5 +1,5 @@
 // Ein laufendes Spiel: Bedienung, Anzeige, Ton und Fortschritt. Der Takt kommt vom Treiber (allein, Gastgeber oder Gast).
-import { h, clear, ico, hero, heroBald, glib, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
+import { h, clear, ico, hero, heroBald, glib, kuchen, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
 import { Sim, TPS, AIR_MODES, warteZeit } from '../sim/sim.js';
 import { TOWERS, KATEGORIEN, sortiert, ABILITIES, TARGET_MODES } from '../data/towers.js';
 import { essenz, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
@@ -18,6 +18,9 @@ import { saveDialog } from '../ui/staende.js';
 import { sameGame } from './abgleich.js';
 import { PCOL } from '../gfx/view.js';
 import { Mitspieler, blechPlatz } from './mitspieler.js';
+import { aussehen, lies } from './vitrine.js';
+import { vitrineMeldung } from '../ui/vitrine.js';
+import { KUCHEN } from '../data/vitrine.js';
 
 const { max, min, hypot, floor } = Math, STEP_MAX = 8;
 const EMO = ['e_gut', 'e_herz', 'e_hilfe', 'e_haha', 'e_wow', 'e_warte'], EMON = ['Gut!', 'Danke!', 'Hilfe!', 'Haha', 'Wow!', 'Warte!'];
@@ -46,6 +49,7 @@ export class Session {
   constructor(app, o) {
     this.app = app; this.view = app.view; this.cv = app.cv; this.me = o.me || 0; this.drv = o.drv || new SoloDriver(); this.link = o.link || null; this.wasDuo = o.link ? 1 : 0;
     this.sim = new Sim(o.S); const bp = this.link ? -1 : blechPlatz(o.S); this.blech = bp >= 0 && bp !== this.me ? new Mitspieler(this.sim, bp) : null; /* Computer-Mitspieler */ this.tally = new Tally(this.sim, this.me, new Zaehler(this.sim, this.me, l => this.missionen(l))); this.sel = 0; this.pl = null; this.fus = 0; this.kat = ''; this.t = 0; this.hud = 0; this.cp = null; this.over = 0; this.tut = o.tut ? 1 : 0; this.pingM = 0; this.cutT = 0; this.msgs = []; this.sellT = 0; this.nw = 0; this.xp = 0; if (o.cp) this.cp = o.cp;
+    { const wer = i => i === this.me ? aussehen(store.p) : this.link ? this.link.aussehen(i) : lies(''); this.aus = o.aus || [wer(0), wer(1)]; this.view.kuchen = this.aus[this.link ? 0 : this.me].ku; } // Aussehen beider Plätze: reine Optik, steht nicht im Spielzustand. Zu zweit gilt der Kuchen der Person, die den Raum eröffnet hat
     this.view.setMap(o.S.map); this.view.dim = 0; this.view.tore = 1; this.view.torA = o.S.phase === 'build' ? 1 : 0; for (const t of o.S.tw) this.view.towerView(t);
     this.build(); this.bind(); this.layout(); this.dunkel(); if (!o.S.paused || this.link) this.keep(); this.music(); if (o.S.phase === 'won' || o.S.phase === 'lost') this.finish(o.S.phase === 'won', 1); if (o.S.paused && !this.link) this.cmd({ k: 'pause', v: 0 });
   }
@@ -134,7 +138,7 @@ export class Session {
       case 'drop': if (e[1] === 'sprung') audio.play('sprungfeder', 0.9, pan(e[2])); break;
       case 'round': this.rt = this.t; this.dunkel(); if (this.finster(e[1])) { audio.play('gong', 0.8); this.wave('Finstere Runde ' + e[1], this.finster(e[1])); } else this.wave('Runde ' + e[1], e[2] > 1 ? `in ${e[2]} Schüben` : S.free ? 'Freispiel' : 'von ' + DIFFS[S.diff].end); audio.play('start'); this.music(); this.fresh(e[1]); if (this.tut === 2) this.tutor(0, 1); this.keepAwake(1); break;
       case 'wave': this.wave('Schub ' + e[1], e[1] === e[2] ? 'Der letzte und größte!' : 'von ' + e[2]); audio.play('start', 0.7); break;
-      case 'back': this.mel([ico('cake'), h('p', `Frisch aus der Backstube: ${e[1]} ${e[1] === 1 ? 'Kuchenstück' : 'Kuchenstücke'} mehr.`)], 2600); break;
+      case 'back': this.mel([kuchen(this.view.kuchen), h('p', `Frisch aus der Backstube: ${e[1]} ${e[1] === 1 ? 'Kuchenstück' : 'Kuchenstücke'} mehr.`)], 2600); break;
       case 'bonus': if (e[1] === me) this.bonus = e[2]; break;
       case 'roundEnd': this.endRound(e[1], e[3]); this.dunkel(); break;
       case 'won': this.finish(1); break;
@@ -155,7 +159,7 @@ export class Session {
   name(p) { return p === this.me && !this.duo ? 'Du' : (this.S.pl[p] && this.S.pl[p].name) || 'Dein Gegenüber'; }
   /** lang: Zahl der Schübe, 0 = kurze Runde */
   endRound(r, lang) {
-    const S = this.S, d = roundXP(r, S.diff, store.p.perks, lang); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); this.klassen(uebe(S, this.me, lang)); for (const a of checkAch()) this.achieved(a); store.save(); this.music();
+    const S = this.S, d = roundXP(r, S.diff, store.p.perks, lang); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); this.klassen(uebe(S, this.me, lang)); for (const a of checkAch()) this.achieved(a); this.kuchenDa(); store.save(); this.music();
     setTimeout(() => { if (!this.dead && this.S.phase === 'build') this.keep(); }, 60);
     if (this.bonus) { this.mel([ico('coin'), h('p', `Runde ${r} geschafft: +${num(this.bonus)} Gold`)], 1900, 'r'); this.bonus = 0; }
     if (this.tut === 0 && this.tutN === 1) { this.tutN = 2; this.tutor(3); } else if (this.tut === 4 && r >= 4 && new Set(S.tw.map(t => t.t)).size > 1) this.tutor(5);
@@ -176,6 +180,8 @@ export class Session {
       for (const u of r.up) this.rankUp(u); this.klassen(r.kl);
     }
   }
+  /** neue Kuchen in der Vitrine */
+  kuchenDa() { const v = vitrineMeldung(); if (!v) return; audio.play('neu'); this.mel([v[0], h('div', h('h3', v[1]), h('p', v[2]))], 4600); }
   achieved(a) { audio.play('neu'); this.mel([ico('cup'), h('div', h('h3', a[1]), h('p', `${a[2]} +${a[3]} ${a[3] === 1 ? 'Goldeichel' : 'Goldeicheln'}`))], 4600); }
   /** neue Glibberarten beim ersten Auftauchen vorstellen */
   fresh(r) { const s = store.p.seen; for (const g of roundDef(r, DIFFS[this.S.diff])) { const E = ENEMIES[g.t]; if (!s[E.key]) { s[E.key] = 1; if (g.t > 0) this.mel([glib(g.t), h('div', h('h3', 'Neu: ' + E.name), h('p', E.desc))], 6200); } for (const [f, k, n, d] of [[CAMO, 'camo', 'Getarnte Glibber', 'Nur Türme mit Tarnblick können sie sehen.'], [REGEN, 'regen', 'Sprudel-Glibber', 'Sie wachsen nach, wenn man sie zu lange laufen lässt.'], [CRUST, 'crust', 'Verkrustete Glibber', 'Halten doppelt so viel aus.']]) if (g.f & f && !s['f' + f]) { s['f' + f] = 1; this.mel([ico(k), h('div', h('h3', n), h('p', d))], 6200); } } }
@@ -183,7 +189,7 @@ export class Session {
   // ---------- Aufbau der Anzeige ----------
   build() {
     const E = this.el = {}, r = this.root = h('.scr.spiel', { style: 'padding:0;pointer-events:none;animation:none' });
-    E.lives = h('span'); E.gold = h('span'); E.round = h('span'); E.cake = h('.pill', { title: 'Kuchen' }, ico('cake'), E.lives);
+    E.lives = h('span'); E.gold = h('span'); E.round = h('span'); E.cake = h('.pill', { title: KUCHEN[this.view.kuchen].n }, kuchen(this.view.kuchen), E.lives);
     E.hl = h('.hud#hl', E.cake, h('.pill', { title: 'Gold' }, ico('coin'), E.gold), h('.pill', { title: 'Runde' }, ico('clock'), E.round, E.schub = h('.schub', { hidden: true })));
     E.speed = btn('gelb', ico('fast1'), () => this.tempo(), { title: 'Tempo', 'aria-label': 'Tempo ändern' }); E.auto = btn('grau', 'Auto', () => { const v = this.S.auto ? 0 : 1; this.cmd({ k: 'auto', v }); }, { title: 'Runden automatisch starten' }); E.auto.classList.add('mini'); E.pause = btn('blau', ico('pause'), () => this.pauseMenu(), { title: 'Pause', 'aria-label': 'Pause' }); for (const b of [E.speed, E.pause]) b.classList.add('rund');
     this.ana = new Analyse(this); E.hr = h('.hud#hr', this.ana.btn, E.lupe = btn('grau', ico('lupe'), () => this.lupe(), { title: 'Heranzoomen', 'aria-label': 'Heranzoomen' }), E.auto, E.speed, E.pause); E.lupe.classList.add('rund');
@@ -407,7 +413,7 @@ export class Session {
   }
   /** Spielende; wieder = nur anzeigen (nach Neuladen oder Wiedereinstieg), nichts noch einmal gutschreiben */
   finish(won, wieder) {
-    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop, S.seed); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } this.tally.mis.sieg(S.map); } } for (const a of checkAch()) this.achieved(a); store.save(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
+    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop, S.seed); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } this.tally.mis.sieg(S.map); } } for (const a of checkAch()) this.achieved(a); this.kuchenDa(); store.save(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
     this.endD = () => {
       if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); };
       const body = [won ? h('.row.mitte', h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal })) : h('.row.mitte', glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross')), h('p.mitte', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), won && rw && rw.again ? h('p.mitte.klein', 'Die Belohnung für dieses Spiel hast du schon bekommen.') : null, won && rw && rw.n ? h('.row.mitte', h('.pill', ico('acorn'), '+' + rw.n), rw.first ? h('span', `Neue Medaille: ${D.medal}`) : null) : null, rw && rw.first && zu ? h('p.mitte', fehlt.length ? `Auf dieser Karte ${fehlt.length > 1 ? 'fehlen' : 'fehlt'} noch ${fehlt.join(' und ')}, dann öffnet sich hier Albtraum.` : h('b.frei', ico('kristall'), 'Albtraum ist auf dieser Karte frei!')) : null, rw && rw.first && zu && !fehlt.length ? h('p.mitte.klein', 'Zu zweit wartet hier jetzt auch die Kuchendämmerung.') : null, h('.row.mitte.wrap.klein', h('span', `Erfahrung: +${num(this.xp)}`), ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null), h('.row.mitte', (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];

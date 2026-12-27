@@ -18,6 +18,7 @@ import { einsetzen, VORTEILE } from './app/mitspieler.js';
 import { MAP_ORDER } from './data/maps.js';
 import { DIFFS } from './data/rounds.js';
 import { Fassung } from './app/fassung.js';
+import { vitrineMeldung } from './ui/vitrine.js';
 import { gemalte } from './art/bilder.js';
 import { VERSION } from './version.js';
 
@@ -27,11 +28,11 @@ const app = window.glibberalarm = {
   // ---------- Grafik ----------
   makeView() {
     const old = this.cv, cv = h('canvas#cv'); if (old) old.replaceWith(cv); else document.body.prepend(cv); this.cv = cv; const s = store.p.set, low = s.q === 'spar' || (navigator.deviceMemory && navigator.deviceMemory < 4);
-    this.view = new View(cv, { hi: low ? 0 : 1, particles: s.q === 'spar' ? 0 : 1, sway: s.sway, shake: s.shake });
+    this.view = new View(cv, { hi: low ? 0 : 1, particles: s.q === 'spar' ? 0 : 1, sway: s.sway, shake: s.shake }); this.view.kuchen = store.p.ku;
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = 1; }); cv.addEventListener('webglcontextrestored', () => this.rebuild()); this.resize();
   },
   /** nach verlorenem Grafikkontext alles neu aufbauen, das Spiel läuft danach weiter */
-  rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link, cp: s.cp }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); const n = this.ses = new Session(this, o); n.xp = s.xp; n.tally.leak = s.tally.leak; n.tally.mis.leak = s.tally.mis.leak; if (s.link) s.link.ses = n; } else { this.makeView(); this.startDemo(); } },
+  rebuild() { this.lost = 0; const s = this.ses; if (s) { const o = { S: s.sim.S, me: s.me, drv: s.drv, link: s.link, cp: s.cp, aus: s.aus }; const close = s.drv.close; s.drv.close = () => {}; s.end(); s.drv.close = close; this.makeView(); const n = this.ses = new Session(this, o); n.xp = s.xp; n.tally.leak = s.tally.leak; n.tally.mis.leak = s.tally.mis.leak; if (s.link) s.link.ses = n; } else { this.makeView(); this.startDemo(); } },
   resize() {
     const w = innerWidth, hh = innerHeight, s = store.p.set.q; if (!this.view || !w || !hh) return; this.neu = 4; if (this.ses) this.ses.zeig = 4; let d = Math.min(devicePixelRatio || 1, 2); const lim = s === 'spar' ? 0.9e6 : s === 'hoch' ? 5e6 : 2.8e6; d = Math.min(d, Math.sqrt(lim / (w * hh))) * (s === 'auto' ? this.scale : 1);
     this.view.turn(hh > w); this.view.stage.pad = [4, 4, 4, 4]; this.view.stage.size(w, hh, Math.max(0.5, d)); if (this.ses) this.ses.layout(); else this.view.stage.fit(hh > w ? [-w * 0.12, hh * 0.02, -w * 0.12, 0] : [-w * 0.03, -hh * 0.05, -w * 0.03, -hh * 0.09]);
@@ -39,7 +40,7 @@ const app = window.glibberalarm = {
   },
   apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
   // ---------- Wege durch das Spiel ----------
-  home() { this.leaveSes(); closeDialogs(); this.startDemo(); this.nachholen(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); if (!this.fassung.melden()) erinnern(this); },
+  home() { this.leaveSes(); closeDialogs(); this.view.kuchen = store.p.ku; this.startDemo(); this.nachholen(); this.neuesFach(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); if (!this.fassung.melden()) erinnern(this); },
   maps() { return scr.maps(this); },
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
@@ -61,8 +62,10 @@ const app = window.glibberalarm = {
   settings() { return scr.settings(this); }, book() { return scr.book(this, 'anl', { over: 1 }); },
   /** Missionen, die zusammen mit einem anderen Gerät geschafft sind */
   nachholen() { const l = nachholen(); if (!l.length) return; const e = l.reduce((a, r) => a + r.eich, 0), x = l.reduce((a, r) => a + r.xp, 0); this.toast(ico('mission'), `Mission geschafft: ${[x ? `+${x} Erfahrung` : '', e ? `+${e} ${e === 1 ? 'Goldeichel' : 'Goldeicheln'}` : ''].filter(Boolean).join(', ')}`); store.save(); },
+  /** Neues in der Vitrine: eine Meldung für alles zusammen */
+  neuesFach() { const v = vitrineMeldung(); if (!v) return; this.toast(v[0], h('span', h('b', v[1]), h('br'), v[2]), 5200); store.save(); },
   awards() { for (const a of checkAch()) this.toast(ico('cup'), `${a[1]}: +${a[3]} ${a[3] === 1 ? 'Goldeichel' : 'Goldeicheln'}`); store.save(); },
-  toast(i, t, ms = 3000) { const m = h('.mel', { style: 'position:fixed;left:50%;top:calc(14px + var(--t));transform:translateX(-50%);z-index:80;animation:auf .2s' }, i, h('p', t)); $('ui').append(m); setTimeout(() => m.remove(), ms); },
+  toast(i, t, ms = 3000) { const m = h('.mel', i, h('p', t)); let l = $('toasts'); if (!l) $('ui').append(l = h('#toasts')); l.append(m); setTimeout(() => m.remove(), ms); },
   installable() { return !!this.ip; }, async install() { if (!this.ip) return; const p = this.ip; this.ip = null; p.prompt(); },
 };
 app.fassung = new Fassung(app);
@@ -71,7 +74,7 @@ const daheim = /^(localhost|127\.|\[::1\])/.test(location.hostname); // beim Ent
 app.cloud = new Cloud({
   auto: () => online() && !LOCAL && (!daheim || !!EMU), hat: () => store.hat(), aus: () => !!store.fremd,
   net: speicher, ls: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }, rewards: Object.fromEntries(ACH.map(a => [a[0], a[3]])),
-  read: () => store.parts(), write(o, k) { store.take(o, k); if (app.redraw) app.redraw(k); if (!app.ses && document.querySelector('.scr.titel')) scr.title(app); }, on() { if (app.redraw) app.redraw(); },
+  read: () => store.parts(), write(o, k) { store.take(o, k); if (!app.ses && app.view) app.view.kuchen = store.p.ku; if (app.redraw) app.redraw(k); if (!app.ses && document.querySelector('.scr.titel')) scr.title(app); }, on() { if (app.redraw) app.redraw(); },
   play: () => !!(app.ses && !app.ses.link && !app.ses.over),
   /** dasselbe Spiel ist auf einem anderen Gerät schon weiter */
   async other(o) {

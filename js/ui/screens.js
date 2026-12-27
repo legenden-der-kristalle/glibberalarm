@@ -13,6 +13,7 @@ import { ENEMIES, TYPE_NAMES } from '../data/enemies.js';
 import { ESS, REACTIONS, fusionName, essenz, mixKey } from '../data/fusion.js';
 import { audio } from '../app/audio.js';
 import { saves } from './staende.js';
+import { vitrine, vitrineNeu } from './vitrine.js';
 import { schulSeite, gelernt, klassenName } from './schule.js';
 import { klasse } from '../data/schule.js';
 import { BLECH } from '../app/mitspieler.js';
@@ -23,8 +24,8 @@ export function show(el) { if (cur) cur.remove(); cur = el; if (el) ui().append(
 /** liegt eine Menüseite über dem Bild? Dann steht die Szene dahinter still */
 export const verdeckt = () => !!cur && cur.isConnected && cur.classList.contains('seite');
 const LV = { 'Anfänger': 1, 'Fortgeschritten': 2, 'Schwierig': 3, 'Experte': 4 };
-const head = (t, back, ...x) => h('.kopf', btn('grau', ico('back'), back, { 'aria-label': 'Zurück' }), h('h1.grow', t), x);
-const acorns = () => h('.pill', { title: 'Goldeicheln' }, ico('acorn'), num(store.p.acorns));
+export const head = (t, back, ...x) => h('.kopf', btn('grau', ico('back'), back, { 'aria-label': 'Zurück' }), h('h1.grow', t), x);
+export const acorns = () => h('.pill', { title: 'Goldeicheln' }, ico('acorn'), num(store.p.acorns));
 export const mapPic = (k, c = 'bild') => h('img.' + c, { src: `img/karte-${k}.webp`, alt: MAPS[k].name, draggable: false, loading: 'lazy' });
 const medals = k => h('.med', DORD.filter(d => store.p.medals[k + '.' + d]).map(d => ico(MEDAL[d])));
 
@@ -32,9 +33,9 @@ const medals = k => h('.med', DORD.filter(d => store.p.medals[k + '.' + d]).map(
 export function title(app) {
   const p = store.p, b = rankBar(p.xp), sv = store.loadGame(), big = (a, i, t, f, x) => { const q = btn(a, [ico(i), t], f, x); q.classList.add('gross'); return q; };
   const free = kaufbar() && p.spent + p.acorns > 1, lern = lernt().length > 0;
-  const open = [btn('holz', [ico('house'), 'Baumhaus'], () => perks(app, !free && lern ? 1 : 0)), btn('rot', [ico('book'), 'Waldbuch'], () => book(app)), btn('lila', [ico('cup'), 'Erfolge'], () => awards(app)), btn('blau', [ico('save'), 'Spielstände'], () => saves(app))];
+  const open = [btn('holz', [ico('house'), 'Baumhaus'], () => perks(app, !free && lern ? 1 : 0)), btn('rot', [ico('book'), 'Waldbuch'], () => book(app)), btn('lila', [ico('cup'), 'Erfolge'], () => awards(app)), btn('gelb', [ico('vitrine'), 'Vitrine'], () => vitrine(app)), btn('blau', [ico('save'), 'Spielstände'], () => saves(app))];
   const mis = btn('gruen', [ico('mission'), 'Missionen', mispunkte(missionen().d)], () => missionsSeite(app)); mis.classList.add('mis'); open.unshift(mis);
-  if (free || lern) open[1].append(ico('star', 'merk')); if (!p.konto && b.r >= 5 && app.cloud.auto()) open[4].append(ico('star', 'merk'));
+  if (free || lern) open[1].append(ico('star', 'merk')); if (vitrineNeu()) open[4].append(ico('star', 'merk')); if (!p.konto && b.r >= 5 && app.cloud.auto()) open[5].append(ico('star', 'merk'));
   return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns(), btn('grau', ico('gear'), () => settings(app), { 'aria-label': 'Einstellungen', title: 'Einstellungen', className: 'btn grau mini zahn' })),
     app.wipp = h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
     h('.row.wrap.mitte.grosse' + (sv ? '.drei' : ''), sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde\u00a0${sv.S.round}`)], () => app.resume(sv.S, sv.me || 0, sv.cp)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', app.suche && app.suche.an ? 'suche' : 'duo', app.suche && app.suche.an ? ['Zu zweit', h('span.klein', { style: 'font:700 13px Grandstander' }, 'Suche läuft')] : 'Zu zweit', () => app.online())), h('.neben', open)));
@@ -116,6 +117,7 @@ const PAGES = {
     line('h:kroete', 'Zeit zurückdrehen', 'Oma Tick schickt Glibber dorthin zurück, wo sie eben noch waren. Danach sind sie ein paar Sekunden lang sicher vor ihrer Uhr. Am meisten bringt sie dort, wo vor ihr viele Türme stehen: An denen müssen alle noch einmal vorbei.'),
     line('h:schnappi', 'Verschlungen', 'Schnappi schluckt Glibber im Ganzen, mit allem, was in ihnen steckt. Je dicker der Happen, desto länger verdaut sie. Gold gibt es dafür genauso viel.'),
     line('i:chart', 'Schadensanalyse', 'Die drei Balken oben klappen eine Liste auf und wieder zu: Welcher Turm macht wie viel Schaden, in dieser Runde oder im ganzen Spiel? Die Platznummer steht auch am Turm. Bremser und Helfer lohnen sich auch ohne eigenen Schaden.'),
+    line('k:erdbeer', 'Vitrine', 'Hier suchst du dir aus, welcher Kuchen auf der Picknickdecke steht. Neue gibt es für Ränge, Medaillen und Erfolge, einige kosten Goldeicheln. Am Spiel ändern sie nichts, sie sehen nur anders aus. Zu zweit gilt der Kuchen der Person, die den Raum eröffnet hat.'),
     line('i:save', 'Speichern', 'Ein Einzelspiel sichert sich nach jeder Runde und beim Schließen von selbst. Dazu gibt es fünf Speicherplätze: im Spiel über die Pause, im Menü unter „Spielstände“. Auch ein Spiel zu zweit lässt sich dort ablegen und später gemeinsam fortsetzen.'),
     line('i:wolke', 'Cloud-Spielstand', 'Dein Fortschritt und deine Spiele sichern sich von selbst in der Cloud und lassen sich dort nicht löschen. Leg unter „Spielstände“ Name und Passwort fest, dann meldest du dich auf jedem Gerät an und hast überall denselben Stand. Das klappt auch, wenn du zwischendurch ohne Internet spielst.'),
     line('i:duo', 'Mehrere auf einem Gerät', 'Unter „Spielstände“, bei „Mehr“, kann eine zweite Person einen neuen Spielstand beginnen. Der erste bleibt erhalten, gewechselt wird auf derselben Seite.'),

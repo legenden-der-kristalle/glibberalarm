@@ -26,6 +26,14 @@ export class Build {
     const from = this.ix.length; if (g.index) for (let i = 0; i < g.index.count; i++) this.ix.push(base + g.index.getX(i)); else for (let i = 0; i < n; i++) this.ix.push(base + i);
     if (hull) for (let i = from; i < this.ix.length; i++) this.ih.push(this.ix[i]);
   }
+  /** wie add, aber für viele Wiederholungen derselben Form: Die gemittelten Normalen der Kontur merkt sich die Form. o.y: Verlauf von y[0] bis y[1] statt über das Teil */
+  rasch(g, m, col, o = {}) {
+    const pa = g.attributes.position.array, na = g.attributes.normal.array, ha = kante(g), n = pa.length / 3, base = this.p.length / 3, e = m.elements, q = M.copy(m).invert().transpose().elements, { p, nm, hn, c, sw } = this, von = p.length;
+    let y0 = 1e9, y1 = -1e9; for (let i = 0; i < pa.length; i += 3) { const x = pa[i], y = pa[i + 1], z = pa[i + 2], Y = e[1] * x + e[5] * y + e[9] * z + e[13]; p.push(e[0] * x + e[4] * y + e[8] * z + e[12], Y, e[2] * x + e[6] * y + e[10] * z + e[14]); if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    if (o.y) [y0, y1] = o.y; const hull = o.hull === undefined ? 1 : o.hull, dreh = (a, ziel, f) => { for (let i = 0; i < a.length; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2], X = q[0] * x + q[4] * y + q[8] * z, Y = q[1] * x + q[5] * y + q[9] * z, Z = q[2] * x + q[6] * y + q[10] * z, l = f / (Math.sqrt(X * X + Y * Y + Z * Z) || 1); ziel.push(X * l, Y * l, Z * l); } }; dreh(na, nm, 1); dreh(ha, hn, hull);
+    C1.set(col); C2.set(o.top || col); const d = y1 - y0; for (let i = 0; i < n; i++) { const t = d > 0 ? (p[von + i * 3 + 1] - y0) / d : 0; c.push(C1.r + (C2.r - C1.r) * t, C1.g + (C2.g - C1.g) * t, C1.b + (C2.b - C1.b) * t); sw.push(0); }
+    const I = g.index ? g.index.array : null, k = I ? I.length : n; for (let i = 0; i < k; i++) { const v = base + (I ? I[i] : i); this.ix.push(v); if (hull) this.ih.push(v); }
+  }
   geometry() {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(this.nm), 3));
@@ -40,6 +48,14 @@ export class Build {
     const l = kontur ? this.ih : this.ix, s = this.sw, x = []; for (let i = 0; i < l.length; i += 3) if ((s[l[i]] || s[l[i + 1]] || s[l[i + 2]] ? 1 : 0) === wind) x.push(l[i], l[i + 1], l[i + 2]);
     if (!x.length) return null; const h = new T.BufferGeometry(); for (const k in g.attributes) if (!kontur || k !== 'color') h.setAttribute(k, g.attributes[k]); h.setIndex(new T.BufferAttribute(this.p.length / 3 > 65000 ? new Uint32Array(x) : new Uint16Array(x), 1)); return h;
   }
+}
+
+const kanten = new WeakMap();
+/** Normalen, über alle Punkte an derselben Stelle gemittelt: damit die Kontur an harten Kanten nicht aufreißt */
+function kante(g) {
+  let r = kanten.get(g); if (r) return r; const p = g.attributes.position.array, n = g.attributes.normal.array, m = new Map(); r = new Float32Array(n.length); let w = 0; for (let i = 0; i < p.length; i++) w = Math.max(w, Math.abs(p[i])); const f = 400 / (w || 1), I = new Array(p.length / 3);
+  for (let i = 0; i < p.length; i += 3) { const k = (Math.round(p[i] * f) + 512) * 1048576 + (Math.round(p[i + 1] * f) + 512) * 1024 + Math.round(p[i + 2] * f) + 512; let a = m.get(k); if (!a) m.set(k, a = [0, 0, 0]); a[0] += n[i]; a[1] += n[i + 1]; a[2] += n[i + 2]; I[i / 3] = a; }
+  for (let i = 0; i < I.length; i++) { const a = I[i], l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; r[i * 3] = a[0] / l; r[i * 3 + 1] = a[1] / l; r[i * 3 + 2] = a[2] / l; } kanten.set(g, r); return r;
 }
 
 // ---------- Materialien ----------

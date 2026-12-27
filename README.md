@@ -120,11 +120,20 @@ Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` 
 - Er merkt sich nichts Wichtiges außerhalb des Spielstands. Nach dem Laden spielt er weiter, als wäre nichts gewesen.
 - Allein gewinnt er Leicht und Mittel und kommt auf Schwer bis kurz vor Schluss. Wer an Mannschaften oder Werten dreht, prüft das mit `node tests/blech.mjs lang`.
 
+## Vitrine
+
+24 Kuchen für die Picknickdecke, reine Optik. Nichts davon steht im Spielzustand.
+
+- Liste, Bedingungen und Preise: `js/data/vitrine.js`. Neues nur hinten anfügen, zu zweit reisen Kuchen als Nummern. Regeln (freischalten, kaufen, wählen): `js/app/vitrine.js`, Seite im Menü: `js/ui/vitrine.js`.
+- Die Modelle stehen in `js/gfx/kuchen.js`. `backe(b, kuchen, x, y, z, n)` baut den Kuchen mit n von 8 Stücken. `teig` wird angeschnitten und zeigt sein Innenleben, `zier` verschwindet mit dem Stück, auf dem es sitzt, `fest` bleibt.
+- Die Bilder in Menü und Lebensanzeige sind Aufnahmen dieser Modelle: `tests/kuchen.html` zeigt alle (`?n=5` angeschnitten), mit `?blatt` entsteht `img/kuchen.webp` (steht danach in `window.BLATT`).
+- Zu zweit gilt der Kuchen der Person, die den Raum eröffnet hat (`Session.aus`).
+
 ## Neue Fassung veröffentlichen
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

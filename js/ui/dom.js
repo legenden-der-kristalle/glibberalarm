@@ -2,6 +2,7 @@
 import { icoURL, heroURL, heroDa, glibURL, bitURL } from './icons.js';
 import { KATEGORIEN, sortiert } from '../data/towers.js';
 import { audio } from '../app/audio.js';
+import { KUCHEN, KUCHENL } from '../data/vitrine.js';
 /** h('div.klasse#id', {onclick, ...}, Kinder...) */
 export function h(sel, at, ...ch) {
   const m = sel.split(/(?=[.#])/), el = document.createElement(/^[.#]/.test(m[0]) ? 'div' : m[0]);
@@ -19,8 +20,10 @@ export const hero = (k, a = 0, b = 0, es = null, c = '') => img(heroURL(k, a, b,
 export function heroBald(k, a = 0, b = 0, es = null, c = '') { if (heroDa(k, a, b, es)) return hero(k, a, b, es, c); const i = hero(k, 0, 0, null, c); warte.push([i, k, a, b, es]); if (warte.length === 1) requestAnimationFrame(malen); return i; }
 const warte = [];
 function malen() { const t = performance.now(); while (warte.length && performance.now() - t < 5) { const [i, ...a] = warte.shift(); if (i.isConnected) i.src = heroURL(...a); } if (warte.length) requestAnimationFrame(malen); }
+/** Bild eines Kuchens aus dem Blatt img/kuchen.webp, sechs nebeneinander in der Reihenfolge von KUCHEN */
+export const kuchen = (k, c = '') => { const i = Math.max(0, KUCHENL.indexOf(k)); return h('span.ku' + c, { role: 'img', 'aria-label': KUCHEN[KUCHENL[i]].n, style: `background-position:${i % 6 * 20}% ${Math.floor(i / 6) * 100 / (Math.ceil(KUCHENL.length / 6) - 1)}%` }); };
 export const glib = (i, c = '') => img(glibURL(i), 'fig ' + c);
-export const pic = (s, c = '') => { const [t, k] = s.split(':'); if (t === 'h') return hero(k, 0, 0, null, c); if (t === 'g') return glib(+k, c); if (t === 'b') return img(bitURL(k), 'fig ' + c); if (t === 'f') { const [x, y] = k.split('.'); return hero(x, 2, 2, y, c); } return ico(k, c); };
+export const pic = (s, c = '') => { const [t, k] = s.split(':'); if (t === 'h') return hero(k, 0, 0, null, c); if (t === 'g') return glib(+k, c); if (t === 'k') return kuchen(k, c ? '.' + c : ''); if (t === 'b') return img(bitURL(k), 'fig ' + c); if (t === 'f') { const [x, y] = k.split('.'); return hero(x, 2, 2, y, c); } return ico(k, c); };
 /** Turmliste nach Kategorien: je eine Überschrift, darunter die Türme nach Preis, gesperrte zuletzt */
 export const nachArt = (frei, karte) => Object.entries(KATEGORIEN).map(([k, K]) => [h('.katt', ico(K.ico), h('.grow', h('h3', K.n), h('.klein', K.d))), h('.liste', sortiert(k, frei).map(karte))]);
 export const num = n => Math.floor(n).toLocaleString('de-DE');

@@ -10,7 +10,9 @@ import { face } from './deko.js';
 import './deko2.js'; import './deko3.js';
 import { hashStr } from '../sim/math.js';
 import { STILL, MERK } from './merkbild.js';
-import { Build, PROPS, toonMaterial, hullMaterial, mat, cake, TIME } from './props.js';
+import { Build, PROPS, toonMaterial, hullMaterial, mat, TIME } from './props.js';
+import { backe } from './kuchen.js';
+import { START } from '../data/vitrine.js';
 
 const MARGIN = 40, DEEP = 11, CLEAR = 54;
 let BW = 0, BH = 0; // Buchgröße, richtet sich nach Hoch- oder Querformat
@@ -141,9 +143,10 @@ export function buildWorld(key, o = {}) {
   // Picknickdecke und Kuchen
   const P0 = paths(key)[0], ex = P0.xs[P0.xs.length - 1] - CX, ez = P0.ys[P0.ys.length - 1] - CY;
   const bg = new T.PlaneGeometry(92, 92, 10, 10); bg.rotateX(-Math.PI / 2); { const p = bg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 1.2 + 1.3 * Math.sin(p.getX(i) * 0.14) * Math.cos(p.getZ(i) * 0.12)); bg.computeVertexNormals(); } const bl = mesh(bg, new T.MeshLambertMaterial({ map: own(tex(blanketTex())) })); bl.position.set(ex, -DEEP + 0.6, ez); bl.rotation.y = 0.5; fix(bl, 0.5);
-  const ck = new T.Group(); G.add(ck); let ckN = -1, ckG = null;
-  const setCake = f => { const n = f >= 1 ? 8 : f <= 0 ? 0 : Math.max(1, Math.min(7, Math.ceil(f * 8))); if (n === ckN) return false; ckN = n; while (ck.children.length) ck.remove(ck.children[0]); if (ckG) ckG.dispose(); const b = new Build(2); cake(b, ex, -DEEP + 2, ez, n); ckG = b.geometry(); const a = still(new T.Mesh(ckG, tm)); a.castShadow = true; a.receiveShadow = true; ck.add(a); ck.add(still(new T.Mesh(ckG, hm))); return true; };
-  setCake(1);
+  const ck = new T.Group(); G.add(ck); let ckN = '', ckG = null;
+  /** f = Anteil, der vom Kuchen noch da ist, k = welcher Kuchen aus der Vitrine */
+  const setCake = (f, k = START) => { const n = f >= 1 ? 8 : f <= 0 ? 0 : Math.max(1, Math.min(7, Math.ceil(f * 8))); if (n + k === ckN) return false; ckN = n + k; while (ck.children.length) ck.remove(ck.children[0]); if (ckG) ckG.dispose(); const b = new Build(2); backe(b, k, ex, -DEEP + 2, ez, n); ckG = b.geometry(); const a = still(new T.Mesh(ckG, tm)); a.castShadow = true; a.receiveShadow = true; ck.add(a); ck.add(still(new T.Mesh(b.outline(ckG), hm))); return true; };
+  setCake(1, o.kuchen);
 
   // Kulissen am hinteren Buchrand: erst der Himmel, davor drei Hügelreihen. Breiter als das Buch, damit oben kein Tisch zu sehen ist
   if (!o.noBack) {

@@ -34,7 +34,7 @@ export function kaufe(p, id) { const c = preis(p, id); if (!c || p.acorns < c) r
 /** Kuchen auf die Decke stellen, Skin an- oder ausziehen */
 export function waehle(p, id, an = 1) { const k = id.slice(2); if (an && !hat(p, id)) return false; if (!istSkin(id)) p.ku = k; else if (an) p.sk[k] = 1; else delete p.sk[k]; return true; }
 /** Was ist seit dem letzten Mal dazugekommen? erst: Der Spielstand sieht die Vitrine zum ersten Mal, dann genügt eine gemeinsame Meldung. Schon Gekauftes wird nur still vermerkt */
-export function neues(p) { const erst = !p.frei, l = []; if (erst) p.frei = {}; for (const id of ALLE) if (!p.frei[id] && verdient(p, id)) { p.frei[id] = 1; if (!p.kauf[id] && id !== 'k.' + START) l.push(id); } return { erst, l }; }
+export function neues(p, welche = ALLE) { const erst = !p.frei, l = []; if (erst) p.frei = {}; for (const id of welche) if (!p.frei[id] && verdient(p, id)) { p.frei[id] = 1; if (!p.kauf[id] && id !== 'k.' + START) l.push(id); } return { erst, l }; }
 
 /** Fortschritt prüfen: Unsinn fliegt heraus. Kennungen, die diese Fassung nicht kennt, bleiben, sie können aus einer neueren stammen */
 export function fixVitrine(p) {
