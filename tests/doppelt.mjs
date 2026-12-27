@@ -69,5 +69,17 @@ for (let k = 0; k < alle.length; k += 24) {
   z.step([{ k: 'ready', p: 0, v: 1 }]); for (let i = 0; i < 1100 && z.S.phase === 'run'; i++) { const ab = i % 200 === 60 ? z.S.tw.filter(t => !TOWERS[t.t].hidden).map(t => ({ k: 'abil', p: 0, id: t.id })) : null; z.step(ab); z.ev.length = 0; takt++; most = Math.max(most, z.S.sh.length + z.S.tr.length); if (i === 400) { const s = z.serialize(); if (/null,|NaN/.test(s) && /NaN/.test(s)) err('NaN im Stand', k); const h = z.hash(), q = new Sim(JSON.parse(s)); if (q.hash() !== h) err('Laden im Kampf', k); z = q; } }
   for (const p of [...z.S.sh, ...z.S.tr, ...z.S.en]) if (!Number.isFinite(p.x + p.y)) { err('Ort', k, JSON.stringify(p).slice(0, 160)); break; } for (const t of z.S.tw) if (!Number.isFinite(t.pops) || t.pops < 0) err('Schaden', t.t, t.es, t.es2, t.pops); n++; spiele++;
 }
-const ms = (performance.now() - t0) / takt; console.log(`${n} Prüfungen, ${paare} Doppelmischungen, ${spiele} Kämpfe, höchstens ${most} Geschosse, ${ms.toFixed(2)} ms je Takt mit 24 Türmen, längster Name „${lang}“ (${lang.length}), ${bad} Fehler`);
+const ms = (performance.now() - t0) / takt;
+
+// 5. Ausbauen mitten im Kampf: Neue Angriffe schieben sich vor die der Zutat, was sich ein Angriff gemerkt hat, darf keinen anderen treffen
+let stufen = 0; const merkt = ESS_ORDER.filter(x => towerStats('igel', 0, 0, x, 4).atk.some(q => ['strahl', 'back', 'happs', 'brenn', 'garde'].includes(q.k)));
+ok(merkt.length === 5, 'Zutaten mit Gedächtnis', merkt.join()); const paar = BUYABLE.flatMap(c => [...ESS_ORDER.map(x => [c, x, '']), ...merkt.flatMap(x => merkt.filter(y => y !== x).map(y => [c, x, y]))]);
+for (const seite of ['a', 'b']) for (let k = 0; k < paar.length; k += 17) {
+  const S = newGame({ map: ['garten', 'teich', 'bahn'][k % 3], diff: 'leicht', seed: 5 + k, players: [{ name: 'P' }] }), z = new Sim(S), W = z.paths[0]; S.round = 45 + k % 20; S.lives = S.maxLives = 1e9; S.pl[0].gold = 1e9;
+  const l = paar.slice(k, k + 17).map(([c, x, y], i) => { const at = Math.floor(W.xs.length * (0.05 + 0.6 * i / 17)), t = z.addTower(c, 0, Math.round(W.xs[at]) + (i % 2 ? 46 : -46), Math.round(W.ys[at]) + 30, 1000); t.es = x; t.el = 4; if (y) { t.es2 = y; t.el2 = 4; } return t; }); z.recalc();
+  z.step([{ k: 'ready', p: 0, v: 1 }]); try { for (let i = 0; i < 700 && S.phase === 'run'; i++) { const vor = l.map(t => t[seite]); z.step(i > 90 && i % 110 === 0 ? l.map(t => ({ k: 'up', p: 0, id: t.id, path: seite === 'b' ? 1 : 0 })) : null); z.ev.length = 0; stufen += l.filter((t, j) => t[seite] > vor[j]).length; } } catch (e) { err('Ausbau im Kampf', seite, l.map(t => t.t + '+' + mixOf(t)).join(' '), e.message); }
+  if (l.some(t => !Number.isFinite(t.pops))) err('Schaden nach Ausbau', k); n++;
+}
+ok(stufen > paar.length * 7, 'zu wenige Stufen', stufen);
+console.log(`${n} Prüfungen, ${paare} Doppelmischungen, ${spiele} Kämpfe, ${stufen} Ausbauten im Kampf, höchstens ${most} Geschosse, ${ms.toFixed(2)} ms je Takt mit 24 Türmen, längster Name „${lang}“ (${lang.length}), ${bad} Fehler`);
 process.exit(bad ? 1 : 0);

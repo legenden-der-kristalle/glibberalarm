@@ -650,7 +650,7 @@ export class View {
   }
   /** Backmaus: Der Muffin auf dem Blech geht auf, solange sie wartet. Dampft er, ist er so groß wie möglich */
   ofenDraw(t, s, v, S, a, g) {
-    const F = this, i = s.atk.findIndex(q => q.k === 'back'), A = s.atk[i], T0 = t.fk[i]; if (!A || T0 === undefined || t.a >= 4) return; const q = clamp((S.time + a - T0 - A.rate - 6) / A.auf, 0, 1); if (q < 0.04) return;
+    const F = this, i = s.atk.findIndex(q => q.k === 'back'), A = s.atk[i], T0 = t.fk['back' + i]; if (!A || T0 === undefined || t.a >= 4) return; const q = clamp((S.time + a - T0 - A.rate - 6) / A.auf, 0, 1); if (q < 0.04) return;
     const up = F.stage.up, x = v.x + v.turn * 49 * HS, y = v.y + up.z * 58 * HS + 3, h = v.h + TOWERS.maus.r * 0.38 + up.y * 58 * HS, k = 0.75 + q * 0.75, w = q >= 1 ? sin(F.now * 9) * 0.05 : 0, o = F.shotImg(A.spr, 0); if (o) F.over.put(o, x - CX, h + 6 + q * 5, y - CY, k * (1 + w), k * (1 - w), v.turn < 0 ? -1 : 1, 0, 1, 0);
     if (q >= 1 && rnd() < g * 1.8) F.anim('rauch', x + (rnd() - 0.5) * 8, y, h + 28, 0.32, { vh: 34, fps: 9 });
   }
@@ -684,7 +684,7 @@ export class View {
       const s = sim.st.get(t.id), v = F.tv.get(t.id); if (!s || !v) continue;
       if (s.netz) F.kabelDraw(sim, t, s, v, g, sp);
       if (S.phase === 'run' && s.atk.some(q => q.k === 'lupe')) F.lupeDraw(t, s, S);
-      if (S.phase === 'run') for (let i = 0; i < s.atk.length; i++) if (s.atk[i].k === 'strahl' && t.fk[i]) F.strahlDraw(t, s, s.atk[i], t.fk[i], v, S, a, g, sp);
+      if (S.phase === 'run') for (let i = 0; i < s.atk.length; i++) if (s.atk[i].k === 'strahl' && t.fk['strahl' + i]) F.strahlDraw(t, s, s.atk[i], t.fk['strahl' + i], v, S, a, g, sp);
     }
   }
   /** Der Strahl hinkt außen nach wie bei einem echten Gartenschlauch, helle Schlieren laufen nach außen, am Ende platscht es */
@@ -751,7 +751,7 @@ export class View {
     for (const t of S.tw) {
       const s = sim.st.get(t.id), v = F.tv.get(t.id); if (!s || !v) continue;
       if (S.phase === 'run' && t.sn <= S.time) s.atk.forEach((A, idx) => {
-        const K = A.k === 'brenn' && t.fk[idx]; if (!K) return;
+        const K = A.k === 'brenn' && t.fk['brenn' + idx]; if (!K) return;
         for (let i = 0; i < K.length && i < A.n; i++) {
           const w = K[i][0] && F.ev.get(K[i][0]); if (!w || w.seen !== F.tick || hypot(w.X - v.x, w.Y - v.y) > (A.rng || s.range) + 70) continue;
           v.gl = F.now + 0.1; if (!i && abs(w.X - v.x) > 9) v.dir = w.X > v.x ? 1 : -1;

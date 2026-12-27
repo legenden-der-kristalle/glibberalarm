@@ -472,7 +472,7 @@ export class Sim {
       this.emit('bonus', i, b);
     });
     for (const t of S.tw) {
-      const s = this.st.get(t.id); t.wg = 0; t.fk = {}; // wer noch unterwegs war, ist wieder daheim
+      const s = this.st.get(t.id); t.wg = 0; t.fk = {}; // wer noch unterwegs war, ist wieder daheim. fk = Gedächtnis je Angriff (Art + Platz): Beim Ausbauen mitten in der Runde rutschen die Plätze, die Art gehört deshalb zum Schlüssel
       if (s.farm) { const left = s.farm.n - t.fm; if (left > 0) { this.emit('gold', t.x, t.y, this.verdient(t, left * s.farm.g), t.p); t.fm = s.farm.n; } }
       if (s.bonus) this.emit('gold', t.x, t.y - 20, this.verdient(t, s.bonus), t.p);
     }
@@ -906,7 +906,7 @@ export class Sim {
       }
       case 'strahl': { // Wasserstrahl, der sich im Kreis dreht: t.fk = [Winkel, zuletzt]. Jede Umdrehung trifft jeden einmal
         const voll = s.ab === 'vollepulle' && t.fin > T, R = voll ? 1500 : rng; if (!this.find(x, y, R, s.camo, 0, a)) return false;
-        const F = t.fk[idx] || (t.fk[idx] = [0, 0]), n = voll ? Math.max(3, a.n) : a.n, w = TAU * 3 / a.um * (voll ? 1.6 : 1), l = [];
+        const F = t.fk['strahl' + idx] || (t.fk['strahl' + idx] = [0, 0]), n = voll ? Math.max(3, a.n) : a.n, w = TAU * 3 / a.um * (voll ? 1.6 : 1), l = [];
         for (let i = 0; i < n; i++) {
           const b = F[0] + TAU * i / n, ax = dcos(b), ay = dsin(b), bx = dcos(b + w), by = dsin(b + w); let k = 0;
           this.around(x, y, R, e => { const dx = e.x - x, dy = e.y - y; if (ax * dy - ay * dx >= 0 && bx * dy - by * dx < 0 && ax * dx + ay * dy > 0 && (!(e.f & CAMO) || s.camo)) { l.push(e); k++; } return k >= a.max; });
@@ -943,7 +943,7 @@ export class Sim {
       case 'garde': return this.garde(t, s, a, idx);
       case 'back': { // t.fk = wann das letzte Blech aus dem Ofen kam. Wer warten kann, bekommt Riesenmuffins
         const e = this.find(x, y, rng, s.camo, t.tm, a); if (!e) return false; this.aim(t, x, y, e, a.spd);
-        const vor = t.fk[idx], g = vor === undefined ? 1 : Math.min(1, Math.max(0, T - vor - a.rate - 6) / a.auf); t.fk[idx] = T;
+        const vor = t.fk['back' + idx], g = vor === undefined ? 1 : Math.min(1, Math.max(0, T - vor - a.rate - 6) / a.auf); t.fk['back' + idx] = T;
         for (let i = 0; i < a.n; i++) {
           const an = (i - (a.n - 1) / 2) * a.spread, c = dcos(an), q = dsin(an), u = this.mk(t, s, a, x + t.ax * 12, y + t.ay * 12, (t.ax * c - t.ay * q) * a.spd, (t.ax * q + t.ay * c) * a.spd, rng);
           u.g = g; u.dmg = a.dmg * (1 + 2 * g); u.r *= 1 + 0.4 * g; u.sp *= 1 + 0.4 * g; u.sm = Math.round(u.sm * (1 + g));
@@ -974,7 +974,7 @@ export class Sim {
       }
       case 'lupe': this.around(x, y, rng, e => { this.bremse(e, ENEMIES[e.t].boss ? a.bs : a.sl, T + 14, t.id, 0); return false; }); return true;
       case 'happs': { // t.fk = je Maul: wann es wieder Hunger hat
-        const F = t.fk[idx] || (t.fk[idx] = []), v = (S.wir > T ? 1.8 : 1) * (t.bf > T ? t.bm : 1);
+        const F = t.fk['happs' + idx] || (t.fk['happs' + idx] = []), v = (S.wir > T ? 1.8 : 1) * (t.bf > T ? t.bm : 1);
         for (let i = 0; i < a.n; i++) {
           if ((F[i] | 0) > T) continue; const n = this.happs(t, a, x, y, rng, s.camo, i); if (n < 0) break; F[i] = T + Math.max(4, Math.round(a.rate * (1 + n * a.je) / v));
         }
@@ -998,7 +998,7 @@ export class Sim {
         return true;
       }
       case 'brenn': { // Brennglas: t.fk merkt sich je Angriff und Strahl [Ziel, Hitze]
-        const F = t.fk[idx] || (t.fk[idx] = []), used = []; let any = false;
+        const F = t.fk['brenn' + idx] || (t.fk['brenn' + idx] = []), used = []; let any = false;
         for (let i = 0; i < a.n; i++) {
           const f = F[i] || (F[i] = [0, 0]); let e = this.byE.get(f[0]);
           if (e) { const E = ENEMIES[e.t], dx = e.x - x, dy = e.y - y, R = rng + E.r; if (e.dead || dx * dx + dy * dy > R * R || ((e.f & CAMO) && !s.camo) || (E.imm & a.ty) || used.includes(e.id)) e = null; }
@@ -1144,7 +1144,7 @@ export class Sim {
     }
     if (s.ab === 'garten') {
       if (T % 6) return; const e = this.find(W / 2, H / 2, 1300, 1, T % 12 ? 0 : 3, null); if (!e) return; const b = ENEMIES[e.t].boss; this.emit('happs', e.x, e.y, t.id, e.t, 9, b ? 0 : 1);
-      if (b) this.hit(e, 300, ALL, null, t.id, t.p, null, 'happs'); else this.swallow(e, t.id, t.p); this.born.length = 0; return;
+      if (b) this.hit(e, 120, ALL, null, t.id, t.p, null, 'happs'); else this.swallow(e, t.id, t.p); this.born.length = 0; return;
     }
     const a = s.atk[0]; if (a.k !== 'jongl' || T % 3) return;
     const an = (this.S.time % 40) * TAU / 40 * 3;
@@ -1186,7 +1186,7 @@ export class Sim {
   /** Meerschweinchen: Wer fehlt und ausgeruht ist, rückt aus. Alle auf dem Weg schlagen zu; das kostet Kraft, je dicker der Glibber, desto mehr */
   garde(t, s, a, idx) {
     const S = this.S, T = S.time; if (S.phase !== 'run') return false;
-    const key = 'p' + t.id + ':' + idx, F = t.fk[idx] || (t.fk[idx] = []), own = S.tr.filter(q => q.gd && q.o === t.id && q.ix === idx); let l = this.inRange.get(key), hieb = 0;
+    const key = 'p' + t.id + ':' + idx, F = t.fk['garde' + idx] || (t.fk['garde' + idx] = []), own = S.tr.filter(q => q.gd && q.o === t.id && q.ix === idx); let l = this.inRange.get(key), hieb = 0;
     if (!l) { l = []; for (const [pi, d, q] of this.spotsInRange(t, a.rng || s.range)) { const z = l.find(o => o[0] === pi); if (!z) l.push([pi, d, q]); else if (q < z[2]) { z[1] = d; z[2] = q; } } l.sort((x, y) => x[2] - y[2] || x[0] - y[0]); this.inRange.set(key, l); }
     if (!l.length) return false;
     for (let i = 0; i < a.n; i++) {

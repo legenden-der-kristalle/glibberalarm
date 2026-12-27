@@ -95,7 +95,7 @@ export const ESS = {
   kroete: { pre: 'Zeit', suf: 'kröte', t: 'Rückwärtsgang', d: 'Treffer drehen manchmal die Zeit zurück: Glibber sind plötzlich wieder dort, wo sie vorhin waren.',
     f: (s, l) => { if (!addFx(s, { zur: 0.06 + 0.05 * l, zurS: 45 + 20 * l, zurB: 6 + 4 * l }) || s.sup) s.atk.push({ k: 'uhr', rate: L(l, 170, 150, 130, 110), dmg: L(l, 1, 3, 8, 16), ty: ALL, r: 62 + 6 * l, max: 6 + 4 * l, spr: 'uhr', fx: { zur: 1, zurS: 60 + 15 * l, zurB: 12 }, rng: 150, es: 1 }); } },
   schnappi: { pre: 'Happs', suf: 'blüte', t: 'Hungrige Wurzel', d: 'Ein Maul schießt aus dem Boden und verschlingt einen Glibber samt Inhalt. Was zu groß ist, wird gebissen.',
-    f: (s, l) => { s.atk.push({ k: 'happs', rate: L(l, 96, 80, 62, 48), n: l >= 4 ? 2 : 1, lim: L(l, 11, 23, 47, 120), je: 0.02, biss: L(l, 6, 14, 40, 80), ty: ALL, spr: 'happs', rng: Math.max(150, slowRange(s)), es: 1 }); } },
+    f: (s, l) => { s.atk.push({ k: 'happs', rate: L(l, 96, 80, 62, 48), n: l >= 4 ? 2 : 1, lim: L(l, 11, 23, 47, 120), je: 0.02, biss: L(l, 5, 10, 22, 45), ty: ALL, spr: 'happs', rng: Math.max(150, slowRange(s)), es: 1 }); } },
 };
 
 /** Zwei Türme derselben Art: keine neue Kraft, dafür mehr von der eigenen. Die Ausbaustufen beider Wege führt sim.doFuse zusammen */

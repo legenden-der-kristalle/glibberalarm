@@ -473,7 +473,7 @@ export const TOWERS = {
       { n: 'Dickes Kabel', c: 580, d: '4 Schaden bei jedem Schlag.', f: s => { a0(s).dmg = 4; } },
       { n: 'Mehrfachstecker', c: 1000, d: 'Vier statt zwei Leitungen.', f: s => { s.leit = 4; } },
       { n: 'Hochspannung', c: 3700, d: '10 Schaden. Unter der Leitung kommt man kaum noch voran.', f: s => { const a = a0(s); a.dmg = 10; a.fx = { stun: 5 }; } },
-      { n: 'Kraftwerk', c: 11500, d: 'Sechs Leitungen mit je 34 Schaden, gegen Bosse zusätzlich 20.', f: s => { const a = a0(s); s.leit = 6; a.dmg = 34; a.max = 24; a.br = 15; a.fx.boss = 20; } },
+      { n: 'Kraftwerk', c: 11500, d: 'Sechs Leitungen mit je 34 Schaden.', f: s => { const a = a0(s); s.leit = 6; a.dmg = 34; a.max = 24; a.br = 15; } },
     ],
     B: [
       { n: 'Verlängerungskabel', c: 420, d: 'Leitungen zu viel weiter entfernten Türmen.', f: s => { s.range += 50; } },
@@ -530,7 +530,7 @@ export const TOWERS = {
       { n: 'Früh aufgestanden', c: 320, d: 'Flickt nach jeder Runde 2 Stücke und backt schneller.', f: s => { s.heil = 2; a0(s).rate = 32; } },
       { n: 'Duftspur', c: 460, d: 'Mehr Reichweite, erkennt getarnte Glibber.', f: s => { s.range += 30; s.camo = 1; } },
       { n: 'Zuckerguss', c: 2000, d: 'Der Guss klebt und bremst, auch Bosse. Flickt nach jeder Runde 4 Stücke.', f: s => { const a = a0(s); s.heil = 4; a.dmg += 2; a.fx = { ...(a.fx || {}), slow: 0.6, slowT: 90, bossSlow: 0.8 }; } },
-      { n: 'Meisterkonditorin', c: 7200, d: '8 Schaden mehr, flickt nach jeder Runde 7 Stücke. Fähigkeit: Großer Backtag, 25 Kuchenstücke und ein Dutzend heiße Torten von oben.', f: s => { s.heil = 7; a0(s).dmg += 8; s.ab = 'backtag'; } },
+      { n: 'Meisterkonditorin', c: 7200, d: '8 Schaden mehr durch jede Kruste, flickt nach jeder Runde 7 Stücke. Fähigkeit: Großer Backtag, 25 Kuchenstücke und ein Dutzend heiße Torten von oben.', f: s => { s.heil = 7; a0(s).dmg += 8; a0(s).ty = ALL; s.ab = 'backtag'; } },
     ],
   },
   nashorn: {
@@ -541,7 +541,7 @@ export const TOWERS = {
       { n: 'Dickes Horn', c: 480, d: '11 Schaden bei jedem Rempler.', f: s => { a0(s).dmg = 11; } },
       { n: 'Langer Anlauf', c: 820, d: 'Rennt doppelt so weit und schneller.', f: s => { a0(s).weg = 860; a0(s).spd = 15; } },
       { n: 'Donnerhufe', c: 3400, d: '24 Schaden. Unter den Hufen bebt der Boden und trifft alles in der Nähe.', f: s => { const a = a0(s); a.dmg = 24; a.beb = 78; } },
-      { n: 'Naturgewalt', c: 11000, d: '75 Schaden, gegen Bosse zusätzlich 160. Rennt quer über die ganze Karte und rempelt auch auf dem Heimweg.', f: s => { const a = a0(s); a.dmg = 75; a.weg = 1500; a.r = 36; a.retour = 1; a.fx.boss = 160; } },
+      { n: 'Naturgewalt', c: 11000, d: '75 Schaden, gegen Bosse zusätzlich 70. Rennt quer über die ganze Karte und rempelt auch auf dem Heimweg.', f: s => { const a = a0(s); a.dmg = 75; a.weg = 1500; a.r = 36; a.retour = 1; a.fx.boss = 70; } },
     ],
     B: [
       { n: 'Kurze Pause', c: 420, d: 'Trabt schneller heim und rennt gleich wieder los.', f: s => { a0(s).heim = 1; a0(s).rate = 8; } },
@@ -570,18 +570,18 @@ export const TOWERS = {
   schnappi: {
     name: 'Fliegenfalle Schnappi', short: 'Schnappi', cost: 1450, rank: 18, r: 32, kind: 'Feinschmeckerin', col: '#5fae52',
     desc: 'Ihre Wurzeln reichen bis unter den Weg. Plötzlich schießt ein Maul aus dem Boden und verschlingt den dicksten Glibber samt Inhalt. Dann muss sie erst verdauen. Bosse und Krokant sind ihr zu groß, die beißt sie nur.',
-    base: () => ({ range: 170, atk: [{ k: 'happs', rate: 46, n: 1, lim: 47, je: 0.03, biss: 10, ty: ALL, spr: 'happs' }] }),
+    base: () => ({ range: 170, atk: [{ k: 'happs', rate: 46, n: 1, lim: 47, je: 0.03, biss: 6, ty: ALL, spr: 'happs' }] }),
     A: [
-      { n: 'Großes Maul', c: 700, d: 'Verschlingt auch Krokant-Glibber. Bisse machen 24 Schaden.', f: s => { a0(s).lim = 120; a0(s).biss = 24; } },
-      { n: 'Schnelle Verdauung', c: 1100, d: 'Hat doppelt so schnell wieder Hunger.', f: s => { a0(s).rate = 26; a0(s).je = 0.02; } },
-      { n: 'Drei Köpfe', c: 4600, d: 'Drei Mäuler schnappen unabhängig voneinander zu, Bisse machen 50 Schaden.', f: s => { a0(s).n = 3; a0(s).biss = 50; } },
-      { n: 'Königin des Dschungels', c: 13500, d: 'Fünf Mäuler, die sofort wieder hungrig sind. Bisse machen 170 Schaden.', f: s => { const a = a0(s); a.n = 5; a.biss = 170; a.je = 0.008; } },
+      { n: 'Großes Maul', c: 700, d: 'Verschlingt auch Krokant-Glibber. Bisse machen 12 Schaden.', f: s => { a0(s).lim = 120; a0(s).biss = 12; } },
+      { n: 'Schnelle Verdauung', c: 1100, d: 'Hat doppelt so schnell wieder Hunger.', f: s => { a0(s).rate = 23; a0(s).je = 0.018; } },
+      { n: 'Drei Köpfe', c: 4600, d: 'Drei Mäuler schnappen unabhängig voneinander zu, Bisse machen 15 Schaden.', f: s => { a0(s).n = 3; a0(s).biss = 15; a0(s).je = 0.012; } },
+      { n: 'Königin des Dschungels', c: 13500, d: 'Fünf Mäuler, die sofort wieder hungrig sind. Bisse machen 38 Schaden.', f: s => { const a = a0(s); a.n = 5; a.biss = 38; a.rate -= 7; a.je = 0.004; } },
     ],
     B: [
       { n: 'Lange Wurzeln', c: 460, d: 'Viel mehr Reichweite.', f: s => { s.range += 40; } },
       { n: 'Fühlhaare', c: 560, d: 'Spürt getarnte Glibber und schnappt schneller zu.', f: s => { s.camo = 1; a0(s).rate -= 6; } },
-      { n: 'Verdauungssaft', c: 2900, d: 'Beim Schnappen spritzt ätzender Saft: 10 Schaden ringsum, und es brennt noch lange nach.', f: s => { a0(s).saft = { r: 72, max: 26, dmg: 10, fx: { dot: 4, dotE: 15, dotT: 120 } }; } },
-      { n: 'Wilder Garten', c: 9000, d: 'Der Saft macht 30 Schaden. Fähigkeit: 6 Sekunden lang schießen überall auf dem Weg Mäuler aus dem Boden.', f: s => { const q = a0(s).saft; q.dmg = 30; q.r = 86; q.fx.dot = 10; a0(s).biss += 30; s.ab = 'garten'; } },
+      { n: 'Verdauungssaft', c: 2900, d: 'Beim Schnappen spritzt ätzender Saft: 8 Schaden ringsum, und es brennt noch lange nach.', f: s => { a0(s).saft = { r: 72, max: 26, dmg: 8, fx: { dot: 4, dotE: 15, dotT: 120 } }; } },
+      { n: 'Wilder Garten', c: 9000, d: 'Der Saft macht 20 Schaden. Fähigkeit: 6 Sekunden lang schießen überall auf dem Weg Mäuler aus dem Boden.', f: s => { const q = a0(s).saft; q.dmg = 20; q.r = 86; q.fx.dot = 8; a0(s).biss += 10; s.ab = 'garten'; } },
     ],
   },
   // Von anderen Türmen erzeugt, nicht kaufbar
@@ -638,7 +638,7 @@ export const ABILITIES = {
   backtag: { name: 'Großer Backtag', cd: 1800, d: 'Flickt den Kuchen um 25 Stücke. Zwölf heiße Torten fallen vom Himmel, je 150 Schaden.' },
   stampede: { name: 'Stampede', cd: 1500, d: 'Acht Nashörner donnern quer über die Karte, je 140 Schaden.' },
   nochmal: { name: 'Zeitschleife', cd: 2700, d: 'Alle anderen Fähigkeiten auf deiner Seite sind sofort wieder bereit, nur Waldfeste nicht. Alle Glibber springen drei Sekunden zurück.' },
-  garten: { name: 'Wilder Garten', cd: 1650, d: 'Dreißig Mäuler verschlingen, was ihnen vor die Zähne kommt. Bosse beißen sie mit je 300 Schaden.' },
+  garten: { name: 'Wilder Garten', cd: 1650, d: 'Dreißig Mäuler verschlingen, was ihnen vor die Zähne kommt. Bosse beißen sie mit je 120 Schaden.' },
   mond: { name: 'Mondfinsternis', cd: 2700, d: 'Löscht kleine Glibber aus, 4000 Schaden an Bossen.' },
 };
 export const TARGET_MODES = ['erster', 'letzter', 'nächster', 'stärkster'];
