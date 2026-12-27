@@ -1,7 +1,7 @@
 // Lange Runden zu zweit: Schübe, Gold, Speichern mittendrin, eine Person geht, alte Spielstände. node tests/koop.mjs [saat]
 import { Sim, newGame, COOP_SHARE, KOOP_GOLD } from '../js/sim/sim.js';
 import { Bot } from '../js/app/bot.js';
-import { roundDef, langDef, langGold, roundTotal, waves } from '../js/data/rounds.js';
+import { roundDef, langDef, langGold, roundTotal, waves, mehr, ROUNDS } from '../js/data/rounds.js';
 import { TOWERS } from '../js/data/towers.js';
 import { ENEMIES, CAMO } from '../js/data/enemies.js';
 const saat = +process.argv[2] || 1; let n = 0, f = 0; const ok = (b, ...t) => { n++; if (!b) { f++; console.log('FEHLER', ...t); } };
@@ -13,10 +13,11 @@ for (let r = 1; r <= 160; r++) {
   const k = roundDef(r), l = langDef(r), w = waves(l), ende = i => Math.max(...l.filter(g => g.w === i).map(g => g.at + (g.n - 1) * g.gap)), start = i => Math.min(...l.filter(g => g.w === i).map(g => g.at)), z = l.filter(g => g.w === w);
   ok(w >= 1 && w <= 4 && (w > 1 || k.every(g => ENEMIES[g.t].boss)), 'Zahl der Schübe', r, w);
   ok(l.every((g, i) => Number.isInteger(g.n) && g.n > 0 && Number.isFinite(g.at) && g.at >= 0 && (!i || g.w >= l[i - 1].w)), 'Gruppen', r);
-  ok(summe(z) === summe(k) && z.length === k.length && z.every((g, i) => g.f === k[i].f && g.n === k[i].n), 'Der letzte Schub ist die ganze Runde', r);
+  ok(z.length === k.length && z.every((g, i) => g.f === k[i].f && g.t === k[i].t && g.gap <= k[i].gap && (k[i].n < 3 ? g.n === k[i].n : Math.abs(g.n - k[i].n * mehr(r)) <= 0.5)), 'Der letzte Schub ist mindestens die ganze Runde', r);
+  ok(mehr(r) === 1 ? r <= 15 || r > ROUNDS.length : mehr(r) > 1 && mehr(r) <= 1.4 && mehr(r) >= mehr(r - 1), 'Zuwachs', r, mehr(r));
   for (let i = 2; i <= w; i++) ok(start(i) - ende(i - 1) === 150, 'Pause', r, i, start(i) - ende(i - 1));
   ok(l.every(g => g.w === w || !(g.f & CAMO)), 'Getarnte vor dem letzten Schub', r);
-  const b = q => q.reduce((s, g) => s + (ENEMIES[g.t].boss ? g.n : 0), 0); ok(b(l) <= b(k) * 2, 'zu viele Bosse', r, b(k), b(l));
+  const b = q => q.reduce((s, g) => s + (ENEMIES[g.t].boss ? g.n : 0), 0); ok(b(l) <= b(k) * 2 * mehr(r), 'zu viele Bosse', r, b(k), b(l));
   const gold = langGold(r) * summe(l) / roundTotal(r); ok(Math.abs(gold - 1.1) < 1e-9, 'Gold', r, gold);
   ok(JSON.stringify(roundDef(r)) === JSON.stringify(k) && k.every(g => g.w === undefined), 'Die kurze Runde bleibt, wie sie ist', r);
 }

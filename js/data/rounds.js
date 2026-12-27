@@ -142,12 +142,13 @@ export function roundTotal(r) { return layers(roundDef(r)); }
 
 // ---------- Zu zweit: dieselbe Runde in mehreren Schüben ----------
 const TEILE = [[0.5, 1], [0.65, 0.8, 1], [0.6, 0.7, 0.8, 1]], BOSSE = 0.3, PAUSE = 150; // Größe der Schübe (der letzte ist die ganze Runde), Anteil der Bosse vor dem letzten Schub, Atempause in Ticks
-/** lange Runde: Liste wie bei roundDef, dazu w = Schub (ab 1). Bosse kommen fast alle und Getarnte ausschließlich im letzten Schub, davon gibt es also nicht mehr als allein */
+/** lange Runde: Liste wie bei roundDef, dazu w = Schub (ab 1). Bosse kommen fast alle und Getarnte ausschließlich im letzten Schub. Weil es zu zweit doppeltes Gold gibt, wächst dieser Schub von Runde 16 bis 40 auf bis zu 1,4-mal so viele Glibber an und kommt dichter; einzelne Bosse bleiben einzeln. Das Freispiel wächst von selbst schnell genug */
+export const mehr = r => r > ROUNDS.length ? 1 : 1 + 0.4 * Math.min(1, Math.max(0, r - 15) / 25);
 export function langDef(r) {
-  const base = roundDef(r), out = [], teile = TEILE[r > 10 ? 2 : r > 3 ? 1 : 0]; let start = 0, w = 0;
+  const base = roundDef(r), out = [], m = mehr(r), teile = TEILE[r > 10 ? 2 : r > 3 ? 1 : 0]; let start = 0, w = 0;
   teile.forEach((q, k) => {
     const last = k === teile.length - 1, l = [];
-    base.forEach((g, i) => { const n = last ? g.n : ENEMIES[g.t].boss ? Math.floor(g.n * BOSSE) : Math.max(1, Math.round(g.n * q)); if (n) l.push({ ...g, n, f: last ? g.f : g.f & ~CAMO, at: (last ? g : base[(i + k) % base.length]).at }); }); // andere Reihenfolge in jedem Schub
+    base.forEach((g, i) => { const n = last ? (g.n > 2 ? Math.round(g.n * m) : g.n) : ENEMIES[g.t].boss ? Math.floor(g.n * BOSSE) : Math.max(1, Math.round(g.n * q)); if (n) l.push({ ...g, n, gap: last ? Math.max(1, Math.round(g.gap / (m * m))) : g.gap, f: last ? g.f : g.f & ~CAMO, at: (last ? g : base[(i + k) % base.length]).at }); }); // andere Reihenfolge in jedem Schub
     if (!l.length) return; w++; let end = 0; const los = Math.min(...l.map(g => g.at)); for (const g of l) { g.w = w; g.at += start - los; end = Math.max(end, g.at + (g.n - 1) * g.gap); } out.push(...l); start = end + PAUSE;
   });
   return out;
@@ -157,8 +158,8 @@ export const waves = def => (def[def.length - 1].w || 1);
 export const langGold = r => LOHN * roundTotal(r) / layers(langDef(r));
 const LOHN = 1.1;
 
-/** Die Schwierigkeit zieht erst nach dem Anfang an: Zahl der Runden seit Runde 15, höchstens 85, zu zweit etwas steiler. Je Runde werden Glibber um eile schneller und Bosse um boss zäher */
-export const druck = (r, lang) => Math.max(0, Math.min(r, 100) - 15) * (lang ? 1.35 : 1);
+/** Die Schwierigkeit zieht erst nach dem Anfang an: Zahl der Runden seit Runde 15, höchstens 85, zu zweit deutlich steiler. Je Runde werden Glibber um eile schneller und Bosse um boss zäher */
+export const druck = (r, lang) => Math.max(0, Math.min(r, 100) - 15) * (lang ? 2.4 : 1);
 
 export const DIFFS = {
   leicht: { name: 'Leicht', lives: 175, gold: 650, boss: 0.003, eile: 0.0015, cost: 0.87, speed: 0.94, end: 50, xp: 1, medal: 'Bronze', col: '#7ed957', acorns: 1, d: '50 Runden · 175 Leben · günstige Türme' },
