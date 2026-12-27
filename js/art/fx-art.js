@@ -185,6 +185,7 @@ export const BIT = {
   sahne: g => g.shape(burst(5, 7, 5, 0.2, 9), { fill: '#fff3e0', shade: '#f7a3bc', s: [-2, -2], w: 1.7 }),
   spirale: g => { const p = []; for (let i = 0; i < 26; i++) { const t = i * 0.5, r = 1 + i * 0.52; p.push([cos(t) * r, sin(t) * r]); } g.stroke(p, 5, INK, 0.5, 0.6); g.stroke(p, 2.6, '#ffe9a8', 0.5, 0.6); },
   herz: g => g.shape([[0, 9, 1], [-9, -1], [-6, -8], [0, -4, 1], [6, -8], [9, -1]], { fill: '#e0445a', shade: '#a12d44', s: [-2, -2], w: 2.1 }),
+  schreck: g => { g.shape([[-6.4, -20], [0, -23], [6.4, -20], [3.4, 5, 1], [-3.4, 5, 1]], { fill: '#ff8a3c', shade: '#c94a22', s: [-2, 0], w: 2.4 }); g.shape(ell(0, 14, 5, 4.8), { fill: '#ff8a3c', shade: '#c94a22', s: [-2, 0], w: 2.4 }); },
   sterne: g => star(g, 0, 0, 9, '#ffd34d'),
   tropfen: g => g.shape([[0, -10, 1], [5, 0], [4, 6], [0, 8], [-4, 6], [-5, 0]], { fill: '#f5b52e', shade: '#c97f14', s: [-2, 0], w: 1.8 }),
   wasser: g => g.shape([[0, -9, 1], [5, 0], [4, 5], [0, 7], [-4, 5], [-5, 0]], { fill: '#8fdbe4', shade: '#3f9fc4', s: [-2, 0], w: 1.8 }),

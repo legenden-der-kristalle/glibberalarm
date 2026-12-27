@@ -148,11 +148,17 @@ Auf jeder Karte sitzen drei versteckte Dinge zum Antippen, zusammen 108. Reine Z
 - Beim Tippen gilt: Turm setzen, Turm antippen, erst dann Geheimnis (`js/app/session.js`).
 - Funde stehen als `fund` im Fortschritt, das Album ist ein Reiter im Waldbuch. `tests/geheim.mjs` prüft Tafel, Lage und Zählung.
 
+## Lebendige Türme
+
+- Jubel nach der Runde (größer nach einem Boss), Schreck beim verlorenen Kuchen, Gähnen in langen Baupausen: `js/gfx/laune.js`. Es gibt dafür keine eigenen Figurenbilder, nur Hüpfen, Neigen, Stauchen, geschlossene Lider und kleine Zeichen. Bei reduzierter Bewegung im System fallen Hüpfer und Zittern weg.
+- Sprechblasen: Texte in `js/data/plausch.js` (eigene Gespräche je Turmpaar, drei Sprüche je Turm), Ablauf und Platz in `js/app/plausch.js`. Höchstens ein Gespräch gleichzeitig, frühestens alle 30 Sekunden, nur in der Bauphase und nie über Knöpfen. Ein neuer Turm braucht drei Sprüche und mindestens zwei Gespräche, `tests/plausch.mjs` merkt, wenn etwas fehlt.
+- Alles läuft nur in Bildern, die ohnehin gezeichnet werden, und steht nicht im Spielzustand.
+
 ## Neue Fassung veröffentlichen
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Launen und Gespräche der Türme (`tests/plausch.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

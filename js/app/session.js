@@ -20,6 +20,7 @@ import { PCOL } from '../gfx/view.js';
 import { geheimAt, geheimTipp, GEHEIM_DAUER } from '../gfx/geheim.js';
 import { toField } from '../gfx/blick.js';
 import { gefunden } from '../data/geheim.js';
+import { Plausch } from './plausch.js';
 import { Mitspieler, blechPlatz } from './mitspieler.js';
 import { aussehen, lies } from './vitrine.js';
 import { vitrineMeldung } from '../ui/vitrine.js';
@@ -54,7 +55,7 @@ export class Session {
     this.sim = new Sim(o.S); const bp = this.link ? -1 : blechPlatz(o.S); this.blech = bp >= 0 && bp !== this.me ? new Mitspieler(this.sim, bp) : null; /* Computer-Mitspieler */ this.tally = new Tally(this.sim, this.me, new Zaehler(this.sim, this.me, l => this.missionen(l))); this.sel = 0; this.pl = null; this.fus = 0; this.kat = ''; this.t = 0; this.hud = 0; this.cp = null; this.over = 0; this.tut = o.tut ? 1 : 0; this.pingM = 0; this.cutT = 0; this.msgs = []; this.sellT = 0; this.nw = 0; this.xp = 0; if (o.cp) this.cp = o.cp;
     { const wer = i => i === this.me ? aussehen(store.p) : this.link ? this.link.aussehen(i) : lies(''); this.aus = o.aus || [wer(0), wer(1)]; this.view.kuchen = this.aus[this.link ? 0 : this.me].ku; this.view.skins = this.aus.map(a => a.sk); } // Aussehen beider Plätze: reine Optik, steht nicht im Spielzustand. Zu zweit gilt der Kuchen der Person, die den Raum eröffnet hat
     this.view.setMap(o.S.map); this.view.dim = 0; this.view.tore = 1; this.view.torA = o.S.phase === 'build' ? 1 : 0; for (const t of o.S.tw) this.view.towerView(t); this.view.gehAn = 1; this.view.gehNeu = [0, 1, 2].map(i => store.p.fund[o.S.map + '.' + i] ? 0 : 1); // Geheimnisse: Jede Person sucht für sich, auch zu zweit
-    this.build(); this.bind(); this.layout(); this.dunkel(); if (!o.S.paused || this.link) this.keep(); this.music(); if (o.S.phase === 'won' || o.S.phase === 'lost') this.finish(o.S.phase === 'won', 1); if (o.S.paused && !this.link) this.cmd({ k: 'pause', v: 0 });
+    this.plausch = new Plausch(this); this.build(); this.bind(); this.layout(); this.dunkel(); if (!o.S.paused || this.link) this.keep(); this.music(); if (o.S.phase === 'won' || o.S.phase === 'lost') this.finish(o.S.phase === 'won', 1); if (o.S.paused && !this.link) this.cmd({ k: 'pause', v: 0 });
   }
   get S() { return this.sim.S; }
   /** trägt der Turm einen Skin? Zu zweit zählt, was die Person anhat, der er gehört */
@@ -74,7 +75,7 @@ export class Session {
     this.view.sel = this.sel; if (this.neuFrei && !this.view.stage.ziel) { this.neuFrei = 0; this.frei(); } const still = this.still; if (this.app.ruhe < 1 || this.view.offen) this.zeig = 4;
     if (!still || this.zeig > 0) { if (this.zeig > 0) this.zeig--; this.view.draw(this.sim, this.drv.frac, dt, still ? -1 : S.phase === 'lost' ? 0 : S.speed); }
     const pu = this.puls && this.app.ruhe < 60 && (this.t - this.puls) % 9 < 3; if (pu !== this.pu) { this.pu = pu; this.el.go.classList.toggle('puls', !!pu); } // „Los!“ klopft zweimal und ruht dann: Eine Dauerbewegung hielte das Gerät ständig wach
-    if ((this.hud -= dt) <= 0) { this.hud = 0.12; this.refresh(); }
+    if ((this.hud -= dt) <= 0) { this.hud = 0.12; this.refresh(); } this.plausch.tick(dt);
     this.ana.tick(dt); for (const e of this.emos || []) { const [x, y] = this.view.stage.project(e.x, e.y, 100); e.el.style.left = x - 36 + 'px'; e.el.style.top = y - 60 + 'px'; }
   }
   /** Pause oder Auswertung: Das Bild steht, gezeichnet wird nur nach einer Berührung oder einem Befehl (zeig) */
