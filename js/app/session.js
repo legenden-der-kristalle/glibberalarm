@@ -352,8 +352,8 @@ export class Session {
   /** was die Zutaten bewirken, für die Turmtafel */
   kraft(t) { const s = this.sim.st.get(t.id), v = s && s.vor; return [s && s.nach ? h('p.klein.zut', h('b', 'Macht gerade nach: '), v && v.length ? v.map(k => TOWERS[k].name).join(', ') + '.' : 'niemanden. Stell andere Türme in ihre Nähe.') : null, ...this.zutat(t)]; }
   zutat(t) { return [[t.es, t.el], [t.es2, t.el2]].filter(k => k[0]).map(([k, l]) => h('p.klein.zut', h('b', `${essenz(t.t, k).t}, Stufe ${l}: `), essenz(t.t, k).d)); }
-  /** Goldbeträge in Beschreibungen so zeigen, wie sie in diesem Spiel ausgezahlt werden: zu zweit doppelt */
-  geldText(d) { const m = this.sim.mal(); return m > 1 ? d.replace(/(\d+) Gold/g, (_, n) => num(n * m) + ' Gold') : d; }
+  /** Goldbeträge in Beschreibungen so zeigen, wie sie in diesem Spiel ausgezahlt werden: zu zweit doppelt, bei „4 statt 3 Gold“ beide Zahlen */
+  geldText(d) { const m = this.sim.mal(); return m > 1 ? d.replace(/(?:(\d+) statt )?(\d+) Gold/g, (_, v, n) => (v ? num(v * m) + ' statt ' : '') + num(n * m) + ' Gold') : d; }
   panel() {
     const S = this.S, t = this.sim.byT.get(this.sel); if (!t) return; const T = TOWERS[t.t], own = t.p === this.me, s = this.sim.st.get(t.id), gold = this.mine.gold, st = [0, 1].map(p => { const l = p ? T.B : T.A, i = p ? t.b : t.a, can = this.sim.canUp(t, p), c = can ? this.sim.upCost(t, p) : 0; return { l, i, can, c, arm: gold < c }; });
     const cands = this.fus ? S.tw.filter(u => this.sim.canFuse(t, u)).map(u => u.id + ':' + essLevel(u.a, u.b, u.p !== this.me) + (gold >= this.sim.fuseCost(this.me, essLevel(u.a, u.b, u.p !== this.me), t) ? 1 : 0)).join() : '';
