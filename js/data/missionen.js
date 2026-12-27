@@ -31,6 +31,6 @@ export const GRUPPEN = {
   w: [['run', 'pop', 'san', 'art', 'up'], ['kwi', 'sch', 'sie', 'bau', 'tag'], ['max', 'dop', 'abi', 'kla', 'rx', 'mix', 'bos']],
 };
 /** Türme, die eher helfen als selbst Schaden zu machen: für „Hauptrolle“ ungeeignet */
-export const HELFER = ['baer', 'hase', 'dachs', 'bienen', 'pilz', 'faultier', 'spinne', 'chamaeleon', 'elster'];
+export const HELFER = ['baer', 'hase', 'dachs', 'bienen', 'pilz', 'faultier', 'spinne', 'chamaeleon', 'elster', 'lama', 'kroete'];
 /** Goldeicheln, wenn alle drei geschafft sind */
 export const EICHELN = { d: 1, w: 3 };

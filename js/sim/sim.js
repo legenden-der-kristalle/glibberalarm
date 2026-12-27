@@ -39,7 +39,7 @@ const BLITZ = { blitz: 1, strom: 1 };
 /** Blitztempo: fünffach */
 export const TURBO = 5;
 /** Wirkungen, die mit dem Kräuterbeet länger halten */
-const DAUER = ['slowT', 'freeze', 'frzT', 'schl', 'mdT'];
+const DAUER = ['slowT', 'freeze', 'frzT', 'schl', 'mdT', 'wundT'];
 const pathCache = {};
 export function mapPaths(key) { return pathCache[key] || (pathCache[key] = MAPS[key].paths.map(buildPath)); }
 
@@ -81,6 +81,7 @@ export class Sim {
     for (const t of S.tw) { if (t.es2 === undefined) t.es2 = t.el2 = 0; if (t.fk === undefined) { t.fk = {}; t.wg = 0; } }
     for (const e of S.en) { if (e.wb === undefined) e.wb = e.wz = e.ns = 0; if (e.sl === undefined) { e.sl = e.mu = e.gb = e.gt = 0; e.wk = 2; } }
     for (const t of S.tw) if (t.be === undefined) t.be = 0;
+    for (const e of S.en) if (e.wu === undefined) e.wu = e.wp = e.zr = 0;
     for (const e of S.en) if (e.br === undefined) { e.br = e.su > S.time ? [[0, e.sf, e.su, e.dp ? 2 : e.hn > S.time ? 1 : 0]] : null; if (!e.br) e.su = 0; }
     this.st = new Map();
     this.byE = new Map(); this.byT = new Map();
@@ -153,8 +154,15 @@ export class Sim {
       if (range && s.range < 900 && !s.sup) s.range *= 1 + range;
       while (t.cd.length < s.atk.length) t.cd.push(8);
     }
-    this.leitungen();
+    this.leitungen(); this.uhrwerk();
     this.inRange = new Map();
+  }
+
+  /** Türme, deren Fähigkeiten bei Oma Tick schneller laden: [Turm, Vorsprung je Tick] */
+  uhrwerk() {
+    const S = this.S, m = new Map();
+    for (const t of S.tw) { const s = this.st.get(t.id); if (!s.lade) continue; for (const u of S.tw) if (u !== t && this.st.get(u.id).ab) { const dx = u.x - t.x, dy = u.y - t.y; if (dx * dx + dy * dy <= s.range * s.range) m.set(u, Math.max(m.get(u) || 0, s.lade)); } }
+    this.flott = [...m];
   }
 
   /** Stromleitungen des Zitteraals zu den nächsten Türmen (s.netz). Eine Ladestation macht sie schneller, wenn sie nicht schon besser angefeuert werden */
@@ -468,6 +476,7 @@ export class Sim {
       if (s.farm) { const left = s.farm.n - t.fm; if (left > 0) { this.emit('gold', t.x, t.y, this.verdient(t, left * s.farm.g), t.p); t.fm = s.farm.n; } }
       if (s.bonus) this.emit('gold', t.x, t.y - 20, this.verdient(t, s.bonus), t.p);
     }
+    if (this.D.lives > 1 && S.lives < S.maxLives) { let u = null, h = 0; for (const t of S.tw) { const z = this.st.get(t.id).heil; if (z > h) { h = z; u = t; } } if (u) this.flicken(h, u); }
     S.tr = S.tr.filter(q => q.keep);
     S.sh = [];
     S.haste = 0;
@@ -477,6 +486,9 @@ export class Sim {
     S.phase = 'build';
     if (r >= this.D.end && !S.free) { S.phase = 'won'; this.emit('won'); }
   }
+
+  /** Die Backmaus bringt frische Kuchenstücke, aber nie mehr, als am Anfang da waren */
+  flicken(n, t) { const S = this.S; n = Math.min(S.maxLives - S.lives, n); if (this.D.lives < 2 || n <= 0) return; S.lives += n; this.emit('flick', t.x, t.y, n, t.id); }
 
   spawn() {
     const S = this.S;
@@ -498,15 +510,18 @@ export class Sim {
     const E = ENEMIES[t], S = this.S;
     if (E.key === 'G') f |= CAMO;
     pathAt(this.paths[p], d, tmp);
-    const e = { id: S.nid++, t, hp: this.maxHp(t, f), p, d, x: tmp.x, y: tmp.y, ox: tmp.x, oy: tmp.y, f, org: t, gr: 0, rg: 0, br: null, su: 0, sf: 1, hn: 0, fz: 0, st: 0, ch: 0, trt: 0, co: 0, cp: 0, bt: 0, pd: null, fd: null, rx: 0, tt: 0, wb: 0, wz: 0, ns: 0, sl: 0, mu: 0, wk: 2, gb: 0, gt: 0, ca: 150, dead: 0 };
+    const e = { id: S.nid++, t, hp: this.maxHp(t, f), p, d, x: tmp.x, y: tmp.y, ox: tmp.x, oy: tmp.y, f, org: t, gr: 0, rg: 0, br: null, su: 0, sf: 1, hn: 0, fz: 0, st: 0, ch: 0, trt: 0, co: 0, cp: 0, bt: 0, pd: null, fd: null, rx: 0, tt: 0, wb: 0, wz: 0, ns: 0, sl: 0, mu: 0, wk: 2, gb: 0, gt: 0, wu: 0, wp: 0, zr: 0, ca: 150, dead: 0 };
     S.en.push(e); this.byE.set(e.id, e);
     return e;
   }
 
   total(e) { const E = ENEMIES[e.t]; return E.total - E.hp + e.hp; }
 
+  /** Grundtempo aller Glibber in dieser Runde */
+  grund() { return this.D.speed * (1 + this.D.eile * this.zug) / TPS; }
+
   moveEnemies() {
-    const S = this.S, T = S.time, base = this.D.speed * (1 + this.D.eile * this.zug) / TPS, haste = S.haste > T ? 1.3 : 1, list = S.en;
+    const S = this.S, T = S.time, base = this.grund(), haste = S.haste > T ? 1.3 : 1, list = S.en;
     for (let i = 0, n = list.length; i < n; i++) {
       const e = list[i], E = ENEMIES[e.t];
       e.ox = e.x; e.oy = e.y;
@@ -592,7 +607,7 @@ export class Sim {
   find(x, y, rng, camo, mode, a, aus) {
     const S = this.S, T = S.time, R0 = rng;
     let best = null, bs = -1e15;
-    const ty = a ? a.ty : 0, honey = a && a.dmg === 0, charm = a && a.fx && a.fx.charm, schl = a && a.fx && a.fx.schl;
+    const ty = a ? a.ty : 0, honey = a && a.dmg === 0, charm = a && a.fx && a.fx.charm, schl = a && a.fx && a.fx.schl, zur = a && a.fx && a.fx.zur === 1;
     for (let i = 0; i < S.en.length; i++) {
       const e = S.en[i];
       if (e.dead || ((e.f & CAMO) && !camo) || (aus && aus.includes(e.id))) continue;
@@ -606,6 +621,7 @@ export class Sim {
       if (honey && e.hn > T + 25) s -= 1e9;
       if (charm && (e.ch > T || E.boss)) s -= 1e9;
       if (schl && e.mu > T) s -= 1e9;
+      if (zur && e.zr > T) s -= 1e9;
       if (s > bs) { bs = s; best = e; }
     }
     return best;
@@ -644,7 +660,7 @@ export class Sim {
       const k = this.addEnemy(kids[i], e.p, Math.max(0, Math.min(this.paths[e.p].len - 2, e.d + back)), e.f);
       k.org = (e.f & REGEN) && !E.boss ? e.org : kids[i];
       if (e.br) { k.br = e.br.map(b => b.slice()); k.su = e.su; k.sf = e.sf; k.hn = e.hn; }
-      k.st = e.st; k.ch = e.ch; k.trt = e.trt; k.co = e.co; k.cp = e.cp; k.bt = e.bt; k.rx = e.rx; k.tt = e.tt; k.wb = e.wb; k.wz = e.wz; k.ns = e.ns; k.sl = e.sl; k.mu = e.mu; k.wk = e.wk; k.gr = e.gr;
+      k.st = e.st; k.ch = e.ch; k.trt = e.trt; k.co = e.co; k.cp = e.cp; k.bt = e.bt; k.rx = e.rx; k.tt = e.tt; k.wb = e.wb; k.wz = e.wz; k.ns = e.ns; k.sl = e.sl; k.mu = e.mu; k.wk = e.wk; k.wu = e.wu; k.wp = e.wp; k.zr = e.zr; k.gr = e.gr;
       if (e.pd) k.pd = e.pd.slice(); if (e.fd) k.fd = e.fd.slice();
       this.born.push(k); list.push(k);
     }
@@ -667,6 +683,7 @@ export class Sim {
       if (fx && fx.kk && (e.f & CRUST)) dmg *= 1 + fx.kk;
       if (fx && fx.fest && (e.st > T || e.fz > T || (E.boss && e.su > T))) dmg += fx.fest;
       if (e.bt > T) dmg += 1;
+      if (e.wu > T) dmg *= 1 + e.wp;
       if (e.sl > T) { dmg *= e.wk; e.sl = 0; this.emit('wach', e.x, e.y, e.wk); }
       if (e.fz > T) {
         if (ty === KN || ty === WU) { dmg *= 2; this.react(e, 1, w); }
@@ -736,6 +753,11 @@ export class Sim {
       const sl = fx.schl || (fx.mde && rnd(S) < fx.mde ? fx.mdT : 0);
       if (sl && e.mu <= T) { e.sl = T + sl; e.mu = T + sl + 50; e.wk = fx.wk || 2; } // danach ist er eine Weile munter, sonst käme er nie voran
     }
+    if (fx.wund) { const p = boss ? fx.wundB || fx.wund * 0.5 : fx.wund; if (e.wu <= T || p >= e.wp) { e.wu = Math.max(e.wu, T + fx.wundT); e.wp = p; } } // angespuckt: Es zählt die schlimmste Beleidigung
+    if (fx.zur && e.zr <= T && (fx.zur >= 1 || rnd(S) < fx.zur)) { // in der Zeit zurück. Danach ist er eine Weile sicher, sonst käme er nie an
+      const vor = e.d, n = boss ? fx.zurB || fx.zurS * 0.2 : fx.zurS; e.d = fx.zurA && !boss ? 0 : Math.max(0, e.d - ENEMIES[e.t].speed * this.grund() * n);
+      e.zr = T + (fx.zurA ? 900 : 90 + Math.round(n * 1.4)); this.emit('zurueck', e.x, e.y, e.id, e.p, Math.round(vor), Math.round(e.d));
+    }
     if (fx.bite) e.bt = T + 90;
     if (fx.nass) e.ns = T + fx.nass;
     if (fx.dot) {
@@ -756,7 +778,7 @@ export class Sim {
   // ---------- Türme ----------
   towers() {
     const S = this.S, T = S.time, any = S.en.length > 0, wir = S.wir > T ? 1.8 : 1;
-    const list = S.tw.slice();
+    const list = S.tw.slice(); if (T % 10 === 0) for (const [t, l] of this.flott) if (t.ab > T) t.ab = Math.max(T, t.ab - Math.round(l * 10));
     for (const t of list) {
       if (t.exp && T >= t.exp) { this.emit('gone', t.x, t.y); this.dropTower(t); continue; }
       if (t.sn > T) continue;
@@ -919,6 +941,45 @@ export class Sim {
         return true;
       }
       case 'garde': return this.garde(t, s, a, idx);
+      case 'back': { // t.fk = wann das letzte Blech aus dem Ofen kam. Wer warten kann, bekommt Riesenmuffins
+        const e = this.find(x, y, rng, s.camo, t.tm, a); if (!e) return false; this.aim(t, x, y, e, a.spd);
+        const vor = t.fk[idx], g = vor === undefined ? 1 : Math.min(1, Math.max(0, T - vor - a.rate - 6) / a.auf); t.fk[idx] = T;
+        for (let i = 0; i < a.n; i++) {
+          const an = (i - (a.n - 1) / 2) * a.spread, c = dcos(an), q = dsin(an), u = this.mk(t, s, a, x + t.ax * 12, y + t.ay * 12, (t.ax * c - t.ay * q) * a.spd, (t.ax * q + t.ay * c) * a.spd, rng);
+          u.g = g; u.dmg = a.dmg * (1 + 2 * g); u.r *= 1 + 0.4 * g; u.sp *= 1 + 0.4 * g; u.sm = Math.round(u.sm * (1 + g));
+        }
+        this.emit('shoot', t.id, a.spr, idx, g);
+        return true;
+      }
+      case 'ramm': { // rennt selbst los (eig) oder schickt nur einen Vetter
+        if ((a.eig && t.wg > T) || !this.find(x, y, rng, s.camo, 0, a)) return false; let bs = 0, bu = 0, bv = 0;
+        for (let i = 0; i < 24; i++) {
+          const u = dcos(TAU * i / 24), v = dsin(TAU * i / 24); let n = 0;
+          for (const e of S.en) { const E = ENEMIES[e.t]; if (e.dead || (E.imm & a.ty) || ((e.f & CAMO) && !s.camo)) continue; const l0 = Math.sqrt((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)) / a.spd + 10, dx = e.x + (e.x - e.ox) * l0 - x, dy = e.y + (e.y - e.oy) * l0 - y, k = dx * u + dy * v, q = dx * v - dy * u, R = a.r + E.r * 0.5; if (k > 0 && k < a.weg && q < R && q > -R) n += 1 + Math.min(40, this.total(e)) * 0.2; }
+          if (n > bs) { bs = n; bu = u; bv = v; }
+        }
+        if (!bs) return false; t.ax = bu; t.ay = bv; t.lf = T;
+        const q = this.mk(t, s, a, x, y, bu, bv, rng); Object.assign(q, { l: 1e9, rn: a.weg, v: a.spd, sx: x, sy: y, wt: 9, bz: 0, hb: 0, be: 0, ix: a.eig ? idx : -1, ru: a.rate, bb: a.beb || 0, rk: a.retour || 0, hv: (a.heim ? 9 : 5.5) * (a.flott || 1) });
+        if (a.eig) t.wg = T + 900;
+        this.emit('shoot', t.id, a.spr, idx);
+        return true;
+      }
+      case 'uhr': {
+        const e = this.find(x, y, rng, s.camo, t.tm, a); if (!e) return false; this.aim(t, x, y, e, 9999); const l = [], ex = e.x, ey = e.y;
+        this.around(ex, ey, a.r, o => { if (!(o.f & CAMO) || s.camo) l.push(o); return l.length >= a.max; });
+        this.emit('uhr', ex, ey, a.r, t.id, a.fx.zurA ? 2 : a.fx.zurS > 120 ? 1 : 0);
+        for (const o of l) this.hit(o, a.dmg, a.ty, a.fx, t.id, t.p, null, a.spr);
+        this.emit('shoot', t.id, a.spr, idx);
+        return true;
+      }
+      case 'lupe': this.around(x, y, rng, e => { this.bremse(e, ENEMIES[e.t].boss ? a.bs : a.sl, T + 14, t.id, 0); return false; }); return true;
+      case 'happs': { // t.fk = je Maul: wann es wieder Hunger hat
+        const F = t.fk[idx] || (t.fk[idx] = []), v = (S.wir > T ? 1.8 : 1) * (t.bf > T ? t.bm : 1);
+        for (let i = 0; i < a.n; i++) {
+          if ((F[i] | 0) > T) continue; const n = this.happs(t, a, x, y, rng, s.camo, i); if (n < 0) break; F[i] = T + Math.max(4, Math.round(a.rate * (1 + n * a.je) / v));
+        }
+        return false; // jedes Maul hat seine eigene Uhr
+      }
       case 'web': {
         if (S.phase !== 'run') return false;
         const own = []; for (const q of S.tr) if (q.o === t.id && q.web) own.push(q);
@@ -1081,9 +1142,27 @@ export class Sim {
       for (const p of this.paths) { pathAt(p, p.len * f, tmp); const l = []; this.around(tmp.x, tmp.y, 66, e => { l.push(e); return l.length >= 40; }); for (const e of l) this.hit(e, 30, ALL, { dot: 4, dotE: 15, dotT: 90, fire: 1 }, t.id, t.p, null, 'lupe'); }
       this.born.length = 0; return;
     }
+    if (s.ab === 'garten') {
+      if (T % 6) return; const e = this.find(W / 2, H / 2, 1300, 1, T % 12 ? 0 : 3, null); if (!e) return; const b = ENEMIES[e.t].boss; this.emit('happs', e.x, e.y, t.id, e.t, 9, b ? 0 : 1);
+      if (b) this.hit(e, 300, ALL, null, t.id, t.p, null, 'happs'); else this.swallow(e, t.id, t.p); this.born.length = 0; return;
+    }
     const a = s.atk[0]; if (a.k !== 'jongl' || T % 3) return;
     const an = (this.S.time % 40) * TAU / 40 * 3;
     for (let i = 0; i < 4; i++) this.juggle(t, s, a, x, y, dcos(an + i * TAU / 4), dsin(an + i * TAU / 4), Math.max(a.rng || s.range, 260));
+  }
+
+  /** Ein Maul schnappt zu: Der dickste Glibber, der hineinpasst, verschwindet ganz. Sonst gibt es einen Biss. Rückgabe: wie viel zu verdauen ist, -1 = nichts da */
+  happs(t, a, x, y, rng, camo, i) {
+    let best = null, bs = -1e12, gross = null, gs = -1e12;
+    this.around(x, y, rng, e => {
+      if (((e.f & CAMO) && !camo) || e.d < 20) return false; const n = this.total(e), sc = Math.min(n, 1e5) * 1e4 + e.d - this.paths[e.p].len;
+      if (ENEMIES[e.t].boss || n > a.lim) { if (sc > gs) { gs = sc; gross = e; } } else if (sc > bs) { bs = sc; best = e; } return false;
+    });
+    const e = gross && ENEMIES[gross.t].boss && (i % 2 === 0 || !best) ? gross : best || gross; if (!e) return -1; const ex = e.x, ey = e.y, ganz = e === best, n = ganz ? this.total(e) : 0;
+    this.emit('happs', ex, ey, t.id, e.t, i, ganz ? 1 : 0); t.lf = this.S.time;
+    if (ganz) this.swallow(e, t.id, t.p); else this.hit(e, a.biss, a.ty, a.fx || null, t.id, t.p, null, a.spr);
+    if (a.saft) this.boom(ex, ey, a.saft.r, a.saft.max, a.saft.dmg, ALL, a.saft.fx, t.id, t.p, 'saft');
+    return n;
   }
 
   roll(t, s, a, p, d, x, y) {
@@ -1156,6 +1235,7 @@ export class Sim {
       const q = list[i];
       if (q.roll) { this.rollStep(q); if (q.x0) dead = true; continue; }
       if (q.fl !== undefined) { this.flipp(q); if (q.x0) dead = true; continue; }
+      if (q.rn !== undefined) { this.rennen(q); if (q.x0) dead = true; continue; }
       q.ox = q.x; q.oy = q.y;
       if (q.hm) this.steer(q);
       if (q.bu) this.bogen(q);
@@ -1188,6 +1268,24 @@ export class Sim {
     q.vx = x + ux * c - uy * s - q.x; q.vy = y + uy * c + ux * s - q.y;
     if (q.bz === D >> 1) q.h = [];
     if (q.bz >= D) q.l = 0;
+  }
+
+  /** Nashorn: scharrt kurz, rennt geradeaus (vx, vy = Richtung) und trottet dann heim. Jeden trifft es je Strecke einmal */
+  rennen(q) {
+    q.ox = q.x; q.oy = q.y; if (q.wt > 0) { q.wt--; return; }
+    let v = q.v, tr = 1;
+    if (q.hb) {
+      const dx = q.sx - q.x, dy = q.sy - q.y, l = Math.sqrt(dx * dx + dy * dy); v = q.rk ? q.v * 0.8 : q.hv; tr = q.rk;
+      if (l <= v) { q.x = q.sx; q.y = q.sy; q.x0 = 1; const t = this.byT.get(q.o); if (t && q.ix >= 0) { t.wg = 0; t.cd[q.ix] = q.ru; this.emit('daheim', t.id); } return; }
+      q.vx = dx / l; q.vy = dy / l;
+    } else { q.bz++; v *= Math.min(1, 0.4 + q.bz * 0.1); q.rn -= v; }
+    q.x += q.vx * v; q.y += q.vy * v;
+    if (tr) {
+      const l = []; this.around(q.x, q.y, q.r, e => { if (!((e.f & CAMO) && !q.c) && !q.h.includes(e.id)) l.push(e); return false; });
+      for (const e of l) { q.h.push(e.id); this.emit('ramm', e.x, e.y, q.id, q.bb ? 1 : 0); this.hit(e, q.dmg, q.ty, q.fx, q.o, q.w, q.h, q.spr); }
+      if (q.bb && (q.be += v) >= 88) { q.be = 0; this.boom(q.x, q.y, q.bb, 22, Math.round(q.dmg * 0.4), WU, null, q.o, q.w, 'beben'); }
+    }
+    if (!q.hb && (q.rn <= 0 || (q.bz > 8 && (q.x < 24 || q.x > W - 24 || q.y < 24 || q.y > H - 24) && !q.hd))) { if (q.ix < 0) { q.x0 = 1; if (!q.hd) this.emit('poof', q.x, q.y, 'staub'); return; } q.hb = 1; q.h = []; q.wt = 8; q.sp = 0; }
   }
 
   /** Flipperkugel: von Glibber zu Glibber, danach zurück zum Turm */
@@ -1393,6 +1491,19 @@ export class Sim {
       case 'starkstrom': t.fin = T + 240; break;
       case 'schlaflied': for (const e of list) { if (ENEMIES[e.t].boss) this.bremse(e, 0.5, T + 180, t.id, 0); else { e.sl = T + 180; e.mu = T + 230; e.wk = Math.max(3, this.st.get(t.id).atk[0].fx.wk || 0); } } break;
       case 'schildwall': this.wall(t, 240); break;
+      case 'drama': all(12, ALL, { wund: 1, wundB: 1, wundT: 240 }); break;
+      case 'backtag': {
+        const aus = []; this.flicken(25, t);
+        for (let i = 0; i < 12; i++) { const e = this.find(W / 2, H / 2, 1300, 1, i % 2 ? 0 : 3, null, aus) || (aus.length ? this.find(W / 2, H / 2, 1300, 1, 3, null) : null); if (!e) break; aus.push(e.id); this.emit('drop', 'torte', e.x, e.y, t.id, i); this.boom(e.x, e.y, 78, 30, 150, ALL, { slow: 0.6, slowT: 90, bossSlow: 0.8 }, t.id, p, 'torte'); }
+        break;
+      }
+      case 'stampede': {
+        const s = this.st.get(t.id), a = s.atk.find(z => z.k === 'ramm') || {};
+        for (let i = 0; i < 8; i++) { const q = this.mk(t, s, { k: 'ramm', dmg: 140, ty: ALL, r: 40, spd: 15, spr: 'nashorn', fx: { ...(a.fx || {}), kb: 70, stun: 20, boss: 160 } }, -60 - (i * 5 % 8) * 26, H * (i + 0.5) / 8, 1, 0, 1); Object.assign(q, { l: 1e9, rn: W + 340, v: 15, sx: t.x, sy: t.y, wt: 0, bz: 0, hb: 0, be: 0, ix: -1, ru: 0, bb: 0, rk: 0, hv: 9, hd: 1, c: 1 }); }
+        break;
+      }
+      case 'nochmal': for (const q of S.tw) { const s = this.st.get(q.id); if (q !== t && q.p === p && s.ab && s.ab !== 'beute' && s.ab !== 'nochmal') q.ab = Math.min(q.ab, T); } for (const e of list) this.applyFx(e, { zur: 1, zurS: 90, zurB: 30 }, t.id, p); break;
+      case 'garten': t.fin = T + 180; break;
       case 'sprung': t.fin = T + 96; break;
       case 'brennfleck': t.fin = T + 150; break;
       case 'netzwerk': {

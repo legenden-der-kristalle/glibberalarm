@@ -125,6 +125,25 @@ export const SCHULE = {
     { n: 'Frühsport', ...tempo(5, 'Greift # schneller an.') }, { n: 'Weite Runde', ...weit(4) },
     { n: 'Dickes Fell', d: l => `Hält ${8 * l} % länger durch.`, f: (s, l) => { a0(s).kr = Math.round(a0(s).kr * (1 + 0.08 * l)); } },
     { n: 'Verstärkung', d: () => 'Ein Gardist mehr steht auf dem Weg.', f: s => { a0(s).n += 1; } }],
+  lama: [
+    { n: 'Schnell gekränkt', ...tempo(5, 'Spuckt # schneller.') }, { n: 'Hoch erhobenes Haupt', ...weit(4) },
+    { n: 'Nachtragend', d: l => `Glibber bleiben ${10 * l} % länger angespuckt.`, f: (s, l) => { const o = fx(a0(s)); o.wundT = Math.round(o.wundT * (1 + 0.1 * l)); } },
+    { n: 'Unter der Gürtellinie', d: () => 'Angespuckte nehmen noch einmal 10 % mehr Schaden, Bosse 5 %.', f: s => { const o = fx(a0(s)); o.wundB = (o.wundB || o.wund * 0.5) + 0.05; o.wund += 0.1; } }],
+  maus: [
+    { n: 'Flinke Pfötchen', ...tempo(5, 'Wirft # schneller.') }, { n: 'Langer Löffel', ...weit(4) },
+    { n: 'Frische Hefe', d: l => `Muffins gehen ${12 * l} % schneller auf.`, f: (s, l) => { a0(s).auf = Math.round(a0(s).auf / (1 + 0.12 * l)); } },
+    { n: 'Ein Stück extra', d: () => 'Flickt nach jeder Runde 1 Kuchenstück mehr.', f: s => { s.heil += 1; } }],
+  nashorn: [
+    { n: 'Heiße Sohlen', d: l => `Rennt ${4 * l} % schneller und trabt ${10 * l} % schneller heim.`, f: (s, l) => { const a = a0(s); a.spd *= 1 + 0.04 * l; a.flott = 1 + 0.1 * l; } }, { n: 'Weiter Blick', ...weit(4) }, { n: 'Sturer Kopf', ...boss(8) },
+    { n: 'Breite Schultern', d: () => 'Rempelt auf einem ein Fünftel breiteren Streifen.', f: s => { a0(s).r = Math.round(a0(s).r * 1.2); } }],
+  kroete: [
+    { n: 'Gut geölt', ...tempo(5, 'Dreht # öfter an der Uhr.') }, { n: 'Fernglas', ...weit(4) },
+    { n: 'Weit zurück', d: l => `Glibber springen ${6 * l} % weiter in der Zeit zurück.`, f: (s, l) => { const o = fx(a0(s)); o.zurS = Math.round(o.zurS * (1 + 0.06 * l)); o.zurB = Math.round(o.zurB * (1 + 0.06 * l)); } },
+    { n: 'Lebenserfahrung', d: () => 'Erwischt 6 Glibber mehr auf einmal.', f: s => { a0(s).max += 6; } }],
+  schnappi: [
+    { n: 'Guter Magen', ...tempo(5, 'Verdaut # schneller.') }, { n: 'Tiefe Wurzeln', ...weit(4) },
+    { n: 'Scharfe Zähne', d: l => `Bisse machen ${8 * l} % mehr Schaden.`, f: (s, l) => { a0(s).biss *= 1 + 0.08 * l; } },
+    { n: 'Extraportion', d: () => 'Verschlingt von Anfang an Krokant. Kann sie das schon, verdaut sie ein Zehntel schneller.', f: s => { const a = a0(s); if (a.lim < 120) a.lim = 120; else a.rate /= 1.1; } }],
 };
 
 // Oberstufe je Turm: zwei Lektionen und der Großmeister
@@ -158,6 +177,11 @@ const OBER = {
   faultier: [{ n: 'Noch ein Lied', ...lampe(6) }, { n: 'Ansteckend', d: l => `Jedes Gähnen erwischt ${2 * l} Glibber mehr.`, f: (s, l) => { a0(s).max += 2 * l; } }, { n: 'Bleierne Müdigkeit', d: () => 'Müde Bosse werden noch langsamer.', f: s => { const o = fx(a0(s)); o.bossSlow *= 0.9; } }],
   aal: [{ n: 'Voll aufgeladen', ...lampe(6) }, { n: 'Dicke Kabel', d: l => `Jede Leitung trifft ${2 * l} Glibber mehr.`, f: (s, l) => { a0(s).max += 2 * l; } }, { n: 'Muskelkater', d: () => 'Jeder Schlag lähmt Glibber für einen Moment.', f: s => { const o = fx(a0(s)); o.stun = (o.stun || 0) + 2; } }],
   garde: [{ n: 'Fahnenappell', ...lampe(6) }, { n: 'Kurze Pause', d: l => `Erschöpfte Gardisten sind ${7 * l} % schneller wieder da.`, f: (s, l) => { a0(s).ruh = Math.round(a0(s).ruh / (1 + 0.07 * l)); } }, { n: 'Fester Griff', d: () => 'Jeder Gardist hält einen Glibber mehr fest.', f: s => { a0(s).halt += 1; } }],
+  lama: [{ n: 'Große Bühne', ...lampe(6) }, { n: 'Feuchte Aussprache', d: l => `Spucke spritzt ${5 * l} % weiter.`, f: (s, l) => { a0(s).splash *= 1 + 0.05 * l; } }, { n: 'Volltreffer', d: () => 'Jede Ladung macht 1 Schaden mehr und trifft 5 Glibber mehr.', f: s => { a0(s).dmg += 1; a0(s).smax += 5; } }],
+  maus: [{ n: 'Vorgeheizt', ...lampe(6) }, { n: 'Süße Wucht', ...boss(6) }, { n: 'Volles Blech', d: () => 'Muffins treffen 8 Glibber mehr und machen 1 Schaden mehr.', f: s => { a0(s).smax += 8; a0(s).dmg += 1; } }],
+  nashorn: [{ n: 'Lockruf', ...lampe(6) }, { n: 'Hartes Horn', ...kruste(8) }, { n: 'Nicht zu bremsen', d: () => 'Jeder Rempler macht ein Zehntel mehr Schaden und wirft Glibber weiter zurück.', f: s => { a0(s).dmg *= 1.1; fx(a0(s)).kb += 16; } }],
+  kroete: [{ n: 'Aufgezogen', ...lampe(6) }, { n: 'Großes Zifferblatt', d: l => `Der Zeitkreis ist ${5 * l} % größer.`, f: (s, l) => { a0(s).r *= 1 + 0.05 * l; } }, { n: 'Zeitgefühl', d: () => 'Bosse springen doppelt so weit zurück.', f: s => { fx(a0(s)).zurB *= 2; } }],
+  schnappi: [{ n: 'Guter Dünger', ...lampe(6) }, { n: 'Blumenerde', ...billig(3) }, { n: 'Nachschlag', d: () => 'Verdaut große Brocken um ein Drittel schneller.', f: s => { a0(s).je *= 0.67; } }],
 };
 for (const k in SCHULE) SCHULE[k].push(...OBER[k]);
 

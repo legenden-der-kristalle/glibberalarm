@@ -20,11 +20,11 @@ import { PCOL } from '../gfx/view.js';
 
 const { max, min, hypot, floor } = Math, STEP_MAX = 8;
 const EMO = ['e_gut', 'e_herz', 'e_hilfe', 'e_haha', 'e_wow', 'e_warte'], EMON = ['Gut!', 'Danke!', 'Hilfe!', 'Haha', 'Wow!', 'Warte!'];
-const SHOT_SND = { dorn: 'wurf', splitter: 'wurf', riese: 'wurf', bohrer: 'wurf', honig: 'honig', nuss: 'wurf', feder: 'feder', schnee: 'schnee', magie: 'magie', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', biene: 'summ', stamm: 'stamm', mammut: 'stamm', schaf: 'maeh', dornen: 'graben', feuerstein: 'graben', nagel: 'tacker', daune: 'wurf', ball: 'schluck', spuck: 'honig', licht: 'magie', jongl: 'wurf', gnuss: 'wurf', kugel: 'wurf', schaum: 'honig', sonne: 'magie', feuerstamm: 'stamm', schwarzschaf: 'maeh', mammutschaf: 'maeh', mine: 'graben', bumerang: 'bumerang', eisenbumerang: 'bumerang', netz: 'masche', giftnetz: 'masche', nadel: 'wurf', rollkugel: 'sprungfeder', eisenkugel: 'sprungfeder', riesenkugel: 'stamm', wolke: 'quak', gewitter: 'quak', eiswolke: 'quak', farbe: 'klecks', elster: 'schack', strahl: 'spritz', seife: 'spritz', gaehn: 'gaehn', zett: 'schnarch', saegezett: 'schnarch', strom: 'knister' };
-const ABIL_SND = { raubzug: 'schack', vollepulle: 'platsch', schlaflied: 'schlaflied', starkstrom: 'donner', schildwall: 'trommel' };
-const BOOM_SND = { honig: 'honig', schnee: 'schnee', frost: 'schnee', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', stinki: 'dunst', magie: 'magie', licht: 'magie', spuck: 'platsch', ball: 'platsch', schaum: 'platsch', ei: 'plopp', farbe: 'klecks', stampf: 'faust' };
+const SHOT_SND = { dorn: 'wurf', splitter: 'wurf', riese: 'wurf', bohrer: 'wurf', honig: 'honig', nuss: 'wurf', feder: 'feder', schnee: 'schnee', magie: 'magie', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', biene: 'summ', stamm: 'stamm', mammut: 'stamm', schaf: 'maeh', dornen: 'graben', feuerstein: 'graben', nagel: 'tacker', daune: 'wurf', ball: 'schluck', spuck: 'honig', licht: 'magie', jongl: 'wurf', gnuss: 'wurf', kugel: 'wurf', schaum: 'honig', sonne: 'magie', feuerstamm: 'stamm', schwarzschaf: 'maeh', mammutschaf: 'maeh', mine: 'graben', bumerang: 'bumerang', eisenbumerang: 'bumerang', netz: 'masche', giftnetz: 'masche', nadel: 'wurf', rollkugel: 'sprungfeder', eisenkugel: 'sprungfeder', riesenkugel: 'stamm', wolke: 'quak', gewitter: 'quak', eiswolke: 'quak', farbe: 'klecks', elster: 'schack', strahl: 'spritz', seife: 'spritz', gaehn: 'gaehn', zett: 'schnarch', saegezett: 'schnarch', strom: 'knister', spucke: 'spuck', kaktus: 'spuck', muffin: 'ofen', chilimuffin: 'ofen', torte: 'ofen', nashorn: 'galopp', jungnashorn: 'galopp', uhr: 'ticken' };
+const ABIL_SND = { raubzug: 'schack', vollepulle: 'platsch', schlaflied: 'schlaflied', starkstrom: 'donner', schildwall: 'trommel', drama: 'platsch', stampede: 'herde', nochmal: 'zurueck', garten: 'graben' };
+const BOOM_SND = { honig: 'honig', schnee: 'schnee', frost: 'schnee', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', stinki: 'dunst', magie: 'magie', licht: 'magie', spuck: 'platsch', ball: 'platsch', schaum: 'platsch', ei: 'plopp', farbe: 'klecks', stampf: 'faust', spucke: 'klecks', kaktus: 'klecks', saft: 'platsch', beben: 'faust' };
 /** weiche Trennstellen, damit lange Namen auf schmalen Knöpfen umbrechen */
-const trenn = n => n.replace(/^(Riesen|Mond|Trommel|Dornen|Stachel|Nuss|Über|Stink|Schaf|Honig|Damm|Beute|Kegel|Farb|Brenn|Netz|Raub|Schlaf|Stark|Schild)(?=[a-zäöü])/, '$1\u00AD');
+const trenn = n => n.replace(/^(Riesen|Mond|Trommel|Dornen|Stachel|Nuss|Über|Stink|Schaf|Honig|Damm|Beute|Kegel|Farb|Brenn|Netz|Raub|Schlaf|Stark|Schild|Zeit)(?=[a-zäöü])/, '$1\u00AD');
 export const flagIcons = f => [f & CAMO ? ico('camo') : null, f & REGEN ? ico('regen') : null, f & CRUST ? ico('crust') : null];
 
 /** Takt für das Einzelspiel */
@@ -113,6 +113,9 @@ export class Session {
       case 'raus': case 'heim': audio.play('quiek', e[0] === 'raus' ? 0.9 : 0.5, pan(e[1])); break;
       case 'hieb': audio.play('faust', 0.45, pan(e[1])); break;
       case 'knab': audio.play('schluck', 0.5, pan(e[1])); break;
+      case 'ramm': audio.play('faust', 0.6, pan(e[1])); break;
+      case 'happs': audio.play('schnapp', e[6] ? 0.9 : 0.6, pan(e[1])); break;
+      case 'flick': audio.play('fertig', 0.35, pan(e[1])); break;
       case 'daheim': audio.play('setzen', 0.35); break;
       case 'place': audio.play('setzen'); if (e[2] === me) { this.pend = null; if (this.tut === 1) this.tutor(2); this.busy = this.t + 1; if (e[3] && this.last !== e[1]) { this.last = e[1]; } } break;
       case 'up': audio.play('ausbau', e[2] === me ? 1 : 0.5); if (this.tut === 3 && e[2] === me) this.tutor(4); break;
@@ -327,7 +330,7 @@ export class Session {
     if (this.fus) p.append(this.fuseBody(t));
     else if (!own) p.append(h('.inh', h('p.klein', T.desc), this.kraft(t), this.schule(t)));
     else {
-      const tm = s.air === 1 ? AIR_MODES : s.air ? null : TARGET_MODES, hasT = tm && s.atk.some(a => ['shot', 'hit', 'suck', 'jongl', 'bume', 'flip', 'brenn', 'dieb', 'gaehn'].includes(a.k)) || s.air === 1; const pf = (d, w) => { const b = btn('blau', d > 0 ? '›' : '‹', () => this.target(d), { 'aria-label': w }); return b; };
+      const tm = s.air === 1 ? AIR_MODES : s.air ? null : TARGET_MODES, hasT = tm && s.atk.some(a => ['shot', 'hit', 'suck', 'jongl', 'bume', 'flip', 'brenn', 'dieb', 'gaehn', 'back', 'uhr'].includes(a.k)) || s.air === 1; const pf = (d, w) => { const b = btn('blau', d > 0 ? '›' : '‹', () => this.target(d), { 'aria-label': w }); return b; };
       const inh = h('.inh.wege'); if (hasT) inh.append(h('.ziel', pf(-1, 'voriges Ziel'), h('span', s.air === 1 ? tm[t.tm] : 'Ziel: ' + tm[t.tm]), pf(1, 'nächstes Ziel')));
       st.forEach((u, k) => { const U = u.l[u.i], pips = h('.stf', [0, 1, 2, 3].map(i => h('i' + (i < u.i ? '.an' : '')))); inh.append(h('button.ausb' + (k ? '.b' : '') + (u.can && u.arm ? '.arm' : ''), { disabled: !u.can, onclick: () => this.upgrade(k) }, h('.pf', ico(k ? 'berry' : 'leaf'), pips), h('b', u.can ? U.n : u.i >= 4 ? 'Voll ausgebaut' : 'Weg versperrt'), u.can ? h('.geld', ico('coin'), num(u.c)) : h('span'), h('p', u.can ? this.geldText(U.d) : u.i >= 4 ? u.l[3].n + ' ist erreicht.' : 'Nur ein Weg geht über Stufe 2 hinaus.'))); });
       if (s && s.nach) inh.append(this.kraft(t)[0]); if (t.es) inh.append(...this.zutat(t), h('p.klein.leise.zut', t.es2 ? 'Zwei Zutaten: Mehr passt nicht hinein.' : 'Eine zweite Zutat passt noch hinein.'));

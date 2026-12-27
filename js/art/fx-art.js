@@ -1,6 +1,6 @@
 // Geschosse und Bild-für-Bild gezeichnete Effekte. Maßstab: 1 Einheit = 1 Spielfeld-Einheit, Mitte bei (0,0), Flugrichtung nach rechts.
 import { ell, INK, PAPER, rand } from './ink.js';
-import { star, flame, nut, bee, sheep, bumer, glove, rolle, wetter, lupe, bunt, schwein, elsterflug, stecker } from './heroes.js';
+import { star, flame, nut, bee, sheep, bumer, glove, rolle, wetter, lupe, bunt, schwein, elsterflug, stecker, kaktee, muffin, torte, klappmaul, taschenuhr } from './heroes.js';
 const { cos, sin, abs, PI } = Math, P2 = PI * 2;
 /** gezackter oder lappiger Kranz */
 const burst = (n, R, r, jit, seed, sharp, sq = 1, off = 0) => {
@@ -21,6 +21,7 @@ const cloud = (g, l, f, sh, w) => { for (const [x, y, r] of l) g.shape(ell(x, y,
 const dunst = (g, f, c, d) => { const q = rand(23), n = 7, l = [], z = [8, 14, 17, 16, 12, 7, 3.4][f], R = [3, 11, 17, 21, 26, 30, 33][f]; for (let i = 0; i < n; i++) { const a = i / n * P2 + f * 0.14, m = 0.7 + q() * 0.55; l.push([cos(a) * R, sin(a) * R * 0.72 - f * 1.4, z * m]); } if (f < 4) l.push([0, -f * 1.4, z * 1.1]); cloud(g, l, c, d, 2.7 - f * 0.26); if (f > 1 && f < 5) { const k = f * 0.5; g.stroke([[-9 + k, 4 - f], [-3, -5 - f], [5, 0 - f], [1, 5 - f]], 2.2, d, 0.3, 0.3); } };
 
 // ---------- Geschosse ----------
+const spucke = (g, f, k) => { const w = [0, 2.4, -2.2][f]; g.c.scale(k, k); g.shape([[22, 0], [16, -9 - w * 0.4], [4, -10], [-6, -6 + w], [-24, -7 + w, 1], [-13, -1], [-27, 3 - w, 1], [-10, 5], [2, 10], [15, 8 + w * 0.4]], { fill: '#d9f0a6', shade: '#9cc25e', s: [-3, -4], hi: '#f7ffe0', h: [3, 3], w: 2.5 }); g.shape(ell(8, -3, 4.4, 2.8, -0.3), { fill: '#ffffff', line: 0 }); g.shape(ell(-21, 10 + w, 3.4, 2.6), { fill: '#d9f0a6', w: 1.7 }); };
 const wache = (g, f, gold) => { g.c.translate(-14, 25); g.c.scale(gold ? 0.52 : 0.47, gold ? 0.52 : 0.47); schwein(g, f >> 2, [0, -1, 1, -0.12][f % 4], { gold, panzer: 1, helm: gold ? 2 : 1, lang: gold }); };
 const maeh = (black, helm) => ({ n: 3, w: 62, h: 56, d: (g, f) => { const s = [[1, 1], [1.06, 0.93], [0.94, 1.08]][f]; g.c.rotate([0, 0.16, -0.18][f]); g.c.scale(s[0], s[1]); sheep(g, -3, 2, 0.88, black, helm); } });
 export const SHOT = {
@@ -65,6 +66,13 @@ export const SHOT = {
   elster: { n: 9, w: 88, h: 84, d: (g, f) => { g.c.translate(1, 4); g.c.scale(0.5, 0.5); const s = [1, 0.25, -0.75, 0.25][(f > 4 ? f - 5 : f) % 4]; elsterflug(g, s, 0, f > 4 ? 1 + (f - 5) % 4 % 2 : 0, f === 4); } },
   zett: { n: 2, w: 30, h: 30, d: (g, f) => { g.c.rotate(f ? 0.16 : -0.12); g.shape([[-9, -10, 1], [10, -10, 1], [10, -5, 1], [-1, 5, 1], [10, 5, 1], [10, 11, 1], [-10, 11, 1], [-10, 6, 1], [1, -4, 1], [-9, -4, 1]], { fill: '#bcd9ff', shade: '#7aa2e6', s: [-2, -3], w: 2.2 }); } },
   saegezett: { n: 2, w: 40, h: 40, d: (g, f) => { g.c.rotate(f ? 0.2 : -0.16); const z = []; for (let i = 0; i < 5; i++) z.push([12 - i * 5, 14 + (i % 2 ? 0 : 5), 1]); g.shape([[-14, -14, 1], [-9, -18, 1], [-4, -14, 1], [1, -18, 1], [6, -14, 1], [11, -18, 1], [14, -14, 1], [14, -7, 1], [-1, 6, 1], [14, 6, 1], [14, 14, 1], ...z, [-14, 14, 1], [-14, 7, 1], [1, -6, 1], [-14, -6, 1]], { fill: '#e4ecf6', shade: '#94a0b8', s: [-2, -3], w: 2.4 }); g.stroke([[-10, -10], [9, -10]], 1.8, '#f2b632', 1, 1); g.stroke([[-10, 10], [9, 10]], 1.8, '#f2b632', 1, 1); } },
+  // Spucke mit Schweif, stachelige Kaktuskugel in Spucke
+  spucke: { n: 3, w: 56, h: 32, d: (g, f) => spucke(g, f, 1) },
+  kaktus: { n: 6, w: 56, h: 44, d: (g, f) => { spucke(g, f % 3, 0.86); kaktee(g, 8, 0, 11.5, f * 1.05, 0); } },
+  // Muffins trudeln, die Torte wackelt nur
+  muffin: { n: 6, w: 38, h: 40, d: (g, f) => { g.c.rotate(f * PI / 3); muffin(g, 0, 3, 11, 0.55, 0); } }, chilimuffin: { n: 6, w: 42, h: 42, d: (g, f) => { g.c.rotate(f * PI / 3); muffin(g, 0, 3, 11, 0.6, 1); } },
+  torte: { n: 4, w: 56, h: 66, d: (g, f) => { g.c.rotate([0, 0.16, 0, -0.16][f]); torte(g, 0, 23, 1); } },
+  uhr: { n: 1, w: 60, h: 74, d: g => taschenuhr(g, 0, 6, 22, -0.9) },
   // Gardisten: drei Fellfarben mal vier Haltungen (stehen, ausholen, stechen, laufen); der goldene trägt Rüstung
   garde: { n: 12, w: 104, h: 62, d: (g, f) => wache(g, f, 0) }, goldgarde: { n: 12, w: 112, h: 66, d: (g, f) => wache(g, f, 1) },
   schild: { n: 1, w: 48, h: 60, d: g => { g.shape([[-20, -22, 1], [0, -27], [20, -22, 1], [20, 4], [12, 19], [0, 27, 1], [-12, 19], [-20, 4]], { fill: '#8d97b5', shade: '#5a6486', s: [-3, -4], hi: '#dfe6f2', h: [2, 3], w: 3 }); g.shape([[-15, -17, 1], [0, -21], [15, -17, 1], [15, 3], [9, 14], [0, 20, 1], [-9, 14], [-15, 3]], { fill: '#d9483b', shade: '#9a2a3c', s: [-3, -4], w: 2 }); g.shape(ell(0, 2, 6, 5.4), { fill: '#fff6e4', line: 0 }); for (const [x, y] of [[-8, -6], [-2.7, -10], [2.7, -10], [8, -6]]) g.dot(x, y, 2.5, '#fff6e4'); for (const [x, y] of [[-17, -20], [17, -20], [0, 23]]) g.dot(x, y, 1.7); } },
@@ -87,6 +95,7 @@ export const drop = (g, col, dk) => g.shape([[8, 0], [5, -4.6], [-1, -4.8], [-6,
 // ---------- Explosionen ----------
 // [Kern, Zacken, Rand, Rauch, Rauchschatten, spitz?]
 export const BOOM = {
+  spucke: ['#ffffff', '#f0ffc8', '#b7d97a', '#e4f5bd', '#a9cc6e', 0], muffin: ['#fffbe0', '#ffdf9a', '#e8954a', '#f7dcae', '#c99a62', 0], torte: ['#ffffff', '#ffd6e4', '#f0709a', '#fff3e0', '#f2a9c0', 0], chili: ['#fff3b0', '#ff9a3a', '#e0322a', '#f7b06a', '#b8503a', 1], saft: ['#fbffd0', '#d8ff6a', '#7fc020', '#b8f04a', '#6fae1c', 0], beben: ['#fffbe0', '#ffe0a8', '#a9764a', '#e8cfa8', '#a9825e', 1],
   nuss: ['#fffbe0', '#ffd34d', '#f0732d', '#f3dcc0', '#c9a489', 1], honig: ['#fff6c0', '#ffd873', '#f5b52e', '#f5b52e', '#c97f14', 0], frost: ['#ffffff', '#d8f3ff', '#6fb9ee', '#eaf6ff', '#a6c9ec', 1], feuer: ['#fff3b0', '#ffb02e', '#e8432a', '#7a5a68', '#4d3a4c', 1], gas: ['#efffb8', '#c9e65a', '#8fb52e', '#b7d64a', '#7f9f2c', 0], lila: ['#f7e8ff', '#d9b3f7', '#9a63d6', '#cfa7ee', '#9a6fc4', 0],
   stich: ['#ffffff', '#ffe27a', '#ff6a3a', '#ffd0a0', '#e08a5a', 1], wolle: ['#ffffff', '#fff3d6', '#e8d2b4', '#fff8e8', '#d8c6b0', 0], ei: ['#fffdf0', '#ffd34d', '#fff6e4', '#fff6e4', '#e0cfa8', 0], bunt: ['#fff6df', '#ffd34d', '#e8689f', '#8fd9a0', '#6fa8e8', 0], erde: ['#fffbe0', '#ffe0a8', '#c98a4e', '#f3dcc0', '#c9a489', 0], licht: ['#ffffff', '#e6fbff', '#7fd8f0', '#d8f8ff', '#8fd8ee', 1], glibber: ['#f7ffd8', '#b8ec7a', '#5cbf45', '#8bd05a', '#4c9238', 0],
 };
@@ -101,6 +110,18 @@ export function boom(g, f, k, seed = 4) {
   const l1 = [], l2 = []; for (let i = 0; i < n; i++) { const a = i / n * P2 + q() * 0.4, r = R * (0.82 + q() * 0.25), zz = z * (0.7 + q() * 0.55); (f === 3 && i % 3 === 0 ? l2 : l1).push([cos(a) * r, sin(a) * r - (f - 3) * 3, zz]); }
   cloud(g, l1, s, sd, 2.6 - (f - 3) * 0.35); if (l2.length) cloud(g, l2, o, m, 2.6);
   if (f === 3) hole(g, 25, 1, 10, seed);
+}
+
+/** Schnappis Maul schießt aus dem Boden, schnappt zu, schluckt und verschwindet wieder: f = Bild 0–9, Boden bei y = 0 */
+export function maulbild(g, f) {
+  const H = [0, 0.45, 1, 1.06, 0.92, 1, 0.97, 0.9, 0.5, 0][f], A = [0, 0.5, 1.25, 1.35, 0, 0.02, 0.1, 0, 0.05, 0][f], c = g.c, by = 0;
+  const erd = (v, k) => { for (const [x, y, r, q] of [[-30, 2, 10, 0.2], [-15, 6, 11, 0], [3, 8, 12, 0.1], [20, 5, 11, 0], [33, 1, 9, -0.2]]) g.shape(ell(x * k, by - 4 + (v ? y : -y * 0.7) * k, r * k, r * 0.62 * k, q, 9), { fill: v ? '#a06a42' : '#7a4a34', shade: v ? '#6b4530' : '#54302a', s: [-2, -4], w: 2.4 }); };
+  if (f === 0) { erd(0, 0.62); erd(1, 0.62); g.stroke([[-20, by - 8], [-8, by - 14], [0, by - 7], [9, by - 15], [20, by - 8]], 3, INK, 0.4, 0.4); return; }
+  if (f === 9) { erd(0, 0.72); g.shape(ell(0, by - 3, 20, 8), { fill: '#3a2028', w: 2.4 }); erd(1, 0.72); return; }
+  erd(0, 1); c.save(); c.beginPath(); c.rect(-90, -160, 180, 162); c.clip(); const top = by - 50 * H, sw = f === 4 ? 1.12 : 1;
+  g.limb([[0, by + 20], [f === 3 ? 2 : -2, by - 10], [0, top + 6]], 15 * sw, '#6fbf5a', { k: 1 }); g.stroke([[-5, by], [-5, top + 12]], 3, '#b5e58a', 0.4, 0.4);
+  c.translate(0, top); c.scale(0.9 * sw, f === 4 ? 0.8 : f === 5 ? 0.96 : 0.9); c.rotate(-PI / 2 + [0, 0.1, 0.06, -0.04, 0.04, 0.02, -0.03, 0.03, 0, 0][f]); klappmaul(g, A, { auge: 0 }); if (f === 5 || f === 6) { const r = f === 5 ? 1 : 0.6; g.shape(ell(20, -26 * r, 12 * r, 10 * r), { fill: '#6fbf5a', shade: '#35804a', s: [-3, -3], hi: '#b5e58a', h: [2, 3], w: 2.6 }); g.shape(ell(18, 24 * r, 12 * r, 10 * r), { fill: '#6fbf5a', shade: '#35804a', s: [-3, -3], w: 2.6 }); }
+  c.restore(); erd(1, 1);
 }
 
 // ---------- kleine Bildfolgen ----------
@@ -119,6 +140,8 @@ export const FX = {
   dunstg: { n: 7, s: 92, d: (g, f) => dunst(g, f, '#b9cf4e', '#87a02c') },
   // Wasser platscht auf: kleine Krone, die zu Tropfen zerfällt
   spritz: { n: 5, s: 64, d: (g, f) => { const R = [8, 15, 21, 25, 27][f], H = [6, 17, 15, 0, 0][f]; if (f < 3) { const p = [[-R, 9]]; for (let i = -2; i < 3; i++) { const h = H * (1 - abs(i) * 0.16) * (i % 2 ? 0.72 : 1), x = i * R * 0.42, a = i * 0.32; p.push([x + a * h - 2.2, 7 - h], [x + a * h + 2.2, 7 - h]); if (i < 2) p.push([x + R * 0.21, 6 - H * 0.15]); } g.shape([...p, [R, 9], [R * 0.6, 14], [0, 16], [-R * 0.6, 14]], { fill: '#9be3f7', shade: '#4aa8d8', s: [-2, -4], w: 2.2 }); g.stroke([[-R * 0.5, 10], [0, 12], [R * 0.5, 10]], 2, '#ffffff', 0.3, 0.3); if (f) for (const i of [-1, 0, 1]) g.shape(ell(i * R * 0.75, -H - 1 - (i ? 0 : 5) - f, 2.6, 3.2), { fill: '#cdf3ff', w: 1.5 }); } else for (let i = 0; i < 7; i++) { const a = PI + (i + 0.5) / 7 * PI, r = [4.2, 2.6][f - 3]; g.shape(ell(cos(a) * R, 8 + sin(a) * R * 0.7 + (f - 3) * 7, r, r * 1.15), { fill: '#a9e6f6', w: 1.5 }); } } },
+  // Spucke klatscht auf: flache Krone, die zu Fäden zerfließt
+  batz: { n: 5, s: 72, d: (g, f) => { const R = [9, 20, 28, 31, 33][f], n = 7; if (f < 3) { const p = []; for (let i = 0; i < n * 2; i++) { const a = i / n * PI, r = i % 2 ? R * 0.62 : R * (0.86 + 0.2 * ((i * 5) % 3)); p.push([cos(a) * r, sin(a) * r * 0.86]); } g.shape(p, { fill: '#d9f0a6', shade: '#9cc25e', s: [-3, -4], hi: '#f7ffe0', h: [3, 3], w: 2.6 }); if (f === 2) hole(g, 11, 1, 8, 5); else g.shape(ell(-R * 0.2, -R * 0.25, R * 0.3, R * 0.18, -0.4), { fill: '#ffffff', line: 0 }); } else for (let i = 0; i < n; i++) { const a = i / n * P2 + 0.3, r = [5, 2.8][f - 3], x = cos(a) * R, y = sin(a) * R * 0.86 + (f - 3) * 4; g.shape([[x + cos(a) * r, y + sin(a) * r], [x - sin(a) * r * 0.7, y + cos(a) * r * 0.7], [x - cos(a) * r * 2, y - sin(a) * r * 2], [x + sin(a) * r * 0.7, y - cos(a) * r * 0.7]], { fill: '#d9f0a6', shade: '#9cc25e', s: [-1, -1], w: 1.6 }); } } },
   // Stromschlag: gezackter Stern, der flackert
   strom: { n: 4, s: 64, d: (g, f) => { const r = [15, 27, 22, 0][f]; if (f < 3) { g.shape(burst(7, r, r * 0.45, 0.6, 5 + f * 3, 1), { fill: '#fff6a8', shade: '#ffc72e', s: [-3, -3], w: 2.4 }); g.shape(burst(6, r * 0.5, r * 0.22, 0.4, 9 + f, 1), { fill: '#ffffff', line: 0 }); } else for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.4, x = cos(a) * 21, y = sin(a) * 21; g.stroke([[x, y, 1], [x + cos(a + 0.8) * 5, y + sin(a + 0.8) * 5, 1], [x + cos(a) * 9, y + sin(a) * 9, 1]], 2.4, INK, 0.8, 0.3); } } },
   poof: { n: 6, s: 90, d: (g, f) => { const q = rand(15), R = [6, 18, 27, 33, 36, 38][f], z = [15, 15, 12.5, 9, 5.6, 2.6][f], l = []; for (let i = 0; i < 8; i++) { const a = i / 8 * P2 + 0.2; l.push([cos(a) * R, sin(a) * R * 0.85, z * (0.75 + q() * 0.4)]); } if (f < 2) l.push([0, 0, z]); cloud(g, l, PAPER, '#dcc79f', 2.6 - f * 0.25); } },
@@ -126,6 +149,19 @@ export const FX = {
 
 // ---------- einzelne Teilchen ----------
 export const BIT = {
+  spucke: g => { g.shape([[7, 0], [2, 5.4], [-5, 4], [-10, 0, 1], [-4, -4.6], [3, -5]], { fill: '#d9f0a6', shade: '#9cc25e', s: [-1.4, -2], w: 1.8 }); g.dot(1, -1.6, 1.5, '#ffffff'); },
+  // angespuckt: Ein Batzen sitzt auf dem Kopf und läuft in Fäden herunter
+  batzen: g => { g.shape([[-19, -3], [-13, -13], [0, -17], [13, -13], [20, -3], [19, 8], [15, 13], [11, 5], [6, 1], [4, 13], [0, 19], [-4, 12], [-7, 2], [-11, 7], [-15, 10]], { fill: '#d9f0a6', shade: '#9cc25e', s: [-3, -4], hi: '#f7ffe0', h: [2, 3], w: 2.2 }); g.shape(ell(-7, -8, 4, 2.4, -0.4), { fill: '#ffffff', line: 0 }); g.dot(9, -5, 1.8, '#ffffff'); },
+  dornk: g => g.stroke([[-6, 0], [6, 0]], 3.4, '#f6fbdc', 1, 0.2),
+  streusel0: g => { g.stroke([[-4, 0], [4, 0]], 6.4, INK, 1, 1); g.stroke([[-4, 0], [4, 0]], 3.4, '#f0709a', 1, 1); }, streusel1: g => { g.stroke([[-4, 0], [4, 0]], 6.4, INK, 1, 1); g.stroke([[-4, 0], [4, 0]], 3.4, '#4fb0e0', 1, 1); }, streusel2: g => { g.stroke([[-4, 0], [4, 0]], 6.4, INK, 1, 1); g.stroke([[-4, 0], [4, 0]], 3.4, '#ffd34d', 1, 1); },
+  kirsche: g => { g.stroke([[0, -3], [4, -12]], 2, INK, 1, 0.5); g.shape(ell(0, 2, 6, 5.8), { fill: '#d9263f', shade: '#8f1730', s: [-1.6, -2], w: 1.9 }); g.dot(-2, 0, 1.4, '#ffffff'); },
+  stueck: g => { g.shape([[-16, 2, 1], [14, -6, 1], [17, 0], [17, 11, 1], [-15, 14, 1]], { fill: '#f7d58c', shade: '#d09a45', s: [-2, -3], w: 2.4 }); g.stroke([[-14, 8], [16, 4]], 3, '#e8587c', 1, 1); g.shape([[-18, 2, 1], [-4, -8], [8, -12], [16, -7, 1], [17, -2], [10, 0], [2, 2], [-6, 4], [-15, 6]], { fill: '#fff3e0', shade: '#f7a3bc', s: [-1, -3], w: 2.2 }); g.shape(ell(8, -15, 5, 4.8), { fill: '#d9263f', w: 1.8 }); },
+  // römische Ziffern fliegen aus dem Zeitkreis
+  rom0: g => rom(g, [[[-9, -8], [3, 8]], [[3, -8], [-9, 8]], [[9, -8], [9, 8]]]), rom1: g => rom(g, [[[-8, -8], [-2, 8]], [[4, -8], [-2, 8]], [[9, -8], [9, 8]]]), rom2: g => rom(g, [[[-6, -8], [-6, 8]], [[0, -8], [0, 8]], [[6, -8], [6, 8]]]), rom3: g => rom(g, [[[-9, -8], [-9, 8]], [[-3, -8], [9, 8]], [[9, -8], [-3, 8]]]),
+  zahnr: g => { const p = []; for (let i = 0; i < 8; i++) for (const [k, r] of [[0, 12], [0.4, 12], [0.5, 8.6], [0.9, 8.6]]) { const a = (i + k) / 8 * P2; p.push([cos(a) * r, sin(a) * r, 1]); } g.shape(p, { fill: '#ffd34d', shade: '#c98a16', s: [-2, -2], w: 2 }); g.shape(ell(0, 0, 3.6, 3.6), { fill: '#a86a10', w: 1.5 }); },
+  zahnm: g => g.shape([[-5, -7, 1], [5, -7, 1], [1, 9, 1]], { fill: '#fffdf4', shade: '#d9d3c0', s: [-1, 0], w: 1.8 }),
+  saft: g => { g.shape([[8, 0], [2, 6], [-5, 4.6], [-11, 0, 1], [-4, -5], [3, -5.6]], { fill: '#b8f04a', shade: '#6fae1c', s: [-1.4, -2], w: 1.8 }); g.dot(1.4, -1.8, 1.6, '#ffffff'); },
+
   feder1: g => g.shape([[-8, 2, 1], [-3, -4], [5, -4], [9, 0, 1], [2, 4]], { fill: '#fff6e4', shade: '#d6bfa0', s: [0, -2], w: 1.6 }),
   erde: g => g.shape([[-6, 1, 1], [-3, -5, 1], [4, -4, 1], [6, 2, 1], [0, 5, 1]], { fill: '#8a5a3a', shade: '#5b3526', s: [-2, -2], w: 1.7 }),
   feder2: g => { g.shape([[-11, 2, 1], [-3, -4], [6, -4], [12, 0, 1], [3, 4]], { fill: '#33407a', shade: '#171a38', s: [0, -2], w: 1.6 }); g.stroke([[-6, 0], [6, -1]], 1.6, '#3fae9a', 0.5, 0.2); },
@@ -189,7 +225,14 @@ function falter(g, a, b) { for (const e of [-1, 1]) { g.shape([[e * 1, 0], [e * 
 function libelle(g, f) { for (const e of [-1, 1]) for (const y of [-5, 0]) { const a = f ? -0.5 : 0.25; g.shape([[0, y], [e * 9, y - 5 + a * 9], [e * 19, y - 5 + a * 15], [e * 19, y + a * 15], [e * 9, y + 1 + a * 6]], { fill: '#e4faffd0', w: 1.4, ink: '#5a98b8' }); } g.stroke([[0, -8], [0, 17]], 5, INK, 0.8, 0.5); g.stroke([[0, -7], [0, 15]], 2.8, '#46b8c8', 0.8, 0.5); g.dot(0, -10, 4, INK); g.dot(0, -10, 2.7, '#7ae0d8'); }
 function ahorn(g, a, b) { g.shape([[0, 9, 1], [-7, 6, 1], [-5, 2], [-10, -2, 1], [-4, -4], [0, -11, 1], [4, -4], [10, -2, 1], [5, 2], [7, 6, 1]], { fill: a, shade: b, s: [-2, -2], w: 1.6 }); g.stroke([[0, -6], [0, 13]], 1.4, '#7c3a2c', 1, 1); }
 /** flach auf dem Boden liegende Bilder */
+const rom = (g, L) => { for (const l of L) g.stroke(l, 7, INK, 1, 1); for (const l of L) g.stroke(l, 3.6, '#ffe89a', 1, 1); };
 export const DECAL = {
+  // Zifferblatt des Zeitkreises, die Zeiger malt die Anzeige selbst
+  ziffer: g => { const c = g.c; c.globalAlpha = 0.5; g.shape(ell(0, 0, 58, 58, 0, 20), { fill: '#bfe0ff', line: 0 }); c.globalAlpha = 0.95; for (const [r, w, k] of [[60, 9, INK], [60, 5, '#ffd34d'], [48, 2.4, '#6d9fe0']]) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.lineWidth = w; c.strokeStyle = k; c.stroke(); } for (let i = 0; i < 12; i++) { const a = i * PI / 6, q = i % 3 ? 45 : 38; g.stroke([[cos(a) * q, sin(a) * q], [cos(a) * 53, sin(a) * 53]], i % 3 ? 4 : 7.5, INK, 1, 1); } c.globalAlpha = 1; },
+  huf: g => { g.c.globalAlpha = 0.42; for (const [x, y] of [[-24, -20], [18, -14], [-10, 20], [32, 24]]) g.shape([[x - 13, y - 9], [x + 4, y - 11], [x + 13, y], [x + 4, y + 11], [x - 13, y + 9]], { fill: '#5b3526', line: 0 }); g.c.globalAlpha = 1; },
+  sabber: g => { g.shape(burst(8, 56, 38, 0.36, 21, 0, 0.9), { fill: '#d3ec9c', shade: '#9cc25e', s: [-4, -6], w: 2.6 }); g.stroke([[-24, -14], [-8, -22]], 7, '#fbffe8', 0.5, 0.2); g.shape(ell(18, 12, 8, 6), { fill: '#eaf9c4', w: 1.6 }); },
+  saft: g => { g.shape(burst(10, 58, 38, 0.36, 26, 0, 0.94), { fill: '#a8e23c', shade: '#6fae1c', s: [-4, -6], w: 2.7 }); for (const [x, y, r] of [[-20, -12, 8], [16, -16, 5], [14, 14, 9], [-14, 18, 5]]) g.shape(ell(x, y, r, r), { fill: '#dcff8a', w: 1.8 }); },
+  guss: g => { g.shape(burst(9, 56, 40, 0.34, 31, 0, 0.92), { fill: '#fbc3d6', shade: '#e08cab', s: [-4, -6], w: 2.6 }); g.stroke([[-24, -14], [-8, -22]], 7, '#fff0f5', 0.5, 0.2); for (const [x, y, k] of [[14, -10, '#4fb0e0'], [-10, 12, '#ffd34d'], [22, 14, '#6fce6a'], [-28, 4, '#ffffff']]) g.stroke([[x - 4, y], [x + 4, y - 2]], 4, k, 1, 1); },
   // Laufpfeil am Eingang, Spitze nach oben
   lauf: g => { g.shape([[0, -50, 1], [54, 4, 1], [54, 48, 1], [0, 8, 1], [-54, 48, 1], [-54, 4, 1]], { fill: '#fff6df', w: 5 }); g.shape([[0, -39, 1], [46, 7, 1], [46, 33, 1], [0, -3, 1], [-46, 33, 1], [-46, 7, 1]], { fill: '#f0372f', line: 0 }); },
   ring: g => { const c = g.c; c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.arc(0, 0, 56, 0, 7); c.stroke(); c.lineWidth = 5; c.strokeStyle = '#fffdf0'; c.stroke(); },

@@ -36,7 +36,7 @@ export function seenSim(sim, all) {
 export function air(t, s, time, out) { airPos(t.__o || t, s, time, out); if (TURN) { const x = out.x; out.x = H - out.y; out.y = x; } return out; }
 
 // an welcher Stelle im Ereignis x und y stehen
-const AT = { nova: 1, suck: 1, egg: 1, boom: 1, pop: 1, imm: 1, gulp: 1, rx: 2, poof: 1, sell: 1, fuse: 4, abil: 2, gold: 1, leak: 2, drop: 2, mini: 1, gone: 1, stun: 2, roar: 1, bossDead: 2, ping: 2, prall: 1, pick: 1, klau: 1, nass: 1, gaehn: 1, wach: 1, raus: 1, hieb: 1, heim: 1, knab: 1 };
+const AT = { nova: 1, suck: 1, egg: 1, boom: 1, pop: 1, imm: 1, gulp: 1, rx: 2, poof: 1, sell: 1, fuse: 4, abil: 2, gold: 1, leak: 2, drop: 2, mini: 1, gone: 1, stun: 2, roar: 1, bossDead: 2, ping: 2, prall: 1, pick: 1, klau: 1, nass: 1, gaehn: 1, wach: 1, raus: 1, hieb: 1, heim: 1, knab: 1, flick: 1, zurueck: 1, uhr: 1, ramm: 1, happs: 1 };
 export function seenEvent(e) {
   if (!TURN) return e; const i = AT[e[0]];
   if (i) { const r = e.slice(); r[i] = H - e[i + 1]; r[i + 1] = e[i]; if (e[0] === 'hieb') { r[3] = H - e[4]; r[4] = e[3]; } return r; }

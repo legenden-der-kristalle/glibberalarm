@@ -1127,6 +1127,328 @@ HERO.phoenix = (g, a, b, act) => {
   g.shape([[26, -80], [18, -98, 1], [30, -90], [32, -106, 1], [40, -90], [48, -98, 1], [46, -80]], { fill: y, w: 2.4 }); g.eye(43, -69, 5.4, { look: [0.4, 0], lid: 0.3, lidCol: dk, tilt: 0.3 });
 };
 
+// ---------- Lama Spucki ----------
+/** wolliger Rand: Büschel rund um eine Ellipse */
+export const flausch = (cx, cy, rx, ry, n, d = 3, w = 0) => { const o = []; for (let i = 0; i < n; i++) for (const [t, k] of [[0, 0], [0.22, 0.8], [0.5, 1.12], [0.78, 0.8]]) { const a = w + (i + t) / n * 6.28319, R = k * d; o.push([cx + Math.cos(a) * (rx + R), cy + Math.sin(a) * (ry + R), k ? 0 : 1]); } return o; };
+/** Kaktusblatt mit Stacheln */
+export function kaktee(g, x, y, r, rot = 0, bl = 0) {
+  const c = g.c; c.save(); c.translate(x, y); c.rotate(rot);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + 0.3, u = Math.cos(a), v = Math.sin(a); g.stroke([[u * r * 0.7, v * r * 0.9], [u * r * 1.05, v * r * 1.36]], Math.max(1.3, r * 0.14), INK, 1, 0.3); }
+  g.shape(ell(0, 0, r * 0.82, r * 1.08), { fill: '#6cb55a', shade: '#3f8146', s: [-r * 0.24, -r * 0.24], hi: '#a5dc84', h: [r * 0.14, r * 0.2], w: Math.max(1.8, r * 0.2) });
+  for (const [u, v] of [[-0.3, -0.5], [0.28, -0.24], [-0.24, 0.18], [0.3, 0.5]]) g.stroke([[u * r - r * 0.1, v * r], [u * r + r * 0.1, v * r + r * 0.05]], Math.max(1.1, r * 0.13), '#f6fbdc', 0.8, 0.8);
+  if (bl) { for (let i = 0; i < 5; i++) { const a = -1.571 + (i - 2) * 0.62; g.shape(ell(Math.cos(a) * r * 0.36, -r * 1.12 + Math.sin(a) * r * 0.34, r * 0.3, r * 0.17, a), { fill: '#f0709a', w: Math.max(1.1, r * 0.1) }); } g.dot(0, -r * 1.12, r * 0.2, '#ffd34d'); }
+  c.restore();
+}
+HERO.lama = (g, a, b, act) => {
+  const f = '#efd4aa', dk = '#c08f63', li = '#fff3dc', huf = '#5a3d45', tuch = b >= 4 ? '#c22f4f' : b >= 3 ? '#8f63d8' : b >= 2 ? '#e0525a' : '#2fa39a', tk = b >= 4 ? '#7a1733' : b >= 3 ? '#5a3aa0' : b >= 2 ? '#9a2a3c' : '#1d6c74', ho = b >= 1 ? 9 : 0, voll = Math.max(0, -g.v('arm')), los = Math.max(0, Math.min(1, g.v('arm')));
+  // hintere Beine
+  for (const x of [-20, 20]) { g.shape([[x - 6, -26], [x + 7, -26], [x + 6, -6], [x - 5, -6]], { fill: dk, w: 2.4 }); g.shape([[x - 6, -7], [x + 7, -7], [x + 9, 0], [x - 6, 1]], { fill: huf, w: 1.6 }); }
+  g.o('body', 0, 0);
+  g.o('tail', -38, -44); g.shape(flausch(-45, -48, 10, 9, 7, 3), { fill: f, shade: dk, s: [-2, -4], w: 2.6 }); g.q();
+  // Rumpf: eine einzige Wollwolke
+  g.shape(flausch(-8, -35, 34, 19, 12, 4.4, 0.2), { fill: f, shade: dk, s: [-5, -7], hi: '#fbe9c8', h: [4, 5], w: 3.2 });
+  for (const [x, y] of [[-32, -30], [20, -28], [-30, -18]]) g.stroke([[x - 5, y - 1], [x, y + 3], [x + 5, y - 1]], 2.1, dk, 0.4, 0.4);
+  // vordere Beine
+  for (const x of [-30, 8]) { g.shape([[x - 8, -24], [x + 8, -25], [x + 7, -7], [x - 6, -7]], { fill: f, shade: dk, s: [-3, -2], w: 2.8 }); g.shape(flausch(x + 0.5, -10, 6, 3.4, 5, 2.4, 0.3), { fill: li, shade: dk, s: [-1, -2], w: 2 }); g.shape([[x - 7, -5], [x + 7, -5], [x + 10, 2], [x + 1, 3], [x - 7, 2]], { fill: huf, w: 1.8 }); g.stroke([[x + 2, -4], [x + 3, 2]], 1.6, '#8a6670', 0.8, 0.4); }
+  // Webdecke mit Fransen
+  g.shape([[-29, -58], [-10, -61], [7, -57], [11, -40], [9, -24], [-9, -20], [-28, -24], [-31, -42]], { fill: tuch, shade: tk, s: [-3, -5], w: 2.8, in: q => {
+    q.stroke([[-34, -48], [-10, -51], [14, -46]], 4.4, '#ffd34d', 1, 1); const z = []; for (let i = 0; i < 9; i++) z.push([-33 + i * 5.6, -36 + (i % 2 ? -5 : 3) + (i < 5 ? 0 : 1), 1]); q.stroke(z, 3.2, '#fff6e4', 1, 1); q.stroke([[-34, -27], [-10, -23.5], [14, -27]], 3.6, b >= 4 ? '#ffd34d' : '#ff9a4a', 1, 1); } });
+  for (let i = 0; i < 7; i++) { const x = -27 + i * 5.8, y = -23 + Math.sin(i / 6 * 3.14) * 4; g.stroke([[x, y], [x - 0.6, y + 8]], 3.6, INK, 0.9, 0.7); g.stroke([[x, y], [x - 0.6, y + 7.4]], 1.7, i % 2 ? '#ffd34d' : '#fff6e4', 0.9, 0.7); }
+  if (a >= 3) { // Vorrat fürs Kaktusfrühstück
+    g.shape([[-52, -16, 1], [-30, -16, 1], [-33, 2], [-49, 2]], { fill: '#d9794a', shade: '#a34a34', s: [-3, -2], w: 2.4 }); g.shape([[-54, -20, 1], [-28, -20, 1], [-29, -13, 1], [-53, -13, 1]], { fill: '#ec9158', shade: '#a34a34', s: [0, -3], w: 2.2 }); kaktee(g, -41, -32, 12, -0.05, a >= 4 ? 1 : 0); kaktee(g, -51, -38, 6.6, -0.6); kaktee(g, -31, -41, 6, 0.55);
+  }
+  g.o('head', 12, -44);
+  // Hals: länger, wenn sie besser sehen will
+  const y = -ho;
+  g.shape([[-1, -36], [1, -58], [3, -78 + y], [10, -90 + y], [27, -88 + y], [31, -72 + y], [30, -54], [29, -36], [14, -27]], { fill: f, shade: dk, s: [-5, -4], hi: '#fbe9c8', h: [4, 3], w: 3.1 });
+  for (const [u, v] of [[9, -62], [20, -54], [13, -46]]) g.stroke([[u - 5, v - 2], [u, v + 2], [u + 5, v - 2]], 2.1, dk, 0.4, 0.4);
+  g.shape(flausch(15, -36, 15, 9, 8, 3.4, 0.4), { fill: li, shade: '#dcb98c', s: [-3, -5], w: 2.6 });
+  // Halsband mit Bommeln
+  { const p = [[0, -52], [8, -46], [22, -45], [31, -52]]; g.stroke(p, 7.4, INK, 1, 1); g.stroke(p, 4.2, tuch, 1, 1); for (const [u, v, c] of [[3, -44, '#ffd34d'], [12, -39.5, '#fff6e4'], [21, -39.5, '#ffd34d'], [29, -45, '#fff6e4']]) { g.shape(ell(u, v, 4, 3.9), { fill: c, shade: '#00000022', s: [-1, -1.6], w: 1.8 }); } }
+  const c = g.c; c.save(); c.translate(0, y);
+  // Ohren wie Bananen
+  g.o('earL', 7, -103); g.shape([[1, -100], [-7, -112], [-7, -126], [1, -131], [6, -122], [12, -104]], { fill: f, shade: dk, s: [-3, -2], w: 2.7 }); g.shape([[2, -106], [-2, -115], [-1, -124], [3, -116], [7, -106]], { fill: '#f2a9a4', line: 0 }); g.q();
+  g.o('earR', 24, -104); g.shape([[18, -105], [22, -123], [31, -131], [36, -124], [34, -110], [29, -101]], { fill: f, shade: dk, s: [-3, -2], w: 2.7 }); g.shape([[24, -108], [27, -119], [31, -124], [31, -112], [28, -106]], { fill: '#f2a9a4', line: 0 }); g.q();
+  // Kopf und Schnauze
+  g.shape([[0, -89], [2, -102], [15, -109], [30, -105], [42, -97], [53 + los * 3, -90], [56 + los * 5, -81], [50, -73], [34, -70], [17, -71], [4, -77]], { fill: f, shade: dk, s: [-5, -6], w: 3.2 });
+  g.shape([[31, -95], [43, -96], [53 + los * 3, -90], [56 + los * 5, -81], [50, -73], [35, -71], [27, -78], [27, -88]], { fill: li, shade: '#dcb98c', s: [-3, -4], line: 0 });
+  // dicke Backe
+  { const k = (a >= 1 ? 0.62 : 0.34) + voll * 0.6 - los * 0.5; if (k > 0.1) { g.shape(ell(27, -76, 12.5 * k + 1, 10.5 * k + 1), { fill: '#f7dcb4', shade: dk, s: [-2, -3], w: 2.2 }); g.dot(26, -77, 4.6 * k + 1, '#f2a08e'); } }
+  g.shape([[44, -94], [50, -95], [55, -90], [51, -86], [45, -88]], { fill: '#7a4a4a', w: 1.2 }); g.dot(48.6, -92.6, 1.3, '#ffffffcc');
+  // Schmollmund, beim Spucken spitz
+  if (los > 0.4 || act) { g.shape(ell(56 + los * 4, -79.5, 4.4, 5), { fill: '#7a2f45', w: 2.2 }); } else { g.stroke([[52, -86], [51, -80]], 2); g.stroke([[36, -76.5], [44, -80.5], [51, -80], [56, -77]], 2.5, INK, 0.4, 0.5); if (a >= 3) { g.stroke([[50, -79], [61, -72]], 3, INK, 1, 1); kaktee(g, 63, -72, 6.4, 1.1, 1); } }
+  // Augen: halb geschlossen, von oben herab
+  const lid = b >= 3 ? 0.42 : 0.36, lk = [0.45, 0.28];
+  for (const [u, v, r, m] of [[11, -92, 7.8, -1], [30, -95, 6.8, 1]]) { g.eye(u, v, r, { look: lk, p: 0.5, lid, lidCol: b >= 4 ? '#8f63d8' : '#cf9a78', tilt: b >= 3 ? 0.18 * -m : 0 }); for (const d of [0, 1, 2]) g.stroke([[u + m * (r - 1.6 - d * 2.3), v - r * 0.45 - d * 1.9], [u + m * (r + 3.2 - d * 1.7), v - r * 0.72 - 2.4 - d * 2.5]], 1.9, INK, 1, 0.2); }
+  if (b >= 3) { g.stroke([[2, -101], [10, -104], [17, -101]], 3.4, '#8a5a44', 0.5, 0.8); g.stroke([[24, -104], [31, -107], [37, -103]], 3.2, '#8a5a44', 0.8, 0.5); }
+  if (a >= 2) for (const [u, v] of [[-6, -84], [-9, -92]]) g.stroke([[u, v], [u - 7, v - 3 - voll * 2]], 2.4, '#e0525a', 0.6, 0.3); // Dampf vor Wut
+  // Pony
+  g.o('hat', 14, -106);
+  if (a >= 4) { // Strickmütze mit Ohrenklappen
+    g.shape([[-6, -104], [-10, -92], [-7, -82], [-1, -80], [2, -90], [2, -102]], { fill: '#2fa39a', shade: '#1d6c74', s: [-2, -3], w: 2.6 }); g.stroke([[-4, -81], [-6, -70]], 3.4, INK, 1, 0.8); g.stroke([[-4, -81], [-6, -70]], 1.5, '#ffd34d', 1, 0.8); g.shape(ell(-6.4, -67, 4.2, 4.2), { fill: '#e0525a', w: 1.8 });
+    g.shape([[-7, -102], [-3, -118], [8, -131], [17, -138], [25, -129], [35, -116], [40, -103], [30, -107], [14, -108.5], [0, -105]], { fill: '#c22f4f', shade: '#7a1733', s: [-4, -4], w: 3, in: q => { const z = (y, n, w, c, h) => { const l = []; for (let i = 0; i <= n; i++) l.push([-12 + i * 56 / n, y + (i % 2 ? h : 0), 1]); q.stroke(l, w, c, 1, 1); }; z(-111, 1, 5, '#ffd34d', 0); z(-120, 10, 2.6, '#fff6e4', 4.6); z(-126, 1, 3.2, '#2fa39a', 0); } });
+    g.shape(ell(17, -139, 7, 6.6), { fill: '#ffd34d', shade: '#c98a16', s: [-2, -3], w: 2.3 }); g.shape([[29, -108], [36, -106], [42, -103], [43, -92], [38, -90], [33, -97]], { fill: '#2fa39a', shade: '#1d6c74', s: [-2, -3], w: 2.4 });
+  } else g.shape(flausch(15, -109, 13, 7.6, 8, 3.8, 0.3), { fill: li, shade: '#dcb98c', s: [-3, -5], w: 2.7 });
+  if (b >= 4) { // Diva: Krönchen und Perlen
+    const kx = a >= 4 ? 14 : 15, ky = a >= 4 ? -143 : -121; klunker(g, kx, ky, 10, 4); }
+  g.q(); c.restore(); g.q(); g.q();
+};
+
+// ---------- Backmaus Krümel ----------
+/** Muffin, Mitte des Förmchens in (0,0): k = wie weit aufgegangen (0–1), art 0 Kirsche, 1 Chili, 2 Zuckerguss */
+export function muffin(g, x, y, r, k = 0.5, art = 0) {
+  const h = r * (0.75 + 0.6 * k), w = r * (1.02 + 0.26 * k), t = art === 1 ? '#b8402e' : art === 2 ? '#f7b6cc' : '#d58a45', td = art === 1 ? '#7d1f24' : art === 2 ? '#d9759c' : '#9a5426', lw = Math.max(1.6, r * 0.2);
+  g.shape([[x - r * 0.82, y - r * 0.1, 1], [x + r * 0.82, y - r * 0.1, 1], [x + r * 0.58, y + r * 0.95, 1], [x - r * 0.58, y + r * 0.95, 1]], { fill: art === 1 ? '#ffd34d' : '#5cb8c4', shade: art === 1 ? '#c98a16' : '#2f7d94', s: [-r * 0.2, -r * 0.1], w: lw });
+  for (const u of [-0.42, 0, 0.42]) g.stroke([[x + u * r * 1.2, y], [x + u * r * 0.9, y + r * 0.86]], r * 0.13, art === 1 ? '#a86a10' : '#246678', 0.8, 0.8);
+  g.shape([[x - w, y - r * 0.02], [x - w * 0.98, y - h * 0.5], [x - w * 0.46, y - h * 1.02], [x + w * 0.1, y - h * 1.18], [x + w * 0.72, y - h * 0.84], [x + w * 1.02, y - h * 0.32], [x + w * 0.9, y + r * 0.08], [x + w * 0.4, y - r * 0.04], [x, y + r * 0.14], [x - w * 0.5, y - r * 0.02]], { fill: t, shade: td, s: [-r * 0.24, -r * 0.3], hi: art === 2 ? '#ffe2ec' : art === 1 ? '#e8704a' : '#f2b872', h: [r * 0.2, r * 0.26], w: lw });
+  if (art === 2) for (const [u, v, c] of [[-0.5, -0.5, '#4fb0e0'], [0.05, -0.75, '#ffd34d'], [0.5, -0.4, '#6fce6a'], [-0.1, -0.3, '#fff']]) g.stroke([[x + u * w, y + v * h], [x + u * w + r * 0.18, y + v * h - r * 0.08]], r * 0.17, c, 1, 1); else for (const [u, v] of [[-0.45, -0.42], [0.1, -0.62], [0.5, -0.32]]) g.dot(x + u * w, y + v * h, r * 0.11, td);
+  if (art === 1) { g.shape([[x - r * 0.1, y - h * 1.1], [x + r * 0.34, y - h * 1.34], [x + r * 0.95, y - h * 1.36], [x + r * 0.36, y - h * 0.98]], { fill: '#e8372e', w: Math.max(1.3, r * 0.14) }); g.stroke([[x - r * 0.04, y - h * 1.12], [x - r * 0.3, y - h * 1.42]], r * 0.2, '#3f8146', 1, 0.6); }
+  else { g.shape(ell(x + r * 0.05, y - h * 1.24, r * 0.3, r * 0.28), { fill: '#d9263f', w: Math.max(1.3, r * 0.14) }); g.dot(x - r * 0.04, y - h * 1.3, r * 0.08, '#fff'); }
+}
+/** dreistöckige Torte, Fuß in (0,0) */
+export function torte(g, x, y, s = 1) {
+  const c = g.c; c.save(); c.translate(x, y); c.scale(s, s);
+  const st = (w, y0, h, f, d) => { g.shape([[-w, y0 - h, 1], [w, y0 - h, 1], [w, y0, 1], [0, y0 + 3], [-w, y0, 1]], { fill: f, shade: d, s: [-3, 0], w: 2.4 }); const p = [[-w, y0 - h - 1.6, 1], [w, y0 - h - 1.6, 1]]; const n = Math.round(w / 3.6); for (let i = 0; i <= n; i++) p.push([w - i * 2 * w / n, y0 - h + (i % 2 ? 6.4 : 2.6)]); g.shape(p, { fill: '#fffdf4', shade: '#e6d4e6', s: [0, -2], w: 2 }); };
+  st(22, 0, 14, '#f29bb5', '#c96389'); st(15.5, -14, 12, '#f7d58c', '#d09a45'); st(9.5, -26, 10, '#f29bb5', '#c96389');
+  for (const u of [-14, 0, 14]) g.dot(u, -4, 2.2, '#d9263f'); for (const u of [-8, 8]) g.dot(u, -17.5, 2, '#d9263f');
+  g.shape([[0, -39], [-6, -45], [-3, -49], [0, -46], [3, -49], [6, -45]], { fill: '#e8372e', w: 1.8 }); c.restore();
+}
+HERO.maus = (g, a, b, act) => {
+  const f = '#b7a3b8', dk = '#7c6686', li = '#f7e8e0', rosa = '#f4a9b8', st = b >= 3 ? '#f58fb0' : '#e0525a', sd = b >= 3 ? '#b8527c' : '#9a2a3c', gold = b >= 4;
+  // Öfchen: das Fenster glüht
+  g.o('ofen', -34, 0);
+  g.stroke([[-42, -46], [-43, -66], [-38, -76]], 11, INK, 1, 1); g.stroke([[-42, -46], [-43, -66], [-38, -76]], 6.6, '#5a6486', 1, 1); g.shape(ell(-37, -78, 8, 3.6, 0.3), { fill: '#8d97b5', w: 2.2 });
+  g.shape([[-56, -46, 1], [-18, -46, 1], [-16, -5, 1], [-57, -5, 1]], { fill: a >= 3 ? '#8a3340' : '#4a5a86', shade: a >= 3 ? '#571d2e' : '#2d3760', s: [-4, -4], hi: a >= 3 ? '#b8505a' : '#6c7fb0', h: [3, 4], w: 3 });
+  g.shape([[-59, -51, 1], [-15, -51, 1], [-14, -44, 1], [-60, -44, 1]], { fill: '#8d97b5', shade: '#5a6486', s: [0, -3], w: 2.4 });
+  g.shape([[-50, -33], [-36, -37], [-23, -33], [-22, -17], [-36, -14], [-51, -17]], { fill: '#ffcf5a', shade: '#f0803a', s: [0, 6], w: 2.6 }); g.shape(ell(-43, -21, 5, 4.4), { fill: '#a8582e', line: 0 }); g.shape(ell(-31, -21, 5, 4.4), { fill: '#a8582e', line: 0 });
+  g.stroke([[-48, -9.4], [-26, -9.4]], 3.4, INK, 1, 1); g.stroke([[-48, -9.8], [-26, -9.8]], 1.6, '#dfe6f2', 1, 1); for (const x of [-52, -21]) g.shape([[x - 4, -5], [x + 4, -5], [x + 3, 2], [x - 3, 2]], { fill: '#2d3760', w: 1.6 });
+  g.q();
+  g.o('body', 6, 0);
+  // Ringelschwanz
+  g.o('tail', -8, -8); g.limb([[-6, -9], [-22, 1], [-34, 3], [-40, -4], [-34, -9]], 4.6, rosa, { k: 1, t1: 0.3 }); g.q();
+  if (a >= 1) { // Sack mit Backpulver
+    g.shape([[34, -25], [38, -30], [50, -30], [53, -24], [57, -8], [52, 2], [34, 2], [30, -8]], { fill: '#f0dfbc', shade: '#c4a878', s: [-3, -4], w: 2.6 }); g.stroke([[36, -25], [44, -23], [52, -25]], 3, '#a8703c', 1, 1); g.shape(flausch(44, -31, 6, 3, 6, 1.8), { fill: '#fffdf4', w: 1.8 }); g.shape([[37, -17], [51, -17], [50, -7], [38, -7]], { fill: '#4fa3a5', line: 0 }); g.stroke([[40, -12], [48, -12]], 2.6, '#fffdf4', 1, 1); }
+  // Füße und Rumpf
+  for (const x of [-7, 20]) { g.shape([[x - 9, -4], [x, -8], [x + 10, -5], [x + 12, 1], [x - 9, 2]], { fill: rosa, shade: '#cf7f9c', s: [-2, -3], w: 2.4 }); }
+  g.shape([[-9, -49], [-17, -31], [-20, -13], [-12, -2], [7, 1], [26, -2], [33, -13], [30, -32], [22, -49]], { fill: f, shade: dk, s: [-5, -5], w: 3.1 });
+  // Schürze
+  g.shape([[-3, -46], [18, -46], [22, -35], [28, -18], [24, -4], [7, -1], [-10, -4], [-14, -18], [-7, -35]], { fill: '#fffdf4', shade: '#d4cfe0', s: [-3, -4], w: 2.6 }); g.shape([[-7, -24], [21, -24], [19, -9], [7, -6], [-5, -9]], { fill: st, shade: sd, s: [-2, -3], w: 2 });
+  if (b >= 3) for (const [x, y] of [[0, -18], [8, -14], [15, -19]]) g.dot(x, y, 1.9, '#fffdf4');
+  g.stroke([[-19, -30], [-10, -27]], 3.2, st, 1, 1); g.stroke([[32, -30], [24, -27]], 3.2, st, 1, 1);
+  if (b >= 1) { const c = g.c; c.save(); c.translate(-12, -16); c.rotate(-1.05); g.stroke([[-19, 0], [19, 0]], 5, INK, 1, 1); g.stroke([[-19, 0], [19, 0]], 2.4, '#8a5a34', 1, 1); g.shape([[-12, -5, 1], [12, -5, 1], [12, 5, 1], [-12, 5, 1]], { fill: '#e6b06c', shade: '#a8703c', s: [0, -3], w: 2.2 }); c.restore(); } // Nudelholz
+  // linker Arm mit Ofenhandschuh
+  { const L = g.m([[-10, -42], [-24, -36], [-26, -50]], [[-10, -42], [-22, -33], [-12, -24]], [[-10, -42], [-26, -42], [-33, -54]]); g.limb(L, 6.6, f); g.shape(ell(L[2][0], L[2][1], 7.4, 7), { fill: st, shade: sd, s: [-2, -2], w: 2.3 }); }
+  g.o('head', 6, -48);
+  // Riesenohren
+  g.o('earL', -10, -76); g.shape([[-7, -72], [-22, -74], [-35, -86], [-34, -102], [-20, -109], [-7, -102], [0, -86]], { fill: f, shade: dk, s: [-4, -4], w: 3 }); g.shape([[-10, -78], [-21, -80], [-28, -89], [-26, -99], [-18, -102], [-10, -96], [-6, -86]], { fill: rosa, shade: '#cf7f9c', s: [-3, -3], line: 0 }); g.q();
+  g.o('earR', 24, -76); g.shape([[18, -86], [26, -103], [39, -108], [51, -100], [51, -85], [40, -74], [25, -71]], { fill: f, shade: dk, s: [-4, -4], w: 3 }); g.shape([[25, -86], [31, -97], [39, -101], [46, -95], [45, -85], [37, -79], [28, -78]], { fill: rosa, shade: '#cf7f9c', s: [-3, -3], line: 0 }); g.q();
+  // Kopf
+  g.shape([[-17, -61], [-15, -78], [-2, -89], [15, -90], [28, -82], [37, -69], [42, -59], [35, -50], [18, -44], [-3, -45], [-13, -51]], { fill: f, shade: dk, s: [-5, -6], w: 3.2 });
+  g.shape([[16, -62], [27, -67], [37, -65], [42, -59], [35, -50], [18, -44], [4, -45], [6, -54]], { fill: li, shade: '#dcc5c8', s: [-2, -4], line: 0 });
+  g.stroke([[18, -52], [27, -49], [36, -54]], 2.4, INK, 0.4, 0.4); g.shape([[24, -50.4, 1], [30, -51.4, 1], [29.4, -45, 1], [25, -44.6, 1]], { fill: '#fffdf4', w: 1.5 });
+  g.shape(ell(41, -61, 5.4, 4.8), { fill: '#e8637f', shade: '#a83a5a', s: [-1, -2], w: 2 }); g.dot(39.4, -62.6, 1.3, '#fff');
+  for (const [u, v] of [[52, -56], [53, -49], [50, -43]]) g.stroke([[33, -55], [u, v]], 1.5, dk, 0.7, 0.2);
+  g.dot(-7, -57, 4.4, '#f29fb0'); g.dot(27, -58, 3.4, '#f29fb0aa');
+  if (b >= 2) { const l = b >= 4 ? '#ffd34d' : '#e0525a', R = [[4, -71, 10.4], [25, -73, 8.8]]; for (const [w, k] of [[4.4, INK], [2.2, l]]) { for (const [x, y, r] of R) { const p = ell(x, y, r, r, 0, 14); g.stroke([...p, p[0]], w, k, 1, 1); } g.stroke([[14, -73], [17, -74]], w, k, 1, 1); } g.stroke([[-2, -76], [2, -78.6]], 1.8, '#ffffff', 1, 1); }
+  g.eye(4, -70, 7.4, { look: [0.35, 0.05], p: 0.58 }); g.eye(25, -72, 6.2, { look: [0.3, 0.05], p: 0.58 });
+  // Kochmütze: mit jeder Auszeichnung höher
+  g.o('hat', 6, -86);
+  { const h = gold ? 12 : b >= 1 ? 5 : 0; g.shape([[-9, -88], [-11, -104], [-22, -112 - h], [-14, -124 - h], [0, -121 - h], [8, -130 - h], [20, -121 - h], [32, -118 - h], [30, -106 - h], [22, -102], [22, -89], [6, -92]], { fill: '#fffdf4', shade: '#cfc8e0', s: [-4, -5], w: 3 }); g.stroke([[-3, -106 - h], [-2, -96]], 2, '#cfc8e0', 0.4, 0.4); g.stroke([[9, -110 - h], [8, -97]], 2, '#cfc8e0', 0.4, 0.4); g.stroke([[-10, -90], [6, -94], [23, -91]], 8, INK, 1, 1); g.stroke([[-10, -90], [6, -94], [23, -91]], 4.6, gold ? '#ffd34d' : st, 1, 1);
+    if (gold) star(g, 6, -97, 6.4, '#ffd34d'); if (b >= 3) g.shape([[-15, -122 - h], [0, -121 - h], [8, -130 - h], [20, -121 - h], [27, -119 - h], [25, -112 - h], [18, -115 - h], [13, -108 - h], [7, -116 - h], [0, -110 - h], [-6, -117 - h], [-12, -112 - h]], { fill: '#f7b6cc', shade: '#d9759c', s: [-2, -2], w: 2 });
+    if (a >= 3) { g.shape([[22, -104], [30, -111], [39, -110], [32, -101]], { fill: '#e8372e', shade: '#a01c28', s: [-1, -2], w: 1.9 }); g.stroke([[23, -104], [18, -109]], 3, '#3f8146', 1, 0.6); } }
+  g.q(); g.q();
+  // rechter Arm mit dem Blech
+  { const R = g.m([[24, -42], [32, -30], [20, -30]], [[24, -42], [37, -38], [44, -48]], [[24, -44], [42, -50], [55, -66]]), H = R[2], c = g.c, w = g.m(-0.32, 0, 0.62); g.limb(R, 6.6, f);
+    c.save(); c.translate(H[0] + 3, H[1] - 6); c.rotate(w); const br = a >= 2 && a < 4 ? 20 : 15;
+    if (a >= 2 && !act) { if (a >= 4) torte(g, 1, -4, 0.72); else { muffin(g, -9, -10, 9, 0.35, a >= 3 ? 1 : b >= 3 ? 2 : 0); muffin(g, 10, -10, 9, 0.35, a >= 3 ? 1 : b >= 3 ? 2 : 0); } } else if (!act) muffin(g, 1, -11.5, 11, 0.35, b >= 3 ? 2 : 0);
+    g.shape([[-br - 1, -4, 1], [br + 3, -4, 1], [br, 3], [-br + 2, 3]], { fill: '#dfe6f2', shade: '#8d97b5', s: [0, -3], w: 2.4 }); c.restore();
+    g.shape(ell(H[0], H[1], 7.4, 7), { fill: st, shade: sd, s: [-2, -2], w: 2.3 }); }
+  g.q();
+};
+
+// ---------- Nashorn Rumpel ----------
+const NF = '#9aa3ba', NFD = '#5c6685', NFL = '#cfd6e4';
+/** Kopf des Nashorns, Halsansatz in (0,0), Blick nach rechts */
+function nkopf(g, a, b, wild = 0) {
+  const ho = a >= 4 ? '#ffd34d' : a >= 1 ? '#fffdf4' : '#efe2c8', hd = a >= 4 ? '#c98a16' : '#bfa68a', G = a >= 1 ? 1.22 : 1;
+  // Ohren
+  g.o('earL', -4, -24); g.shape([[-9, -22], [-17, -34], [-14, -44], [-5, -40], [1, -26]], { fill: NF, shade: NFD, s: [-3, -2], w: 2.6 }); g.shape([[-7, -27], [-12, -34], [-10, -39], [-5, -34], [-2, -27]], { fill: '#f2b3c4', line: 0 }); g.q();
+  g.o('earR', 14, -27); g.shape([[8, -26], [10, -39], [18, -46], [23, -38], [19, -25]], { fill: NF, shade: NFD, s: [-3, -2], w: 2.6 }); g.shape([[12, -29], [14, -37], [18, -40], [19, -35], [16, -28]], { fill: '#f2b3c4', line: 0 }); g.q();
+  // Schädel mit breiter Schnauze
+  g.shape([[-18, 6], [-20, -12], [-10, -26], [6, -30], [20, -26], [30, -16], [44, -12], [52, -2], [50, 12], [38, 20], [18, 20], [0, 18]], { fill: NF, shade: NFD, s: [-5, -7], hi: '#bcc5d8', h: [4, 5], w: 3.2 });
+  g.shape([[28, -10], [44, -10], [51, -1], [49, 12], [38, 19], [22, 18], [18, 6]], { fill: NFL, shade: '#a4aec6', s: [-3, -4], line: 0 });
+  // Hörner: vorn das große, dahinter das kleine
+  g.shape([[17, -23], [20, -36], [25, -41], [27, -31], [31, -17]], { fill: ho, shade: hd, s: [-3, -2], w: 2.6 });
+  g.shape([[33, -14], [36 + 2 * G, -14 - 17 * G], [38 + 13 * G, -14 - 31 * G, 1], [43 + 8 * G, -14 - 14 * G], [49, -5]], { fill: ho, shade: hd, s: [-4, -2], hi: '#ffffff', h: [2, 3], w: 3 });
+  if (a >= 1) { g.stroke([[35, -23], [41, -20], [48, -18]], 2.6, hd, 0.7, 0.5); if (a >= 3) g.stroke([[36, -30], [42, -27], [48, -26]], 2.4, hd, 0.7, 0.5); }
+  // Nüstern, Mund, Backe
+  g.shape(ell(46, 0, 3.2, 2.5, 0.4), { fill: INK, line: 0 }); g.shape(ell(36, -1, 2.6, 2.1, 0.2), { fill: INK, line: 0 });
+  if (wild) { g.shape([[24, 10], [36, 12], [48, 8], [45, 17], [34, 21], [25, 17]], { fill: '#8f2f45', w: 2.2 }); g.shape([[29, 11.6, 1], [34, 12, 1], [33, 15.6, 1], [30, 15.4, 1]], { fill: '#fffdf4', line: 0 }); g.stroke([[53, 2], [62, -2], [66, 3]], 3, '#ffffffd0', 0.7, 0.2); g.stroke([[53, 6], [61, 8]], 2.6, '#ffffffb0', 0.7, 0.2); }
+  else g.stroke([[23, 9], [33, 13], [44, 11], [50, 6]], 2.6, INK, 0.4, 0.4);
+  g.dot(16, 9, 4.6, '#f0a0b4');
+  g.eye(8, -8, 6.6, { look: [0.5, 0.1], p: 0.54, lid: wild ? 0.24 : 0.12, lidCol: NFD, tilt: wild ? 0.2 : 0 }); g.stroke([[0, -17], [8, -20], [16, -16]], 3.4, NFD, 0.5, 0.8);
+  if (b >= 2) { const p = ell(27, -7, 9.4, 9.4); g.c.save(); g.c.globalAlpha = 0.45; g.shape(p, { fill: '#cdf3ff', line: 0 }); g.c.restore(); g.stroke([...p, p[0]], 4, INK, 1, 1); g.stroke([...p, p[0]], 1.9, '#f2b632', 1, 1); g.stroke([[20, -1], [6, 6], [-9, 4]], 1.7, '#7a4a34', 1, 1); }
+  if (b >= 4) { g.stroke([[-20, -10], [-15, -23], [-2, -30], [14, -28]], 4, '#a86a10', 0.7, 0.4); for (const [x, y, q] of [[-20, -12, -2.2], [-19, -18, -0.7], [-15, -22, -2.1], [-11, -26, -0.6], [-5, -28, -1.9], [0, -30, -0.35], [7, -29, -1.5], [12, -28, 0.1]]) { const k = g.c; k.save(); k.translate(x, y); k.rotate(q); g.shape([[0, 0], [5, -5], [13, -3.6], [17, 0, 1], [12, 4], [5, 4]], { fill: '#ffd34d', shade: '#c98a16', s: [-1, -3], w: 2 }); k.restore(); } g.dot(-3, -29, 2.6, '#e0525a'); }
+}
+/** Bein mit Rennschuh oder Donnerhuf: Hüfte x,y → Fuß u,v */
+function nbein(g, a, x, y, u, v, r, hint) {
+  const f = hint ? NFD : NF, c = g.c; g.limb([[x, y], [(x + u) / 2 + (hint ? -1 : 1), (y + v) / 2], [u, v]], 13, f); c.save(); c.translate(u, v); c.rotate(r);
+  if (a >= 3) { g.shape([[-8, -7, 1], [9, -7, 1], [12, 4], [2, 6], [-9, 4]], { fill: a >= 4 ? '#ffd34d' : '#8d97b5', shade: a >= 4 ? '#c98a16' : '#4a5a86', s: [-2, -3], w: 2.4 }); g.stroke([[-7, 1], [10, 1]], 1.8, a >= 4 ? '#fff6c4' : '#dfe6f2', 1, 1); }
+  else if (a >= 2) { g.shape([[-8, -7], [5, -8], [14, 0], [13, 5], [-8, 5]], { fill: '#e0525a', shade: '#9a2a3c', s: [-2, -3], w: 2.3 }); g.stroke([[-8, 4], [13, 4]], 3, '#fffdf4', 1, 1); g.stroke([[1, -5], [6, -1]], 1.7, '#fffdf4', 1, 1); }
+  else { g.shape([[-8, -4], [0, -7], [9, -4], [11, 4], [-8, 5]], { fill: f, shade: NFD, s: [-2, -3], w: 2.3 }); for (const m of [2, 6.5]) g.stroke([[m, 0], [m + 0.6, 4]], 2, NFL, 1, 0.8); }
+  c.restore();
+}
+const nleib = (g, a, b) => { // Panzerplatten als Falten
+  g.shape([[-46, -34], [-42, -54], [-24, -64], [0, -64], [20, -58], [28, -40], [24, -22], [6, -13], [-22, -12], [-40, -18]], { fill: NF, shade: NFD, s: [-6, -8], hi: '#bcc5d8', h: [4, 6], w: 3.3 });
+  g.stroke([[-26, -62], [-19, -44], [-25, -22]], 2.6, NFD, 0.4, 0.4); g.stroke([[6, -63], [15, -46], [9, -24]], 2.6, NFD, 0.4, 0.4);
+  if (a >= 4) { g.shape([[-23, -66], [-8, -70], [4, -67], [13, -46], [7, -28], [-20, -26], [-17, -46]], { fill: '#d9483b', shade: '#8f2333', s: [-3, -5], w: 2.8 }); g.shape([[0, -60, 1], [-12, -45, 1], [-5, -45, 1], [-9, -32, 1], [5, -48, 1], [-2, -48, 1], [4, -60, 1]], { fill: '#ffd34d', w: 2 }); }
+  else for (const [x, y] of [[-35, -46], [-33, -37], [-7, -52], [0, -46]]) g.dot(x, y, 1.6, NFD);
+};
+/** Madenhacker: kleiner Vogel, der immer dabei ist */
+const nvogel = (g, x, y, s, fl) => { const c = g.c; c.save(); c.translate(x, y); c.scale(s, s); g.shape([[-9, 1], [-18, -3], [-17, 2], [-8, 6]], { fill: '#a86a3c', w: 1.8 }); g.shape([[-9, 4], [-10, -5], [-2, -10], [7, -8], [9, 0], [4, 7], [-4, 8]], { fill: '#f0a04a', shade: '#b8642c', s: [-2, -3], w: 2.2 }); g.shape(fl ? [[-7, -4], [-19, -13], [-15, -18], [-4, -13], [2, -5]] : [[-6, -3], [2, -2], [1, 4], [-7, 4]], { fill: '#a86a3c', w: 1.8 }); g.shape([[7, -6], [16, -3], [8, -1]], { fill: '#e8372e', w: 1.6 }); g.dot(3, -4.4, 2.8, '#fffdf4'); g.dot(3.8, -4.2, 1.5); c.restore(); };
+HERO.nashorn = (g, a, b, act) => {
+  const weg = g.v('weg');
+  // Startpflock mit Fahne und Startstrich
+  g.stroke([[-54, 1], [-6, 5], [48, 1]], 5, '#fffdf4d0', 0.6, 0.6);
+  g.shape([[-55, 0], [-54, -58], [-48, -58], [-47, 0]], { fill: '#a8703c', shade: '#6b4530', s: [-2, 0], w: 2.4 });
+  g.o('fahne', -51, -56); { const n = b >= 4 ? '#8f63d8' : '#fffdf4', F = [[-52, -88, 1], [-30, -92], [-12, -84], [-10, -64], [-30, -70], [-52, -65, 1]]; g.shape([[-54, -92], [-48, -92], [-48, -54], [-54, -54]], { fill: '#a8703c', w: 2.2 }); if (weg || a < 4) g.shape(F, { fill: n, shade: '#00000026', s: [-3, -4], w: 2.6, in: q => { if (b >= 4) { star(q, -31, -79, 8, '#ffd34d'); return; } for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) q.shape([[-52 + i * 9, -92 + j * 9 + i, 1], [-43 + i * 9, -92 + j * 9 + i, 1], [-43 + i * 9, -83 + j * 9 + i, 1], [-52 + i * 9, -83 + j * 9 + i, 1]], { fill: INK, line: 0 }); } }); } g.q();
+  if (weg) { // unterwegs: nur Hufspuren, Staub – und der Vogel, der hinterherschaut
+    const t = g.v('t'), h = Math.abs(Math.sin(t * 6.283)) * 7;
+    g.stroke([[-34, -2], [-14, -5], [6, -3]], 5, '#6b453080', 0.3, 0.3); g.stroke([[-22, 5], [2, 3], [26, 5]], 5, '#6b453080', 0.3, 0.3);
+    g.shape([[10, -2], [12, -17], [29, -18], [32, -2], [21, 2]], { fill: '#a8703c', shade: '#6b4530', s: [-3, -2], w: 2.6 }); g.shape(ell(20.5, -18, 9.6, 4), { fill: '#d9a066', w: 2.2 }); g.stroke([[16, -18], [20, -19.6], [25, -18]], 1.4, '#a8703c');
+    nvogel(g, 20, -31 - h, 1.25, h > 3); return;
+  }
+  g.o('body', -8, 0);
+  // Hinterbeine auf der anderen Seite
+  { const s = g.m(5, 0, -4); nbein(g, a, -24, -22, -20 - s, -4, 0, 1); nbein(g, a, 16, -22, 21 + s, -4, 0, 1); }
+  g.o('tail', -42, -46); g.limb([[-42, -46], [-54, -44], [-58, -32]], 4.4, NF, { t1: 0.6 }); g.shape([[-60, -34], [-55, -34], [-54, -24], [-61, -22]], { fill: INK, w: 1 }); g.q();
+  nleib(g, a, b);
+  { const U = g.m([12, -17], [15, -4], [30, -10]), W = g.m([-37, -3], [-36, -3], [-42, -4]); nbein(g, a, -34, -22, W[0], W[1], 0, 0); nbein(g, a, 10, -22, U[0], U[1], g.m(0.75, 0, -0.35), 0); }
+  // Halstuch
+  g.o('head', 16, -44);
+  g.shape([[6, -62], [20, -58], [30, -42], [29, -27], [16, -21], [4, -30]], { fill: b >= 4 ? '#8f63d8' : '#e0525a', shade: b >= 4 ? '#5a3aa0' : '#9a2a3c', s: [-3, -4], w: 2.6 }); for (const [x, y] of [[12, -52], [16, -40], [12, -30], [23, -45]]) g.dot(x, y, 1.9, '#fffdf4');
+  if (b >= 3) for (const [x, y] of [[5, -57], [3, -44], [5, -32]]) g.shape([[x + 4, y - 5, 1], [x - 9, y - 1, 1], [x + 3, y + 4, 1]], { fill: '#dfe6f2', shade: '#8d97b5', s: [0, -2], w: 1.9 });
+  const c = g.c; c.save(); c.translate(24, -54); nkopf(g, a, b, g.v('arm') > 0.5 || act); c.restore();
+  g.q();
+  g.o('vogel', -22, -66); nvogel(g, -20, -72, 1, g.v('arm') > 0.3); g.q();
+  g.q();
+};
+/** Nashorn im Galopp, Blick nach rechts, Körpermitte in (0,0): f = Bild 0–5 */
+export function nashornlauf(g, f, a, b, jung) {
+  const P = [[-30, -8, 22, 6], [-16, 4, 34, -4], [4, 6, 12, 6], [18, -6, -10, 4], [6, 4, -22, -10], [-18, 6, 2, -8]], p = P[f % 6], q = P[(f + 1) % 6], y = [0, -5, -3, 2, -2, -4][f % 6], r = [0.06, -0.03, -0.08, -0.02, 0.05, 0.08][f % 6], c = g.c;
+  c.save(); c.translate(0, y + 32); c.rotate(r);
+  nbein(g, a, -26, -22, -26 + q[0] * 0.8, -2 + q[1], 0.3, 1); nbein(g, a, 14, -22, 14 + q[2] * 0.8, -2 + q[3], -0.2, 1);
+  g.limb([[-42, -48], [-56, -56], [-64, -50]], 4.4, NF, { t1: 0.6 }); g.shape([[-63, -54], [-60, -48], [-70, -44], [-74, -50]], { fill: INK, w: 1 });
+  nleib(g, a, b); nbein(g, a, -32, -22, -32 + p[0] * 0.9, -1 + p[1], 0.3, 0); nbein(g, a, 10, -22, 10 + p[2] * 0.9, -1 + p[3], -0.2, 0);
+  g.shape([[6, -60], [20, -56], [29, -40], [28, -26], [16, -20], [4, -30]], { fill: jung ? '#ffd34d' : '#e0525a', shade: jung ? '#c98a16' : '#9a2a3c', s: [-3, -4], w: 2.6 }); g.limb([[6, -52], [-8, -60 + (f % 3) * 3], [-20, -56 - (f % 2) * 5]], 4, jung ? '#ffd34d' : '#e0525a', { t1: 0.4 });
+  c.save(); c.translate(26, -44); c.rotate(0.3); if (jung) c.scale(1.22, 1.22); nkopf(g, a, 0, 1); c.restore(); c.restore();
+}
+
+// ---------- Schildkröte Oma Tick ----------
+/** Taschenuhr, Mitte in (0,0): w = Stand des großen Zeigers */
+export function taschenuhr(g, x, y, r, w = -0.9, o = {}) {
+  const c = g.c, G = o.blau ? '#bfe3ff' : '#ffd34d', D = o.blau ? '#6d9fe0' : '#c98a16'; c.save(); c.translate(x, y); c.rotate(o.rot || 0); const lw = Math.max(1.6, r * 0.17);
+  { const p = ell(0, -r * 1.42, r * 0.3, r * 0.3); g.stroke([...p, p[0]], r * 0.3, INK, 1, 1); g.stroke([...p, p[0]], r * 0.13, G, 1, 1); } g.shape([[-r * 0.2, -r * 1.24, 1], [r * 0.2, -r * 1.24, 1], [r * 0.24, -r * 0.9, 1], [-r * 0.24, -r * 0.9, 1]], { fill: G, w: lw });
+  g.shape(ell(0, 0, r, r), { fill: G, shade: D, s: [-r * 0.16, -r * 0.2], hi: '#fff3b8', h: [r * 0.1, r * 0.14], w: lw * 1.15 }); g.shape(ell(0, 0, r * 0.74, r * 0.74), { fill: '#fffdf4', shade: '#d9d3ea', s: [r * 0.08, r * 0.1], w: lw * 0.7 });
+  for (let i = 0; i < 12; i++) { const q = i / 12 * 6.283, k = i % 3 ? 0.6 : 0.5; g.stroke([[Math.cos(q) * r * k, Math.sin(q) * r * k], [Math.cos(q) * r * 0.66, Math.sin(q) * r * 0.66]], r * (i % 3 ? 0.05 : 0.09), INK, 1, 1); }
+  g.stroke([[0, 0], [Math.cos(w * 0.31 - 0.4) * r * 0.36, Math.sin(w * 0.31 - 0.4) * r * 0.36]], r * 0.15, INK, 1, 0.6); g.stroke([[-Math.cos(w) * r * 0.14, -Math.sin(w) * r * 0.14], [Math.cos(w) * r * 0.6, Math.sin(w) * r * 0.6]], r * 0.11, o.rot2 || '#e0525a', 1, 0.4); g.dot(0, 0, r * 0.09); c.restore();
+}
+const zahnrad = (g, x, y, r, n, f, d, rot = 0) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rot, s = 6.283 / n; for (const [k, R] of [[0.02, r], [0.4, r], [0.5, r * 0.76], [0.92, r * 0.76]]) p.push([x + Math.cos(a + k * s) * R, y + Math.sin(a + k * s) * R, 1]); } g.shape(p, { fill: f, shade: d, s: [-r * 0.14, -r * 0.16], w: Math.max(1.6, r * 0.14) }); g.shape(ell(x, y, r * 0.3, r * 0.3), { fill: d, w: Math.max(1.4, r * 0.1) }); };
+HERO.kroete = (g, a, b, act) => {
+  const f = '#9bc47c', dk = '#5a8a54', li = '#dcecb4', pz = a >= 4 ? '#e0a63a' : '#b87f4a', pd = a >= 4 ? '#9a6414' : '#74462f', tu = b >= 4 ? '#e0525a' : b >= 3 ? '#3f8fd2' : '#9a72d8', td = b >= 4 ? '#9a2a3c' : b >= 3 ? '#245a94' : '#5f3f9a', hz = '#c98f52', haar = '#eceaf6';
+  if (a >= 2) { g.o('rad1', -46, -12); zahnrad(g, -46, -12, 13, 9, '#d9a066', '#8a5a34'); g.q(); g.o('rad2', -31, -3); zahnrad(g, -30, -2, 8, 7, '#dfe6f2', '#8d97b5', 0.3); g.q(); }
+  g.o('body', 4, 4);
+  // Schaukelstuhl: hintere Kufe, Lehne
+  g.stroke([[-42, -10], [-22, 3], [8, 7], [36, 2], [50, -10]], 8.6, INK, 1, 1); g.stroke([[-42, -10], [-22, 3], [8, 7], [36, 2], [50, -10]], 5, hz, 1, 1);
+  for (const x of [-22, 26]) { g.stroke([[x, 3], [x + 2, -26]], 7.4, INK, 1, 1); g.stroke([[x, 3], [x + 2, -26]], 4, hz, 1, 1); }
+  // Panzer als Rückenlehne
+  g.shape([[-30, -22], [-41, -44], [-36, -70], [-18, -86], [4, -86], [20, -72], [24, -46], [16, -22], [-8, -14]], { fill: pz, shade: pd, s: [-6, -6], hi: a >= 4 ? '#ffe08a' : '#dca06a', h: [4, 5], w: 3.4, in: q => { for (const P of [[[-22, -88], [-20, -68], [-34, -58], [-44, -62]], [[-20, -68], [-6, -60], [-8, -40], [-24, -32], [-36, -42], [-34, -58]], [[-24, -32], [-22, -12]], [[-36, -42], [-46, -40]], [[-20, -68], [-4, -76], [0, -90]]]) q.stroke(P, 3, pd, 1, 1); } });
+  g.shape([[-31, -24], [-42, -45], [-37, -71], [-18, -87], [-13, -82], [-30, -68], [-34, -45], [-25, -26]], { fill: a >= 4 ? '#fff0b8' : '#f0cf98', shade: pd, s: [-1, -3], w: 2.4 });
+  // Kissen und Bauch
+  g.shape([[-26, -20], [-24, -29], [6, -33], [36, -28], [38, -18], [10, -14], [-20, -14]], { fill: tu, shade: td, s: [-2, -4], w: 2.8 });
+  g.shape([[-14, -62], [-20, -42], [-16, -24], [4, -18], [25, -23], [30, -42], [22, -62]], { fill: li, shade: '#a9c27c', s: [-4, -5], w: 2.9 }); g.stroke([[-15, -38], [6, -34], [28, -38]], 2, '#a9c27c', 0.5, 0.5); g.stroke([[-13, -29], [6, -25], [26, -29]], 2, '#a9c27c', 0.5, 0.5);
+  // Beine baumeln, Filzpantoffeln
+  for (const [x, u] of [[-4, -4], [22, 26]]) { g.o(x < 0 ? 'beinL' : 'beinR', x, -24); g.limb([[x, -24], [u + 6, -16], [u + 7, -3]], 10, f); g.shape([[u, -5], [u + 9, -10], [u + 21, -4], [u + 21, 3], [u, 3]], { fill: '#f0709a', shade: '#b43f6c', s: [-2, -3], w: 2.4 }); g.shape(ell(u + 14, -7, 4.6, 4), { fill: '#fffdf4', w: 1.6 }); g.q(); }
+  // linker Arm mit Strickzeug; aus der Zeitschleife wird ein endloser Schal
+  { const L = g.m([[-12, -54], [-22, -40], [-6, -34]], [[-12, -54], [-22, -40], [-4, -36]], [[-12, -54], [-28, -46], [-22, -32]]); g.limb(L, 8.6, f); g.shape([[-14, -58], [-24, -50], [-24, -42], [-14, -40], [-6, -48]], { fill: tu, shade: td, s: [-2, -3], w: 2.4 }); }
+  if (b >= 3) { // Überstunden: dampfende Tasse auf der Lehne
+    g.stroke([[-34, -36], [-16, -36]], 5, INK, 1, 1); g.stroke([[-34, -36], [-16, -36]], 2.4, hz, 1, 1); g.shape([[-34, -50, 1], [-20, -50, 1], [-21, -39], [-32, -39]], { fill: '#fffdf4', shade: '#cfc8e0', s: [-2, -2], w: 2.2 }); g.stroke([[-34, -47], [-39, -45], [-33, -41]], 2.4, INK, 1, 1); g.shape(ell(-27, -50, 6.6, 2.2), { fill: '#7a4a34', w: 1.6 }); g.stroke([[-29, -55], [-26, -60], [-30, -65]], 2.2, '#ffffffc0', 0.3, 0.3); }
+  g.o('head', 8, -62);
+  // Hals und Kopf
+  g.shape([[-4, -56], [-3, -72], [18, -73], [20, -56], [8, -51]], { fill: f, shade: dk, s: [-4, -3], w: 2.8 }); g.stroke([[0, -62], [8, -60], [17, -62]], 1.8, dk, 0.4, 0.4);
+  g.shape([[-16, -78], [-15, -94], [-3, -105], [13, -106], [28, -99], [38, -88], [39, -77], [29, -69], [10, -66], [-8, -68]], { fill: f, shade: dk, s: [-5, -6], hi: '#bfe09a', h: [4, 5], w: 3.2 });
+  g.shape([[8, -76], [24, -80], [37, -84], [39, -77], [29, -69], [10, -66], [-2, -68]], { fill: li, shade: '#a9c27c', s: [-2, -3], line: 0 });
+  g.stroke([[1, -74], [14, -71], [28, -74], [35, -80]], 2.5, INK, 0.4, 0.4); g.stroke([[0, -76], [-2, -72]], 1.8); g.dot(35, -86, 1.3); g.dot(31, -87, 1.3);
+  g.dot(-5, -77, 4.8, '#f2a08e'); g.dot(27, -76.5, 3.4, '#f2a08eb0');
+  g.eye(4, -88, 6.6, { look: [0.3, 0.1], p: 0.52, lid: 0.16, lidCol: '#8f63d8' }); g.eye(22, -89, 5.8, { look: [0.25, 0.1], p: 0.52, lid: 0.16, lidCol: '#8f63d8' });
+  if (b >= 1) { for (const [x, r] of [[4, 10], [22.5, 9]]) { const p = ell(x, -87.5, r, r * 0.92); g.stroke([...p, p[0]], 3.6, INK, 1, 1); g.stroke([...p, p[0]], 1.8, '#e0525a', 1, 1); } g.stroke([[13.6, -88], [14, -88]], 2.4, '#e0525a', 1, 1); g.stroke([[-6, -88], [-18, -84], [-17, -70], [-8, -60]], 1.7, '#ffd34d', 1, 1); }
+  // Haar mit Dutt und Stricknadeln
+  g.o('hat', 2, -102);
+  { const D = [-10, -113]; for (const [r, c] of [[-0.75, '#e0525a'], [0.42, '#4fa3a5']]) { const k = g.c; k.save(); k.translate(D[0], D[1]); k.rotate(r); g.stroke([[0, 14], [0, -21]], 3.6, INK, 1, 1); g.stroke([[0, 14], [0, -21]], 1.7, '#e9dcc0', 1, 1); g.shape(ell(0, -23, 3.6, 3.6), { fill: c, w: 1.6 }); k.restore(); }
+    g.shape(flausch(D[0], D[1], 9.4, 8.4, 6, 3), { fill: haar, shade: '#aaa6cc', s: [-3, -4], w: 2.7 }); g.stroke([[D[0] - 5, D[1] + 2], [D[0], D[1] - 4], [D[0] + 5, D[1] + 1]], 1.8, '#aaa6cc'); g.shape([[-17, -88], [-21, -99], [-12, -109], [4, -112], [20, -108], [28, -100], [18, -102], [6, -101], [-4, -98], [-11, -90]], { fill: haar, shade: '#aaa6cc', s: [-3, -4], w: 2.7 }); g.stroke([[-6, -106], [6, -108], [18, -105]], 1.7, '#aaa6cc'); }
+  if (b >= 4) { const c = g.c; c.save(); c.translate(15, -113); c.rotate(0.12); for (const m of [-1, 1]) g.shape([[0, 0], [9 * m, -11], [21 * m, -10], [22 * m, 4], [12 * m, 9]], { fill: '#ffd34d', shade: '#c98a16', s: [-2, -3], w: 2.4 }); g.shape(ell(0, 0, 6, 6), { fill: '#fffdf4', w: 2 }); g.stroke([[0, -3.6], [0, 0], [2.8, 1.4]], 1.5, INK, 1, 1); c.restore(); }
+  g.q(); g.q();
+  // Schal um die Schultern
+  g.shape([[-18, -58], [-8, -66], [8, -58], [24, -66], [32, -57], [24, -46], [9, -48], [-9, -46]], { fill: tu, shade: td, s: [-3, -4], w: 2.8, in: q => { for (const x of [-10, -1, 8, 17, 26]) q.stroke([[x - 4, -66], [x + 3, -44]], 2.6, '#ffffff50', 1, 1); } }); g.shape(ell(8, -53, 5, 4.6), { fill: '#ffd34d', shade: '#c98a16', s: [-1, -2], w: 2 });
+  // rechter Arm lässt die Uhr pendeln
+  { const R = g.m([[24, -54], [36, -48], [32, -62]], [[24, -54], [38, -48], [44, -58]], [[24, -54], [42, -56], [56, -72]]), H = R[2], r = a >= 4 ? 17 : a >= 1 ? 15 : 12.5, w = g.v('zeit', -0.9), p = g.v('pendel'), X = H[0] + Math.sin(p) * 22, Y = H[1] + Math.cos(p) * (a >= 1 ? 30 : 27) + 4;
+    g.limb(R, 8.6, f); g.stroke([[H[0], H[1]], [H[0] + (X - H[0]) * 0.4 + 1, H[1] + (Y - H[1]) * 0.35], [X - Math.sin(p) * r * 1.6, Y - Math.cos(p) * r * 1.6]], 3, INK, 1, 1); g.stroke([[H[0], H[1]], [H[0] + (X - H[0]) * 0.4 + 1, H[1] + (Y - H[1]) * 0.35], [X - Math.sin(p) * r * 1.6, Y - Math.cos(p) * r * 1.6]], 1.4, '#ffd34d', 1, 1);
+    if (a >= 3) { g.c.save(); g.c.globalAlpha = 0.4; g.shape(ell(X, Y, r * 1.5, r * 1.5), { fill: '#bfe3ff', line: 0 }); g.c.restore(); }
+    taschenuhr(g, X, Y, r, w, { rot: -p * 0.8 }); g.shape(ell(H[0], H[1], 5.6, 5.2), { fill: f, shade: dk, s: [-1, -2], w: 2.2 }); }
+  // vordere Armlehne und Kufe
+  g.q();
+};
+
+// ---------- Fliegenfalle Schnappi ----------
+const SG = '#6fbf5a', SGD = '#35804a', SGH = '#b5e58a', SR = '#e8587c', SRD = '#a82c5c';
+/** Klappmaul, Gelenk in (0,0), Schnauze nach rechts: auf 0–1; auge 1 = mit Augen; k: Farben */
+export function klappmaul(g, auf, o = {}) {
+  const c = g.c, f = o.f || SG, d = o.d || SGD, hi = o.hi || SGH, ro = -0.5 * auf - 0.05, ru = 0.42 * auf + 0.05, R = (p, r) => p.map(([x, y, e]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r), e]);
+  // Rachen
+  const oT = R([[6, 0], [28, 2], [52, 0], [60, -4]], ro), uT = R([[56, 4], [34, 0], [10, 0]], ru);
+  if (auf > 0.06) { g.shape([[-6, 0], ...oT, [oT[3][0] * 0.94, (oT[3][1] + uT[0][1]) / 2], ...uT], { fill: SR, shade: SRD, s: [-6, 4], w: 2.4 }); const z = R([[4, -1], [22, -6], [40, -5], [48, 1], [38, 3], [18, 2]], ru); if (auf > 0.3) g.shape(z, { fill: '#ff93a8', shade: '#d9507a', s: [-1, -3], w: 2 }); }
+  const zahn = (r, L, up) => { for (const [x, y, h] of L) g.shape(R([[x - 3.2, y, 1], [x + 3.4, y, 1], [x + 1.6, y + h * up, 1]], r), { fill: '#fffdf4', shade: '#d9d3c0', s: [-1, 0], w: 1.9 }); };
+  // Unterkiefer
+  zahn(ru, [[50, 3, 13], [40, 1, 11], [29, 0, 12], [18, 0, 9]], -1);
+  g.shape(R([[-12, -2], [-10, 16], [6, 26], [30, 27], [50, 19], [61, 5], [52, 1], [30, -1], [6, -2]], ru), { fill: f, shade: d, s: [-4, -6], hi, h: [3, 4], w: 3.1 });
+  if (o.saft) for (const [x, h] of [[44, 12], [30, 8]]) { const [[u, v]] = R([[x, 2]], ru); g.shape([[u - 3, v], [u + 3, v], [u + 3.4, v + h], [u, v + h + 4], [u - 3.4, v + h]], { fill: '#b8f04a', shade: '#6fae1c', s: [-1, -2], w: 1.7 }); }
+  // Oberkiefer
+  zahn(ro, [[56, -3, 14], [45, 0, 12], [34, 1, 14], [23, 1, 11], [12, 0, 9]], 1);
+  g.shape(R([[-13, 4], [-16, -14], [-4, -31], [18, -38], [42, -31], [60, -14], [66, -3], [54, 0], [30, 2], [6, 2]], ro), { fill: f, shade: d, s: [-5, -7], hi, h: [4, 5], w: 3.2 });
+  for (const [x, y, r] of [[-3, -12, 2.6], [7, -8, 2], [48, -14, 2.4], [40, -8, 1.8]]) { const [[u, v]] = R([[x, y]], ro); g.dot(u, v, r, d); }
+  if (o.fuehl) for (const [x, y, u, v] of [[2, -30, -8, -47], [40, -31, 46, -50]]) { const q = R([[x, y], [(x + u) / 2 - 2, (y + v) / 2], [u, v]], ro); g.stroke(q, 3, INK, 1, 0.6); g.shape(ell(q[2][0], q[2][1], 3.6, 3.6), { fill: '#f0709a', w: 1.6 }); }
+  if (o.auge !== 0) { c.save(); c.rotate(ro); g.shape(ell(14, -32, 11.4, 10.6), { fill: f, shade: d, s: [-3, 0], w: 2.7 }); g.shape(ell(34, -31, 10, 9.4), { fill: f, shade: d, s: [-3, 0], w: 2.6 }); g.eye(15, -33, 7.8, { look: o.look || [0.45, 0.15], p: 0.52, lid: 0.1, lidCol: d }); g.eye(35, -32, 6.8, { look: o.look || [0.4, 0.15], p: 0.52, lid: 0.1, lidCol: d }); for (const [x, y, m] of [[9, -40, -1], [40, -38, 1]]) g.stroke([[x, y], [x + 4 * m, y - 6]], 2, INK, 1, 0.2); g.dot(27, -14, 4.4, '#f0889880'); c.restore(); }
+}
+export const blatt = (g, x, y, l, r, f = SG, d = SGD) => { const c = g.c; c.save(); c.translate(x, y); c.rotate(r); g.shape([[0, 0], [l * 0.24, -l * 0.27], [l * 0.66, -l * 0.25], [l, 0, 1], [l * 0.64, l * 0.22], [l * 0.22, l * 0.2]], { fill: f, shade: d, s: [-2, -l * 0.14], w: 2.7 }); g.stroke([[l * 0.06, 0], [l * 0.5, -l * 0.03], [l * 0.88, 0]], 1.9, d, 0.8, 0.2); c.restore(); };
+export const bluete = (g, x, y, r, c = '#f0709a', m = '#ffd34d') => { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 - 1.57; g.shape(ell(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.5, r * 0.4, a), { fill: c, shade: '#00000022', s: [-r * 0.1, -r * 0.12], w: Math.max(1.3, r * 0.14) }); } g.shape(ell(x, y, r * 0.34, r * 0.34), { fill: m, w: Math.max(1.2, r * 0.12) }); };
+HERO.schnappi = (g, a, b, act) => {
+  const to = b >= 4 ? '#8f63d8' : '#d9794a', td = b >= 4 ? '#5a3aa0' : '#9a4632', th = b >= 4 ? '#b896f0' : '#f0a06c', auf = Math.max(0, g.v('maul', 0.4)), voll = g.v('voll');
+  // Wurzeln kriechen aus dem Topf in den Boden
+  if (b >= 1) for (const [P, w] of [[[[-24, -8], [-40, -10], [-50, 0], [-60, 4]], 7], [[[24, -8], [40, -11], [50, -1], [60, 4]], 7], [[[-14, -2], [-22, 6], [-34, 9]], 5.4], [[[15, -2], [24, 6], [36, 9]], 5.4]]) g.limb(P, w, '#b98a5c', { k: 1, t1: 0.25 });
+  if (b >= 4) { blatt(g, -28, -6, 22, 2.6); blatt(g, 28, -6, 22, 0.4); }
+  // hintere Blätter
+  g.o('blattL', -6, -44); blatt(g, -8, -42, 46, -2.62); g.q(); g.o('blattR', 10, -44); blatt(g, 10, -42, 44, -0.42); g.q();
+  // Nebenköpfe
+  if (a >= 3) for (const [m, X, Y, r] of [[-1, -34, -78, -0.35], [1, 42, -46, 0.1]]) { g.o(m < 0 ? 'kopfL' : 'kopfR', 4 * m, -40); g.limb([[4 * m, -34], [20 * m, -44], [X + (m < 0 ? 4 : -8), Y + 8]], 7.4, SG); const c = g.c; c.save(); c.translate(X, Y); c.scale(m < 0 ? -0.48 : 0.44, m < 0 ? 0.48 : 0.44); c.rotate(r); klappmaul(g, Math.max(0.12, m < 0 ? 0.75 - auf * 0.5 : auf), { fuehl: 0 }); c.restore(); g.q(); }
+  g.o('body', 0, -4);
+  // Topf
+  g.shape([[-28, -36, 1], [28, -36, 1], [21, 1], [0, 5], [-21, 1]], { fill: to, shade: td, s: [-5, -3], hi: th, h: [4, 3], w: 3.2 }); g.shape([[-33, -44, 1], [33, -44, 1], [31, -31, 1], [0, -28], [-31, -31, 1]], { fill: to, shade: td, s: [-3, -5], hi: th, h: [3, 3], w: 3 }); g.shape(ell(0, -44, 30, 6.4), { fill: '#6b4530', shade: '#4a2b26', s: [0, 3], w: 2.4 });
+  if (b >= 4) { for (const [x, y] of [[-14, -14], [0, -10], [14, -14]]) star(g, x, y, 5.6, '#ffd34d'); } else { g.stroke([[-19, -22], [-9, -17], [0, -22], [9, -17], [19, -22]], 3.4, '#fff1d0', 0.8, 0.8); g.stroke([[14, -28], [10, -22], [15, -17], [11, -11]], 1.9, td, 0.7, 0.2); }
+  if (b >= 2) { bluete(g, -26, -42, 8, '#f0709a'); if (b >= 3) bluete(g, 26, -41, 7, '#ffd34d', '#e0525a'); }
+  // Stiel: beim Verschlingen rutscht ein Kloß hinunter
+  g.o('head', 0, -44);
+  { const S = [[0, -40], [-11, -54], [-11, -68], [-3, -78]]; g.limb(S, 12, SG); g.stroke([[-3, -42], [-13, -55], [-13, -67]], 2.6, SGH, 0.4, 0.4); if (voll > 0) { const t = 1 - voll, i = t * 2.99 | 0, u = t * 3 - i, p = S[3 - i], q = S[Math.max(0, 2 - i)]; g.shape(ell(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, 11.5, 9.6), { fill: SG, shade: SGD, s: [-3, -4], hi: SGH, h: [2, 3], w: 2.8 }); } for (const [x, y, m] of [[-14, -52, -1], [-3, -60, 1]]) g.shape([[x, y - 3, 1], [x + 8 * m, y - 5, 1], [x + 1 * m, y + 3, 1]], { fill: SGD, w: 1.5 }); }
+  // Lätzchen
+  g.shape([[-18, -74], [-3, -70], [16, -73], [18, -58], [4, -44], [-14, -52]], { fill: '#fffdf4', shade: '#d4cfe0', s: [-3, -4], w: 2.6, in: q => { for (let i = 0; i < 4; i++) { q.stroke([[-20 + i * 11, -80], [-20 + i * 11, -40]], 4, '#e0525a90', 1, 1); q.stroke([[-24, -72 + i * 9], [24, -72 + i * 9]], 3.6, '#e0525a90', 1, 1); } } });
+  { const c = g.c, k = a >= 4 ? 1.06 : a >= 1 ? 1 : 0.88; c.save(); c.translate(-13, -82); c.scale(k, k); c.rotate(g.v('kipp')); klappmaul(g, auf, { saft: b >= 3, fuehl: b >= 2 });
+    if (voll > 0.7) g.shape(ell(24, -4, 13, 10), { fill: SG, shade: SGD, s: [-2, -4], hi: SGH, h: [2, 3], w: 2.4 });
+    c.rotate(-0.5 * auf - 0.05); if (a >= 4) { g.o('hat', 6, -44); klunker(g, 5, -53, 13, 4); g.q(); } c.restore(); }
+  // Gabel im Blatt
+  g.q();
+  { const R = g.m([[14, -46], [34, -44], [40, -58]], [[14, -46], [34, -42], [44, -54]], [[14, -46], [36, -48], [50, -62]]), H = R[2], c = g.c; if (a < 3) { g.limb(R.slice(0, 2).concat([H]), 6, SG); c.save(); c.translate(H[0], H[1]); c.rotate(0.3); g.stroke([[0, 13], [0, -14]], 4.4, INK, 1, 1); g.stroke([[0, 13], [0, -14]], 2, '#dfe6f2', 1, 1); for (const x of [-5, 0, 5]) { g.stroke([[x * 0.8, -12], [x, -26]], 4, INK, 1, 1); g.stroke([[x * 0.8, -12], [x, -26]], 1.8, '#dfe6f2', 1, 1); } g.stroke([[-5, -13], [5, -13]], 2.4, '#dfe6f2', 1, 1); c.restore(); blatt(g, H[0] - 7, H[1] + 4, 17, -0.3); } }
+  g.q();
+};
+
 export function star(g, x, y, r, col, n = 5) {
   const p = []; for (let i = 0; i < n * 2; i++) { const a = -1.57 + i * Math.PI / n, R = i % 2 ? r * 0.45 : r; p.push([x + Math.cos(a) * R, y + Math.sin(a) * R, 1]); }
   g.shape(p, { fill: col, w: Math.max(1.4, r * 0.18) });

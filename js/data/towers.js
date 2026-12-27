@@ -499,6 +499,91 @@ export const TOWERS = {
       { n: 'Schildwall', c: 8000, d: 'Greifen viel schneller an. Fähigkeit: Vor dem Picknick steht 8 Sekunden lang eine Mauer aus Schilden.', f: s => { a0(s).rate = 11; a0(s).dmg += 4; s.ab = 'schildwall'; } },
     ],
   },
+  lama: {
+    name: 'Lama Spucki', short: 'Lama', cost: 480, rank: 11, r: 30, kind: 'Lästermaul', col: '#d9b48a',
+    desc: 'Schnell beleidigt! Spuckt Glibber an, und wer angespuckt ist, nimmt von allen Türmen 20 % mehr Schaden. Bei Bossen wirkt es halb so stark.',
+    base: () => ({ range: 150, atk: [shot({ rate: 42, dmg: 1, ty: WU, spr: 'spucke', r: 10, spd: 13, splash: 38, smax: 5, fx: { wund: 0.2, wundT: 120 } })] }),
+    A: [
+      { n: 'Dicke Backe', c: 260, d: 'Mehr Spucke: trifft bis zu 12 Glibber und spritzt viel weiter.', f: s => { a0(s).splash = 60; a0(s).smax = 12; } },
+      { n: 'Leicht reizbar', c: 480, d: 'Spuckt anderthalbmal so schnell mit 2 Schaden.', f: s => { a0(s).rate = 28; a0(s).dmg = 2; } },
+      { n: 'Kaktusfrühstück', c: 2000, d: 'Spuckt drei stachelige Ladungen auf einmal mit je 6 Schaden.', f: s => { const a = a0(s); a.n = 3; a.spread = 0.3; a.dmg = 6; a.ty = ALL; a.spr = 'kaktus'; } },
+      { n: 'Spuckgewitter', c: 7600, d: 'Fünf Ladungen mit je 16 Schaden, gegen Bosse zusätzlich 25.', f: s => { const a = a0(s); a.n = 5; a.dmg = 16; a.splash = 74; a.smax = 20; a.fx.boss = 25; } },
+    ],
+    B: [
+      { n: 'Langer Hals', c: 260, d: 'Mehr Reichweite, erkennt getarnte Glibber.', f: s => { s.range += 30; s.camo = 1; } },
+      { n: 'Klebt wie Pech', c: 520, d: 'Angespuckte nehmen 30 % mehr Schaden, und das doppelt so lange.', f: s => { a0(s).fx.wund = 0.3; a0(s).fx.wundT = 240; } },
+      { n: 'Tödlich beleidigt', c: 2300, d: 'Angespuckte nehmen 50 % mehr Schaden, Bosse genauso.', f: s => { const o = a0(s).fx; o.wund = o.wundB = 0.5; } },
+      { n: 'Drama-Lama', c: 8200, d: '75 % mehr Schaden für Angespuckte. Fähigkeit: Spuckt die ganze Karte an, 8 Sekunden lang wirkt jeder Treffer doppelt.', f: s => { const o = a0(s).fx; o.wund = o.wundB = 0.75; a0(s).smax += 8; s.ab = 'drama'; } },
+    ],
+  },
+  maus: {
+    name: 'Backmaus Krümel', short: 'Backmaus', cost: 760, rank: 13, r: 30, kind: 'Konditorin', col: '#e6a8b8',
+    desc: 'Wirft heiße Muffins. Je länger niemand in der Nähe ist, desto größer gehen sie im Ofen auf. Nach jeder Runde flickt sie den Kuchen um 1 Stück. Von mehreren Backmäusen zählt dafür nur die beste.',
+    base: () => ({ range: 150, heil: 1, atk: [{ k: 'back', rate: 40, n: 1, spread: 0.34, dmg: 2, ty: KN, spd: 12, r: 11, splash: 52, smax: 16, auf: 210, spr: 'muffin' }] }),
+    A: [
+      { n: 'Backpulver', c: 360, d: 'Muffins zerplatzen viel größer und gehen schneller auf.', f: s => { const a = a0(s); a.splash = 68; a.smax = 26; a.auf = 140; } },
+      { n: 'Zweites Blech', c: 680, d: 'Wirft zwei Muffins auf einmal.', f: s => { a0(s).n = 2; } },
+      { n: 'Chilischote', c: 2600, d: '7 Schaden durch jede Kruste. Wer davon abbekommt, brennt noch eine Weile.', f: s => { const a = a0(s); a.dmg = 7; a.ty = ALL; a.spr = 'chilimuffin'; a.fx = { ...(a.fx || {}), dot: 3, dotE: 20, dotT: 120, fire: 1 }; } },
+      { n: 'Hochzeitstorte', c: 9200, d: 'Wirft dreistöckige Torten: 26 Schaden, gegen Bosse zusätzlich 40.', f: s => { const a = a0(s); a.dmg = 26; a.splash = 92; a.smax = 60; a.r = 16; a.spr = 'torte'; a.fx = { ...(a.fx || {}), boss: 40 }; } },
+    ],
+    B: [
+      { n: 'Früh aufgestanden', c: 320, d: 'Flickt nach jeder Runde 2 Stücke und backt schneller.', f: s => { s.heil = 2; a0(s).rate = 32; } },
+      { n: 'Duftspur', c: 460, d: 'Mehr Reichweite, erkennt getarnte Glibber.', f: s => { s.range += 30; s.camo = 1; } },
+      { n: 'Zuckerguss', c: 2000, d: 'Der Guss klebt und bremst, auch Bosse. Flickt nach jeder Runde 4 Stücke.', f: s => { const a = a0(s); s.heil = 4; a.dmg += 2; a.fx = { ...(a.fx || {}), slow: 0.6, slowT: 90, bossSlow: 0.8 }; } },
+      { n: 'Meisterkonditorin', c: 7200, d: '8 Schaden mehr, flickt nach jeder Runde 7 Stücke. Fähigkeit: Großer Backtag, 25 Kuchenstücke und ein Dutzend heiße Torten von oben.', f: s => { s.heil = 7; a0(s).dmg += 8; s.ab = 'backtag'; } },
+    ],
+  },
+  nashorn: {
+    name: 'Nashorn Rumpel', short: 'Nashorn', cost: 1020, rank: 14, r: 34, kind: 'Dampfwalze', col: '#9aa3b4',
+    desc: 'Nimmt Anlauf und donnert geradeaus quer über die Karte, dorthin, wo die meisten Glibber im Weg stehen. Wen es erwischt, der fliegt ein Stück zurück. Danach trottet es gemütlich heim.',
+    base: () => ({ range: 185, atk: [{ k: 'ramm', rate: 30, dmg: 6, ty: WU, r: 30, spd: 12, weg: 430, eig: 1, spr: 'nashorn', fx: { kb: 46 } }] }),
+    A: [
+      { n: 'Dickes Horn', c: 480, d: '11 Schaden bei jedem Rempler.', f: s => { a0(s).dmg = 11; } },
+      { n: 'Langer Anlauf', c: 820, d: 'Rennt doppelt so weit und schneller.', f: s => { a0(s).weg = 860; a0(s).spd = 15; } },
+      { n: 'Donnerhufe', c: 3400, d: '24 Schaden. Unter den Hufen bebt der Boden und trifft alles in der Nähe.', f: s => { const a = a0(s); a.dmg = 24; a.beb = 78; } },
+      { n: 'Naturgewalt', c: 11000, d: '75 Schaden, gegen Bosse zusätzlich 160. Rennt quer über die ganze Karte und rempelt auch auf dem Heimweg.', f: s => { const a = a0(s); a.dmg = 75; a.weg = 1500; a.r = 36; a.retour = 1; a.fx.boss = 160; } },
+    ],
+    B: [
+      { n: 'Kurze Pause', c: 420, d: 'Trabt schneller heim und rennt gleich wieder los.', f: s => { a0(s).heim = 1; a0(s).rate = 8; } },
+      { n: 'Gute Nase', c: 520, d: 'Mehr Reichweite, wittert auch getarnte Glibber.', f: s => { s.range += 34; s.camo = 1; } },
+      { n: 'Auf die Hörner', c: 2600, d: '6 Schaden mehr. Schleudert Glibber weit zurück, und sie bleiben benommen liegen.', f: s => { const a = a0(s); a.dmg += 6; Object.assign(a.fx, { kb: 110, stun: 30, bossStun: 8 }); } },
+      { n: 'Leittier', c: 8600, d: '16 Schaden mehr. Fähigkeit: Eine ganze Herde donnert über die Karte.', f: s => { a0(s).dmg += 16; s.ab = 'stampede'; } },
+    ],
+  },
+  kroete: {
+    name: 'Schildkröte Oma Tick', short: 'Oma Tick', cost: 1180, rank: 15, r: 32, kind: 'Zeitmeisterin', col: '#7fa66a',
+    desc: 'Dreht an ihrer Taschenuhr, und eine ganze Gruppe Glibber ist wieder dort, wo sie vor drei Sekunden war. Bosse springen nur ein kleines Stück zurück.',
+    base: () => ({ range: 160, atk: [{ k: 'uhr', rate: 120, dmg: 2, ty: ALL, r: 74, max: 10, spr: 'uhr', fx: { zur: 1, zurS: 90, zurB: 18 } }] }),
+    A: [
+      { n: 'Großer Zeiger', c: 560, d: '6 Schaden, erwischt bis zu 18 Glibber.', f: s => { const a = a0(s); a.dmg = 6; a.max = 18; a.r = 86; } },
+      { n: 'Zahn der Zeit', c: 900, d: 'Der Zahn der Zeit nagt: 4 Sekunden lang jede halbe Sekunde 2 Schaden.', f: s => { Object.assign(a0(s).fx, { dot: 2, dotE: 15, dotT: 120 }); } },
+      { n: 'Zeitsprung', c: 3600, d: '18 Schaden, springt sechs Sekunden zurück und nagt dreimal so stark.', f: s => { const a = a0(s); a.dmg = 18; a.max = 26; Object.assign(a.fx, { zurS: 180, zurB: 36, dot: 6 }); } },
+      { n: 'Zurück auf Anfang', c: 10500, d: '60 Schaden, gegen Bosse zusätzlich 60. Bis zu 40 Glibber müssen noch einmal ganz von vorn anfangen.', f: s => { const a = a0(s); a.dmg = 60; a.max = 40; a.r = 104; a.rate -= 30; Object.assign(a.fx, { zurA: 1, zurB: 60, dot: 14, boss: 60 }); } },
+    ],
+    B: [
+      { n: 'Lesebrille', c: 380, d: 'Mehr Reichweite, erkennt getarnte Glibber.', f: s => { s.range += 26; s.camo = 1; } },
+      { n: 'Zeitlupe', c: 900, d: 'Rund um Oma Tick läuft alles ein Viertel langsamer.', f: s => { s.atk.push({ k: 'lupe', rate: 10, sl: 0.75, bs: 0.88 }); } },
+      { n: 'Überstunden', c: 2800, d: 'Zeitlupe wirkt stärker. Fähigkeiten von Türmen in der Nähe laden anderthalbmal so schnell.', f: s => { const l = s.atk[1]; l.sl = 0.62; l.bs = 0.8; s.lade = 0.5; } },
+      { n: 'Zeitschleife', c: 8800, d: 'Dreht viel öfter an der Uhr. Fähigkeit: Alle anderen Fähigkeiten auf deiner Seite sind sofort wieder bereit, nur Waldfeste nicht.', f: s => { a0(s).rate -= 45; s.lade = 0.8; s.ab = 'nochmal'; } },
+    ],
+  },
+  schnappi: {
+    name: 'Fliegenfalle Schnappi', short: 'Schnappi', cost: 1450, rank: 18, r: 32, kind: 'Feinschmeckerin', col: '#5fae52',
+    desc: 'Ihre Wurzeln reichen bis unter den Weg. Plötzlich schießt ein Maul aus dem Boden und verschlingt den dicksten Glibber samt Inhalt. Dann muss sie erst verdauen. Bosse und Krokant sind ihr zu groß, die beißt sie nur.',
+    base: () => ({ range: 170, atk: [{ k: 'happs', rate: 46, n: 1, lim: 47, je: 0.03, biss: 10, ty: ALL, spr: 'happs' }] }),
+    A: [
+      { n: 'Großes Maul', c: 700, d: 'Verschlingt auch Krokant-Glibber. Bisse machen 24 Schaden.', f: s => { a0(s).lim = 120; a0(s).biss = 24; } },
+      { n: 'Schnelle Verdauung', c: 1100, d: 'Hat doppelt so schnell wieder Hunger.', f: s => { a0(s).rate = 26; a0(s).je = 0.02; } },
+      { n: 'Drei Köpfe', c: 4600, d: 'Drei Mäuler schnappen unabhängig voneinander zu, Bisse machen 50 Schaden.', f: s => { a0(s).n = 3; a0(s).biss = 50; } },
+      { n: 'Königin des Dschungels', c: 13500, d: 'Fünf Mäuler, die sofort wieder hungrig sind. Bisse machen 170 Schaden.', f: s => { const a = a0(s); a.n = 5; a.biss = 170; a.je = 0.008; } },
+    ],
+    B: [
+      { n: 'Lange Wurzeln', c: 460, d: 'Viel mehr Reichweite.', f: s => { s.range += 40; } },
+      { n: 'Fühlhaare', c: 560, d: 'Spürt getarnte Glibber und schnappt schneller zu.', f: s => { s.camo = 1; a0(s).rate -= 6; } },
+      { n: 'Verdauungssaft', c: 2900, d: 'Beim Schnappen spritzt ätzender Saft: 10 Schaden ringsum, und es brennt noch lange nach.', f: s => { a0(s).saft = { r: 72, max: 26, dmg: 10, fx: { dot: 4, dotE: 15, dotT: 120 } }; } },
+      { n: 'Wilder Garten', c: 9000, d: 'Der Saft macht 30 Schaden. Fähigkeit: 6 Sekunden lang schießen überall auf dem Weg Mäuler aus dem Boden.', f: s => { const q = a0(s).saft; q.dmg = 30; q.r = 86; q.fx.dot = 10; a0(s).biss += 30; s.ab = 'garten'; } },
+    ],
+  },
   // Von anderen Türmen erzeugt, nicht kaufbar
   mini: {
     name: 'Kleines Geschütz', short: 'Geschütz', cost: 0, r: 14, hidden: 1, kind: 'Geschütz', col: '#b9c2cc', desc: 'Von Tüftel gebaut.',
@@ -549,6 +634,11 @@ export const ABILITIES = {
   schlaflied: { name: 'Schlaflied', cd: 1650, d: 'Alle Glibber schlafen 6 Sekunden. Beim Wecken nehmen sie mindestens dreifachen Schaden.' },
   starkstrom: { name: 'Starkstrom', cd: 1500, d: 'Volti spannt 8 Sekunden lang Leitungen zu allen Türmen auf der Karte.' },
   schildwall: { name: 'Schildwall', cd: 1800, d: 'Vor dem Picknick hält 8 Sekunden lang eine Mauer alle kleinen Glibber auf. Bosse werden langsamer.' },
+  drama: { name: 'Drama!', cd: 1650, d: 'Alle Glibber werden angespuckt: 12 Schaden, und 8 Sekunden lang wirkt jeder Treffer doppelt.' },
+  backtag: { name: 'Großer Backtag', cd: 1800, d: 'Flickt den Kuchen um 25 Stücke. Zwölf heiße Torten fallen vom Himmel, je 150 Schaden.' },
+  stampede: { name: 'Stampede', cd: 1500, d: 'Acht Nashörner donnern quer über die Karte, je 140 Schaden.' },
+  nochmal: { name: 'Zeitschleife', cd: 2700, d: 'Alle anderen Fähigkeiten auf deiner Seite sind sofort wieder bereit, nur Waldfeste nicht. Alle Glibber springen drei Sekunden zurück.' },
+  garten: { name: 'Wilder Garten', cd: 1650, d: 'Dreißig Mäuler verschlingen, was ihnen vor die Zähne kommt. Bosse beißen sie mit je 300 Schaden.' },
   mond: { name: 'Mondfinsternis', cd: 2700, d: 'Löscht kleine Glibber aus, 4000 Schaden an Bossen.' },
 };
 export const TARGET_MODES = ['erster', 'letzter', 'nächster', 'stärkster'];

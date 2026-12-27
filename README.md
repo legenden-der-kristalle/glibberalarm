@@ -2,9 +2,9 @@
 
 Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. Waldtiere verteidigen ihren Picknickkuchen gegen Glibber. Läuft im Browser auf Handy, Tablet und Computer und lässt sich als App installieren.
 
-- 29 Türme mit je zwei Ausbauwegen, 28 Fähigkeiten
+- 34 Türme mit je zwei Ausbauwegen, 33 Fähigkeiten
 - Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
-- 841 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 11.774 Doppelmischungen mit zwei Zutaten
+- 1.156 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 19.074 Doppelmischungen mit zwei Zutaten
 - Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
 - 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich erst mit Gold auf allen Karten
 - 50, 70, 90 oder 110 Runden je nach Schwierigkeit
@@ -88,7 +88,7 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
 | `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus, Turmschule |
 | `js/gfx`, `js/art` | 3D-Bühne und alle gezeichneten Figuren (werden beim Start im Gerät gezeichnet) |
-| `img/figuren` | Fertig gemalte Figuren: 12 der 29 Türme. Ameise, Chamäleon, Dachs, Elefant, Elster, Ente, Faultier, Frosch, Gürteltier, Hamster, Hirsch, Känguru, Meerschweinchen, Pilz, Schaf, Spinne und Zitteraal sind gezeichnet. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js` |
+| `img/figuren` | Fertig gemalte Figuren: 12 der 34 Türme. Ameise, Backmaus, Chamäleon, Dachs, Elefant, Elster, Ente, Faultier, Fliegenfalle, Frosch, Gürteltier, Hamster, Hirsch, Känguru, Lama, Meerschweinchen, Nashorn, Pilz, Schaf, Schildkröte, Spinne und Zitteraal sind gezeichnet. Welche es gibt und wie sie sitzen, steht in `js/art/bilder.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
 | `js/net` | Räume und Gleichlauf zu zweit, Cloud-Speicher |
