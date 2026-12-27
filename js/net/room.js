@@ -7,6 +7,7 @@ import { MAP_ORDER } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
 import { timeout } from './transport.js';
 import { duoStart } from '../app/abgleich.js';
+import { packe, lies } from '../app/vitrine.js';
 
 const { min, max } = Math, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ', now = () => performance.now(), key = n => String(n).padStart(8, '0'), HERE = 'glibber.raum';
 const EVERY = 150, IDLE = 1000, CHECK = 150; // ms zwischen Paketen, ms im Leerlauf, Schritte zwischen Prüfsummen
@@ -55,7 +56,7 @@ export class Room {
   put(p, v) { return this.net.set(this.path + '/' + p, v).catch(e => this.fail(e)); }
   up(o) { return this.net.up(this.path, o).catch(e => this.fail(e)); }
   fail(e) { if (!this.closed) console.warn('Raum:', e && (e.code || e.message)); }
-  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(vorteile()), r: rankOf(p.xp), m: kartenStand() + (this.fremd ? ',w' + this.wunsch : ''), on: true, rdy: 0 }; } // Feld m: je Karte ein Zeichen, dahinter bei der Spielersuche die Wünsche. Mehr Felder erlauben die Datenbankregeln nicht
+  self() { const p = store.p; return { n: (p.name || (this.me ? 'Streusel' : 'Krümel')).slice(0, 14), pk: JSON.stringify(vorteile()), r: rankOf(p.xp), m: kartenStand() + packe(p) + (this.fremd ? ',w' + this.wunsch : ''), on: true, rdy: 0 }; } // Feld m: je Karte ein Zeichen, dahinter Kuchen und Skins (,v), bei der Spielersuche die Wünsche (,w und ,k). Mehr Felder erlauben die Datenbankregeln nicht
 
   static async create(app, net) {
     const old = remembered(); if (old && old.me === 0) await timeout(net.del('rooms/' + old.code), 3000).catch(() => {}); // eigenen alten Raum aufräumen
@@ -84,6 +85,8 @@ export class Room {
     if (this.me === 0) { this.off.push(n.onAdd(this.path + '/cmds', (v, k) => { n.del(`${this.path}/cmds/${k}`).catch(() => {}); if (!this.drv || !this.ses) return; try { const c = JSON.parse(v); if (c && typeof c.k === 'string') { c.p = 1; this.drv.send(c); } } catch (e) { /* kaputter Befehl */ } })); on('ack', v => this.acked(v)); } else { on('snap', v => this.snapped(v)); this.off.push(n.onAdd(this.path + '/turns', v => { try { const t = JSON.parse(v); if (this.drv && this.drv.e === t.e) this.drv.turn(t); else (this.early = this.early || []).push(t); if (this.early && this.early.length > 400) this.early.shift(); } catch (e) { /* kaputtes Paket */ } })); }
     void o;
   }
+  /** Kuchen und Skins von Platz i, so wie sie im Raum stehen */
+  aussehen(i) { return lies(this.p[i] && this.p[i].m); }
   /** Stand einer Person auf einer Karte, siehe kartenStand() */
   stand(i, m) { const p = this.p[i]; return p ? parseInt(String(p.m || '').split(',')[0][MAP_ORDER.indexOf(m)] || 0, 32) || 0 : 0; }
   /** geschaffte unter Leicht, Mittel und Schwer als Liste aus 0 und 1 */

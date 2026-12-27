@@ -2,7 +2,7 @@
 import { STAND } from '../version.js';
 import { h, clear, ico, hero, glib, pic, nachArt, btn, num, short, dialog, ask, layer } from './dom.js';
 import { logoURL } from './icons.js';
-import { store, rankBar, rankTitle, rankOf, ACH, DORD, MEDAL, hasMap, hasTower, hasDiff, hartZahl, STUFE3, buyPerk, refund, stand, lernt, lektionen, meisterZahl } from '../app/store.js';
+import { store, rankBar, rankTitle, rankOf, ACH, DORD, MEDAL, hasMap, hasTower, hasDiff, hartZahl, STUFE3, buyPerk, refund, zurueck, stand, lernt, lektionen, meisterZahl } from '../app/store.js';
 import { PERKS } from '../data/perks.js';
 import { listen, punkte as mispunkte } from './missionen.js';
 import { missionen } from '../app/missionen.js';
@@ -82,7 +82,7 @@ export function perks(app, tab = 0) {
   const r = show(h('.scr.seite', head('Baumhaus', () => app.home(), acorns()), h('.tabs', tabs), h('.roll', tab ? schulSeite(app, neu) : [h('p', { style: 'color:#fff6df' }, 'Goldeicheln gibt es für neue Medaillen, jeden zweiten Rang, Erfolge und Missionen. Tausche sie hier gegen dauerhafte Verbesserungen.'), h('.liste', Object.keys(PERKS).map(k => {
     const P = PERKS[k], l = p.perks[k] || 0, c = P.cost[l], full = l >= P.max; const b = btn(full ? 'grau' : 'gelb', full ? 'Fertig' : [ico('acorn'), c], () => { if (buyPerk(k)) { audio.play('ausbau'); app.awards(); neu(); } }, { disabled: full || p.acorns < c }); b.classList.add('mini'); b.style.minWidth = '78px';
     return h('.card.perk', h('.grow', h('h3', P.name), h('.stf', Array.from({ length: P.max }, (_, i) => h('i' + (i < l ? '.an' : '')))), h('.klein', { style: 'margin-top:4px' }, full ? P.d(l) : l ? [P.d(l), h('br'), h('span.leise', 'Als Nächstes: ' + P.d(l + 1))] : P.d(1))), b);
-  })), p.spent ? h('.row.mitte', { style: 'margin:12px' }, btn('grau', 'Alles zurückgeben', async () => { if (await ask('Alles zurückgeben?', `Du bekommst alle ${p.spent} ausgegebenen Goldeicheln zurück und kannst sie neu verteilen.`, 'Zurückgeben', 'Abbrechen', 'gelb')) { refund(); perks(app); } })) : null]))); return r;
+  })), zurueck() ? h('.row.mitte', { style: 'margin:12px' }, btn('grau', 'Alles zurückgeben', async () => { if (await ask('Alles zurückgeben?', `Du bekommst alle ${zurueck()} Goldeicheln zurück, die in deinen Vorteilen stecken, und kannst sie neu verteilen.`, 'Zurückgeben', 'Abbrechen', 'gelb')) { refund(); perks(app); } })) : null]))); return r;
 }
 
 // ---------- Waldbuch ----------

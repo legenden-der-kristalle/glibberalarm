@@ -52,6 +52,7 @@ Die Werte aus Schritt 5 sind keine Geheimnisse. Den Zugriff schützen die Regeln
 - Die Karte wird aus denen ausgelost, die beide offen haben, die Schwierigkeit richtet sich nach den Wünschen, bei verschiedenen nach der leichteren. Danach dürfen beide noch umstellen.
 - Wer 90 Sekunden lang nicht „Bereit!“ drückt, fliegt aus der Suche, die andere Person sucht von selbst weiter. „Jemand anderes“ führt drei Minuten lang nicht zur selben Person zurück.
 - Man sieht voneinander nur Name und Rang. Chat gibt es keinen. Aus Namen werden Zeichen entfernt, die nichts darin verloren haben.
+- Das Feld `m` im Raum trägt je Karte ein Zeichen, dahinter Kuchen und Skins (`,v…`), bei der Spielersuche den Wunsch (`,w…`) und zuletzt einen Vorschlag (`,k…`). Mehr Felder erlauben die Datenbankregeln nicht, zusammen müssen es unter 200 Zeichen bleiben.
 - Im Spiel mit Unbekannten beginnt die nächste Runde nach 25 Sekunden von selbst (die erste nach 60), sobald eine Person bereit ist.
 
 ## Spielstände und Cloud
@@ -67,6 +68,7 @@ Sobald es etwas zu sichern gibt, legt das Spiel von selbst einen Eintrag unter `
 - Mehrere Geräte: Jede Sicherung trägt eine laufende Nummer. War ein anderes Gerät schneller, lehnt die Datenbank ab, das Spiel holt den neuen Stand und führt beide zusammen (`js/app/abgleich.js`). Fortschritt addiert sich, nichts zählt doppelt.
 - Zwei verschiedene Spiele auf zwei Geräten: Das ältere wandert auf einen freien Speicherplatz.
 - Ohne Internet läuft alles weiter und wird später nachgeholt.
+- Kuchen, Skins und Funde stehen als `frei`, `kauf`, `ku`, `sk` und `fund` im Fortschritt (`js/app/vitrine.js`). `spent` enthält Vorteile und Käufe. Kaufen zwei Geräte dasselbe, wird einmal bezahlt. Reicht es nach dem Zusammenführen nicht für alles, bleiben ältere Käufe und Vorteile, neue kommen dazu, solange es geht, Günstiges zuerst. Was nicht mehr passt, gilt als nicht gekauft, die Goldeicheln sind dann noch da.
 - Einstellungen wie Lautstärke und Grafik bleiben auf dem Gerät.
 - Möchte jemand seine Daten entfernt haben, geht das nur in der Firebase-Konsole: *Realtime Database → Daten → saves*, dort den Eintrag löschen. Vorher muss die Person die Browserdaten des Spiels auf ihren Geräten löschen, sonst wird er neu angelegt.
 - Beim Entwickeln auf `localhost` wird nichts von selbst in die echte Datenbank geschrieben.
@@ -122,7 +124,7 @@ Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` 
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

@@ -4,30 +4,34 @@ import { Cloud } from '../js/app/cloud.js';
 import { PERKS } from '../js/data/perks.js';
 import { EICHELN } from '../js/data/missionen.js';
 import { SCHULE, klasse, punkte, stimmig } from '../js/data/schule.js';
-let n = 0, bad = 0; const ok = (v, ...a) => { n++; if (!v && ++bad < 25) console.log('FEHLER', ...a.map(x => (typeof x === 'string' ? x : JSON.stringify(x)))); };
+import { kaufe, waehle, hat, ALLE, kaufSumme } from '../js/app/vitrine.js';
+const WARE = ['k.pfann', 'k.kaese', 'k.vulkan', 's.igel', 's.baer', 's.stinktier']; let n = 0, bad = 0, knapp = 0; const ok = (v, ...a) => { n++; if (!v && ++bad < 25) console.log('FEHLER', ...a.map(x => (typeof x === 'string' ? x : JSON.stringify(x)))); };
 let s = 77; const r = () => (s = (s * 48271) % 2147483647) / 2147483647, ri = m => Math.floor(r() * m), cl = x => JSON.parse(JSON.stringify(x));
-const neu = () => ({ v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: {}, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, mis: null, mb: {}, st: { games: 0, wins: 0, pops: 0, kinds: {}, built: {}, maxRound: 0, topT: { n: 0, t: '', es: 0, r: 0 } } });
-const kosten = p => Object.keys(p).reduce((a, k) => a + PERKS[k].cost.slice(0, p[k]).reduce((x, y) => x + y, 0), 0), EICH = { a: 1, b: 2, c: 3 };
+const neu = () => ({ v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: {}, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, mis: null, mb: {}, frei: {}, kauf: {}, ku: 'picknick', sk: {}, fund: {}, st: { games: 0, wins: 0, pops: 0, kinds: {}, built: {}, maxRound: 0, topT: { n: 0, t: '', es: 0, r: 0 } } });
+const kosten = (p, m) => Object.keys(p).reduce((a, k) => a + PERKS[k].cost.slice(0, p[k]).reduce((x, y) => x + y, 0), 0) + (m ? Object.values(m.kauf).reduce((x, y) => x + y, 0) : 0), EICH = { a: 1, b: 2, c: 3 };
 const ART = Object.keys(SCHULE), plus = (o, k) => { o[k] = (o[k] || 0) + 1; };
 const liste = () => [['pop', 800], ['bau', 5, 'igel'], ['art', 6]].map(([k, z, x]) => ({ k, z, n: 0, f: 0, ...(x ? { x } : {}), ...(k === 'art' ? { l: [] } : {}) }));
-const spiel = p => { for (let i = 0, m = ri(14); i < m; i++) switch (ri(13)) {
+const spiel = p => { for (let i = 0, m = ri(14); i < m; i++) switch (ri(17)) {
+  case 13: case 14: kaufe(p, WARE[ri(WARE.length)]); break; case 15: { const l = ALLE.filter(id => hat(p, id)), id = l[ri(l.length)]; waehle(p, id, ri(3)); break; } case 16: p.fund['wiese.' + ri(3)] = 1; p.frei['k.gugel'] = 1; break;
   case 11: { const k = 'dw'[ri(2)] + '2026-01-0' + (1 + ri(4)); if (!p.mb[k]) { p.mb[k] = 1; p.acorns += EICHELN[k[0]]; } break; }
   case 12: { const M = p.mis || (p.mis = { t: '2026-01-01', w: '2025-12-29', d: liste(), s: liste(), n: 0 }), q = M[r() < 0.5 ? 'd' : 's'][ri(3)]; if (r() < 0.1) { M.t = '2026-01-0' + (+M.t.slice(-1) + 1); M.d = liste(); break; } if (q.f) break; if (q.l) { const x = ART[ri(8)]; if (!q.l.includes(x)) q.l = [...q.l, x].sort(); q.n = q.l.length; } else q.n = Math.min(q.z, q.n + 1 + ri(q.z / 3)); if (q.n >= q.z) q.f = 1; break; }
   case 0: p.xp += ri(500); break; case 1: p.acorns += ri(6); break; case 2: { const k = Object.keys(PERKS)[ri(10)], l = p.perks[k] || 0, c = PERKS[k].cost[l]; if (l < PERKS[k].max && p.acorns >= c) { p.acorns -= c; p.spent += c; p.perks[k] = l + 1; } break; }
   case 3: plus(p.medals, 'm' + ri(9)); break; case 4: p.fus2['x' + ri(40)] = 1; p.done[ri(1e6)] = 1000 + ri(1000); break; case 5: { const k = 'abc'[ri(3)]; if (!p.ach[k]) { p.ach[k] = 1000 + ri(1000); p.acorns += EICH[k]; } break; }
   case 9: { const k = ART[ri(5)]; p.ueb[k] = (p.ueb[k] || 0) + 1 + ri(300); break; } case 10: { const k = ART[ri(5)]; if (r() < 0.2) { delete p.tw[k]; break; } const l = [...(p.tw[k] || [0, 0, 0, 0])]; l[ri(4)]++; const z = stimmig(l, klasse(p.ueb[k] || 0)); if (punkte(z)) p.tw[k] = z; break; }
-  case 6: p.st.games++; p.st.pops += ri(400); plus(p.st.kinds, 'k' + ri(4)); break; case 7: p.st.maxRound = Math.max(p.st.maxRound, ri(90)); break; default: if (r() < 0.2) { p.acorns += p.spent; p.spent = 0; p.perks = {}; } } return p; };
+  case 6: p.st.games++; p.st.pops += ri(400); plus(p.st.kinds, 'k' + ri(4)); break; case 7: p.st.maxRound = Math.max(p.st.maxRound, ri(90)); break; default: if (r() < 0.2) { const n = p.spent - kaufSumme(p); p.acorns += n; p.spent -= n; p.perks = {}; } } return p; };
 for (let i = 0; i < 6000; i++) {
   const o = spiel(spiel(spiel(neu()))), a = spiel(cl(o)), b = spiel(cl(o)), m = mergeProgress(o, a, b, EICH), T = x => x.acorns + x.spent;
   ok(m.xp === a.xp + b.xp - o.xp, 'Erfahrung', o.xp, a.xp, b.xp, m.xp); ok(m.st.pops === a.st.pops + b.st.pops - o.st.pops && m.st.games === a.st.games + b.st.games - o.st.games, 'Zähler'); ok(m.st.maxRound === Math.max(a.st.maxRound, b.st.maxRound), 'Bestwert');
-  ok(m.acorns >= 0 && m.spent === kosten(m.perks) && Number.isInteger(m.acorns), 'Eicheln', m.acorns, m.spent, m.perks); ok(T(m) >= Math.max(T(a), T(b)), 'Eicheln verloren', T(o), T(a), T(b), T(m)); ok(T(m) <= T(a) + T(b) - T(o), 'Eicheln geschenkt', T(o), T(a), T(b), T(m));
+  ok(m.acorns >= 0 && m.spent === kosten(m.perks, m) && Number.isInteger(m.acorns), 'Eicheln', m.acorns, m.spent, m.perks); ok(T(m) >= Math.max(T(a), T(b)), 'Eicheln verloren', T(o), T(a), T(b), T(m)); ok(T(m) <= T(a) + T(b) - T(o), 'Eicheln geschenkt', T(o), T(a), T(b), T(m));
   for (const k of ART.slice(0, 5)) { ok((m.ueb[k] || 0) === (a.ueb[k] || 0) + (b.ueb[k] || 0) - (o.ueb[k] || 0), 'Übung', k); const x = stable(a.tw[k] || 0), y = stable(b.tw[k] || 0), z = stable(o.tw[k] || 0), v = m.tw[k]; ok(punkte(v) <= klasse(m.ueb[k] || 0) && (!v || stable(stimmig(v, 10)) === stable(v)), 'Lektionen passen nicht zur Klasse', k, v); if (x === z) ok(stable(v || 0) === y, 'Lektionen dort', k, x, y, v); else if (y === z) ok(stable(v || 0) === x, 'Lektionen hier', k, x, y, v); else ok(punkte(v) >= Math.min(punkte(a.tw[k]), punkte(b.tw[k])), 'Lektionen verloren', k, x, y, v); }
-  for (const k of ['medals', 'fus2', 'ach', 'done']) for (const x of [a, b]) ok(Object.keys(x[k]).every(q => m[k][q]), 'fehlt', k);
+  { const alle = { ...a.kauf, ...b.kauf }; for (const k in m.kauf) ok(alle[k] === m.kauf[k], 'Kauf aus dem Nichts', k); for (const k in alle) if (!m.kauf[k]) { knapp++; ok(m.acorns < alle[k] && !(a.kauf[k] && b.kauf[k]), 'Kauf ohne Not verloren', k, m.acorns, alle[k]); } ok(hat(m, 'k.' + m.ku) && Object.keys(m.sk).every(k => hat(m, 's.' + k)), 'trägt, was ihm nicht gehört', m.ku, m.sk); if (stable(a.ku) === stable(o.ku) && hat(m, 'k.' + b.ku)) ok(m.ku === b.ku, 'Auswahl dort', o.ku, a.ku, b.ku, m.ku); }
+  for (const k of ['medals', 'fus2', 'ach', 'done', 'fund', 'frei']) for (const x of [a, b]) ok(Object.keys(x[k]).every(q => m[k][q]), 'fehlt', k);
   ok(stable(mergeProgress(o, b, a, EICH)) === stable(m), 'Reihenfolge der Geräte', stable(m).slice(0, 200), stable(mergeProgress(o, b, a, EICH)).slice(0, 200));
   ok(stable(mergeProgress(o, a, o, EICH)) === stable(a), 'nur hier geändert'); ok(stable(mergeProgress(o, o, b, EICH)) === stable(b), 'nur dort geändert'); ok(stable(mergeProgress(null, a, a, EICH)) === stable(a), 'gleich mit gleich', stable(a), stable(mergeProgress(null, a, a, EICH)));
   for (const k of Object.keys({ ...a.mb, ...b.mb })) ok(m.mb[k] === 1, 'Beleg fehlt', k); if (a.mis && b.mis) { const t = a.mis.t > b.mis.t ? a.mis.t : b.mis.t; ok(m.mis.t === t, 'Tag'); for (const x of [a, b]) if (x.mis.t === t) x.mis.d.forEach((q, i) => { const v = m.mis.d[i]; ok(v.n >= q.n && v.n <= v.z && v.f >= q.f, 'Mission verloren', q, v); if (a.mis.t === b.mis.t && o.mis && o.mis.t === t && !q.l && !v.f) ok(v.n === Math.min(v.z, a.mis.d[i].n + b.mis.d[i].n - o.mis.d[i].n), 'Mission falsch gezählt', v); }); } else ok(stable(m.mis) === stable(a.mis || b.mis), 'Missionen', m.mis);
-  const f = mergeProgress(null, a, b, EICH); ok(f.xp === Math.max(a.xp, b.xp) && f.acorns >= 0 && f.spent === kosten(f.perks), 'ohne gemeinsamen Stand');
+  const f = mergeProgress(null, a, b, EICH); ok(f.xp === Math.max(a.xp, b.xp) && f.acorns >= 0 && f.spent === kosten(f.perks, f), 'ohne gemeinsamen Stand');
 }
+ok(knapp > 20, 'knappe Fälle kommen vor', knapp);
 // Teile
 const wie = (t, u) => { const x = JSON.parse(t || 'null'), y = JSON.parse(u); return !!x && stable(x.S) === stable(y.S) && x.t === y.t; };
 const sp = (seed, round, t) => stable({ S: { seed, map: 'wiese', diff: 'leicht', pl: [{}], round }, t }), leer = () => Object.fromEntries(PARTS.map(k => [k, ''])), P = x => stable({ ...neu(), xp: x });

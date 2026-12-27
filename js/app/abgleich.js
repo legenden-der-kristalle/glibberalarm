@@ -1,8 +1,8 @@
 // Zwei Spielstände zusammenführen, ohne dass etwas verloren geht. Reine Rechnung: kein Speicher, kein Netz.
 // Vergleich zu dritt: base = letzter gemeinsamer Stand, a = dieses Gerät, b = Cloud. Ohne base zählt jeweils das Beste aus beiden.
-import { PERKS } from '../data/perks.js';
 import { EICHELN } from '../data/missionen.js';
 import { behalten } from './raenge.js';
+import { vorteilSumme as spent, kaufSumme, sichereKaeufe, kaeufe, legeZusammen } from './vitrine.js';
 import { SCHULE, STUFEN, ALLES, klasse, stimmig, punkte } from '../data/schule.js';
 
 /** JSON mit fester Reihenfolge der Schlüssel, damit sich gleiche Stände auch als Text gleichen */
@@ -12,7 +12,6 @@ const num = v => (Number.isFinite(v) ? v : 0), keys = (...o) => [...new Set(o.fl
 const count = (o, a, b) => (o === null ? max(num(a), num(b)) : max(num(a), num(b), num(a) + num(b) - num(o)));
 const counts = (o, a, b) => { const r = {}; for (const k of keys(a, b)) r[k] = count(o ? o[k] || 0 : null, a && a[k], b && b[k]); return r; };
 const best = (a, b) => { const r = {}; for (const k of keys(a, b)) r[k] = max(num(a && a[k]), num(b && b[k])); return r; };
-const spent = perks => Object.keys(perks).reduce((n, k) => n + (PERKS[k] ? PERKS[k].cost.slice(0, perks[k]).reduce((x, y) => x + y, 0) : 0), 0);
 const HIGH = ['maxRound']; // Bestwerte in der Statistik, keine Zähler
 
 /** Missionen eines Zeitraums zusammenführen. t = Datum, l = Liste */
@@ -32,8 +31,8 @@ export function mergeProgress(base, a, b, rewards = {}) {
   if (o) for (const k of keys(a.mb)) if (num(b.mb && b.mb[k]) && !num(o.mb && o.mb[k])) twice += EICHELN[k[0]] || 0; // dieselbe Mission auf beiden Geräten geschafft
   // Eicheln: Kaufen und Zurückgeben ändern die Summe aus Vorrat und Ausgegebenem nicht, sie lässt sich also wie ein Zähler behandeln
   const T = x => num(x.acorns) + num(x.spent), total = max(T(a), T(b), count(o ? T(o) : null, T(a), T(b)) - twice), pj = x => stable(x.perks || {});
-  let perks = o && pj(a) === pj(o) ? b.perks : o && pj(b) === pj(o) ? a.perks : best(a.perks, b.perks); if (spent(perks || {}) > total) perks = T(a) > T(b) || (T(a) === T(b) && pj(a) >= pj(b)) ? a.perks : b.perks; // reicht nicht für beides: bei Gleichstand entscheidet die Schreibweise, damit alle Geräte dasselbe wählen
-  r.perks = { ...perks }; r.spent = min(spent(r.perks), total); r.acorns = total - r.spent;
+  const sicher = kaufSumme({ kauf: sichereKaeufe(a, b) }); let perks = o && pj(a) === pj(o) ? b.perks : o && pj(b) === pj(o) ? a.perks : best(a.perks, b.perks); if (spent(perks) + sicher > total) perks = T(a) > T(b) || (T(a) === T(b) && pj(a) >= pj(b)) ? a.perks : b.perks; // reicht nicht für beides: bei Gleichstand entscheidet die Schreibweise, damit alle Geräte dasselbe wählen
+  r.perks = { ...perks }; if (a.kauf || b.kauf) r.kauf = kaeufe(a, b, total - spent(r.perks)); r.spent = min(spent(r.perks) + kaufSumme(r), total); r.acorns = total - r.spent;
   // Turmschule: Übung zählt zusammen; Lektionen je Turm wie zuletzt geändert, sonst die weiter gelernten, soweit die Klasse reicht
   r.ueb = counts(o && o.ueb ? o.ueb : null, a.ueb, b.ueb); r.tw = {};
   const lek = l => (l ? stimmig(l, ALLES) : l);
@@ -45,6 +44,7 @@ export function mergeProgress(base, a, b, rewards = {}) {
   if (a.mb || b.mb) r.mb = best(a.mb, b.mb); const ma = a.mis, mb = b.mis, mo = o && o.mis; if (ma && mb) r.mis = { ...teil(mo, ma, mb, 't', 'd'), ...teil(mo, ma, mb, 'w', 's') }; else if (ma || mb) r.mis = ma || mb;
   // Anmeldung (siehe konto.js): zuletzt geänderte
   const jk = v => stable((v && v.konto) || null), ko = o && jk(a) === jk(o) ? b.konto : o && jk(b) === jk(o) ? a.konto : num(a.konto && a.konto.t) > num(b.konto && b.konto.t) || (num(a.konto && a.konto.t) === num(b.konto && b.konto.t) && jk(a) >= jk(b)) ? a.konto : b.konto; if (ko === undefined) delete r.konto; else r.konto = ko;
+  legeZusammen(r, o, a, b); // Kuchen, Skins und Funde
   return r;
 }
 
