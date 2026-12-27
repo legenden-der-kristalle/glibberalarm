@@ -20,7 +20,8 @@ const round5 = v => Math.max(0, Math.round(v / 5) * 5);
 /** nur bekannte Verbesserungen in erlaubter Höhe übernehmen (kommen beim Koop über das Netz) */
 const okPerks = pk => { const o = {}; for (const k in PERKS) { const n = Math.min(PERKS[k].max, Math.max(0, Math.floor(+(pk && pk[k])) || 0)); if (n) o[k] = n; } const u = packe(entpacke(pk && pk.u)); if (u) o.u = u; return o; }; // u = Turmschule
 
-export function newGame({ map, diff, seed, players }) {
+/** fremd = über die Spielersuche entstanden: Ist nur eine Person bereit, beginnt die Runde nach einer Weile trotzdem */
+export function newGame({ map, diff, seed, players, fremd }) {
   players = players.map(p => ({ name: String(p.name || '').slice(0, 14), pk: okPerks(p.pk) }));
   const D = DIFFS[diff];
   const coop = players.length > 1;
@@ -30,12 +31,14 @@ export function newGame({ map, diff, seed, players }) {
     v: 1, map, diff, seed, rng: seed | 0, tick: 0, time: 0, coop: coop ? 1 : 0,
     lives, maxLives: lives, round: 1, phase: 'build', speed: 1, tb: 0, tbT: 0, paused: 0, auto: 0, free: 0, wait: 0,
     pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.66) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, r0: 0, fus: 0, built: 0, mt: 0, ar: [], abil: 0, gave: 0 })),
-    nid: 1, spn: 0, grp: [], lang: 0, sb: 1, en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0,
+    nid: 1, spn: 0, grp: [], lang: 0, sb: 1, en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0, fremd: coop && fremd ? 1 : 0, rt: 0, // rt = so lange (Ticks) wartet schon jemand auf die andere Person
   };
 }
 
 /** Angriffe, die nasse und gefrorene Glibber besonders treffen */
 const BLITZ = { blitz: 1, strom: 1 };
+/** So viele Ticks wartet eine Runde unter Fremden höchstens, wenn nur eine Person bereit ist: 25 Sekunden, vor der ersten Runde 60 */
+export const warteZeit = S => (S.round > 1 ? 25 : 60) * TPS * S.speed;
 /** Blitztempo: fünffach */
 export const TURBO = 5;
 /** Wirkungen, die mit dem Kräuterbeet länger halten */
@@ -97,10 +100,10 @@ export class Sim {
   }
 
   /** Was in dieser Runde kommt. Zu zweit sind die Runden lang und kommen in Schüben; S.lang hält das fest, solange die Runde läuft, auch wenn jemand mittendrin geht */
-  plan() { const S = this.S; this.lang = S.phase === 'run' ? !!S.lang : S.coop && this.active() > 1; this.def = this.lang ? langDef(S.round) : roundDef(S.round); this.gk = this.lang ? langGold(S.round) : 1; this.zug = druck(S.round, this.lang); }
+  plan() { const S = this.S; this.lang = S.phase === 'run' ? !!S.lang : S.coop && this.active() > 1; this.def = this.lang ? langDef(S.round, this.D) : roundDef(S.round, this.D); this.gk = this.lang ? langGold(S.round, this.D) : 1; this.zug = druck(S.round, this.lang || this.D.duo); } // Kuchendämmerung wird nicht leichter, wenn jemand geht
 
   /** die nächste Runde für die Vorschau; ändert nichts */
-  kommt() { const S = this.S; return S.coop && this.active() > 1 ? langDef(S.round) : roundDef(S.round); }
+  kommt() { const S = this.S; return S.coop && this.active() > 1 ? langDef(S.round, this.D) : roundDef(S.round, this.D); }
 
   serialize() { return JSON.stringify(this.S); }
 
@@ -427,9 +430,10 @@ export class Sim {
     S.time++;
     if (S.phase === 'build') {
       S.wait++;
-      let ok = true;
-      for (const p of S.pl) if (!p.gone && !p.ready) ok = false;
-      if (ok || (S.auto && S.wait > 45)) this.startRound();
+      let ok = true, da = false;
+      for (const p of S.pl) if (!p.gone) { if (p.ready) da = true; else ok = false; }
+      if (S.fremd) S.rt = da && !ok ? S.rt + 1 : 0;
+      if (ok || (S.auto && S.wait > 45) || (S.fremd && S.rt >= warteZeit(S))) this.startRound();
     }
     if (S.phase === 'run') this.spawn();
     this.moveEnemies();

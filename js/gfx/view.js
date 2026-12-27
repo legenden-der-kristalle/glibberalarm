@@ -15,7 +15,7 @@ import { weg } from '../art/bilder.js';
 import { INK } from '../art/ink.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
-import { roundDef } from '../data/rounds.js';
+import { roundDef, DIFFS } from '../data/rounds.js';
 import { TPS } from '../sim/sim.js';
 import { mixOf, mixKey } from '../data/fusion.js';
 import { punkte } from '../data/schule.js';
@@ -33,7 +33,7 @@ const LOB = { spucke: 20, kaktus: 20, muffin: 50, chilimuffin: 50, torte: 62, gn
 const SPIN = { muffin: 9, chilimuffin: 11, torte: 8, zett: 5, saegezett: 13, gnuss: 11, schaum: 9, nuss: 14, splitter: 16, schnee: 10, stinki: 12, ball: 9, gas: 8 };
 const BOOMS = { spucke: 'spucke', kaktus: 'spucke', muffin: 'muffin', chilimuffin: 'chili', torte: 'torte', saft: 'saft', beben: 'beben', nuss: 'nuss', gnuss: 'nuss', kugel: 'nuss', honig: 'honig', schnee: 'frost', frost: 'frost', feuerball: 'feuer', flamme: 'feuer', stinki: 'gas', gas: 'lila', schaf: 'wolle', schwarzschaf: 'wolle', mammutschaf: 'wolle', schaum: 'frost', ei: 'ei', ball: 'glibber', eisenkugel: 'stich', stampf: 'erde', farbe: 'bunt', stich: 'stich', mine: 'nuss', licht: 'licht', magie: 'licht', sporen: 'lila' };
 // Austrittshöhe und Abstand der Waffe je Figur (Kunst-Einheiten)
-const MUZ = { igel: [46, 28], baer: [66, 56], stinktier: [50, 36], hoernchen: [58, 40], eule: [52, 56], hase: [66, 43], biber: [62, 54], fuchs: [58, 96], waschbaer: [60, 43], hirsch: [33, 120], hamster: [11, 33], krake: [38, 104], schaf: [52, 90], pilz: [12, 25], mini: [41, 43], ente: [10, 0], phoenix: [20, 0], bienen: [20, 47], maulwurf: [44, 30], dachs: [0, 44], kaenguru: [65, 58], spinne: [60, 39], guertel: [6, 54], frosch: [69, 107], ameise: [68, 56], chamaeleon: [54, 48], elster: [50, 82], faultier: [29, 40], aal: [20, 120], garde: [95, 35], lama: [59, 65], maus: [63, 46], nashorn: [86, 38], kroete: [61, 27], schnappi: [54, 73], elefant: [73, 80] };
+const MUZ = { igel: [46, 28], baer: [66, 56], stinktier: [50, 36], hoernchen: [58, 40], eule: [52, 56], hase: [66, 43], biber: [62, 54], fuchs: [58, 96], waschbaer: [60, 43], hirsch: [33, 120], hamster: [11, 33], krake: [38, 104], schaf: [52, 90], pilz: [12, 25], mini: [41, 43], ente: [10, 0], phoenix: [20, 0], bienen: [20, 47], maulwurf: [44, 30], dachs: [0, 44], kaenguru: [57, 50], spinne: [60, 39], guertel: [6, 54], frosch: [69, 107], ameise: [68, 56], chamaeleon: [54, 48], elster: [50, 82], faultier: [29, 40], aal: [20, 120], garde: [95, 35], lama: [59, 65], maus: [63, 46], nashorn: [86, 38], kroete: [61, 27], schnappi: [54, 73], elefant: [73, 80] };
 // Schnappis Maul: Dauer der zehn Bilder in Sekunden
 const MAULT = [0.05, 0.045, 0.06, 0.06, 0.07, 0.1, 0.12, 0.08, 0.055, 0.09], ZU = 0.215;
 /** Regenbogen des Chamäleons */
@@ -171,7 +171,7 @@ export class View {
   }
   /** fehlende Figurenbilder in ruhigen Momenten vormalen, damit der erste Schuss der Runde nicht ruckelt */
   ahead(S) {
-    if (S.phase === 'build' && this.next !== S.round) { this.next = S.round; for (const g of roundDef(S.round)) if (ENEMIES[g.t].boss) for (const f of 'nhb') this.warm.unshift(() => this.glibImg(g.t, f)); } // große Bosse sind teuer zu malen
+    if (S.phase === 'build' && this.next !== S.round) { this.next = S.round; for (const g of roundDef(S.round, DIFFS[S.diff])) if (ENEMIES[g.t].boss) for (const f of 'nhb') this.warm.unshift(() => this.glibImg(g.t, f)); } // große Bosse sind teuer zu malen
     const l = this.todo; while (l.length && this.budget > 0) { const [k, f] = l.shift(); if (this.looks.get(k.key) !== k) continue; const e = this.lookImg(k, f); if (e) e.keep = 1; }
   }
   glibImg(i, f) { const E = ENEMIES[i], B = E.boss; return this.paint(B ? this.boss : this.fxa, 'g' + E.key + f, () => piece(g => { g.pose = f === 'b' ? { blink: 1 } : f === 'h' ? { mood: -1 } : null; GLIB[E.key](g); }, B ? [240, 230, 120, 140] : GBOX, B ? 2.6 : 1.05, B ? 512 : 160, B ? 512 : 160, i + 2, B ? 2 : 2.8, { alt: 1 }), f === 'n'); }

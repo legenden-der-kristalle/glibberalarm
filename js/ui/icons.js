@@ -12,6 +12,8 @@ const G = '#ffc83d', GD = '#d98a1c', RD = '#e0525a', RDD = '#a92f45', BL = '#4aa
 const rot = (p, a) => p.map(([x, y, s]) => [x * cos(a) - y * sin(a), x * sin(a) + y * cos(a), s]);
 const box = (x, y, w, h, k = 1) => [[x, y, k], [x + w, y, k], [x + w, y + h, k], [x, y + h, k]];
 const medal = (c, d, l) => g => { g.shape([[-15, -24, 1], [-3, -24, 1], [3, -4, 1], [-7, -2, 1]], { fill: '#e0525a', shade: '#a92f45', s: [4, 0], w: 2.4 }); g.shape([[15, -24, 1], [3, -24, 1], [-3, -4, 1], [7, -2, 1]], { fill: '#4aa3d8', shade: '#2a6fa8', s: [-4, 0], w: 2.4 }); g.shape(ell(0, 8, 16, 16, 0, 16), { fill: c, shade: d, s: [-4, -5], w: 2.8 }); star(g, 0, 8.5, 8, l); };
+/** Mondsichel mit Radius R, offen nach rechts */
+const sichel = (x, y, R) => { const p = []; for (let i = 0; i <= 10; i++) { const a = -0.95 - i / 10 * (P2 - 1.9); p.push([x + cos(a) * R, y + sin(a) * R, i % 10 ? 0 : 1]); } for (let i = 1; i < 6; i++) { const w = Math.PI - 1.15 + i / 6 * 2.3; p.push([x + (0.86 + cos(w) * 0.78) * R, y + sin(w) * 0.78 * R, 0]); } return p; };
 const face = (g, col, dk, f) => { g.shape([[-20, 14, 1], [-21, 0], [-14, -17], [0, -21], [14, -17], [21, 0], [20, 14, 1], [10, 18], [0, 15], [-10, 18]], { fill: col, shade: dk, s: [-5, -6], w: 2.8 }); f(g); };
 
 const lupe = g => { g.stroke([[8, 8], [20, 20]], 11, INK, 1, 1); g.stroke([[9, 9], [19.5, 19.5]], 5.4, BR, 1, 1); g.shape(ell(-5, -5, 17, 17, 0, 16), { fill: GY, shade: GYD, s: [-3, -4], w: 2.8 }); g.shape(ell(-5, -5, 12, 12, 0, 14), { fill: '#d9f1fb', w: 2 }); };
@@ -62,7 +64,13 @@ export const ICO = {
   wolke: g => { g.shape([[-15, 15], [-23, 8], [-20, -2], [-12, -5], [-6, -16], [6, -17], [13, -7], [21, -3], [23, 8], [15, 15], [0, 16]], { fill: '#eef6fb', shade: '#b7d3e6', s: [-4, -5], w: 2.8 }); g.stroke([[0, 11], [0, -5]], 5.5, BLD, 1, 1); g.stroke([[-7, 1], [0, -6], [7, 1]], 5.5, BLD, 1, 1); },
   wolkeok: g => { g.shape([[-15, 15], [-23, 8], [-20, -2], [-12, -5], [-6, -16], [6, -17], [13, -7], [21, -3], [23, 8], [15, 15], [0, 16]], { fill: '#eef6fb', shade: '#b7d3e6', s: [-4, -5], w: 2.8 }); g.stroke([[-9, 2], [-2, 9], [10, -5]], 6, GRD, 1, 1); },
   save: g => { g.shape([[-18, -18, 1], [12, -18, 1], [19, -11, 1], [19, 18, 1], [-18, 18, 1]], { fill: BL, shade: BLD, s: [-4, -4], w: 2.8 }); g.shape(box(-9, -18, 18, 12), { fill: CR, w: 2 }); g.shape(box(-11, 1, 22, 17), { fill: CR, shade: CRD, s: [-2, -3], w: 2 }); },
-  bronze: medal('#d98f55', '#9c5a2c', '#ffd9b0'), silber: medal('#d5dbe6', '#98a2b8', '#ffffff'), gold: medal('#ffc83d', '#d98a1c', '#fff3c0'), kristall: medal('#b8a0ff', '#6d4ea6', '#eafcff'), keine: g => { g.c.globalAlpha = 0.32; g.shape(ell(0, 8, 16, 16, 0, 16), { fill: '#b9a98c', line: 0 }); g.c.globalAlpha = 1; },
+  bronze: medal('#d98f55', '#9c5a2c', '#ffd9b0'), silber: medal('#d5dbe6', '#98a2b8', '#ffffff'), gold: medal('#ffc83d', '#d98a1c', '#fff3c0'), kristall: medal('#b8a0ff', '#6d4ea6', '#eafcff'),
+  mondstein: g => { medal('#5f78f0', '#2e3a9c', '#c9d6ff')(g); g.shape(ell(0, 8, 11.5, 11.5, 0, 14), { fill: '#33409f', line: 0 }); g.shape(sichel(-1, 8, 9.5), { fill: '#ffeeb0', shade: '#e8b95a', s: [-1.5, -2], w: 1.8 }); star(g, 6, 4, 3.6, CR); },
+  // finstere Runde der Kuchendämmerung
+  nacht: g => { g.shape(sichel(-2, 0, 21), { fill: '#c9c4ff', shade: '#8a7be0', s: [-4, -5], hi: '#f1efff', h: [4, 4], w: 3 }); star(g, 13, -9, 7, G); star(g, 16, 9, 4.6, CR); },
+  // Spielersuche: Fernglas
+  suche: g => { for (const x of [-1, 1]) { g.shape([[x * 3, -15, 1], [x * 13, -15, 1], [x * 19, 6, 1], [x * 3, 6, 1]], { fill: BL, shade: BLD, s: [-3, -4], w: 2.8 }); g.shape(box(Math.min(x * 4, x * 12), -21, 8, 7), { fill: G, shade: GD, s: [-2, -2], w: 2.4 }); g.shape(ell(x * 11.5, 10, 10.5, 10.5, 0, 14), { fill: BLD, w: 2.8 }); g.shape(ell(x * 11.5, 10, 6.4, 6.4, 0, 12), { fill: '#d9f2fb', shade: '#9cc8e0', s: [-2, -2], w: 2 }); } g.shape(box(-4, -7, 8, 9), { fill: G, shade: GD, s: [-2, -2], w: 2.4 }); },
+  keine: g => { g.c.globalAlpha = 0.32; g.shape(ell(0, 8, 16, 16, 0, 16), { fill: '#b9a98c', line: 0 }); g.c.globalAlpha = 1; },
   // Kategorien der Türme
   alle: g => { for (const [x, y, c, d] of [[-20, -20, RD, RDD], [2, -21, G, GD], [-21, 2, GR, GRD], [1, 1, BL, BLD]]) g.shape(box(x, y, 19, 19), { fill: c, shade: d, s: [-3, -4], w: 2.8 }); },
   knall: g => { const z = (n, a, b, w) => Array.from({ length: n * 2 }, (_, i) => { const t = (i + w) / (n * 2) * P2, r = (i % 2 ? b : a) * (1 + 0.09 * sin(i * 2.7)); return [cos(t) * r, sin(t) * r, 1]; }); g.shape(z(9, 23, 13.5, 0.3), { fill: '#ff8a5a', shade: '#cf4f2c', s: [-4, -5], w: 2.8 }); g.shape(z(8, 13.5, 7.5, 0.8), { fill: G, w: 1.8 }); g.shape(ell(0, 0, 4.6, 4.6), { fill: CR, line: 0 }); },

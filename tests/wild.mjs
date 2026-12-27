@@ -6,7 +6,7 @@ const nan = (o, pf, tiefe = 0) => { if (tiefe > 6) return null; if (typeof o ===
 while (Date.now() - T0 < G) {
   const n = 1 + R(2), map = w(MAP_ORDER), u = () => R(2) ? packe(Object.fromEntries(Object.keys(SCHULE).map(k => [k, SCHULE[k].map ? SCHULE[k].map(() => R(4)) : [R(4), R(4), R(4), R(2)]]))) : undefined;
   const players = Array.from({ length: n }, (_, i) => { const pk = R(2) ? Object.fromEntries(Object.keys(PERKS).map(k => [k, R(PERKS[k].max + 1)])) : {}; const x = u(); if (x) pk.u = x; return { name: 'P' + i, pk }; });
-  let S = newGame({ map, diff: w(['leicht', 'mittel', 'schwer', 'albtraum']), seed: R(1e6), players }), z = new Sim(S), z2 = null; S.round = 1 + R(95); S.free = R(4) ? 0 : 1; const log = [], ART = process.env.ART ? process.env.ART.split(',') : Array.from({ length: 4 + R(3) }, () => w(BUYABLE)); spiele++;
+  let S = newGame({ map, diff: w(['leicht', 'mittel', 'schwer', 'albtraum', 'daemmer']), seed: R(1e6), players }), z = new Sim(S), z2 = null; S.round = 1 + R(118); S.free = R(4) ? 0 : 1; const log = [], ART = process.env.ART ? process.env.ART.split(',') : Array.from({ length: 4 + R(3) }, () => w(BUYABLE)); spiele++;
   try { for (let i = 0; i < 3000; i++) {
     S.lives = Math.max(S.lives, 500); for (const p of S.pl) p.gold = Math.max(p.gold, 60000); if (z2) { z2.S.lives = S.lives; z2.S.pl.forEach((p, j) => p.gold = S.pl[j].gold); }
     const c = []; if (S.phase !== 'run') { for (let p = 0; p < n; p++) c.push({ k: 'ready', p, v: 1 }); }

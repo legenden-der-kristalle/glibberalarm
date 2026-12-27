@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 const root = new URL('..', import.meta.url).pathname, check = process.argv.includes('--pruefen');
 const walk = d => readdirSync(join(root, d)).flatMap(f => { const p = join(d, f); return statSync(join(root, p)).isDirectory() ? walk(p) : [p]; });
 const hash = l => { const h = createHash('sha256'); for (const f of l) { h.update(relative('.', f)); h.update(readFileSync(join(root, f))); } return h.digest('hex').slice(0, 8); };
-const sim = [...walk('js/sim'), ...walk('js/data'), 'js/net/room.js'].sort(), num = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+const sim = [...walk('js/sim'), ...walk('js/data'), 'js/net/room.js', 'js/net/suche.js'].sort(), num = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 const files = ['index.html', 'manifest.webmanifest', ...walk('css'), ...walk('js'), ...walk('fonts').filter(f => f.endsWith('.woff2')), ...walk('img').filter(f => !f.includes('vorschau')), ...walk('vendor').filter(f => f.endsWith('.js'))].sort();
 const out = {};
 out['js/version.js'] = `// Erzeugt von werkzeug/bauen.mjs. Beide brauchen dieselbe Fassung, sonst rechnen die Geräte verschieden.\nexport const VERSION = '${num}-${hash(sim)}';\n/** Kennung aller Dateien, zum Nachschauen unter „Über das Spiel“ */\nexport const STAND = '${hash(files.filter(f => f !== 'js/version.js'))}';\n`;

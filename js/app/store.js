@@ -4,7 +4,7 @@ import { PERKS } from '../data/perks.js';
 import { SCHULE, STUFEN, KLASSEN, klasse, stimmig, punkte, meister, grossmeister, offen, packe } from '../data/schule.js';
 import { TOWERS, BUYABLE, PAARE } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
-import { DIFFS } from '../data/rounds.js';
+import { DIFFS, finster } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
 import { mixKey, mixOf } from '../data/fusion.js';
 import { TURBO } from '../sim/sim.js';
@@ -16,8 +16,8 @@ const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', 
 const fresh = () => ({
   v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, // da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, zur: 0, mis: 0, misw: 0, wochen: 0 },
-  set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, auto: 0, hold: 0, ord: 'preis' },
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, zur: 0, mis: 0, misw: 0, wochen: 0 },
+  set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, hold: 0, ord: 'preis' },
 });
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
 
@@ -87,12 +87,22 @@ export const roundXP = (round, diff, pk, lang) => Math.round((20 + 4 * Math.min(
 export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const b = rankOf(p.xp), out = []; for (let r = a + 1; r <= b; r++) { const e = r % 2 ? 0 : 1; p.acorns += e; out.push({ r, e, t: BUYABLE.filter(k => TOWERS[k].rank === r && !(p.da || {})[k]), m: MAP_ORDER.filter(k => MAPS[k].rank === r) }); } return out; }
 export const hasTower = k => rankOf(store.p.xp) >= TOWERS[k].rank || !!(store.p.da || {})[k];
 export const hasMap = k => rankOf(store.p.xp) >= MAPS[k].rank;
-export const DORD = Object.keys(DIFFS), MEDAL = { leicht: 'bronze', mittel: 'silber', schwer: 'gold', albtraum: 'kristall' };
-/** Karten mit Gold. Erst wenn es alle sind, öffnet sich Albtraum */
-export const ohneGold = () => MAP_ORDER.filter(m => !store.p.medals[m + '.schwer']), goldZahl = () => MAP_ORDER.length - ohneGold().length;
-export const hasDiff = d => d !== 'albtraum' || !!store.p.ach.go || !ohneGold().length; // einmal freigeschaltet, bleibt es offen, auch wenn neue Karten dazukommen
+export const DORD = Object.keys(DIFFS), MEDAL = { leicht: 'bronze', mittel: 'silber', schwer: 'gold', albtraum: 'kristall', daemmer: 'mondstein' };
+/** Leicht, Mittel und Schwer: Sind alle drei auf einer Karte geschafft, öffnen sich dort Albtraum und zu zweit die Kuchendämmerung */
+export const STUFE3 = ['leicht', 'mittel', 'schwer'];
+const FRUEHER = Date.UTC(2026, 11, 28); // bis dahin öffnete Gold auf allen Karten Albtraum überall. Wer das geschafft hat, behält ihn
+/** Ist auf dieser Karte alles offen? Wer Albtraum dort schon bezwungen hat, darf immer wieder hinein */
+export const hasHart = m => STUFE3.every(d => store.p.medals[m + '.' + d]) || !!store.p.medals[m + '.albtraum'] || !!store.p.medals[m + '.daemmer'] || (store.p.ach.go > 0 && store.p.ach.go < FRUEHER);
+/** Karten, auf denen Albtraum offen ist */
+export const hartZahl = () => MAP_ORDER.filter(hasHart).length;
+/** Schwierigkeiten, die erst freigeschaltet werden */
+export const HART = DORD.filter(d => !STUFE3.includes(d));
+/** Darf man diese Schwierigkeit auf dieser Karte allein spielen? */
+export const hasDiff = (d, m) => !DIFFS[d].duo && (!HART.includes(d) || hasHart(m));
+/** Stand je Karte als ein Zeichen, für den Raum zu zweit: 1 = Karte offen, 2, 4, 8 = Leicht, Mittel, Schwer geschafft, 16 = Albtraum offen */
+export const kartenStand = () => MAP_ORDER.map(m => ((hasMap(m) ? 1 : 0) | STUFE3.reduce((a, d, i) => a | (store.p.medals[m + '.' + d] ? 2 << i : 0), 0) | (hasHart(m) ? 16 : 0)).toString(32)).join('');
 /** Medaille eintragen; liefert die Belohnung in Goldeicheln. Jedes Spiel zählt einmal, auch wenn es von einem Speicherplatz noch einmal gewonnen wird */
-export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; if (seed && p.done[seed]) return { n: 0, first: false, again: 1 }; if (seed) { p.done[seed] = Date.now(); const a = Object.keys(p.done).sort((x, y) => p.done[x] - p.done[y]); while (a.length > 80) delete p.done[a.shift()]; } p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : diff === 'schwer' || diff === 'albtraum' ? 1 : 0; p.acorns += n; return { n, first }; }
+export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; if (seed && p.done[seed]) return { n: 0, first: false, again: 1 }; if (seed) { p.done[seed] = Date.now(); const a = Object.keys(p.done).sort((x, y) => p.done[x] - p.done[y]); while (a.length > 80) delete p.done[a.shift()]; } p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : DIFFS[diff].noch || 0; p.acorns += n; return { n, first }; }
 export const buyPerk = k => { const p = store.p, l = p.perks[k] || 0, P = PERKS[k]; if (l >= P.max || p.acorns < P.cost[l]) return false; p.acorns -= P.cost[l]; p.spent += P.cost[l]; p.perks[k] = l + 1; store.save(); return true; };
 export const refund = () => { const p = store.p; p.acorns += p.spent; p.spent = 0; p.perks = {}; store.save(); };
 
@@ -133,8 +143,11 @@ export const ACH = [
   ['r120', 'Kein Ende in Sicht', 'Überstehe im Freispiel Runde 120.', 5, 120, p => p.st.maxRound, 'g:16'],
   ['br', 'Bronzesammlung', 'Bronze auf allen Karten.', 2, MAP_ORDER.length, p => medals(p, 'leicht'), 'i:bronze'],
   ['si', 'Silbersammlung', 'Silber auf allen Karten.', 4, MAP_ORDER.length, p => medals(p, 'mittel'), 'i:silber'],
-  ['go', 'Goldsammlung', 'Gold auf allen Karten. Das schaltet Albtraum frei.', 7, MAP_ORDER.length, p => medals(p, 'schwer'), 'i:gold'],
+  ['go', 'Goldsammlung', 'Gold auf allen Karten.', 7, MAP_ORDER.length, p => medals(p, 'schwer'), 'i:gold'],
   ['kr', 'Kristallklar', 'Eine Kristallmedaille: Albtraum geschafft.', 5, 1, p => medals(p, 'albtraum'), 'i:kristall'],
+  ['kd1', 'Nachtwache', 'Übersteht zu zweit 25 finstere Runden in der Kuchendämmerung.', 1, 25, p => p.st.finster, 'i:nacht'],
+  ['kd2', 'Dem Dunkel getrotzt', 'Ein Mondstein: Kuchendämmerung geschafft.', 3, 1, p => medals(p, 'daemmer'), 'i:mondstein'],
+  ['kd3', 'Mondsüchtig', 'Mondsteine auf 5 Karten.', 5, 5, p => medals(p, 'daemmer'), 'i:mondstein'],
   ['fu1', 'Erste Mischung', 'Verschmelze zwei Türme.', 1, 1, p => p.st.fuse, 'i:fuse'],
   ['fu2', 'Der Kessel brodelt', 'Entdecke 25 verschiedene Mischungen.', 2, 25, p => cnt(p.fus), 'f:baer.hase'],
   ['fu3', 'Verrückte Wissenschaft', 'Entdecke 100 verschiedene Mischungen.', 5, 100, p => cnt(p.fus), 'f:ente.hase'],
@@ -156,6 +169,8 @@ export const ACH = [
   ['sau', 'Kein Krümel verloren', 'Überstehe 50 Runden ohne Verlust.', 1, 50, p => p.st.clean, 'i:ok'],
   ['duo', 'Zu zweit ist schöner', 'Spiele ein Spiel zu zweit.', 1, 1, p => p.st.coop, 'i:duo'],
   ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zu zweit.', 3, 5, p => p.st.coopWins, 'i:e_herz'],
+  ['fr1', 'Neue Bekanntschaft', 'Spiele ein Spiel mit jemandem aus der Spielersuche.', 1, 1, p => p.st.fremd, 'i:suche'],
+  ['fr2', 'Aus Fremden werden Freunde', 'Gewinnt 5 Spiele, die über die Spielersuche entstanden sind.', 2, 5, p => p.st.fremdWins, 'i:suche'],
   ['sch', 'Langer Atem', 'Übersteht zu zweit 200 Schübe.', 3, 200, p => p.st.schub, 'i:clock'],
   ['bli', 'Im Zeitraffer', 'Schafft zu zweit 20 Runden im Blitztempo.', 2, 20, p => p.st.blitz, 'i:fast5'],
   ['ges', 'Großzügig', 'Verschenke 5.000 Gold.', 1, 5e3, p => p.st.gift, 'i:gift'],
@@ -202,7 +217,7 @@ export class Tally {
       case 'sell': if (e[3] === this.me) st.sold++; break;
       case 'stun': st.stuns++; break;
       case 'leave': if (e[1] !== this.me) for (const t of sim.S.tw) if (this.by[t.id] === undefined) this.by[t.id] = t.pops; break; // übernommene Türme: nur zählen, was sie ab jetzt schaffen
-      case 'roundEnd': st.rounds++; if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
+      case 'roundEnd': st.rounds++; if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (DIFFS[sim.S.diff].duo && finster(e[1])) st.finster++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
     }
   }
   add(k, d) { const o = store.p.st.tpops; if (d > 0) { o[k] = (o[k] || 0) + d; if (this.mis) this.mis.schaden(k, d); } }

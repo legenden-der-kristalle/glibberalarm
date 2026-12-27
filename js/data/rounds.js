@@ -124,8 +124,32 @@ function parse(line) {
 }
 export const ROUNDS = TABLE.map(parse);
 
-/** Freispiel nach der letzten Runde der Liste: wächst gleichmäßig weiter */
-export function roundDef(r) {
+// ---------- Kuchendämmerung: nur zu zweit ----------
+/** eigene Schlussrunden 111 bis 120 */
+const NACHT = `
+G240~#/4 D16#/60+120
+T80#/16+30 P220#/4+120
+D26/50 G110#/8+100
+r300*#/2 T60#/20+120 D12#/70+200
+P280~#/3 D20#/54+120
+K1/1+60 T70#/18+240 G80#/10+500
+G300#/3 D24#/46+140
+T110#/12 P240#/4+100
+D34#/40 G140#/7+120
+K3/420+90 D14#/120+260 G90#/12+520`.trim().split('\n').map(parse);
+const EINE = [CAMO, REGEN, CAMO, CRUST, CAMO, REGEN, CRUST], ZWEI = [CAMO | REGEN, CRUST | REGEN, CAMO | CRUST];
+/** Finstere Runden: In jeder fünften Runde haben alle Glibber etwas zusätzlich. Erst eine Eigenschaft, ab Runde 55 zwei, ab Runde 110 alle drei. 0 = gewöhnliche Runde */
+export const finster = r => r % 5 || r < 1 ? 0 : r < 20 ? REGEN : r < 55 ? EINE[(r - 20) / 5] : r < 110 ? ZWEI[(r - 55) / 5 % 3] : CAMO | REGEN | CRUST;
+const nacht = new Map(); // fertige Runden merken, sie werden oft gebraucht
+function nachtDef(r) {
+  let l = nacht.get(r); if (l) return l; const f = finster(r); l = r > ROUNDS.length && r <= ROUNDS.length + NACHT.length ? NACHT[r - ROUNDS.length - 1] : roundDef(r);
+  if (f) l = l.map(g => ({ ...g, f: g.f | (ENEMIES[g.t].boss ? f & ~CAMO : f) })); // Bosse tarnen sich nicht
+  if (nacht.size > 40) nacht.clear(); nacht.set(r, l); return l;
+}
+
+/** Was in Runde r kommt. Nach der letzten Runde der Liste beginnt das Freispiel und wächst gleichmäßig weiter. D = Schwierigkeit (Eintrag aus DIFFS) */
+export function roundDef(r, D) {
+  if (D && D.duo) return nachtDef(r);
   if (r <= ROUNDS.length) return ROUNDS[r - 1];
   const x = r - ROUNDS.length, k = 2 + x * 0.35;
   const c = n => Math.max(1, Math.floor(n * k));
@@ -138,14 +162,14 @@ export function roundDef(r) {
   }
 }
 const layers = l => l.reduce((s, g) => s + g.n * ENEMIES[g.t].total, 0);
-export function roundTotal(r) { return layers(roundDef(r)); }
+export function roundTotal(r, D) { return layers(roundDef(r, D)); }
 
 // ---------- Zu zweit: dieselbe Runde in mehreren Schüben ----------
 const TEILE = [[0.5, 1], [0.65, 0.8, 1], [0.6, 0.7, 0.8, 1]], BOSSE = 0.3, PAUSE = 150; // Größe der Schübe (der letzte ist die ganze Runde), Anteil der Bosse vor dem letzten Schub, Atempause in Ticks
 /** lange Runde: Liste wie bei roundDef, dazu w = Schub (ab 1). Bosse kommen fast alle und Getarnte ausschließlich im letzten Schub. Weil es zu zweit doppeltes Gold gibt, wächst dieser Schub von Runde 16 bis 40 auf bis zu 1,5-mal so viele Glibber an und kommt dichter; einzelne Bosse bleiben einzeln. Das Freispiel wächst von selbst schnell genug */
-export const mehr = r => r > ROUNDS.length ? 1 : 1 + 0.5 * Math.min(1, Math.max(0, r - 15) / 25);
-export function langDef(r) {
-  const base = roundDef(r), out = [], m = mehr(r), teile = TEILE[r > 10 ? 2 : r > 3 ? 1 : 0]; let start = 0, w = 0;
+export const mehr = (r, D) => r > (D && D.duo ? D.end : ROUNDS.length) ? 1 : 1 + 0.5 * Math.min(1, Math.max(0, r - 15) / 25);
+export function langDef(r, D) {
+  const base = roundDef(r, D), out = [], m = mehr(r, D), teile = TEILE[r > 10 ? 2 : r > 3 ? 1 : 0]; let start = 0, w = 0;
   teile.forEach((q, k) => {
     const last = k === teile.length - 1, l = [];
     base.forEach((g, i) => { const n = last ? (g.n > 2 ? Math.round(g.n * m) : g.n) : ENEMIES[g.t].boss ? Math.floor(g.n * BOSSE) : Math.max(1, Math.round(g.n * q)); if (n) l.push({ ...g, n, gap: last ? Math.max(1, Math.round(g.gap / (m * m))) : g.gap, f: last ? g.f : g.f & ~CAMO, at: (last ? g : base[(i + k) % base.length]).at }); }); // andere Reihenfolge in jedem Schub
@@ -155,15 +179,17 @@ export function langDef(r) {
 }
 export const waves = def => (def[def.length - 1].w || 1);
 /** Gold je Schicht im Vergleich zur kurzen Runde: Mehr Glibber bringen insgesamt etwas mehr, aber nicht ein Vielfaches */
-export const langGold = r => LOHN * roundTotal(r) / layers(langDef(r));
+export const langGold = (r, D) => LOHN * roundTotal(r, D) / layers(langDef(r, D));
 const LOHN = 1.1;
 
 /** Die Schwierigkeit zieht erst nach dem Anfang an: Zahl der Runden seit Runde 15, höchstens 85, zu zweit deutlich steiler. Je Runde werden Glibber um eile schneller und Bosse um boss zäher */
 export const druck = (r, lang) => Math.max(0, Math.min(r, 100) - 15) * (lang ? 3 : 1);
 
+/** duo = gibt es nur zu zweit, noch = Goldeicheln, wenn man die Karte noch einmal schafft */
 export const DIFFS = {
   leicht: { name: 'Leicht', lives: 175, gold: 650, boss: 0.003, eile: 0.0015, cost: 0.87, speed: 0.94, end: 50, xp: 1, medal: 'Bronze', col: '#7ed957', acorns: 1, d: '50 Runden · 175 Leben · günstige Türme' },
   mittel: { name: 'Mittel', lives: 150, gold: 650, boss: 0.005, eile: 0.0025, cost: 1.02, speed: 1, end: 70, xp: 1.2, medal: 'Silber', col: '#ffc83d', acorns: 1, d: '70 Runden · 150 Leben · zähere Bosse' },
-  schwer: { name: 'Schwer', lives: 80, gold: 650, boss: 0.006, eile: 0.0025, cost: 1.08, speed: 1.07, end: 90, xp: 1.4, medal: 'Gold', col: '#ff7a3d', acorns: 2, d: '90 Runden · 80 Leben · teurere Türme, schnellere Glibber, viel zähere Bosse' },
-  albtraum: { name: 'Albtraum', lives: 1, gold: 650, boss: 0.007, eile: 0.0025, cost: 1.12, speed: 1.12, end: 110, xp: 1.8, medal: 'Kristall', col: '#c04dff', acorns: 4, d: '110 Runden · nur 1 Leben · am Ende kommt König Wabbel zweimal' },
+  schwer: { name: 'Schwer', lives: 80, gold: 650, boss: 0.006, eile: 0.0025, cost: 1.08, speed: 1.07, end: 90, xp: 1.4, medal: 'Gold', col: '#ff7a3d', acorns: 2, noch: 1, d: '90 Runden · 80 Leben · teurere Türme, schnellere Glibber, viel zähere Bosse' },
+  albtraum: { name: 'Albtraum', lives: 1, gold: 650, boss: 0.007, eile: 0.0025, cost: 1.12, speed: 1.12, end: 110, xp: 1.8, medal: 'Kristall', col: '#c04dff', acorns: 4, noch: 1, d: '110 Runden · nur 1 Leben · am Ende kommt König Wabbel zweimal' },
+  daemmer: { name: 'Kuchendämmerung', duo: 1, lives: 1, gold: 600, boss: 0.015, eile: 0.004, cost: 1.22, speed: 1.25, end: 120, xp: 2.4, medal: 'Mondstein', col: '#3f56d6', acorns: 6, noch: 1, d: '120 Runden · nur 1 Leben · jede fünfte Runde ist finster · am Ende kommen drei Könige' },
 };

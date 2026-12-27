@@ -22,7 +22,7 @@ import { VERSION } from './version.js';
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const app = window.glibberalarm = {
-  VERSION, cv: null, view: null, ses: null, demo: null, scale: 1, neu: 0, wipp: null, // neu: so viele Bilder auch hinter Menüs noch zeichnen
+  VERSION, cv: null, view: null, ses: null, demo: null, suche: null, scale: 1, neu: 0, wipp: null, // neu: so viele Bilder auch hinter Menüs noch zeichnen
   // ---------- Grafik ----------
   makeView() {
     const old = this.cv, cv = h('canvas#cv'); if (old) old.replaceWith(cv); else document.body.prepend(cv); this.cv = cv; const s = store.p.set, low = s.q === 'spar' || (navigator.deviceMemory && navigator.deviceMemory < 4);
@@ -47,15 +47,15 @@ const app = window.glibberalarm = {
     if (this.ses && this.ses.over && this.fassung.da) { this.fassung.holen({ hash: `spiel=${map}.${diff}` }).then(neu => { if (!neu) this.los(map, diff); }); return; } this.los(map, diff); // „Neues Spiel“ direkt nach einem Ende: vorher eine wartende Fassung übernehmen
   },
   los(map, diff) {
-    if (!hasDiff(diff)) { this.home(); scr.maps(this); return scr.diff(this, map); } // „Neues Spiel“ nach einem alten Albtraum-Spiel
-    const p = store.p; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }] }); S.auto = p.set.auto ? 1 : 0; this.begin({ S, tut: !p.tut && p.st.games <= 2 });
+    if (!hasDiff(diff, map)) { this.home(); scr.maps(this); return scr.diff(this, map); } // „Neues Spiel“ nach einem alten Albtraum-Spiel
+    const p = store.p; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }] }); this.begin({ S, tut: !p.tut && p.st.games <= 2 });
   },
   resume(S, me = 0, cp = null) { this.begin({ S, me, cp }); },
   restart() { this.start(...this.last); },
   quitGame() { if (this.ses && !this.ses.over) this.ses.keep(); this.home(); },
   async toLobby() { const r = this.net; if (!r) return this.home(); this.leaveSes(); r.lobby(); this.startDemo(); audio.music('menue'); const m = await import('./net/lobby.js'); m.roomPage(this, r); },
   leaveGame() { if (this.net) this.net.leave(); this.home(); },
-  async online(code, laden) { if (this.sucht) return; this.sucht = 1; const neu = !(this.net && !this.net.closed) && await this.fassung.holen(code ? { raum: code } : { hash: 'zuzweit' }); this.sucht = 0; if (neu) return; const m = await import('./net/lobby.js'); m.lobby(this, code, laden); },
+  async online(code, laden, suchen) { if (this.sucht) return; this.sucht = 1; const neu = !(this.net && !this.net.closed) && await this.fassung.holen(code ? { raum: code } : { hash: suchen || (this.suche && this.suche.an) ? 'suche' : 'zuzweit' }); this.sucht = 0; if (neu) return; const m = await import('./net/lobby.js'); m.lobby(this, code, laden, suchen); },
   settings() { return scr.settings(this); }, book() { return scr.book(this, 'anl', { over: 1 }); },
   /** Missionen, die zusammen mit einem anderen Gerät geschafft sind */
   nachholen() { const l = nachholen(); if (!l.length) return; const e = l.reduce((a, r) => a + r.eich, 0), x = l.reduce((a, r) => a + r.xp, 0); this.toast(ico('mission'), `Mission geschafft: ${[x ? `+${x} Erfahrung` : '', e ? `+${e} ${e === 1 ? 'Goldeichel' : 'Goldeicheln'}` : ''].filter(Boolean).join(', ')}`); store.save(); },
@@ -99,7 +99,7 @@ function loop(now) {
   if (!doest && !app.net && app.ruhe > 180 && (!app.ses || app.ses.S.paused)) { doest = 1; audio.sleep(1); } vor = fps; spaeter(1000 / takt() - (performance.now() - now) - 12);
 }
 const wecken = () => { regung = performance.now(); if (doest) { doest = 0; audio.sleep(0); } if (wart) { clearTimeout(wart); wart = 0; bitte(); } };
-Object.defineProperty(app, 'ruhe', { configurable: true, get: () => (performance.now() - regung) / 1000 }); for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'wheel']) addEventListener(k, wecken, { capture: true, passive: true });
+app.wecken = wecken; Object.defineProperty(app, 'ruhe', { configurable: true, get: () => (performance.now() - regung) / 1000 }); for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'wheel']) addEventListener(k, wecken, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); } else app.cloud.check(); audio.sleep(!v); doest = 0; last = regung = performance.now(); app.neu = 4; if (app.ses) app.ses.zeig = 4; });
 addEventListener('pagehide', () => { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); });
 let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => app.resize(), 60); }); addEventListener('orientationchange', () => setTimeout(() => app.resize(), 250));
@@ -114,7 +114,7 @@ async function boot() {
   if (await neu) return; // gleich kommt die neue Fassung
   app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } wecken(); bitte(); app.ready = 1;
   const r = q.get('raum'); if (r) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]raum=[^&]*/, '').replace(/^&/, '?')); app.online(r.toUpperCase().slice(0, 4)); }
-  const ha = location.hash, sp = /^#spiel=(\w+)\.(\w+)$/.exec(ha); if (sp || ha === '#zuzweit') history.replaceState(null, '', location.pathname + location.search); if (ha === '#zuzweit') app.online(); else if (sp && MAP_ORDER.includes(sp[1]) && hasMap(sp[1]) && DIFFS[sp[2]] && !store.loadGame()) app.start(sp[1], sp[2]); // nach dem Laden einer neuen Fassung dort weiter
+  const ha = location.hash, sp = /^#spiel=(\w+)\.(\w+)$/.exec(ha); if (sp || ha === '#zuzweit' || ha === '#suche') history.replaceState(null, '', location.pathname + location.search); if (ha === '#zuzweit' || ha === '#suche') app.online('', null, ha === '#suche'); else if (sp && MAP_ORDER.includes(sp[1]) && hasMap(sp[1]) && DIFFS[sp[2]] && !store.loadGame()) app.start(sp[1], sp[2]); // nach dem Laden einer neuen Fassung dort weiter
   const st = /^#stand=([\w-]+)$/.exec(location.hash); if (st) { history.replaceState(null, '', location.pathname + location.search); if (online() && tidy(st[1]) !== app.cloud.code) joinDialog(app, tidy(st[1])); }
 }
 boot();

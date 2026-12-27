@@ -22,6 +22,7 @@ class FireNet {
   on(p, f, err) { return this.F.onValue(this.r(p), s => f(s.val()), err || (() => {})); }
   onAdd(p, f) { return this.F.onChildAdded(this.r(p), s => f(s.val(), s.key), () => {}); }
   gone(p, v) { return this.F.onDisconnect(this.r(p)).set(v); }
+  goneUp(p, o) { return this.F.onDisconnect(this.r(p)).update(o); }
   ungone(p) { return this.F.onDisconnect(this.r(p)).cancel(); }
   link(f) { return this.F.onValue(this.r('.info/connected'), s => f(!!s.val())); }
 }
@@ -36,15 +37,21 @@ class LocalNet {
   now() { return Date.now(); }
   at(p) { let o = this.tree; for (const k of p.split('/')) { if (o === null || typeof o !== 'object') return null; o = o[k]; if (o === undefined) return null; } return o; }
   put(p, v) { const ks = p.split('/'), l = ks.pop(); let o = this.tree; for (const k of ks) { if (typeof o[k] !== 'object' || o[k] === null) { if (v === null) return; o[k] = {}; } o = o[k]; } if (v === null) delete o[l]; else o[l] = v; for (const s of [...this.subs]) if (p === s.p || p.startsWith(s.p + '/') || s.p.startsWith(p + '/')) s.f(); }
-  async set(p, v) { v = v === undefined ? null : JSON.parse(JSON.stringify(v)); this.bc.postMessage({ p, v }); this.put(p, v); }
-  async up(p, o) { for (const k in o) await this.set(p + '/' + k, o[k]); }
-  async get(p) { return this.at(p); }
+  /** die wichtigsten Zugriffsregeln der Datenbank, damit sich Fenster hier genauso in die Quere kommen */
+  darf(p, v) {
+    const [, c, x] = /^rooms\/(\w+)(?:\/(.+))?$/.exec(p) || [], o = c && this.at('rooms/' + c); if (!c || !o || !o.host || o.host === this.uid) return; const weg = o.p && o.p[1] && o.p[1].on === false;
+    if (!x ? v !== undefined || (o.guest && o.guest !== this.uid && !weg) : x === 'guest' ? o.guest && o.guest !== this.uid && !weg : v !== undefined && o.guest !== this.uid) throw new Error('PERMISSION_DENIED');
+  }
+  async set(p, v) { this.darf(p, v === undefined ? null : v); v = v === undefined ? null : JSON.parse(JSON.stringify(v)); this.bc.postMessage({ p, v }); this.put(p, v); }
+  async up(p, o) { for (const k of Object.keys(o).sort((a, b) => (a === 'guest') - (b === 'guest'))) await this.set(p + '/' + k, o[k]); }
+  async get(p) { this.darf(p); return this.at(p); }
   push(p, v) { return this.set(p + '/' + String(Date.now()).padStart(15, '0') + String(this.n++).padStart(5, '0'), v); }
   del(p) { return this.set(p, null); }
   on(p, f) { const s = { p, f: () => { const v = this.at(p), j = JSON.stringify(v); if (j !== s.j) { s.j = j; f(v); } } }; this.subs.add(s); queueMicrotask(s.f); return () => this.subs.delete(s); }
   onAdd(p, f) { const seen = new Set(), s = { p, f: () => { const o = this.at(p) || {}; for (const k of seen) if (!(k in o)) seen.delete(k); /* gelöscht: darf neu kommen, wie bei Firebase */ for (const k of Object.keys(o).sort()) if (!seen.has(k)) { seen.add(k); f(o[k], k); } } }; this.subs.add(s); queueMicrotask(s.f); return () => this.subs.delete(s); }
   async gone(p, v) { this.goneL.set(p, v); }
-  async ungone(p) { this.goneL.delete(p); }
+  async goneUp(p, o) { for (const k in o) this.goneL.set(p + '/' + k, o[k]); }
+  async ungone(p) { for (const k of this.goneL.keys()) if (k === p || k.startsWith(p + '/')) this.goneL.delete(k); }
   link(f) { queueMicrotask(() => f(true)); return () => {}; }
 }
 let net = null, opening = null;

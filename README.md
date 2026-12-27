@@ -6,13 +6,14 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
 - 1.156 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 19.074 Doppelmischungen mit zwei Zutaten
 - Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
-- 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich erst mit Gold auf allen Karten
-- 50, 70, 90 oder 110 Runden je nach Schwierigkeit
+- 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
+- Nur zu zweit gibt es die fünfte und härteste, die Kuchendämmerung: 120 Runden, 1 Leben, jede fünfte Runde ist finster
+- 50 bis 120 Runden je nach Schwierigkeit
 - Jeden Tag drei Missionen, jede Woche drei größere, mit Erfahrung, Übung und Goldeicheln als Lohn. Wer eine auslässt, verliert nichts
 - Baumhaus mit 15 Vorteilen und einer Turmschule mit 17 Klassen je Turm
 - Heranzoomen mit zwei Fingern, Mausrad oder Lupe, um in dichten Gruppen den richtigen Turm zu treffen
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
-- Zu zweit online über einen Raumcode mit vier Buchstaben, mit doppeltem Gold, längeren Runden in mehreren Schüben und zäheren Bossen
+- Zu zweit online über einen Raumcode mit vier Buchstaben oder über die Spielersuche, die zwei Unbekannte zusammenbringt, mit doppeltem Gold, längeren Runden in mehreren Schüben und zäheren Bossen
 - Rote Pfeile zeigen vor jeder Runde, aus welchen Eingängen die Glibber kommen
 - Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist
 - Fünf Speicherplätze, auch für Spiele zu zweit. Der Spielstand sichert sich von selbst in der Cloud und lässt sich im Spiel nicht löschen; mit Name und Passwort spielt man auf jedem Gerät weiter
@@ -41,6 +42,16 @@ Für dieses Spiel ist das Projekt `glibberalarm` bereits in [`js/net/config.js`]
 Die Werte aus Schritt 5 sind keine Geheimnisse. Den Zugriff schützen die Regeln aus Schritt 4.
 
 **Achtung, wenn sich `database.rules.json` ändert:** Die Regeln kommen nicht mit dem Hochladen in die Datenbank. Schritt 4 muss dann wiederholt werden. Der Cloud-Spielstand braucht den Abschnitt `saves`, ohne ihn meldet das Spiel: „Der Cloud-Speicher ist noch nicht freigeschaltet.“
+
+## Spielersuche
+
+*Zu zweit → Spielersuche* bringt zwei Personen zusammen, die gleichzeitig suchen (`js/net/suche.js`, Oberfläche in `js/ui/suche.js`).
+
+- Treffpunkte sind gewöhnliche Räume, deren Code mit `QX` beginnt. Wer sucht, schaut sie der Reihe nach durch und setzt sich zur ersten wartenden Person, sonst eröffnet das Gerät selbst einen und wartet. Die vorhandenen Datenbankregeln genügen dafür.
+- Die Karte wird aus denen ausgelost, die beide offen haben, die Schwierigkeit richtet sich nach den Wünschen, bei verschiedenen nach der leichteren. Danach dürfen beide noch umstellen.
+- Wer 90 Sekunden lang nicht „Bereit!“ drückt, fliegt aus der Suche, die andere Person sucht von selbst weiter. „Jemand anderes“ führt drei Minuten lang nicht zur selben Person zurück.
+- Man sieht voneinander nur Name und Rang. Chat gibt es keinen. Aus Namen werden Zeichen entfernt, die nichts darin verloren haben.
+- Im Spiel mit Unbekannten beginnt die nächste Runde nach 25 Sekunden von selbst (die erste nach 60), sobald eine Person bereit ist.
 
 ## Spielstände und Cloud
 
@@ -81,7 +92,9 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 
 ## Schwierigkeit und Balance
 
-- `DIFFS` in `js/data/rounds.js` legt die vier Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zu zweit dreimal so stark. `mehr` vergrößert zu zweit den letzten Schub auf bis zu das Anderthalbfache.
+- `DIFFS` in `js/data/rounds.js` legt die fünf Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zu zweit dreimal so stark. `mehr` vergrößert zu zweit den letzten Schub auf bis zu das Anderthalbfache.
+- `duo` kennzeichnet, was es nur zu zweit gibt (Kuchendämmerung). `finster` bestimmt, was die Glibber dort in jeder fünften Runde zusätzlich haben. Wer allein weiterspielt, weil die andere Person geht, behält die volle Härte.
+- Albtraum und Kuchendämmerung öffnen sich je Karte (`hasHart` in `js/app/store.js`), zu zweit müssen beide dort Leicht, Mittel und Schwer geschafft haben. Wer Albtraum nach der alten Regel schon überall hatte (Gold auf allen Karten vor dem 28.12.2026), behält beides.
 - Karten können in `js/data/maps.js` ein eigenes `tempo` haben (1 = normal). Damit laufen Glibber auf leichten Karten etwas schneller und auf schweren etwas langsamer.
 - `node tests/balance.mjs` lässt den Automaten spielen und zeigt, wie weit er kommt.
 
@@ -100,7 +113,7 @@ Drei Aufgaben für den Tag und drei für die Woche (ab Montag). Welche es sind, 
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt, unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 
@@ -112,7 +125,7 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | `img/figuren` | Fertig gemalte Figuren: alle 34 Türme, dazu Tüftels Geschütz und Funkels Phönix. Wie sie sitzen, steht in `js/art/bilder.js`. Fehlt ein Blatt, zeigt das Spiel die gezeichnete Figur aus `js/art/heroes.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
-| `js/net` | Räume und Gleichlauf zu zweit, Cloud-Speicher |
+| `js/net` | Räume, Spielersuche und Gleichlauf zu zweit, Cloud-Speicher |
 | `tests` | Prüfungen und Ansichtsseiten für Figuren, Effekte und Töne |
 
 Zum Ausprobieren ohne Firebase: `http://localhost:8123/?lokal` in zwei Fenstern desselben Browsers öffnen.

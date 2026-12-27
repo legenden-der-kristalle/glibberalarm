@@ -40,7 +40,7 @@ export class Fassung {
   melden() {
     const r = this.reg, a = this.app; clearTimeout(this.uhr); if (this.geht || !this.had || !(this.alt || r && r.waiting)) return false; const spielt = a.ses || a.net && !a.net.closed;
     if (spielt) { if (!this.gesagt && !(a.ses && a.ses.over)) { this.gesagt = 1; a.toast(ico('gift'), 'Eine neue Fassung ist da. Sie lädt sich von selbst, sobald du im Menü bist.', 5000); } return false; }
-    const f = document.activeElement, tippt = f && /INPUT|TEXTAREA/.test(f.tagName); if (!a.ready || topDialog() || tippt || document.querySelector('.namf')) { this.uhr = setTimeout(() => this.melden(), 2000); return false; } return this.los();
+    const f = document.activeElement, tippt = f && /INPUT|TEXTAREA/.test(f.tagName); if (!a.ready || topDialog() || tippt || document.querySelector('.namf')) { this.uhr = setTimeout(() => this.melden(), 2000); return false; } return this.los(a.suche && a.suche.an ? { hash: 'suche' } : {});
   }
   decke(an) { let l = document.getElementById('laden'); if (!an) { if (l && l.neu) l.remove(); return; } if (!l) { l = h('#laden'); l.neu = 1; document.body.append(l); } l.classList.remove('weg'); l.replaceChildren(h('div', { style: 'text-align:center' }, h('i'), 'Neue Fassung wird geladen …')); }
 }
