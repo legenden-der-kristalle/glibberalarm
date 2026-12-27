@@ -5,7 +5,7 @@ import * as scr from './ui/screens.js';
 import { View } from './gfx/view.js';
 import { Session, SoloDriver } from './app/session.js';
 import { Demo } from './app/demo.js';
-import { store, checkAch, hasMap, hasDiff, okGame, ACH, vorteile } from './app/store.js';
+import { store, checkAch, erfolgText, hasMap, hasDiff, okGame, ACH, vorteile } from './app/store.js';
 import { nachholen } from './app/missionen.js';
 import { Cloud, tidy } from './app/cloud.js';
 import { Konto } from './app/konto.js';
@@ -65,8 +65,12 @@ const app = window.glibberalarm = {
   /** Missionen, die zusammen mit einem anderen Gerät geschafft sind */
   nachholen() { const l = nachholen(); if (!l.length) return; const e = l.reduce((a, r) => a + r.eich, 0), x = l.reduce((a, r) => a + r.xp, 0); this.toast(ico('mission'), `Mission geschafft: ${[x ? `+${x} Erfahrung` : '', e ? `+${e} ${e === 1 ? 'Goldeichel' : 'Goldeicheln'}` : ''].filter(Boolean).join(', ')}`); store.save(); },
   /** Neues in der Vitrine: eine Meldung für alles zusammen */
-  neuesFach() { const v = vitrineMeldung(); if (!v) return; this.toast(v[0], h('span', h('b', v[1]), h('br'), v[2]), 5200); store.save(); },
-  awards() { for (const a of checkAch()) this.toast(ico('cup'), `${a[1]}: +${a[3]} ${a[3] === 1 ? 'Goldeichel' : 'Goldeicheln'}`); store.save(); },
+  neuesFach() {
+    const v = vitrineMeldung(); if (!v) return this.awards();
+    if (v[3]) { const l = checkAch(), n = l.reduce((s, a) => s + a[3], 0); if (l.length) v[2] += ` Dazu ${l.length > 1 ? `kommen ${l.length} neue Erfolge` : 'kommt ein neuer Erfolg'}: +${n} ${n === 1 ? 'Goldeichel' : 'Goldeicheln'}.`; } // alter Spielstand: alles in einer Meldung
+    this.toast(v[0], h('span', h('b', v[1]), h('br'), v[2]), v[3] ? 6500 : 5200); this.awards();
+  },
+  awards() { for (const [t, d] of erfolgText(checkAch())) this.toast(ico('cup'), h('span', h('b', t), h('br'), d), 4200); store.save(); },
   toast(i, t, ms = 3000) { const m = h('.mel', i, h('p', t)); let l = $('toasts'); if (!l) $('ui').append(l = h('#toasts')); l.append(m); setTimeout(() => m.remove(), ms); },
   installable() { return !!this.ip; }, async install() { if (!this.ip) return; const p = this.ip; this.ip = null; p.prompt(); },
 };

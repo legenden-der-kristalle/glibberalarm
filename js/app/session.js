@@ -6,7 +6,7 @@ import { essenz, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { roundDef, waves, finster, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H } from '../data/maps.js';
-import { store, Tally, roundXP, addXP, hasTower, win, checkAch, uebe, hasHart, STUFE3, rankTitle, MEDAL } from './store.js';
+import { store, Tally, roundXP, addXP, hasTower, win, checkAch, erfolgText, uebe, hasHart, STUFE3, rankTitle, MEDAL } from './store.js';
 import { gelernt } from '../ui/schule.js';
 import { missionsDialog, eicheln } from '../ui/missionen.js';
 import { Zaehler } from './missionen.js';
@@ -165,7 +165,7 @@ export class Session {
   name(p) { return p === this.me && !this.duo ? 'Du' : (this.S.pl[p] && this.S.pl[p].name) || 'Dein Gegenüber'; }
   /** lang: Zahl der Schübe, 0 = kurze Runde */
   endRound(r, lang) {
-    const S = this.S, d = roundXP(r, S.diff, store.p.perks, lang); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); this.klassen(uebe(S, this.me, lang)); for (const a of checkAch()) this.achieved(a); this.kuchenDa(); store.save(); this.music();
+    const S = this.S, d = roundXP(r, S.diff, store.p.perks, lang); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); this.klassen(uebe(S, this.me, lang)); this.erfolge(); this.kuchenDa(); store.save(); this.music();
     setTimeout(() => { if (!this.dead && this.S.phase === 'build') this.keep(); }, 60);
     if (this.bonus) { this.mel([ico('coin'), h('p', `Runde ${r} geschafft: +${num(this.bonus)} Gold`)], 1900, 'r'); this.bonus = 0; }
     if (this.tut === 0 && this.tutN === 1) { this.tutN = 2; this.tutor(3); } else if (this.tut === 4 && r >= 4 && new Set(S.tw.map(t => t.t)).size > 1) this.tutor(5);
@@ -188,7 +188,7 @@ export class Session {
   }
   /** neue Kuchen und Skins in der Vitrine */
   kuchenDa() { const v = vitrineMeldung(); if (!v) return; audio.play('neu'); this.mel([v[0], h('div', h('h3', v[1]), h('p', v[2]))], 4600); }
-  achieved(a) { audio.play('neu'); this.mel([ico('cup'), h('div', h('h3', a[1]), h('p', `${a[2]} +${a[3]} ${a[3] === 1 ? 'Goldeichel' : 'Goldeicheln'}`))], 4600); }
+  erfolge() { for (const [t, d] of erfolgText(checkAch())) { audio.play('neu'); this.mel([ico('cup'), h('div', h('h3', t), h('p', d))], 4600); } }
   /** neue Glibberarten beim ersten Auftauchen vorstellen */
   fresh(r) { const s = store.p.seen; for (const g of roundDef(r, DIFFS[this.S.diff])) { const E = ENEMIES[g.t]; if (!s[E.key]) { s[E.key] = 1; if (g.t > 0) this.mel([glib(g.t), h('div', h('h3', 'Neu: ' + E.name), h('p', E.desc))], 6200); } for (const [f, k, n, d] of [[CAMO, 'camo', 'Getarnte Glibber', 'Nur Türme mit Tarnblick können sie sehen.'], [REGEN, 'regen', 'Sprudel-Glibber', 'Sie wachsen nach, wenn man sie zu lange laufen lässt.'], [CRUST, 'crust', 'Verkrustete Glibber', 'Halten doppelt so viel aus.']]) if (g.f & f && !s['f' + f]) { s['f' + f] = 1; this.mel([ico(k), h('div', h('h3', n), h('p', d))], 6200); } } }
 
@@ -264,7 +264,7 @@ export class Session {
   geheimnis(i) {
     const p = store.p, g = this.view.geh[i], o = g.o, neu = !p.fund[g.k]; geheimTipp(this.view, i, neu); this.busy = max(this.busy || 0, this.t + GEHEIM_DAUER + 0.3); this.zeig = 4; audio.play(o.w, 1, this.port ? 0 : this.view.stage.project(...toField(g.x, g.y))[0] / innerWidth * 1.4 - 0.7);
     if (!neu) return; p.fund[g.k] = 1; const n = gefunden(p.fund, this.S.map); setTimeout(() => { if (!this.dead) audio.play('neu', 0.7); }, 420);
-    this.mel([geheimBild(g.k), h('div', h('h3', 'Geheimnis gefunden!'), h('p', `${o.n}. ${n === 3 ? 'Damit hast du auf dieser Karte alle drei.' : `Das ${n === 1 ? 'erste' : 'zweite'} von dreien auf dieser Karte.`}`))], 4200); for (const a of checkAch()) this.achieved(a); this.kuchenDa(); store.save();
+    this.mel([geheimBild(g.k), h('div', h('h3', 'Geheimnis gefunden!'), h('p', `${o.n}. ${n === 3 ? 'Damit hast du auf dieser Karte alle drei.' : `Das ${n === 1 ? 'erste' : 'zweite'} von dreien auf dieser Karte.`}`))], 4200); this.erfolge(); this.kuchenDa(); store.save();
   }
   key(e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (topDialog()) { if (k === 'Escape' && !topDialog().fest) topDialog().close(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -320,7 +320,7 @@ export class Session {
     const S = this.S, b = clear(this.el.go), P = this.mine; const pu = this.puls; this.puls = 0; b.disabled = false;
     const n = this.sim.lang && S.phase === 'run' ? waves(this.sim.def) : 0, E = this.el, auf = this.fz && !this.pl && S.phase === 'run' && this.abL.size > 0; E.schub.hidden = !n; if (n) { clear(E.schub); for (let i = 1; i <= n; i++) E.schub.append(h(i <= S.sb ? 'i.an' : 'i')); E.schub.title = `Schub ${S.sb} von ${n}`; }
     if (E.shop.classList.contains('faeh') !== !!auf) { E.shop.classList.toggle('faeh', !!auf); this.weiten(); } b.classList.toggle('lila', S.phase === 'run' && this.abL.size > 0); b.setAttribute('aria-pressed', auf ? 'true' : 'false');
-    if (S.phase === 'run') { if (auf) b.append(ico('back'), h('span', 'Türme')); else if (this.abL.size) b.append(h('span.lang', 'Fähig\u00ADkeiten', h('small', ico('bolt'), this.abN ? this.abN + ' bereit' : 'laden auf'))); else { b.append(h('span', 'Runde ' + S.round, h('small', n ? `Schub ${S.sb} von ${n}` : 'läuft'))); b.disabled = true; } } else if (S.phase === 'build') { if (this.duo && P.ready) { b.append(h('span', 'Warte', h('small', this.rest() ? uhr(this.rest()) : 'auf ' + this.name(1 - this.me)))); } else { b.append(ico('play'), h('span', 'Los!', this.duo && this.mate.ready ? this.rest() ? h('small', uhr(this.rest())) : h('small.da', { title: this.name(1 - this.me) + ' ist bereit' }, ico('ok'), this.name(1 - this.me)) : null)); this.puls = pu || this.t || 0.001; } } else { b.append(h('span', S.phase === 'won' ? 'Geschafft' : 'Vorbei')); b.disabled = !this.over; if (this.over) b.disabled = false; }
+    if (S.phase === 'run') { if (auf) b.append(ico('back'), h('span', 'Türme')); else if (this.abL.size) b.append(h('span.lang', 'Fähig\u00ADkeiten', h('small', ico('bolt'), this.abN ? this.abN + ' bereit' : 'laden auf'))); else { b.append(h('span', 'Runde ' + S.round, h('small', n ? `Schub ${S.sb} von ${n}` : 'läuft'))); b.disabled = true; } } else if (S.phase === 'build') { if (this.duo && P.ready) { b.append(h('span', 'Warte', h('small', this.rest() ? uhr(this.rest()) : 'auf ' + this.name(1 - this.me)))); } else { b.append(ico('play'), h('span', 'Los!', this.duo && this.mate.ready ? this.rest() ? h('small', uhr(this.rest())) : h('small.da', { title: this.name(1 - this.me) + ' ist bereit' }, ico('ok'), this.name(1 - this.me)) : null)); this.puls = pu || this.t || 0.001; } } else { b.append(h('span', S.phase === 'won' ? 'Sieg!' : 'Vorbei')); b.disabled = !this.over; if (this.over) b.disabled = false; }
   }
   /** Spiel mit jemandem aus der Spielersuche: Sekunden, bis die Runde von selbst beginnt, weil eine Person schon wartet */
   rest() { const S = this.S; return S.fremd && S.rt && S.phase === 'build' && this.duo ? max(1, Math.ceil((warteZeit(S) - S.rt) / TPS / S.speed)) : 0; }
@@ -425,7 +425,7 @@ export class Session {
   }
   /** Spielende; wieder = nur anzeigen (nach Neuladen oder Wiedereinstieg), nichts noch einmal gutschreiben */
   finish(won, wieder) {
-    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop, S.seed); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } this.tally.mis.sieg(S.map); } } for (const a of checkAch()) this.achieved(a); this.kuchenDa(); store.save(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
+    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop, S.seed); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } this.tally.mis.sieg(S.map); } } this.erfolge(); this.kuchenDa(); store.save(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
     this.endD = () => {
       if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); };
       const body = [won ? h('.row.mitte', h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal })) : h('.row.mitte', glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross')), h('p.mitte', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), won && rw && rw.again ? h('p.mitte.klein', 'Die Belohnung für dieses Spiel hast du schon bekommen.') : null, won && rw && rw.n ? h('.row.mitte', h('.pill', ico('acorn'), '+' + rw.n), rw.first ? h('span', `Neue Medaille: ${D.medal}`) : null) : null, rw && rw.first && zu ? h('p.mitte', fehlt.length ? `Auf dieser Karte ${fehlt.length > 1 ? 'fehlen' : 'fehlt'} noch ${fehlt.join(' und ')}, dann öffnet sich hier Albtraum.` : h('b.frei', ico('kristall'), 'Albtraum ist auf dieser Karte frei!')) : null, rw && rw.first && zu && !fehlt.length ? h('p.mitte.klein', 'Zu zweit wartet hier jetzt auch die Kuchendämmerung.') : null, h('.row.mitte.wrap.klein', h('span', `Erfahrung: +${num(this.xp)}`), ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null), h('.row.mitte', (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];

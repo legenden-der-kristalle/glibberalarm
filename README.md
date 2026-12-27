@@ -152,6 +152,7 @@ Auf jeder Karte sitzen drei versteckte Dinge zum Antippen, zusammen 108. Reine Z
 
 - Jubel nach der Runde (größer nach einem Boss), Schreck beim verlorenen Kuchen, Gähnen in langen Baupausen: `js/gfx/laune.js`. Es gibt dafür keine eigenen Figurenbilder, nur Hüpfen, Neigen, Stauchen, geschlossene Lider und kleine Zeichen. Bei reduzierter Bewegung im System fallen Hüpfer und Zittern weg.
 - Sprechblasen: Texte in `js/data/plausch.js` (eigene Gespräche je Turmpaar, drei Sprüche je Turm), Ablauf und Platz in `js/app/plausch.js`. Höchstens ein Gespräch gleichzeitig, frühestens alle 30 Sekunden, nur in der Bauphase und nie über Knöpfen. Ein neuer Turm braucht drei Sprüche und mindestens zwei Gespräche, `tests/plausch.mjs` merkt, wenn etwas fehlt.
+- Erfolge und Statistik zählen Gespräche, die bis zum Ende gelaufen sind (`st.plausch`).
 - Alles läuft nur in Bildern, die ohnehin gezeichnet werden, und steht nicht im Spielzustand.
 
 ## Neue Fassung veröffentlichen

@@ -34,7 +34,7 @@ let vorT = 0; export function vormalen(l) { clearTimeout(vorT); const weiter = (
 /** Bild eines Kuchens aus dem Blatt img/kuchen.webp, sechs nebeneinander in der Reihenfolge von KUCHEN */
 export const kuchen = (k, c = '') => { const i = Math.max(0, KUCHENL.indexOf(k)); return h('span.ku' + c, { role: 'img', 'aria-label': KUCHEN[KUCHENL[i]].n, style: `background-position:${i % 6 * 20}% ${Math.floor(i / 6) * 100 / (Math.ceil(KUCHENL.length / 6) - 1)}%` }); };
 export const glib = (i, c = '') => img(glibURL(i), 'fig ' + c);
-export const pic = (s, c = '') => { const [t, k] = s.split(':'); if (t === 'h') return hero(k, 0, 0, null, c); if (t === 'g') return glib(+k, c); if (t === 'k') return kuchen(k, c ? '.' + c : ''); if (t === 'b') return img(bitURL(k), 'fig ' + c); if (t === 'f') { const [x, y] = k.split('.'); return hero(x, 2, 2, y, c); } return ico(k, c); };
+export const pic = (s, c = '') => { const [t, k] = s.split(':'); if (t === 'h') return hero(k, 0, 0, null, c); if (t === 'g') return glib(+k, c); if (t === 'k') return kuchen(k, c ? '.' + c : ''); if (t === 's') return hero(k, 0, 0, null, c, 1); if (t === 'b') return img(bitURL(k), 'fig ' + c); if (t === 'f') { const [x, y] = k.split('.'); return hero(x, 2, 2, y, c); } return ico(k, c); };
 /** Turmliste nach Kategorien: je eine Überschrift, darunter die Türme nach Preis, gesperrte zuletzt */
 export const nachArt = (frei, karte) => Object.entries(KATEGORIEN).map(([k, K]) => [h('.katt', ico(K.ico), h('.grow', h('h3', K.n), h('.klein', K.d))), h('.liste', sortiert(k, frei).map(karte))]);
 export const num = n => Math.floor(n).toLocaleString('de-DE');

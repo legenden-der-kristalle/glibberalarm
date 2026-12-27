@@ -5,7 +5,7 @@ import { audio } from '../app/audio.js';
 import { KUCHEN, KUCHENL, SKINS, SKINKLASSE, SKINPREIS } from '../data/vitrine.js';
 import { TOWERS } from '../data/towers.js';
 import { DIFFS } from '../data/rounds.js';
-import { ALLE, TUERME, istSkin, ziel, hat, preis, kaufe, waehle, neues } from '../app/vitrine.js';
+import { ALLE, TUERME, istSkin, ziel, hat, preis, kaufe, waehle, neues, liste } from '../app/vitrine.js';
 import { show, head, acorns } from './screens.js';
 
 const IDK = KUCHENL.map(k => 'k.' + k), IDS = TUERME.map(k => 's.' + k), kurz = id => id.slice(2);
@@ -23,18 +23,17 @@ function wofuer(id) {
 const frisch = id => !store.p.seen['v.' + id] && hat(store.p, id) && id !== 'k.picknick';
 export const vitrineNeu = () => ALLE.some(frisch);
 const gesehen = l => { let m = 0; for (const id of l) if (frisch(id)) { store.p.seen['v.' + id] = 1; m = 1; } if (m) store.save(); };
-const liste = l => (l.length > 5 ? [...l.slice(0, 4), `${l.length - 4} weitere`] : l).join(', ').replace(/, ([^,]*)$/, ' und $1');
-/** Was gibt es Neues? Liefert [Bild, Überschrift, Text] für eine einzige Meldung oder null */
+/** Was gibt es Neues? Liefert [Bild, Überschrift, Text, erstes Mal] für eine einzige Meldung oder null */
 export function vitrineMeldung() {
   const { erst, l } = neues(store.p), n = l.length; if (!n) return null; const s = l.filter(istSkin).length, k = n - s, was = [k ? `${k} Kuchen` : '', s ? `${s} ${s > 1 ? 'Skins' : 'Skin'}` : ''].filter(Boolean).join(' und ');
-  if (erst) return [ico('vitrine'), 'Neu: die Vitrine', n > 1 ? `${was} hast du dir schon verdient. Such dir im Menü etwas aus.` : istSkin(l[0]) ? `Den Skin „${nenn(l[0])}“ für ${TOWERS[kurz(l[0])].name} hast du dir schon verdient. Du findest ihn im Menü.` : `Den Kuchen „${nenn(l[0])}“ hast du dir schon verdient. Du findest ihn im Menü.`];
+  if (erst) return [ico('vitrine'), 'Neu: die Vitrine', n > 1 ? `${was} hast du dir schon verdient. Such dir im Menü etwas aus.` : istSkin(l[0]) ? `Den Skin „${nenn(l[0])}“ für ${TOWERS[kurz(l[0])].name} hast du dir schon verdient. Du findest ihn im Menü.` : `Den Kuchen „${nenn(l[0])}“ hast du dir schon verdient. Du findest ihn im Menü.`, 1];
   if (n > 1) { const t = liste(l.map(id => (istSkin(id) ? `${nenn(id)} (${TOWERS[kurz(id)].short})` : nenn(id)))); return [ico('vitrine'), k && s ? 'Neues in der Vitrine' : `${n} neue ${s ? 'Skins' : 'Kuchen'}`, `${t}. ${k && s ? 'Alles wartet in der Vitrine.' : s ? 'Anziehen kannst du sie in der Vitrine.' : 'Sie stehen in der Vitrine.'}`]; }
   return istSkin(l[0]) ? [hero(kurz(l[0]), 0, 0, null, '', 1), 'Neuer Skin', `${nenn(l[0])} für ${TOWERS[kurz(l[0])].name}. Anziehen kannst du ihn in der Vitrine oder in der Turmschule.`] : [bild(l[0]), 'Neuer Kuchen', `${nenn(l[0])}. Du findest ihn in der Vitrine.`];
 }
 
 /** auswählen und überall sofort zeigen */
 function nimm(app, id, an = 1) { const p = store.p; if (!waehle(p, id, an)) return false; audio.play(an ? 'setzen' : 'klick', 0.8); app.view.kuchen = p.ku; app.kleider(); store.save(); return true; }
-function kauf(app, id) { const p = store.p; if (!kaufe(p, id)) return false; p.seen['v.' + id] = 1; audio.play('ausbau'); nimm(app, id); return true; }
+function kauf(app, id) { const p = store.p; if (!kaufe(p, id)) return false; p.seen['v.' + id] = 1; audio.play('ausbau'); nimm(app, id); app.awards(); return true; }
 const balken = z => h('.fort', h('.balken', h('i', { style: `width:${Math.min(1, z[0] / z[1]) * 100}%` })), h('b', `${num(Math.min(z[0], z[1]))}/${z[1]}`));
 
 const GRUPPEN = [['star', 'Ränge', 'Steigt dein Rang, kommen neue Kuchen dazu.', K => !K.med && !K.erf && !K.preis], ['bronze', 'Medaillen', 'Für Medaillen auf verschiedenen Karten.', K => K.med], ['cup', 'Erfolge', 'Für besondere Taten.', K => K.erf], ['acorn', 'Goldeicheln', 'Zum Eintauschen. Wer kauft, hat keinen Vorteil im Spiel, nur einen schöneren Kuchen.', K => K.preis]];

@@ -12,6 +12,8 @@ const ID = /^[ks]\.[a-z]{2,14}$/, FUND = /^[a-z]{2,16}\.[0-2]$/, OBJ = v => !!v 
 export const TUERME = Object.keys(SCHULE); // Reihenfolge für unterwegs, wird nur hinten länger
 export const ALLE = [...KUCHENL.map(k => 'k.' + k), ...TUERME.map(k => 's.' + k)];
 export const istSkin = id => id[0] === 's';
+/** Aufzählung mit „und“, ab sechs Namen gekürzt */
+export const liste = l => (l.length > 5 ? [...l.slice(0, 4), `${l.length - 4} weitere`] : l).join(', ').replace(/, ([^,]*)$/, ' und $1');
 export const funde = p => Object.keys(p.fund || {}).length;
 const ZAEHLER = { koenig: p => (p.st && p.st.boss && p.st.boss.K) || 0, misch: p => Object.keys(p.fus || {}).filter(k => p.fus[k]).length, duo: p => (p.st && p.st.coopWins) || 0, funde };
 
@@ -27,6 +29,8 @@ export function ziel(p, id) {
 const verdient = (p, id) => { const z = ziel(p, id); return !!z && z[0] >= z[1]; };
 /** gehört es einem? Einmal Freigeschaltetes bleibt */
 export const hat = (p, id) => !!((p.frei && p.frei[id]) || (p.kauf && p.kauf[id])) || verdient(p, id);
+/** Wie viele Kuchen (die Picknicktorte zählt mit) und Skins gehören einem? */
+export const kuchenZahl = p => KUCHENL.filter(k => hat(p, 'k.' + k)).length, skinZahl = p => TUERME.filter(k => hat(p, 's.' + k)).length;
 export const turmFrei = (p, k) => !!TOWERS[k] && (rankOf(p.xp || 0) >= TOWERS[k].rank || !!(p.da && p.da[k]));
 /** Preis in Goldeicheln, 0 = nicht zu kaufen (gehört einem schon, ist nur zu verdienen, oder der Turm fehlt noch) */
 export function preis(p, id) { if (hat(p, id)) return 0; if (istSkin(id)) return turmFrei(p, id.slice(2)) ? SKINPREIS : 0; const K = KUCHEN[id.slice(2)]; return (K && K.preis) || 0; }

@@ -11,8 +11,9 @@ import { TURBO } from '../sim/sim.js';
 import { damage } from './schaden.js';
 import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
 import { needXP, rankOf, behalten } from './raenge.js';
-import { fixVitrine, kaufSumme, funde } from './vitrine.js';
+import { fixVitrine, kaufSumme, funde, kuchenZahl, skinZahl, liste } from './vitrine.js';
 import { GEHEIM_ZAHL } from '../data/geheim.js';
+import { KUCHENL } from '../data/vitrine.js';
 
 const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
@@ -198,10 +199,18 @@ export const ACH = [
   ['ge2', 'Spürnase', 'Finde 36 Geheimnisse.', 2, 36, funde, 'i:geheim'],
   ['ge3', 'Nichts bleibt verborgen', 'Finde 72 Geheimnisse.', 4, 72, funde, 'i:geheim'],
   ['ge4', 'Album komplett', `Finde alle ${GEHEIM_ZAHL} Geheimnisse.`, 6, GEHEIM_ZAHL, funde, 'i:geheim'],
+  ['ku1', 'Süßer Zahn', 'Hab 8 Kuchen in der Vitrine.', 1, 8, kuchenZahl, 'k:erdbeer'],
+  ['ku2', 'Volle Vitrine', `Hab alle ${KUCHENL.length} Kuchen.`, 4, KUCHENL.length, kuchenZahl, 'k:hochzeit'],
+  ['sk1', 'Neu eingekleidet', 'Hol dir den ersten Skin.', 1, 1, skinZahl, 's:igel'],
+  ['sk2', 'Modenschau', 'Hab 12 Skins im Schrank.', 2, 12, skinZahl, 's:fuchs'],
+  ['sk3', 'Der ganze Wald in neuen Kleidern', `Hab alle ${BUYABLE.length} Skins.`, 5, BUYABLE.length, skinZahl, 's:hirsch'],
+  ['pla', 'Waldgeflüster', 'Lausche 30 Gesprächen deiner Türme bis zum Ende.', 1, 30, p => p.st.plausch, 'i:plausch'],
   ['bmh', 'Ausgebaut', 'Kaufe 15 Verbesserungen im Baumhaus.', 2, 15, p => sum(p.perks), 'i:house'],
 ];
 /** prüft alle Erfolge und liefert die neu geschafften */
 export function checkAch() { const p = store.p, out = []; for (const a of ACH) if (!p.ach[a[0]] && a[5](p) >= a[4]) { p.ach[a[0]] = Date.now(); p.acorns += a[3]; out.push(a); } return out; }
+/** Meldung für neu geschaffte Erfolge als [Überschrift, Text]. Kommen mehr als zwei auf einmal, genügt eine für alle */
+export function erfolgText(l) { const n = l.reduce((s, a) => s + a[3], 0), e = `+${n} ${n === 1 ? 'Goldeichel' : 'Goldeicheln'}`; return l.length > 2 ? [[`${l.length} neue Erfolge`, `${liste(l.map(a => a[1]))}. ${e}`]] : l.map(a => [a[1], `${a[2]} +${a[3]} ${a[3] === 1 ? 'Goldeichel' : 'Goldeicheln'}`]); }
 
 /** Ereignisse der Simulation in die Statistik übernehmen. me = eigener Platz */
 export class Tally {
