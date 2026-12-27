@@ -7,13 +7,14 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - 1.156 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 19.074 Doppelmischungen mit zwei Zutaten
 - Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
 - 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
-- Nur zu zweit gibt es die fünfte und härteste, die Kuchendämmerung: 120 Runden, 1 Leben, jede fünfte Runde ist finster
+- Nur zu zweit gibt es die fünfte und härteste, die Kuchendämmerung (auch mit dem Computer): 120 Runden, 1 Leben, jede fünfte Runde ist finster
 - 50 bis 120 Runden je nach Schwierigkeit
 - Jeden Tag drei Missionen, jede Woche drei größere, mit Erfahrung, Übung und Goldeicheln als Lohn. Wer eine auslässt, verliert nichts
 - Baumhaus mit 15 Vorteilen und einer Turmschule mit 17 Klassen je Turm
 - Heranzoomen mit zwei Fingern, Mausrad oder Lupe, um in dichten Gruppen den richtigen Turm zu treffen
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
 - Zu zweit online über einen Raumcode mit vier Buchstaben oder über die Spielersuche, die zwei Unbekannte zusammenbringt, mit doppeltem Gold, längeren Runden in mehreren Schüben und zäheren Bossen
+- Zu zweit mit dem Computer, auch ohne Internet: Blechbert spielt immer gleich stark, sagt Ja zum Mischen und zum Blitztempo, hilft mit Gold aus und baut dort, wo man hinzeigt
 - Rote Pfeile zeigen vor jeder Runde, aus welchen Eingängen die Glibber kommen
 - Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist; die Landschaft kommt samt Tiefe aus dem Speicher
 - Fünf Speicherplätze, auch für Spiele zu zweit. Der Spielstand sichert sich von selbst in der Cloud und lässt sich im Spiel nicht löschen; mit Name und Passwort spielt man auf jedem Gerät weiter
@@ -109,11 +110,19 @@ Drei Aufgaben für den Tag und drei für die Woche (ab Montag). Welche es sind, 
 - `mb` merkt sich, für welche Tage und Wochen es schon Goldeicheln gab, damit nichts doppelt ausgezahlt wird.
 - Mit dem Vorteil „Schwarzes Brett“ lassen sich Tagesmissionen tauschen.
 
+## Computer-Mitspieler
+
+Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` bei der Person) und gibt dieselben Befehle wie ein Mensch. `js/sim` weiß nichts von ihm.
+
+- Seine Stärke ist fest: immer dieselben Vorteile (`VORTEILE`), dieselben Bauregeln und eine von sechs Mannschaften (`TEAMS`), die sich aus dem Zufallswert des Spiels ergibt. Schwierigkeit, Rang und Tempo ändern daran nichts.
+- Er merkt sich nichts Wichtiges außerhalb des Spielstands. Nach dem Laden spielt er weiter, als wäre nichts gewesen.
+- Allein gewinnt er Leicht und Mittel und kommt auf Schwer bis kurz vor Schluss. Wer an Mannschaften oder Werten dreht, prüft das mit `node tests/blech.mjs lang`.
+
 ## Neue Fassung veröffentlichen
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

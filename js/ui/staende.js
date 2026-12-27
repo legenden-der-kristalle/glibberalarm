@@ -1,7 +1,8 @@
 // Seite „Spielstände“: Cloud und Anmeldung, laufendes Spiel, fünf Speicherplätze, weitere Spielstände auf diesem Gerät, Sicherung als Text
 import { h, clear, ico, btn, num, dialog, ask, topDialog } from './dom.js';
 import { show, mapPic } from './screens.js';
-import { store, okGame, isDuo, rankOf, rankTitle } from '../app/store.js';
+import { store, okGame, isDuo, mitBlech, rankOf, rankTitle } from '../app/store.js';
+import { einsetzen, VORTEILE, BLECH } from '../app/mitspieler.js';
 import { SLOTS, sameGame, parse } from '../app/abgleich.js';
 import { LEN, tidy, valid, pretty } from '../app/cloud.js';
 import { passtName, passtWort, glatt, NAME, PASS } from '../app/konto.js';
@@ -20,13 +21,15 @@ const mini = (a, t, f, x) => { const b = btn(a, t, f, x); b.classList.add('mini'
 /** ein gespeichertes Spiel als Karte */
 function card(o, top, knobs, note) {
   const S = o.S, n = S.tw.filter(t => !TOWERS[t.t].hidden).length;
-  return h('.card.stand', mapPic(S.map, 'mini'), h('.grow', h('.klein.leise', [top, when(o.t)].filter(Boolean).join(' · ')), h('h3', label(o)), h('.klein', `${DIFFS[S.diff].name} · ${n} ${n === 1 ? 'Turm' : 'Türme'}`), isDuo(o) ? h('.klein.zz', ico('duo'), names(S) || 'Zu zweit') : null, note ? h('.klein.leise', note) : null), h('.knopfe', knobs));
+  return h('.card.stand', mapPic(S.map, 'mini'), h('.grow', h('.klein.leise', [top, when(o.t)].filter(Boolean).join(' · ')), h('h3', label(o)), h('.klein', `${DIFFS[S.diff].name} · ${n} ${n === 1 ? 'Turm' : 'Türme'}`), isDuo(o) ? h('.klein.zz', ico('duo'), names(S) || 'Zu zweit') : mitBlech(o) ? h('.klein.zz', ico('blech'), 'mit ' + S.pl.find(p => p.bot).name) : null, note ? h('.klein.leise', note) : null), h('.knopfe', knobs));
 }
 const empty = (top, text, knobs) => h('.card.stand.aus', h('.leer', ico('save')), h('.grow', h('h3', top), h('.klein', text)), h('.knopfe', knobs));
 
 // ---------- Laden ----------
 /** Spiel zu zweit ohne die andere Person fortsetzen: Türme und Gold gehen an dich */
 function solo(o) { const S = copy(o.S), me = o.me || 0; if (isDuo(o)) { S.paused = 0; new Sim(S).step([{ k: 'leave', p: 1 - me }, { k: 'ready', v: 0, p: me }]); } return { S, me, cp: isDuo(o) ? null : o.cp || null }; }
+/** Spiel zu zweit mit dem Computer fortsetzen: Er übernimmt die Türme und das Gold der anderen Person */
+function blechern(o) { const S = copy(o.S), me = o.me || 0, p = 1 - me; S.pl[p].pk = { ...VORTEILE }; einsetzen(S, p); Object.assign(S, { paused: 0, ask: null, tb: 0, fremd: 0, rt: 0, speed: Math.min(3, S.speed || 1) }); S.pl[me].ready = 0; return { S, me }; }
 const start = (app, o) => { const q = solo(o); app.resume(q.S, q.me, q.cp); };
 /** laufendes Spiel würde ersetzt: vorher fragen und auf Wunsch sichern */
 function clearWay(o, go) {
@@ -35,7 +38,7 @@ function clearWay(o, go) {
 }
 function load(app, k) {
   const o = store.game(k); if (!o) return; if (!isDuo(o)) return clearWay(o, () => start(app, o));
-  const d = dialog(label(o), [h('p', `Dieses Spiel habt ihr zu zweit gespielt${names(o.S) ? ': ' + names(o.S) : ''}. Du kannst dafür einen Raum eröffnen oder allein weiterspielen. Dann gehören alle Türme dir.`)], [btn('grau', 'Abbrechen', () => d.close()), btn('gelb', [ico('solo'), 'Allein'], () => { d.close(); clearWay(o, () => start(app, o)); }), btn('gruen', [ico('duo'), 'Zu zweit'], () => { d.close(); app.online('', o); })]);
+  const d = dialog(label(o), [h('p', `Dieses Spiel habt ihr zu zweit gespielt${names(o.S) ? ': ' + names(o.S) : ''}. Du kannst dafür einen Raum eröffnen oder ohne die andere Person weiterspielen: Allein gehören alle Türme dir, mit dem Computer übernimmt ${BLECH} den zweiten Platz.`)], [btn('grau', 'Abbrechen', () => d.close()), btn('gelb', [ico('solo'), 'Allein'], () => { d.close(); clearWay(o, () => start(app, o)); }), btn('blau', [ico('blech'), 'Computer'], () => { d.close(); clearWay(o, () => { const q = blechern(o); app.resume(q.S, q.me); }); }), btn('gruen', [ico('duo'), 'Zu zweit'], () => { d.close(); app.online('', o); })]);
 }
 const full = () => { const d = dialog('Kein Platz mehr', h('p', 'Der Browser hat keinen Speicher mehr frei. Lösche einen Speicherplatz oder schließe andere Programme und versuche es noch einmal.'), [btn('gelb', 'Verstanden', () => d.close())]); };
 

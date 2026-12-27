@@ -16,15 +16,16 @@ const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', 
 const fresh = () => ({
   v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, // da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, zur: 0, mis: 0, misw: 0, wochen: 0 },
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, blech: 0, blechWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, zur: 0, mis: 0, misw: 0, wochen: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, hold: 0, ord: 'preis' },
 });
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
 
 /** Taugt ein gespeichertes Spiel? Ein beschädigter Stand oder einer aus einer neueren Fassung wird nicht geladen */
 export const okGame = o => { const S = o && o.S; return !!(S && S.v === 1 && MAPS[S.map] && DIFFS[S.diff] && Number.isFinite(S.round) && Number.isFinite(S.lives) && Array.isArray(S.pl) && S.pl.length > 0 && S.pl.length < 3 && S.pl[o.me || 0] && Array.isArray(S.tw) && S.tw.every(t => t && TOWERS[t.t]) && Array.isArray(S.en) && S.en.every(e => e && ENEMIES[e.t]) && Array.isArray(S.sh) && Array.isArray(S.tr) && Array.isArray(S.grp)); };
-/** Spiel zu zweit, bei dem beide noch dabei sind */
-export const isDuo = o => o.S.pl.length > 1 && !o.S.pl.some(p => p.gone);
+/** Spiel mit einer anderen Person, bei dem beide noch dabei sind. Mit dem Computer spielt man allein an einem Gerät, das zählt hier nicht */
+export const isDuo = o => o.S.pl.length > 1 && !o.S.pl.some(p => p.gone || p.bot);
+export const mitBlech = o => o.S.pl.some(p => p.bot && !p.gone);
 const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 
 /** Turmschule prüfen. Stände von früher bekommen für aufgestellte Türme etwas Übung angerechnet, höchstens bis Klasse 5 */
@@ -97,8 +98,8 @@ export const hasHart = m => STUFE3.every(d => store.p.medals[m + '.' + d]) || !!
 export const hartZahl = () => MAP_ORDER.filter(hasHart).length;
 /** Schwierigkeiten, die erst freigeschaltet werden */
 export const HART = DORD.filter(d => !STUFE3.includes(d));
-/** Darf man diese Schwierigkeit auf dieser Karte allein spielen? */
-export const hasDiff = (d, m) => !DIFFS[d].duo && (!HART.includes(d) || hasHart(m));
+/** Darf man diese Schwierigkeit auf dieser Karte allein spielen? duo = mit dem Computer, dann geht auch die Kuchendämmerung */
+export const hasDiff = (d, m, duo) => (duo || !DIFFS[d].duo) && (!HART.includes(d) || hasHart(m));
 /** Stand je Karte als ein Zeichen, für den Raum zu zweit: 1 = Karte offen, 2, 4, 8 = Leicht, Mittel, Schwer geschafft, 16 = Albtraum offen */
 export const kartenStand = () => MAP_ORDER.map(m => ((hasMap(m) ? 1 : 0) | STUFE3.reduce((a, d, i) => a | (store.p.medals[m + '.' + d] ? 2 << i : 0), 0) | (hasHart(m) ? 16 : 0)).toString(32)).join('');
 /** Medaille eintragen; liefert die Belohnung in Goldeicheln. Jedes Spiel zählt einmal, auch wenn es von einem Speicherplatz noch einmal gewonnen wird */
@@ -169,6 +170,7 @@ export const ACH = [
   ['sau', 'Kein Krümel verloren', 'Überstehe 50 Runden ohne Verlust.', 1, 50, p => p.st.clean, 'i:ok'],
   ['duo', 'Zu zweit ist schöner', 'Spiele ein Spiel zu zweit.', 1, 1, p => p.st.coop, 'i:duo'],
   ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zu zweit.', 3, 5, p => p.st.coopWins, 'i:e_herz'],
+  ['ble', 'Blechfreundschaft', 'Gewinne 3 Spiele zusammen mit dem Computer.', 2, 3, p => p.st.blechWins, 'i:blech'],
   ['fr1', 'Neue Bekanntschaft', 'Spiele ein Spiel mit jemandem aus der Spielersuche.', 1, 1, p => p.st.fremd, 'i:suche'],
   ['fr2', 'Aus Fremden werden Freunde', 'Gewinnt 5 Spiele, die über die Spielersuche entstanden sind.', 2, 5, p => p.st.fremdWins, 'i:suche'],
   ['sch', 'Langer Atem', 'Übersteht zu zweit 200 Schübe.', 3, 200, p => p.st.schub, 'i:clock'],

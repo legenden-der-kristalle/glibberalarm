@@ -6,7 +6,7 @@
   "description": "Turmverteidigung für eine oder zwei Personen, ohne Bauschritt",
   "scripts": {
     "bauen": "node werkzeug/bauen.mjs",
-    "test": "node werkzeug/bauen.mjs --pruefen && node tests/aufrufe.mjs && node tests/smoke.mjs && node tests/kern.mjs && node tests/koop.mjs && node tests/tempo.mjs && node tests/fuzz.mjs && node tests/wild.mjs && node tests/doppelt.mjs && node tests/bremsen.mjs && node tests/schule.mjs && node tests/laden.mjs && node tests/missionen.mjs && node tests/schaden.mjs && node tests/bilderplan.mjs && node tests/speichern.mjs && node tests/abgleich.mjs && node tests/konto.mjs && node tests/stufen.mjs && node tests/suche.mjs && node tests/determinism.mjs",
+    "test": "node werkzeug/bauen.mjs --pruefen && node tests/aufrufe.mjs && node tests/smoke.mjs && node tests/kern.mjs && node tests/koop.mjs && node tests/tempo.mjs && node tests/fuzz.mjs && node tests/wild.mjs && node tests/doppelt.mjs && node tests/bremsen.mjs && node tests/schule.mjs && node tests/laden.mjs && node tests/missionen.mjs && node tests/schaden.mjs && node tests/bilderplan.mjs && node tests/speichern.mjs && node tests/abgleich.mjs && node tests/konto.mjs && node tests/stufen.mjs && node tests/suche.mjs && node tests/blech.mjs && node tests/determinism.mjs",
     "start": "python3 -m http.server 8123"
   }
 }

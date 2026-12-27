@@ -14,6 +14,7 @@ import { online, EMU, LOCAL } from './net/transport.js';
 import { joinDialog, erinnern } from './ui/staende.js';
 import { audio } from './app/audio.js';
 import { newGame } from './sim/sim.js';
+import { einsetzen, VORTEILE } from './app/mitspieler.js';
 import { MAP_ORDER } from './data/maps.js';
 import { DIFFS } from './data/rounds.js';
 import { Fassung } from './app/fassung.js';
@@ -42,13 +43,14 @@ const app = window.glibberalarm = {
   maps() { return scr.maps(this); },
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
-  begin(o) { this.last = [o.S.map, o.S.diff]; this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
-  start(map, diff) {
-    if (this.ses && this.ses.over && this.fassung.da) { this.fassung.holen({ hash: `spiel=${map}.${diff}` }).then(neu => { if (!neu) this.los(map, diff); }); return; } this.los(map, diff); // „Neues Spiel“ direkt nach einem Ende: vorher eine wartende Fassung übernehmen
+  begin(o) { this.last = [o.S.map, o.S.diff, o.S.pl.some(p => p.bot && !p.gone) ? 1 : 0]; this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
+  /** blech = 1: zu zweit mit dem Computer */
+  start(map, diff, blech = 0) {
+    if (this.ses && this.ses.over && this.fassung.da) { this.fassung.holen({ hash: `spiel=${map}.${diff}${blech ? '.b' : ''}` }).then(neu => { if (!neu) this.los(map, diff, blech); }); return; } this.los(map, diff, blech); // „Neues Spiel“ direkt nach einem Ende: vorher eine wartende Fassung übernehmen
   },
-  los(map, diff) {
-    if (!hasDiff(diff, map)) { this.home(); scr.maps(this); return scr.diff(this, map); } // „Neues Spiel“ nach einem alten Albtraum-Spiel
-    const p = store.p; p.st.games++; const S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }] }); this.begin({ S, tut: !p.tut && p.st.games <= 2 });
+  los(map, diff, blech) {
+    if (!hasDiff(diff, map, blech)) { this.home(); scr.maps(this); return scr.diff(this, map); } // „Neues Spiel“ nach einem alten Albtraum-Spiel
+    const p = store.p, S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }, ...(blech ? [{ name: '', pk: VORTEILE }] : [])] }); p.st.games++; if (blech) { p.st.coop++; p.st.blech++; einsetzen(S, 1); } this.begin({ S, tut: !p.tut && p.st.games <= 2 });
   },
   resume(S, me = 0, cp = null) { this.begin({ S, me, cp }); },
   restart() { this.start(...this.last); },
@@ -120,7 +122,7 @@ async function boot() {
   if (await neu) return; // gleich kommt die neue Fassung
   app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } wecken(); bitte(); app.ready = 1;
   const r = q.get('raum'); if (r) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]raum=[^&]*/, '').replace(/^&/, '?')); app.online(r.toUpperCase().slice(0, 4)); }
-  const ha = location.hash, sp = /^#spiel=(\w+)\.(\w+)$/.exec(ha); if (sp || ha === '#zuzweit' || ha === '#suche') history.replaceState(null, '', location.pathname + location.search); if (ha === '#zuzweit' || ha === '#suche') app.online('', null, ha === '#suche'); else if (sp && MAP_ORDER.includes(sp[1]) && hasMap(sp[1]) && DIFFS[sp[2]] && !store.loadGame()) app.start(sp[1], sp[2]); // nach dem Laden einer neuen Fassung dort weiter
+  const ha = location.hash, sp = /^#spiel=(\w+)\.(\w+)(\.b)?$/.exec(ha); if (sp || ha === '#zuzweit' || ha === '#suche') history.replaceState(null, '', location.pathname + location.search); if (ha === '#zuzweit' || ha === '#suche') app.online('', null, ha === '#suche'); else if (sp && MAP_ORDER.includes(sp[1]) && hasMap(sp[1]) && DIFFS[sp[2]] && !store.loadGame()) app.start(sp[1], sp[2], sp[3] ? 1 : 0); // nach dem Laden einer neuen Fassung dort weiter
   const st = /^#stand=([\w-]+)$/.exec(location.hash); if (st) { history.replaceState(null, '', location.pathname + location.search); if (online() && tidy(st[1]) !== app.cloud.code) joinDialog(app, tidy(st[1])); }
 }
 boot();
