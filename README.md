@@ -15,7 +15,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
 - Zu zweit online über einen Raumcode mit vier Buchstaben oder über die Spielersuche, die zwei Unbekannte zusammenbringt, mit doppeltem Gold, längeren Runden in mehreren Schüben und zäheren Bossen
 - Rote Pfeile zeigen vor jeder Runde, aus welchen Eingängen die Glibber kommen
-- Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist
+- Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist; die Landschaft kommt samt Tiefe aus dem Speicher
 - Fünf Speicherplätze, auch für Spiele zu zweit. Der Spielstand sichert sich von selbst in der Cloud und lässt sich im Spiel nicht löschen; mit Name und Passwort spielt man auf jedem Gerät weiter
 - Keine Käufe, keine Werbung, kein Tracking. Alles wird erspielt.
 

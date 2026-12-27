@@ -35,6 +35,11 @@ export class Build {
   }
   /** nur die Teile mit Tuschekontur, teilt sich die Punkte mit dem Hauptnetz */
   outline(g) { const h = new T.BufferGeometry(); for (const k of ['position', 'normal', 'hn', 'sw']) h.setAttribute(k, g.attributes[k]); h.setIndex(this.hullIndex); return h; }
+  /** nur die Dreiecke, die stillstehen (wind = 0) oder sich im Wind wiegen (1), wahlweise von der Kontur; null = keine da. Teilt sich die Punkte mit g */
+  teil(g, wind, kontur) {
+    const l = kontur ? this.ih : this.ix, s = this.sw, x = []; for (let i = 0; i < l.length; i += 3) if ((s[l[i]] || s[l[i + 1]] || s[l[i + 2]] ? 1 : 0) === wind) x.push(l[i], l[i + 1], l[i + 2]);
+    if (!x.length) return null; const h = new T.BufferGeometry(); for (const k in g.attributes) if (!kontur || k !== 'color') h.setAttribute(k, g.attributes[k]); h.setIndex(new T.BufferAttribute(this.p.length / 3 > 65000 ? new Uint32Array(x) : new Uint16Array(x), 1)); return h;
+  }
 }
 
 // ---------- Materialien ----------

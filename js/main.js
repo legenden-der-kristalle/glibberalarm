@@ -86,17 +86,23 @@ addEventListener('storage', e => { const code = t => { try { return (JSON.parse(
 // ---------- Bildtakt mit Stromsparen ----------
 // Gezeichnet wird nur, was sich bewegt und zu sehen ist: Runde 60, Bau und Titelbild 30, angehalten oder verdeckt gar nicht.
 // Dazwischen schläft der Takt, eine Berührung weckt ihn sofort.
-let last = 0, vor = 0, slow = 0, sec = 0, rid = 0, wart = 0, regung = 0, doest = 0; const sanft = matchMedia('(prefers-reduced-motion: reduce)');
-const bitte = () => { if (!rid) rid = requestAnimationFrame(loop); }, spaeter = ms => { clearTimeout(wart); wart = 0; if (ms > 8) wart = setTimeout(() => { wart = 0; bitte(); }, ms); else bitte(); };
+// In ruhigen Zeiten (bis 30 Bilder) zeichnet der Wecker gleich selbst, kurz nach einem Bildwechsel. Müsste er den Browser erst um ein Bild bitten,
+// wacht für jedes Bild alles doppelt auf. Ab und zu schaut er nach, wo der Bildwechsel liegt (abgleich). Kommt er oft zu spät, geht es auf die alte Art weiter.
+let last = 0, vor = 0, slow = 0, sec = 0, rid = 0, wart = 0, regung = 0, doest = 0, ziel = 0, plan = 0, spaet = 0, stur = 0, nr = 0; const sanft = matchMedia('(prefers-reduced-motion: reduce)');
+const bitte = () => { if (!rid) rid = requestAnimationFrame(loop); }, spaeter = (ms, z) => { clearTimeout(wart); wart = 0; plan = performance.now() + ms; ziel = z || plan; if (ms > 8) wart = setTimeout(weckt, ms); else bitte(); };
+const naechstes = s => { const z = last + s * 1000; spaeter(z - performance.now() + (s > 0.03 && !stur ? 3 : -12), z); };
+const weckt = () => { wart = 0; if (stur || takt() > 30 || document.visibilityState !== 'visible') return bitte(); const t = performance.now(), zu = t - plan > 9; spaet = zu ? spaet + 1 : Math.max(0, spaet - 0.2); if (spaet > 5) stur = 1; loop(zu ? t : ziel); if (++nr % 40 === 0) abgleich(); };
+const abgleich = () => requestAnimationFrame(a => requestAnimationFrame(b => { let P = b - a; if (P > 20) P /= 2; const n = 1000 / 30 / P; if (!(P > 5 && P < 18) || Math.abs(n - Math.round(n)) > 0.06) return; const e = last - b, r = e - Math.round(e / P) * P; if (Math.abs(r) > 1) { last -= r; ziel -= r; } }));
 const verdeckt = () => scr.verdeckt() || !!topDialog();
-function takt() { if (app.ses) return app.ses.fps; if (app.neu > 0) return 30; const r = app.ruhe; return verdeckt() || r > 180 ? (app.net ? 8 : 2) : r > 60 ? 15 : 30; }
+function takt() { if (app.ses) return app.ses.fps; if (app.neu > 0) return 30; const r = app.ruhe; return verdeckt() || r > 180 ? (app.net ? 8 : 2) : r > 60 ? 15 : r > 25 ? 20 : 30; }
 function loop(now) {
-  rid = 0; const fps = takt(), dt = (now - last) / 1000, soll = 1 / fps; if (app.lost) return spaeter(250); if (dt < soll - 0.004) return spaeter((soll - dt) * 1000 - 12); last = now; const d = Math.min(dt, 0.25);
-  if (app.ses) app.ses.frame(d); else if (app.demo && (app.neu > 0 || fps > 8)) { if (app.neu > 0) app.neu--; app.demo.frame(Math.min(d, 0.1)); if (app.wipp && !sanft.matches) { const k = (1 - Math.cos(now * 0.0012566)) / 2; app.wipp.style.transform = `rotate(${(-k).toFixed(3)}deg) translateY(${(5 * k).toFixed(2)}px)`; } }
+  rid = 0; const fps = takt(), dt = (now - last) / 1000, soll = 1 / fps; if (app.lost) return spaeter(250); if (dt < soll - 0.004) return naechstes(soll);
+  last = now; const d = Math.min(dt, 0.25);
+  if (app.ses) app.ses.frame(d); else if (app.demo && (app.neu > 0 || fps > 8)) { if (app.neu > 0) app.neu--; app.demo.frame(Math.min(d, 0.1), app.ruhe > 12); if (app.wipp && !sanft.matches) { const k = (1 - Math.cos(now * 0.0012566)) / 2; app.wipp.style.transform = `rotate(${(-k).toFixed(3)}deg) translateY(${(5 * k).toFixed(2)}px)`; } }
   if (app.net) app.net.frame();
   if (document.visibilityState === 'visible' && app.ses) { sec += d; if (sec > 5) { store.p.st.time += sec; sec = 0; } }
   if (store.p.set.q === 'auto' && app.ses && fps === 60 && vor === 60) { if (dt > 1 / 42) slow += dt; else slow = Math.max(0, slow - dt * 0.5); if (slow > 2.5 && app.scale > 0.6) { app.scale *= 0.85; slow = 0; app.resize(); } } // auf schwachen Geräten etwas gröber rechnen statt ruckeln
-  if (!doest && !app.net && app.ruhe > 180 && (!app.ses || app.ses.S.paused)) { doest = 1; audio.sleep(1); } vor = fps; spaeter(1000 / takt() - (performance.now() - now) - 12);
+  if (!doest && !app.net && app.ruhe > 180 && (!app.ses || app.ses.S.paused)) { doest = 1; audio.sleep(1); } vor = fps; naechstes(1 / takt());
 }
 const wecken = () => { regung = performance.now(); if (doest) { doest = 0; audio.sleep(0); } if (wart) { clearTimeout(wart); wart = 0; bitte(); } };
 app.wecken = wecken; Object.defineProperty(app, 'ruhe', { configurable: true, get: () => (performance.now() - regung) / 1000 }); for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'wheel']) addEventListener(k, wecken, { capture: true, passive: true });

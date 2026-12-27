@@ -1,6 +1,6 @@
 // Töne und Musik – alles im Gerät erzeugt, keine Dateien. Klänge und Stücke werden einmal vorab berechnet und danach nur noch abgespielt (spart Strom).
 const { PI, sin, exp, random: rnd, min, max, floor, pow } = Math, P2 = PI * 2, R = 32000;
-let ctx = null, out = null, bus = null, mus = null, cur = null, want = '', vs = 0.8, vm = 0.5, live = 0, off = false; const last = {}, buf = {}, tunes = {};
+let ctx = null, out = null, bus = null, mus = null, cur = null, want = '', vs = 0.8, vm = 0.5, live = 0, off = false, wach = 1, reg = 0, auf = 0, ruhT = 0; const STILLE = 6000, last = {}, buf = {}, tunes = {};
 
 // ---------- Klänge: f(t, s) liefert die Welle; s = Speicher für Filter ----------
 const tone = (f, t) => sin(P2 * f * t), nz = () => rnd() * 2 - 1, tri = x => { x -= floor(x); return x < 0.5 ? x * 4 - 1 : 3 - x * 4; };
@@ -80,13 +80,16 @@ export const audio = {
   /** erst nach einer Berührung erlaubt der Browser Ton */
   unlock() {
     if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'balanced' }); } catch (e) { return; } out = ctx.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(ctx.destination); bus = ctx.createGain(); bus.connect(out); mus = ctx.createGain(); mus.connect(out); this.vol(vs, vm); const ks = Object.keys(SFX); const go = () => { if (ks.length && ctx) { render(ks.shift()); setTimeout(go, 12); } }; setTimeout(go, 60); }
-    this.stand(); if (want) this.music(want);
+    this.rege(); if (want) this.music(want);
   },
-  vol(s, m) { vs = s; vm = m; if (!ctx) return; bus.gain.setTargetAtTime(s * s * 1.1, ctx.currentTime, 0.03); mus.gain.setTargetAtTime(m * m * 0.62, ctx.currentTime, 0.1); if (m > 0 && want) this.music(want); if (m <= 0) this.halt(); this.stand(); },
+  vol(s, m) { vs = s; vm = m; if (!ctx) return; bus.gain.setTargetAtTime(s * s * 1.1, ctx.currentTime, 0.03); mus.gain.setTargetAtTime(m * m * 0.62, ctx.currentTime, 0.1); if (m > 0 && want) this.music(want); if (m <= 0) this.halt(); this.rege(); },
+  /** Es gibt gleich etwas zu hören. Ohne Musik schläft der Tonteil nach ein paar stillen Sekunden, jede Berührung weckt ihn, bevor der Klang kommt */
+  rege() { reg = performance.now(); if (!wach) { wach = 1; auf = reg; } this.stand(); if (!ruhT && ctx && vm <= 0) ruhT = setTimeout(() => this.lausche(), STILLE); },
+  lausche() { ruhT = 0; if (vm > 0 || off || !ctx) return; const r = STILLE - (performance.now() - reg); if (r > 0 || live) ruhT = setTimeout(() => this.lausche(), max(r, 500)); else { wach = 0; this.stand(); } },
   /** Der Tonteil des Geräts läuft nur, wenn es etwas zu hören gibt */
-  stand() { if (!ctx) return; if (off || (vs <= 0 && vm <= 0)) ctx.suspend().catch(() => {}); else if (ctx.state !== 'running') ctx.resume().catch(() => {}); },
+  stand() { if (!ctx) return; if (off || (vs <= 0 && vm <= 0) || (vm <= 0 && !wach)) ctx.suspend().catch(() => {}); else if (ctx.state !== 'running') ctx.resume().catch(() => {}); },
   play(k, v = 1, pan = 0) {
-    if (!ctx || vs <= 0 || off || ctx.state !== 'running' || live > 26) return; const t = ctx.currentTime, M = MIX[k] || [0.02, 0.7, 0]; if (t - (last[k] || -9) < M[0]) return; last[k] = t;
+    if (!ctx || vs <= 0 || off || live > 26) return; if (vm <= 0) this.rege(); if (ctx.state !== 'running' && performance.now() - auf > 400) return; const t = ctx.currentTime, M = MIX[k] || [0.02, 0.7, 0]; if (t - (last[k] || -9) < M[0]) return; last[k] = t;
     const l = buf[k] || render(k), s = ctx.createBufferSource(); s.buffer = l[floor(rnd() * l.length)]; s.playbackRate.value = 1 + (rnd() - 0.5) * 2 * M[2]; const g = ctx.createGain(); g.gain.value = M[1] * v; s.connect(g); if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan * 0.6; g.connect(p); p.connect(bus); } else g.connect(bus);
     live++; s.onended = () => { live--; s.disconnect(); g.disconnect(); }; s.start();
   },

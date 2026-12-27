@@ -9,6 +9,7 @@ import { paintSky, paintBack, paintCloth } from './kulisse.js';
 import { face } from './deko.js';
 import './deko2.js'; import './deko3.js';
 import { hashStr } from '../sim/math.js';
+import { STILL, MERK } from './merkbild.js';
 import { Build, PROPS, toonMaterial, hullMaterial, mat, cake, TIME } from './props.js';
 
 const MARGIN = 40, DEEP = 11, CLEAR = 54;
@@ -53,9 +54,12 @@ function blanketTex() {
   x.strokeStyle = INK; x.lineWidth = 7; x.strokeRect(3, 3, 250, 250); addGrain(x, 256, 256, 0.7); return c;
 }
 
-const WATER_FS = `uniform vec3 a; uniform vec3 b; uniform float uT; uniform float hot; varying vec2 p; varying float vD;
+// Kommt die Landschaft aus dem Speicher (an), zeichnet das Wasser nur dort, wo ringsum Wasser ist: Die Uferlinie bleibt so geglättet, wie sie gemerkt wurde
+const WATER_FS = `uniform sampler2D tiefe; uniform vec2 v; uniform vec2 g; uniform float an; float ab(ivec2 q, float x, float y){ return abs(texelFetch(tiefe, clamp(q + ivec2(int(x), int(y)), ivec2(0), ivec2(g)), 0).r - (gl_FragCoord.z + dFdx(gl_FragCoord.z) * x + dFdy(gl_FragCoord.z) * y)); }
+uniform vec3 a; uniform vec3 b; uniform float uT; uniform float hot; varying vec2 p; varying float vD;
 float n(vec2 q){ return sin(q.x*.045+uT*.7+sin(q.y*.06-uT*.5)*1.4)+sin(q.y*.07-uT*.6+sin(q.x*.05+uT*.3)*1.5); }
-void main(){ float v = n(p) + .5*n(p*1.9+40.); vec3 c = a; c = mix(c, mix(a,b,.45), step(.15,v)); c = mix(c, b, step(1.25,v)*(hot>.5?1.:.9)); float r = abs(v-2.05); c = mix(c, vec3(1.,.99,.93), (1.-step(.09,r))*(hot>.5?.2:.85)); gl_FragColor = vec4(c,1.); }`;
+void main(){ if (an > .5) { ivec2 q = ivec2(floor(gl_FragCoord.xy) - v); float e = (abs(dFdx(gl_FragCoord.z)) + abs(dFdy(gl_FragCoord.z))) * 1.5 + 2e-7; if (max(max(ab(q,0.,0.), ab(q,1.,0.)), max(ab(q,-1.,0.), max(ab(q,0.,1.), ab(q,0.,-1.)))) > e) discard; }
+  float w = n(p) + .5*n(p*1.9+40.); vec3 c = a; c = mix(c, mix(a,b,.45), step(.15,w)); c = mix(c, b, step(1.25,w)*(hot>.5?1.:.9)); float r = abs(w-2.05); c = mix(c, vec3(1.,.99,.93), (1.-step(.09,r))*(hot>.5?.2:.85)); gl_FragColor = vec4(c,1.); }`;
 const WATER_VS = 'varying vec2 p; varying float vD; void main(){ p = position.xz; vD = 0.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }';
 
 /** kleine Teile fürs Umland: n = Name aus props.js oder deko.js */
@@ -67,8 +71,10 @@ export function buildWorld(key, o = {}) {
   const own = x => { disp.push(x); return x; };
   const mesh = (g, m, op = {}) => { const q = new T.Mesh(own(g), own(m)); q.castShadow = !!op.cast; q.receiveShadow = op.receive !== false; q.renderOrder = op.order || 0; G.add(q); return q; };
   // Fester Boden, Schicht für Schicht von vorn nach hinten: So rechnet die Grafikkarte Licht und Schatten nur für das aus, was man sieht.
-  // Steht die Kamera still, holt view.js die fertigen Bildpunkte aus einem gemerkten Bild (m1) statt sie neu zu beleuchten (m0).
-  const bild = { value: null }, fest = [], fix = (q, ord, map) => { q.renderOrder = ord; q.layers.enable(1); fest.push({ q, m0: q.material, m1: own(new T.ShaderMaterial({ side: q.material.side, uniforms: { bild, map: { value: map || null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; }', fragmentShader: `uniform sampler2D bild; ${map ? 'uniform sampler2D map; varying vec2 vUv; ' : ''}void main(){ ${map ? 'if (texture2D(map, vUv).a <= .5) discard; ' : ''}gl_FragColor = vec4(texelFetch(bild, ivec2(gl_FragCoord.xy), 0).rgb, 1.); }` })) }); return q; };
+  // Alles Unbewegte liegt auf der Ebene STILL und kommt meist fertig aus dem Speicher (merkbild.js). m1 ist der Notweg für Grafikkarten,
+  // die das nicht können: Der Boden holt seine Bildpunkte dann aus einem gemerkten Bild, statt sie neu zu beleuchten (m0).
+  const still = q => { q.layers.set(STILL); return q; };
+  const bild = { value: null }, fest = [], fix = (q, ord, map) => { q.renderOrder = ord; still(q).layers.enable(1); fest.push({ q, m0: q.material, m1: own(new T.ShaderMaterial({ side: q.material.side, uniforms: { bild, map: { value: map || null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; }', fragmentShader: `uniform sampler2D bild; ${map ? 'uniform sampler2D map; varying vec2 vUv; ' : ''}void main(){ ${map ? 'if (texture2D(map, vUv).a <= .5) discard; ' : ''}gl_FragColor = vec4(texelFetch(bild, ivec2(gl_FragCoord.xy), 0).rgb, 1.); }` })) }); return q; };
   const flat = (y, w = BW, h = BH) => { const g = new T.PlaneGeometry(w, h); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); return g; };
 
   // Tischdecke, Buchdeckel, Seitenblock
@@ -87,12 +93,12 @@ export function buildWorld(key, o = {}) {
   const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3)); wg.setAttribute('normal', new T.BufferAttribute(new Float32Array(wn), 3)); wg.setAttribute('color', new T.BufferAttribute(new Float32Array(wc), 3)); wg.setIndex(wi); fix(mesh(wg, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), { receive: false }), 2);
 
   // Wasser / Lava
-  const wet = B0.filter(b => b[0] === 'water' || b[0] === 'lava');
+  const wet = B0.filter(b => b[0] === 'water' || b[0] === 'lava'); let wasser = null;
   if (wet.length) {
     const p = [], C = F.C, st = 2; for (let j = 0; j < F.h - 1; j += st) for (let i = 0; i < F.w - 1; i += st) { let q = 99, l = -99; for (const [a, c] of [[0, 0], [st, 0], [0, st], [st, st]]) { const k = Math.min(F.h - 1, j + c) * F.w + Math.min(F.w - 1, i + a); q = Math.min(q, F.water[k]); l = Math.max(l, F.path[k]); } if (q > 1 || l < 4) continue;
       const x0 = i * C - BW / 2, z0 = j * C - BH / 2, x1 = Math.min(BW / 2, x0 + C * st), z1 = Math.min(BH / 2, z0 + C * st), y = -DEEP * 0.62; p.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0); }
     const g = own(new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3));
-    const wa = new T.Mesh(g, own(new T.ShaderMaterial({ uniforms: { a: { value: new T.Color(th.water[0]) }, b: { value: new T.Color(th.water[1]) }, uT: TIME, hot: { value: th.lava ? 1 : 0 } }, vertexShader: WATER_VS, fragmentShader: WATER_FS }))); wa.renderOrder = 3; wa.layers.enable(1); G.add(wa); // auch im gemerkten Bild, damit die Uferkante mit Wasser verläuft
+    const wa = new T.Mesh(g, own(wasser = new T.ShaderMaterial({ polygonOffsetFactor: -1, polygonOffsetUnits: -1, uniforms: { tiefe: MERK.tiefe, v: MERK.v, g: MERK.g, an: MERK.an, a: { value: new T.Color(th.water[0]) }, b: { value: new T.Color(th.water[1]) }, uT: TIME, hot: { value: th.lava ? 1 : 0 } }, vertexShader: WATER_VS, fragmentShader: WATER_FS }))); wa.renderOrder = 3; wa.layers.enable(1); wa.layers.enable(STILL); G.add(wa); // auch im gemerkten Bild, damit die Uferkante mit Wasser verläuft
   }
 
   // Modelle
@@ -127,7 +133,8 @@ export function buildWorld(key, o = {}) {
     for (let X = 10; X < FW; X += 58 + r() * 30) { const n = th.hedge[k++ % th.hedge.length]; if (F.at(F.path, X, FH + 24) > 30 && F.at(F.water, X, FH + 24) > 12) small(n === 'sonnenblume' || n === 'fence' || n === 'fahne' ? 'blumen' : n, X - CX, 0, FH + 24 - CY, 13 + r() * 4); } }
   // Höhlentore
   const gates = []; for (const p of paths(key)) { let k = 0; while (k < p.xs.length - 8 && (p.xs[k] < -14 || p.xs[k] > FW + 14 || p.ys[k] < -14 || p.ys[k] > FH + 14)) k++; if (gates.some(q => Math.hypot(q[0] - p.xs[k], q[1] - p.ys[k]) < 30)) continue; gates.push([p.xs[k], p.ys[k]]); const dx = p.xs[k + 6] - p.xs[k], dy = p.ys[k + 6] - p.ys[k], l = Math.hypot(dx, dy) || 1; PR.gate(B, p.xs[k] - CX, -DEEP, p.ys[k] - CY, dx / l, dy / l, th); }
-  const tm = own(toonMaterial()), hm = own(hullMaterial(1.2)), geo = own(B.geometry()); const m1 = new T.Mesh(geo, tm); m1.castShadow = m1.receiveShadow = true; G.add(m1); G.add(new T.Mesh(own(B.outline(geo)), hm));
+  const tm = own(toonMaterial()), hm = own(hullMaterial(1.2)), geo = own(B.geometry()); // Laub und Gras wiegen sich und werden jedes Bild gezeichnet, der große Rest steht still
+  for (const wind of [0, 1]) for (const k of [0, 1]) { const g = B.teil(geo, wind, k); if (!g) continue; const q = new T.Mesh(own(g), k ? hm : tm); if (!k) q.castShadow = q.receiveShadow = true; if (!wind) still(q); G.add(q); }
   // Drehendes: Windmühle, Karussell
   const spin = B.spins.map(q => { const b = new Build(4), w = new T.Group(); q.make(b); const g = own(b.geometry()), a = new T.Mesh(g, tm); a.receiveShadow = true; const n = new T.Group(); n.add(a, new T.Mesh(own(b.outline(g)), hm)); w.add(n); w.position.set(q.x, q.y, q.z); if (q.tilt) w.rotation.x = q.tilt; G.add(w); return [n, q.axis || 'z', q.v]; });
 
@@ -135,7 +142,7 @@ export function buildWorld(key, o = {}) {
   const P0 = paths(key)[0], ex = P0.xs[P0.xs.length - 1] - CX, ez = P0.ys[P0.ys.length - 1] - CY;
   const bg = new T.PlaneGeometry(92, 92, 10, 10); bg.rotateX(-Math.PI / 2); { const p = bg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 1.2 + 1.3 * Math.sin(p.getX(i) * 0.14) * Math.cos(p.getZ(i) * 0.12)); bg.computeVertexNormals(); } const bl = mesh(bg, new T.MeshLambertMaterial({ map: own(tex(blanketTex())) })); bl.position.set(ex, -DEEP + 0.6, ez); bl.rotation.y = 0.5; fix(bl, 0.5);
   const ck = new T.Group(); G.add(ck); let ckN = -1, ckG = null;
-  const setCake = f => { const n = f >= 1 ? 8 : f <= 0 ? 0 : Math.max(1, Math.min(7, Math.ceil(f * 8))); if (n === ckN) return false; ckN = n; while (ck.children.length) ck.remove(ck.children[0]); if (ckG) ckG.dispose(); const b = new Build(2); cake(b, ex, -DEEP + 2, ez, n); ckG = b.geometry(); const a = new T.Mesh(ckG, tm); a.castShadow = true; a.receiveShadow = true; ck.add(a); ck.add(new T.Mesh(ckG, hm)); return true; };
+  const setCake = f => { const n = f >= 1 ? 8 : f <= 0 ? 0 : Math.max(1, Math.min(7, Math.ceil(f * 8))); if (n === ckN) return false; ckN = n; while (ck.children.length) ck.remove(ck.children[0]); if (ckG) ckG.dispose(); const b = new Build(2); cake(b, ex, -DEEP + 2, ez, n); ckG = b.geometry(); const a = still(new T.Mesh(ckG, tm)); a.castShadow = true; a.receiveShadow = true; ck.add(a); ck.add(still(new T.Mesh(ckG, hm))); return true; };
   setCake(1);
 
   // Kulissen am hinteren Buchrand: erst der Himmel, davor drei Hügelreihen. Breiter als das Buch, damit oben kein Tisch zu sehen ist
@@ -146,5 +153,5 @@ export function buildWorld(key, o = {}) {
   }
 
   const height = (x, y) => { const d = F.at(F.path, x, y); if (F.at(F.water, x, y) < 0) return -DEEP * 0.5; return d >= 1 ? 0 : d <= -4 ? -DEEP : -DEEP * (1 - (d + 4) / 5); };
-  return { group: G, key, turn: TURN, th, wet, height, setCake, bild, merk(an) { for (const f of fest) f.q.material = an ? f.m1 : f.m0; }, end: [ex, ez], field: F, tick(t) { for (const [n, a, v] of spin) n.rotation[a] = t * v; }, dispose() { for (const d of disp) d.dispose(); if (ckG) ckG.dispose(); } };
+  return { group: G, key, turn: TURN, th, wet, height, setCake, bild, merk(an) { for (const f of fest) f.q.material = an ? f.m1 : f.m0; }, /** Wasser über der gemerkten Wasserfläche einen Hauch nach vorn */ flut(an) { if (wasser) wasser.polygonOffset = !!an; }, end: [ex, ez], field: F, tick(t) { for (const [n, a, v] of spin) n.rotation[a] = t * v; }, dispose() { for (const d of disp) d.dispose(); if (ckG) ckG.dispose(); } };
 }

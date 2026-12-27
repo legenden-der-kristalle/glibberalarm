@@ -3,6 +3,7 @@
 import * as T from '../../vendor/three.js';
 import { Stage } from './stage.js';
 import { buildWorld } from './world.js';
+import { Merkbild, BAU, ALLES } from './merkbild.js';
 import { Atlas, Sprites, piece } from './atlas.js';
 import { Build, mat, cyl, cone, ball, blob, toonMaterial, hullMaterial, TIME } from './props.js';
 import { GLIB } from '../art/glibber.js';
@@ -136,11 +137,12 @@ export class View {
       for (const [z, c] of [[-32, '#e0525a'], [32, '#4fa3a5']]) { rod([0, -4, z], [0, 45, z], 1.7, '#dfe6f2', 0.8); b.add(ball(1), mat(0, 47, z, 0, 0, 0, 4.4), c, { top: '#fff0e0', hull: 0.8 }); }
       for (const y of [6, 40]) for (let i = 0; i < 4; i++) rod(P(-31 + i * 15.5, y), P(-15.5 + i * 15.5, y), 1.5, G, 0.85); for (let i = 0; i < 6; i++) { const z = -31 + i * 10.33, m = z + 5.17, e = z + 10.33; for (const [p, q] of [[P(z, 40), P(e, 22)], [P(e, 40), P(z, 22)], [P(z, 22), P(e, 6)], [P(e, 22), P(z, 6)]]) rod(p, q, 1.15, G, 0.7); b.add(ball(0), mat(...P(m, 31), 0, 0, 0, 1.3), G, { hull: 0 }); }
       this.nets = new Inst(sc, b, 160, tm, hm, { col: 1 }); this.netzc = { netz: new T.Color('#ffffff'), giftnetz: new T.Color('#c4ea66') }; }
-    this.tore = 0; this.torA = 1; this.tor = []; this.lage = new Float64Array(37); this.lage2 = new Float64Array(37); this.merkt = 0; this.merkP = 1; this.merkAus = 0; this.merkT = new T.Texture(); // gemerkter Boden, siehe boden()
+    this.tore = 0; this.torA = 1; this.tor = []; this.lage = new Float64Array(37); this.lage2 = new Float64Array(37); this.merkt = 0; this.merkP = 1; this.merkAus = 0; this.merkT = new T.Texture(); // Notweg: gemerkter Boden, siehe boden()
+    this.land = new Merkbild(st); for (const b of [this.stump, this.band, this.leaf, this.berry, this.orden, this.nest]) for (const m of [b.a, b.b]) m.layers.set(BAU);
     this.fx = []; this.part = []; this.pud = []; this.beam = []; this.txt = []; this.lat = []; this.ghosts = []; this.nv = new Map(); this.maul = []; this.blz = [-9, 0, 0];
     this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
     this.m4 = new T.Matrix4(); this.qt = new T.Quaternion(); this.eu = new T.Euler(); this.v1 = new T.Vector3(); this.v2 = new T.Vector3(); this.cols = PCOL.map(c => new T.Color(c)); this.neutral = new T.Color('#e8c48c');
-    this.warm = this.warmList(); this.rev = 0; this.built = -1; this.o1 = { x: 0, y: 0 }; this.o2 = { x: 0, y: 0 }; this.moving = [this.dec, this.glib, this.bosss, this.shots, this.heroes, this.over, this.top, this.air, this.pad, this.trap, this.logs, this.nets, this.rib, this.grd]; this.looks = new Map(); this.todo = []; this.next = 0; this.pms = 5; this.fresh = 1;
+    this.warm = this.warmList(); this.rev = 0; this.built = -1; this.bauT = 0; this.gross = 0; this.o1 = { x: 0, y: 0 }; this.o2 = { x: 0, y: 0 }; this.moving = [this.dec, this.glib, this.bosss, this.shots, this.heroes, this.over, this.top, this.air, this.pad, this.trap, this.logs, this.nets, this.rib, this.grd]; this.looks = new Map(); this.todo = []; this.next = 0; this.pms = 5; this.fresh = 1;
   }
   // ---------- Bilder ----------
   paint(atlas, key, make, must) { // zeichnet nur, solange Zeit übrig ist – so ruckelt nichts
@@ -260,8 +262,8 @@ export class View {
       case 'drop': if (e[1] === 'torte') { const d = e[5] * 0.055; F.ghosts.push({ shot: 'torte', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 560, h1: 24, t: -d, l: 0.34, s: 1.5, fall: 1 }); F.tortd = d + 0.34; break; }
         if (e[1] === 'sprung') { const v = F.tv.get(e[4]); if (v) { const p = v.sp ? [v.sp.x1, v.sp.y1] : [v.x, v.y]; v.sp = { x0: p[0], y0: p[1], x1: e[2], y1: e[3], t: F.now, l: 0.3, n: 0 }; if (abs(e[2] - p[0]) > 4) v.dir = e[2] > p[0] ? 1 : -1; F.anim('staub', p[0], p[1] + 6, F.hgt(p[0], p[1]) + 6, 0.8); } F.hold = F.now + 0.3; break; }
         F.ghosts.push({ shot: 'gnuss', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 620, h1: 20, t: 0, l: 0.24, s: 2.6, fall: 1 }); F.hold = F.now + 0.24; F.fall = 1; break;
-      case 'mini': F.anim('staub', e[1], e[2], 6, 0.9); F.spray('span', e[1], e[2], 10, 5, 80, 140, { s: 0.6 }); F.dirty = 1; break;
-      case 'gone': F.anim('poof', e[1], e[2], 20, 0.8); F.dirty = 1; break;
+      case 'mini': F.anim('staub', e[1], e[2], 6, 0.9); F.spray('span', e[1], e[2], 10, 5, 80, 140, { s: 0.6 }); break;
+      case 'gone': F.anim('poof', e[1], e[2], 20, 0.8); break;
       case 'stun': { const t = sim.byT.get(e[1]); if (t) { F.ghosts.push({ bit: 'leim', x: e[2], y: e[3], x1: t.x, y1: t.y, h0: 60, h1: 30, t: 0, l: 0.35, arc: 110, s: 1.2 }); F.later(0.35, () => F.spray('sahne', t.x, t.y, 34, 8, 90, 140, { s: 0.8 })); } break; }
       case 'roar': F.shake(12); F.decal('welle', e[1], e[2], 0.6, 0.7, { gr: 6, u: 1, r: 0 }); F.decal('ring', e[1], e[2], 0.5, 0.9, { gr: 5, u: 1, d: 0.12, r: 0 }); break;
       case 'boss': F.shake(10); break;
@@ -455,18 +457,18 @@ export class View {
     F.hero.flush(); F.fxa.flush(); F.boss.flush();
     st.place(); F.world.tick(TIME.value); for (const b of [F.glib, F.bosss, F.shots, F.heroes, F.over, F.top, F.air]) b.u.uUp.value.copy(st.up);
     if (F.skip) return;
-    if (F.dirty) { F.dirty = 0; st.shadows(); F.merkt = 0; }
-    F.world.merk(F.boden()); st.r.render(st.scene, st.cam);
+    if (F.dirty) { F.dirty = 0; st.shadows(); F.merkt = F.land.da = 0; }
+    F.bauT += dt; const L = F.land, k = L.nutzen(F.world.nr, F.built, F.bauT > 0.3); F.world.merk(L.aus ? F.boden() : 0); F.world.flut(k); st.cam.layers.mask = k ? k === 2 ? 1 : 1 | 1 << BAU : ALLES; st.r.render(st.scene, st.cam); L.ruhen();
   }
   /**
-   * Der Boden ist der teuerste Teil des Bildes und ändert sich fast nie. Steht die Kamera still, wird er einmal gezeichnet und gemerkt.
+   * Notweg für Grafikkarten, die das ganze Bild samt Tiefe nicht merken können (merkbild.js): Dann wird nur der Boden einmal gezeichnet und gemerkt.
    * Bei Wackeln, gedimmtem Licht oder neuem Schatten rechnet das nächste Bild ihn wieder frisch; das Ergebnis ist in beiden Fällen dasselbe.
    */
   boden() {
     const F = this, st = F.stage, r = st.r, L = F.lage, N = F.lage2, a = st.cam.matrixWorld.elements, b = st.cam.projectionMatrix.elements, cv = r.domElement; let ruhig = 1, gleich = F.merkt; if (F.merkAus) return 0;
     const v = (i, x) => { if (L[i] !== x) { L[i] = x; ruhig = 0; } if (N[i] !== x) gleich = 0; }; for (let i = 0; i < 16; i++) { v(i, a[i]); v(i + 16, b[i]); } v(32, cv.width); v(33, cv.height); v(34, st.amb.intensity); v(35, st.sun.intensity); v(36, F.world.nr);
     if (gleich) return 1; if (!ruhig || r.shadowMap.needsUpdate) return 0;
-    const gl = r.getContext(), p = r.properties.get(F.merkT); F.world.merk(0); st.cam.layers.set(1); r.render(st.scene, st.cam); st.cam.layers.set(0);
+    const gl = r.getContext(), p = r.properties.get(F.merkT); F.world.merk(0); st.cam.layers.mask = 1 << 1; r.render(st.scene, st.cam);
     if (!p.__webglTexture) { p.__webglTexture = F.merkG = gl.createTexture(); p.__webglInit = true; }
     if (F.merkP) gl.getError(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, F.merkG); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, cv.width, cv.height, 0); for (const [k, w] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, w);
     if (F.merkP) { F.merkP = 0; if (gl.getError()) F.merkAus = 1; } r.resetState(); if (F.merkAus) return 0;
@@ -494,9 +496,9 @@ export class View {
     }
   }
   towersDraw(sim, a, g, sp) {
-    const F = this, S = sim.S, T0 = S.time + a, any = S.en.length > 0, mark = F.tick, out = F.o1, o2 = F.o2; let neu = 0;
-    for (const t of S.tw) { const v = F.towerView(t), vk = sim.st.get(t.id)?.vor?.join() || ''; v.seen = mark; if (v.vk !== vk || v.a !== t.a || v.b !== t.b || v.es !== t.es || v.es2 !== t.es2 || v.p !== t.p || v.tx !== t.x || v.ty !== t.y) { v.vk = vk; v.a = t.a; v.b = t.b; v.es = t.es; v.es2 = t.es2; v.p = t.p; v.tx = t.x; v.ty = t.y; v.hg = F.hgt(t.x, t.y); neu = 1; } if (F.now - v.born < 0.6) F.rev++; }
-    if (neu || F.tv.size !== F.tvn) { F.tvn = F.tv.size; F.rev++; F.plan(S, sim.st); }
+    const F = this, S = sim.S, T0 = S.time + a, any = S.en.length > 0, mark = F.tick, out = F.o1, o2 = F.o2; let neu = 0, bau = 0, gross = 0; // bau: an einem Turm mit Sockel hat sich etwas geändert. Kleine Helfer kommen und gehen dauernd, haben aber keinen
+    for (const t of S.tw) { const klein = t.t === 'mini' || t.t === 'phoenix', v = F.towerView(t), vk = sim.st.get(t.id)?.vor?.join() || ''; v.seen = mark; if (v.vk !== vk || v.a !== t.a || v.b !== t.b || v.es !== t.es || v.es2 !== t.es2 || v.p !== t.p || v.tx !== t.x || v.ty !== t.y) { v.vk = vk; v.a = t.a; v.b = t.b; v.es = t.es; v.es2 = t.es2; v.p = t.p; v.tx = t.x; v.ty = t.y; v.hg = F.hgt(t.x, t.y); neu = 1; if (!klein) bau = 1; } if (!klein) { gross++; if (F.now - v.born < 0.6) bau = 1; } }
+    if (neu || F.tv.size !== F.tvn) { F.tvn = F.tv.size; F.plan(S, sim.st); } if (bau || gross !== F.gross) { F.gross = gross; F.rev++; }
     const fest = F.built !== F.rev, fixed = [F.stump, F.band, F.leaf, F.berry, F.orden, F.nest]; if (fest) for (const b of fixed) b.begin(); // Sockel, Reifen und Blättchen ändern sich nur beim Bauen
     for (const t of S.tw) {
       const s = sim.st.get(t.id), v = F.tv.get(t.id); if (!s) continue;
@@ -550,7 +552,7 @@ export class View {
           for (let i = 0; i < t.a; i++) { const an = PI / 2 + 0.62 + i * 0.27; F.inst(F.leaf, t.x + cos(an) * 20 * k, yy + 6.5 * k, t.y + sin(an) * 20 * k, 0, -an + PI / 2, 0.2, st); } for (let i = 0; i < t.b; i++) { const an = PI / 2 - 0.62 - i * 0.27; F.inst(F.berry, t.x + cos(an) * 20 * k, yy + 6.5 * k, t.y + sin(an) * 20 * k, 0, 0, 0, st); } }
       }
     }
-    if (fest) { F.built = F.rev; for (const b of fixed) b.end(); }
+    if (fest) { F.built = F.rev; F.bauT = 0; for (const b of fixed) b.end(); }
     if (F.tv.size > S.tw.length) for (const [k, v] of F.tv) if (v.seen !== mark) F.tv.delete(k);
     // Auswahl
     const sel = F.sel && sim.byT.get(F.sel); if (sel) { const s = sim.st.get(sel.id), R = s.range; if (R < 900) F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), R, '#fffdf0'); else F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), 36, '#ffd34d');

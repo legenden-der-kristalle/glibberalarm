@@ -1,6 +1,7 @@
 // Kamera, Licht und Renderer – gemeinsam genutzt von Spiel, Titelbild und Kartenvorschau
 import * as T from '../../vendor/three.js';
 import { CX, CY, toView, toField } from './blick.js';
+import { STILL } from './merkbild.js';
 
 const GANZ = { z: 1, x: 0, y: 0 }; export const NAH = 3; // stärkste Vergrößerung
 
@@ -14,8 +15,8 @@ export class Stage {
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(FOV, 16 / 9, 300, 12000);
     const amb = this.amb = new T.HemisphereLight(0xffffff, 0xffffff, 1); this.scene.add(amb);
     const sun = this.sun = new T.DirectionalLight(0xffffff, 1); sun.position.set(-620, 900, 330); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.6; sun.shadow.radius = 1.6; this.scene.add(sun, sun.target); for (const l of [amb, sun]) l.layers.enable(1); this.lamp(); // Ebene 1: gemerkter Boden, siehe view.js
-    this.mood(false); this.tilt = 0.93; this.sky = 60; this.sway = [0, 0]; this.nah = { ...GANZ }; this.ziel = null; this.shake = 0; this.w = this.h = 1;
+    sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.6; sun.shadow.radius = 1.6; this.scene.add(sun, sun.target); for (const l of [amb, sun]) { l.layers.enable(1); l.layers.enable(STILL); } this.lamp(); // Ebenen siehe merkbild.js
+    this.mood(false); this.tilt = 0.93; this.sky = 60; this.sway = [0, 0]; this.nah = { ...GANZ }; this.ziel = null; this.shake = 0; this.versatz = [0, 0]; this.w = this.h = 1;
     this.up = new T.Vector3(0, 1, 0); this.ray = new T.Raycaster(); this.v2 = new T.Vector2(); this.plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   }
   mood(dark) { // Schatten sind violett statt grau – wie eine zweite Druckfarbe
@@ -51,8 +52,9 @@ export class Stage {
   /** still: true = ganze Karte (zum Einpassen), 2 = aktueller Ausschnitt; beides ohne Wackeln und Schwenken */
   place(still) {
     const n = still === true ? GANZ : this.nah, t = this.tilt + (still ? 0 : this.sway[1]), a = still ? 0 : this.sway[0], D = this.D / n.z, s = still ? 0 : this.shake, cx = this.cx / n.z + n.x, cz = this.cz / n.z + n.y;
-    const x = Math.sin(a) * Math.cos(t) * D, y = Math.sin(t) * D, z = Math.cos(a) * Math.cos(t) * D; const jx = s ? (Math.random() - 0.5) * s : 0, jy = s ? (Math.random() - 0.5) * s : 0;
-    this.cam.position.set(cx + x + jx, y + jy, cz + z); this.cam.lookAt(cx + jx, jy, cz); this.cam.updateMatrixWorld();
+    const x = Math.sin(a) * Math.cos(t) * D, y = Math.sin(t) * D, z = Math.cos(a) * Math.cos(t) * D; this.cam.position.set(cx + x, y, cz + z); this.cam.lookAt(cx, 0, cz); this.cam.updateMatrixWorld();
+    // Wackeln verschiebt das fertige Bild um ganze Bildpunkte. Die Kamera selbst steht still, so bleibt das gemerkte Bild der Landschaft gültig
+    const cv = this.r.domElement, u = s ? cv.height / 2 / Math.tan(FOV * Math.PI / 360) / D * s : 0, q = this.versatz, P = this.cam.projectionMatrix.elements; q[0] = u ? Math.round((Math.random() - 0.5) * u) : 0; q[1] = u ? Math.round((Math.random() - 0.5) * u * Math.cos(t)) : 0; P[8] = -2 * q[0] / cv.width; P[9] = -2 * q[1] / cv.height;
     // Aufsteller lehnen sich leicht zur Kamera
     this.up.set(0, Math.cos(t) * 0.62 + 0.62, -Math.sin(t) * 0.55).normalize(); this.up.multiplyScalar(1.0);
   }

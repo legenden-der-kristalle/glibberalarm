@@ -72,7 +72,7 @@ export class Session {
   /** gewünschte Bilder pro Sekunde: im Bau und in der Pause spart das Spiel Strom */
   get fps() {
     const r = this.app.ruhe; if (this.pl || this.t < this.busy) return 60; if (this.still) return r < 0.6 || this.view.offen ? 30 : 4;
-    return this.S.phase === 'run' ? (store.p.set.q === 'spar' ? 30 : 60) : r > 60 || topDialog() ? 15 : 30;
+    return this.S.phase === 'run' ? (store.p.set.q === 'spar' ? 30 : 60) : r > 60 || topDialog() ? 15 : r > 25 ? 20 : 30;
   }
   price(k, x, y) { return this.sim.price(this.me, k, x, y); }
   /** Stand für einen Speicherplatz */
@@ -138,7 +138,7 @@ export class Session {
       case 'roundEnd': this.endRound(e[1], e[3]); this.dunkel(); break;
       case 'won': this.finish(1); break;
       case 'lost': this.finish(0); break;
-      case 'pause': if (!e[2] && e[1] !== me && this.pm) this.pm.close(); if (this.duo && e[1] !== me && !e[2] && !(this.link && (this.link.auto || this.link.away))) this.mel([ico(e[2] ? 'pause' : 'play'), h('p', `${this.name(e[1])} ${e[2] ? 'macht eine Pause.' : 'spielt weiter.'}`)], 2200); break;
+      case 'pause': this.keepAwake(!e[2] && (S.phase === 'run' || S.auto)); if (!e[2] && e[1] !== me && this.pm) this.pm.close(); if (this.duo && e[1] !== me && !e[2] && !(this.link && (this.link.auto || this.link.away))) this.mel([ico(e[2] ? 'pause' : 'play'), h('p', `${this.name(e[1])} ${e[2] ? 'macht eine Pause.' : 'spielt weiter.'}`)], 2200); break;
       case 'gift': audio.play('geschenk'); this.mel([ico('gift'), h('p', e[1] === me ? `Du verschenkst ${num(e[2])} Gold.` : `${this.name(e[1])} schenkt dir ${num(e[2])} Gold!`)], 2800); break;
       case 'ping': audio.play('ruf'); break;
       case 'emo': this.emote(e[1], e[2]); break;
@@ -421,7 +421,15 @@ export class Session {
     this.tut = n; if (nx) this.tutN = nx; if (this.tu) this.tu.remove(); this.tu = null; if (!n) return; const T = [0, 'Hallo, ich bin Pieks! Die Glibber wollen unseren Kuchen. Zieh mich aus dem Laden auf die Wiese, am besten an eine Kurve.', 'Hier stehe ich gut. Drück auf „Los!“, dann kommen die ersten Glibber. Sie starten bei den roten Pfeilen.', 'Für jeden geplatzten Glibber gibt es Gold. Tippe mich an und baue mich aus. Grün und Rot sind zwei verschiedene Wege.', 'Prima! Stell nach und nach andere Tiere dazu. Jedes kann etwas Eigenes.', 'Geheimtipp: Tippe einen Turm an und wähle „Mischen“. Zwei verschiedene Türme werden zu einer neuen, wilden Mischung! Danach passt noch eine dritte Art dazu.'][n];
     const zu = btn('gelb', n < 4 ? 'Überspringen' : 'Alles klar', () => { if (n >= 5 || n < 4) { store.p.tut = 1; store.save(); this.tut = 0; this.tutN = 0; } if (this.tu) this.tu.remove(); this.tu = null; }); zu.classList.add('mini'); zu.style.pointerEvents = 'auto'; this.tu = h('#tutor', hero('igel'), h('.pap', T, h('.row', { style: 'justify-content:flex-end' }, zu))); this.root.append(this.tu); if (n === 4) setTimeout(() => { if (this.tut === 4 && this.tu) { this.tu.remove(); this.tu = null; } }, 6000); if (n === 5) { store.p.tut = 1; store.save(); }
   }
-  async keepAwake(on) { try { if (on && !this.wl && navigator.wakeLock && document.visibilityState === 'visible') { this.wl = await navigator.wakeLock.request('screen'); this.wl.onrelease = () => { this.wl = null; }; if (this.dead) this.keepAwake(0); } else if (!on && this.wl) { const w = this.wl; this.wl = null; await w.release(); } } catch (e) { /* nicht erlaubt: kein Problem */ } }
+  /** Bildschirm anlassen, solange gespielt wird, in der Pause nicht. Nie mehr als eine Sperre, auch wenn der Wunsch schnell wechselt */
+  async keepAwake(on) {
+    this.wlS = !!on && !this.dead; if (this.wlB || !navigator.wakeLock) return; this.wlB = 1;
+    try {
+      while (this.wlS !== !!this.wl && (this.wl || document.visibilityState === 'visible')) {
+        if (this.wl) { const w = this.wl; this.wl = null; await w.release(); } else { const w = this.wl = await navigator.wakeLock.request('screen'); w.onrelease = () => { if (this.wl === w) this.wl = null; }; }
+      }
+    } catch (e) { /* nicht erlaubt: kein Problem */ } this.wlB = 0;
+  }
   hidden() { if (this.over) return; if (this.link) { if (this.S.phase === 'run' && !this.S.paused) { this.pauseMenu(); this.drv.advance(0, this); if (this.drv.flush) this.drv.flush(1); } this.keep(); return; } if (this.S.phase === 'run' && !this.S.paused) { this.pauseMenu(); this.drv.acc = max(this.drv.acc, 1); this.drv.advance(0, this); } this.keep(); } // acc: die Pause muss noch vor dem Speichern greifen
   end() { this.dead = 1; this.tally.flush(); store.save(); this.keepAwake(0); closeDialogs(); this.drv.close(); for (const f of this.off) f(); this.root.remove(); this.view.place = null; this.view.sel = 0; this.view.parT = [0, 0]; this.view.tore = 0; this.view.stage.ganz(); }
 }
