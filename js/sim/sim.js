@@ -61,7 +61,7 @@ export function towerStats(type, a, b, es, el, es2, el2, lk, vor, ev, ev2) {
 
 export function airPos(t, st, time, out) {
   const k = time + (t.id * 37 % 211);
-  if (st.air === 2) { const a = k * 0.045; out.x = t.x + 74 * dcos(a); out.y = t.y - 6 + 52 * dsin(a); return out; }
+  if (st.air === 2) { const a = k * 0.0155; out.x = t.x + 84 * dsin(a * 2); out.y = t.y - 6 + 50 * dsin(a * 3); return out; } // Ente eingemischt: weite Schleifen um den eigenen Platz
   switch (t.tm) {
     case 1: { const a = k * 0.034; out.x = t.x + 180 * dcos(a); out.y = t.y + 150 * dsin(a); break; }
     case 2: { const a = k * 0.021; out.x = W / 2 + 500 * dcos(a); out.y = H / 2 + 200 * dsin(a); break; }

@@ -73,14 +73,17 @@ function pair(k, mix) {
 /** es: Schlüssel aus mixKey, also eine Zutat oder zwei */
 const drawBack = (g, k, es) => { if (es.includes('+')) { const P = pair(k, es); for (const q of P.back) if (BACK[q]) BACK[q](g, P.a[q]); } else if (BACK[es]) BACK[es](g, ANCHOR[k]); };
 const drawFront = (g, k, es) => { if (es.includes('+')) { const P = pair(k, es); for (const q of P.front) if (FRONT[q]) FRONT[q](g, P.a[q]); } else if (FRONT[es]) FRONT[es](g, ANCHOR[k]); };
+/** Haltepunkte der eingemischten Ente: [Rücken, Oberkopf], je [x, y, Größe] */
+export const entenplatz = (k, es) => { const l = es.split('+').filter(q => q !== k), A = l.length > 1 ? pair(k, es).a.ente : ANCHOR[k]; return [A.b, A.h]; };
 /** Zwei Gleiche gemischt: Der Kleine steht daneben und macht alles mit. Er zeigt den Ausbauweg, den man am Großen nicht sieht */
 const NEBEN = { ente: [-44, -14, 0.46], schaf: [-46, 8, 0.4] };
 function zwilling(g, k, a, b, act) {
   const c = g.c, [x, y, m] = NEBEN[k] || [-45, 7, 0.46]; c.save(); c.translate(x, y); c.scale(m, m); HERO[k](g, a >= b ? 0 : a, a >= b ? b : 0, act); c.restore();
 }
 /** Die ganze Figur: Ausbau, Verkleidung (es: Schlüssel aus mixKey, also eine Zutat oder zwei) und act = Schlag */
-/** skin: Farben und, solange keine Verkleidung im Weg ist, das Zubehör */
-export function figur(g, k, a, b, es, act, skin) {
+/** skin: Farben und, solange keine Verkleidung im Weg ist, das Zubehör. frei: Flügel und Rotor der eingemischten Ente fehlen, view.js bewegt sie einzeln */
+export function figur(g, k, a, b, es, act, skin, frei) {
+  g.frei = frei ? 1 : 0;
   const l = es ? es.split('+') : [], ich = l.includes(k), z = ich ? l.filter(q => q !== k).join() : es, weg = g.v('weg');
   if (z && !weg) drawBack(g, k, z);
   g.skin = skin ? (z ? 1 : 2) : 0; HERO[k](g, a, b, act);

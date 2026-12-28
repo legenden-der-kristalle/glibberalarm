@@ -153,7 +153,7 @@ export class Session {
       case 'round': this.rt = this.t; this.dunkel(); if (this.finster(e[1])) { audio.play('gong', 0.8); this.wave('Finstere Runde ' + e[1], this.finster(e[1])); } else this.wave('Runde ' + e[1], e[2] > 1 ? `in ${e[2]} Schüben` : S.free ? 'Freispiel' : 'von ' + DIFFS[S.diff].end); audio.play('start'); this.music(); this.fresh(e[1]); if (this.tut === 2) this.tutor(0, 1); this.keepAwake(1); break;
       case 'wave': this.wave('Schub ' + e[1], e[1] === e[2] ? 'Der letzte und größte!' : 'von ' + e[2]); audio.play('start', 0.7); break;
       case 'back': this.mel([kuchen(this.view.kuchen), h('p', `Frisch aus der Backstube: ${e[1]} ${e[1] === 1 ? 'Kuchenstück' : 'Kuchenstücke'} mehr.`)], 2600); break;
-      case 'bonus': if (e[1] === me) this.bonus = e[2]; break;
+      case 'bonus': if (e[1] === me) { this.bonus = e[2]; for (const s of this.sim.st.values()) if (s.air === 2) { this.busy = max(this.busy || 0, this.t + 1.1); break; } } break; // Türme mit Flugschein landen jetzt: so lange flüssig zeichnen
       case 'roundEnd': this.endRound(e[1], e[3]); this.dunkel(); break;
       case 'won': this.finish(1); break;
       case 'lost': this.finish(0); break;

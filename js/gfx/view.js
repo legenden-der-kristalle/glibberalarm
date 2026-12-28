@@ -9,7 +9,8 @@ import { Build, mat, cyl, cone, ball, blob, toonMaterial, hullMaterial, TIME } f
 import { GLIB, STIFT } from '../art/glibber.js';
 import { frame, idleN, ATK, ATK_MS, WIND } from '../art/pose.js';
 import { verteile, statt } from './bilderplan.js';
-import { figur } from '../art/fusion-art.js';
+import { figur, entenplatz } from '../art/fusion-art.js';
+import { entenfluegel, rotor, ROTOR } from '../art/kostueme.js';
 import { SHOT, splat, SPLAT_N, puddle, drop, BOOM_N, boom, maulbild, FX, BIT, DECAL } from '../art/fx-art.js';
 import { nashornlauf } from '../art/laeufer.js';
 import { weg } from '../art/bilder.js';
@@ -28,7 +29,7 @@ import { pathAt } from '../sim/path.js';
 import { laune, jubel, schreck } from './laune.js';
 import { orte, geheimDraw } from './geheim.js';
 
-const HS = 0.88, MINI = 0.62 /* das Geschütz des Waschbären ist kleiner */, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2 } = Math, P2 = PI * 2;
+const NIX = [0, 0], HS = 0.88, MINI = 0.62 /* das Geschütz des Waschbären ist kleiner */, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2 } = Math, P2 = PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = t => 1 - (1 - t) * (1 - t), backOut = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 export const PCOL = ['#e0525a', '#3f8fd2'];
 const POST = ATK_MS.slice(WIND).reduce((a, b) => a + b, 0) / 1000, PRE = (ATK_MS[0] + ATK_MS[1]) / 1000;
@@ -133,7 +134,8 @@ export class View {
     { const b = new Build(3); for (const s of [-1, 1]) b.add(cone(2.3, 7, 4), mat(s * 2.4, -4.6, -0.5, PI, 0, s * 0.3), '#b8b0c4', { hull: 0.6 }); b.add(cyl(5, 5, 1.8, 16), mat(0, 0, 0, PI / 2), '#ffffff', { hull: 0.9 }); b.add(cyl(3.1, 3.1, 0.7, 12), mat(0, 0, 1.1, PI / 2), '#d6cfdc', { hull: 0 }); b.add(ball(1), mat(0, 0, 1.5, 0, 0, 0, 1.5), '#ffffff', { hull: 0 }); this.orden = new Inst(sc, b, 520, tm, hm, { col: 1 }); } // Abzeichen der Turmschule
     { const b = new Build(3); const g = new T.CylinderGeometry(24, 24, 3, 24, 1, false, 0.3, 5.75); b.add(g, mat(0, 0, 0), '#3f8f4a', { top: '#6cc05a' }); b.add(cyl(15, 17, 5, 14), mat(0, 3, 0), '#9a6a3e', { top: '#cf9f60' }); this.pad = new Inst(sc, b, 200, tm, hm); }
     { const b = new Build(3); const ring = (r, d, y, c, top) => { const g = new T.TorusGeometry(r, d, 7, 22); g.rotateX(PI / 2); b.add(g, mat(0, y, 0), c, { top, hull: 0.8 }); }; ring(12.5, 4.6, 11.5, '#b67f38', '#eac069'); ring(12, 3.4, 15.5, '#cf9a48', '#ffe19a'); b.add(cyl(10, 9, 2, 16), mat(0, 12, 0), '#8a5a34', { top: '#a8733f', hull: 0 }); for (let i = 0; i < 11; i++) { const a = i * 0.571 * 1.9 + 0.2; b.add(cone(0.9, 13, 4), mat(cos(a) * 14, 13.5 + (i % 3), sin(a) * 14, sin(a) * 0.5 + 1.2, a, cos(a) * 0.4), i % 2 ? '#d9a852' : '#f6d88c', { hull: 0.5 }); } // Nest
-      b.add(cyl(1.7, 2.1, 46, 8), mat(0, 31, -15), '#8a5a34', { top: '#b98350', hull: 0.9 }); b.add(cyl(22.5, 22.5, 2.6, 28), mat(0, 64, -15, PI / 2 - 0.85), '#8f5c38', { hull: 1.1 }); b.add(cyl(20, 20, 1, 28), mat(0, 65, -13.6, PI / 2 - 0.85), '#fff3d6', { hull: 0 }); this.nest = new Inst(sc, b, 260, tm, hm, { cast: 1 }); } // Landeplatz fliegender Türme: Nest und Schild, darauf malt towersDraw den Turm
+      this.nest = new Inst(sc, b, 260, tm, hm, { cast: 1 }); }
+    { const b = new Build(3); b.add(cyl(1.7, 2.1, 46, 8), mat(0, 31, -15), '#8a5a34', { top: '#b98350', hull: 0.9 }); b.add(cyl(22.5, 22.5, 2.6, 28), mat(0, 64, -15, PI / 2 - 0.85), '#8f5c38', { hull: 1.1 }); b.add(cyl(20, 20, 1, 28), mat(0, 65, -13.6, PI / 2 - 0.85), '#fff3d6', { hull: 0 }); this.schild = new Inst(sc, b, 260, tm, hm, { cast: 1 }); } // Landeplatz fliegender Türme: Nest und Schild, darauf malt towersDraw den Turm. Das Schild steht nur da, solange der Turm unterwegs ist
     { const b = new Build(3); b.add(ball(1), mat(0, 0, 0, 0.4, 0, 0, 3.8, 5, 1.7), '#4f9a34', { top: '#a5e06a', hull: 0.8 }); this.leaf = new Inst(sc, b, 2600, tm, hm); }
     { const b = new Build(3); b.add(ball(1), mat(0, 0, 0, 0, 0, 0, 3.4), '#c42f45', { top: '#ff7d84', hull: 0.8 }); this.berry = new Inst(sc, b, 2600, tm, hm); }
     { const b = new Build(3); b.add(blob(4, 0.12), mat(0, 1, 0, 0, 0, 0, 13, 4.6, 11), '#6b4030', { top: '#a06c46' }); for (let i = 0; i < 7; i++) { const a = i / 7 * P2 + 0.3, q = i % 2 ? 9 : 5; b.add(cone(2.5, 13, 5), mat(cos(a) * q, 6.5, sin(a) * q * 0.85, sin(a) * 0.5, 0, -cos(a) * 0.5), '#5b6b48', { top: '#e8f0c0', hull: 0.8 }); } this.trap = new Inst(sc, b, 320, tm, hm); }
@@ -143,7 +145,7 @@ export class View {
       for (const y of [6, 40]) for (let i = 0; i < 4; i++) rod(P(-31 + i * 15.5, y), P(-15.5 + i * 15.5, y), 1.5, G, 0.85); for (let i = 0; i < 6; i++) { const z = -31 + i * 10.33, m = z + 5.17, e = z + 10.33; for (const [p, q] of [[P(z, 40), P(e, 22)], [P(e, 40), P(z, 22)], [P(z, 22), P(e, 6)], [P(e, 22), P(z, 6)]]) rod(p, q, 1.15, G, 0.7); b.add(ball(0), mat(...P(m, 31), 0, 0, 0, 1.3), G, { hull: 0 }); }
       this.nets = new Inst(sc, b, 160, tm, hm, { col: 1 }); this.netzc = { netz: new T.Color('#ffffff'), giftnetz: new T.Color('#c4ea66') }; }
     this.tore = 0; this.torA = 1; this.tor = []; this.lage = new Float64Array(37); this.lage2 = new Float64Array(37); this.merkt = 0; this.merkP = 1; this.merkAus = 0; this.merkT = new T.Texture(); // Notweg: gemerkter Boden, siehe boden()
-    this.land = new Merkbild(st); for (const b of [this.stump, this.band, this.leaf, this.berry, this.orden, this.nest]) for (const m of [b.a, b.b]) m.layers.set(BAU);
+    this.land = new Merkbild(st); for (const b of [this.stump, this.band, this.leaf, this.berry, this.orden, this.nest, this.schild]) for (const m of [b.a, b.b]) m.layers.set(BAU);
     this.fx = []; this.part = []; this.pud = []; this.beam = []; this.txt = []; this.lat = []; this.ghosts = []; this.nv = new Map(); this.maul = []; this.blz = [-9, 0, 0];
     this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.kuchen = 'picknick'; this.decke = 'rot'; this.effekt = 'klecks'; this.skins = []; this.geh = []; this.gehAn = 0; this.gehNeu = [1, 1, 1]; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
     this.m4 = new T.Matrix4(); this.qt = new T.Quaternion(); this.eu = new T.Euler(); this.v1 = new T.Vector3(); this.v2 = new T.Vector3(); this.cols = PCOL.map(c => new T.Color(c)); this.neutral = new T.Color('#e8c48c');
@@ -160,8 +162,10 @@ export class View {
   laufKleid(sim, id, k) { const t = sim.byT.get(id); return t && t.t === k && this.kleid(t.p, k) ? k : ''; }
   heroImg(t, a, b, es, f, must, sk) { return this.lookImg({ t, a, b, es, sk, key: t + a + b + (es || '') + (sk ? '*' : '') }, f, must); }
   lookImg(l, f, must) {
-    return this.paint(this.hero, l.key + f, () => { const { t, a, b, es, sk } = l, [p, act] = frame(t, f); return piece(g => { g.pose = p; g.schlag = act; figur(g, t, a, b, es, act, sk); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: 100 }); }, must);
+    return this.paint(this.hero, l.key + f, () => { const { t, a, b, es, sk } = l, [p, act] = frame(t, f); return piece(g => { g.pose = p; g.schlag = act; figur(g, t, a, b, es, act, sk, l.fl); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: 100 }); }, must);
   }
+  /** Flügel (Ursprung an der Schulter) und Rotor der eingemischten Ente, für alle fliegenden Türme dieselben */
+  flugImg(k) { return this.paint(this.hero, 'E' + k, () => piece(g => (k ? rotor : entenfluegel)(g), k ? [72, 26, 36, 13] : [84, 96, 12, 66], this.S1, this.sw, this.sh, 3, 2.6), 1); }
   /** Bild f. Fehlt es noch: das Ruhebild; kommen sehr viele neue Türme auf einmal (Spielstand geladen), kurz das Bild ohne Ausbau */
   lookBest(l, f) {
     const e = this.lookImg(l, f) || this.hero.get(l.key + 'i0'); if (e) return e;
@@ -174,7 +178,7 @@ export class View {
    */
   plan(S, st) {
     const m = new Map(); for (const t of S.tw) { const vor = st.get(t.id)?.vor, es = mixOf(t) || (vor ? mixKey(vor[0], vor[1] || '') : ''), // das Chamäleon verkleidet sich als der Nachbar, den es nachmacht
-      sk = this.kleid(t.p, t.t), key = t.t + t.a + t.b + (es || '') + (sk ? '*' : ''); let l = m.get(key); if (!l) m.set(key, l = { t: t.t, a: t.a, b: t.b, es, sk, key, n: 0 }); l.n++; const v = this.tv.get(t.id); if (v) v.look = l; }
+      sk = this.kleid(t.p, t.t), fl = st.get(t.id)?.air === 2 ? 1 : 0, key = t.t + t.a + t.b + (es || '') + (sk ? '*' : '') + (fl ? '~' : ''); let l = m.get(key); if (!l) m.set(key, l = { t: t.t, a: t.a, b: t.b, es, sk, fl, key, n: 0 }); l.n++; const v = this.tv.get(t.id); if (v) v.look = l; }
     const L = verteile(m.values(), this.hero.n - 24), keep = new Set(); this.looks = m; this.todo = [];
     for (const l of L) for (const f of l.f) keep.add(l.key + f);
     for (let i = 0; i < 16; i++) for (const l of L) if (i < l.f.length && !this.hero.has(l.key + l.f[i])) this.todo.push([l, l.f[i]]);
@@ -281,7 +285,7 @@ export class View {
       case 'lost': for (const v of F.tv.values()) v.mo = null; break;
       case 'leak': schreck(F, sim.S, e[2], e[3]); F.cake = 1; F.shake(min(14, 3 + e[1] * 0.4)); F.spray(['kruemel', 'sahne', 'kruemel'], e[2], e[3], 26, min(16, 5 + e[1]), 130, 210, { s: 0.9 }); F.text('-' + e[1], e[2], e[3], 84, '#ff6a6a', 0.85, 1.1); break;
       case 'drop': if (e[1] === 'torte') { const d = e[5] * 0.055; F.ghosts.push({ shot: 'torte', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 560, h1: 24, t: -d, l: 0.34, s: 1.5, fall: 1 }); F.tortd = d + 0.34; break; }
-        if (e[1] === 'sprung') { const v = F.tv.get(e[4]); if (v) { const p = v.sp ? [v.sp.x1, v.sp.y1] : [v.x, v.y]; v.sp = { x0: p[0], y0: p[1], x1: e[2], y1: e[3], t: F.now, l: 0.3, n: 0 }; if (abs(e[2] - p[0]) > 4) v.dir = e[2] > p[0] ? 1 : -1; F.anim('staub', p[0], p[1] + 6, F.hgt(p[0], p[1]) + 6, 0.8); } F.hold = F.now + 0.3; break; }
+        if (e[1] === 'sprung') { const v = F.tv.get(e[4]); if (v) { const p = v.sp ? [v.sp.x1, v.sp.y1] : [v.x, v.y]; v.sp = { x0: p[0], y0: p[1], x1: e[2], y1: e[3], t: F.now, l: 0.3, n: 0, h0: v.air ? v.h : undefined }; if (abs(e[2] - p[0]) > 4) v.dir = e[2] > p[0] ? 1 : -1; F.anim('staub', p[0], p[1] + 6, F.hgt(p[0], p[1]) + 6, 0.8); } F.hold = F.now + 0.3; break; }
         F.ghosts.push({ shot: 'gnuss', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 620, h1: 20, t: 0, l: 0.24, s: 2.6, fall: 1 }); F.hold = F.now + 0.24; F.fall = 1; break;
       case 'mini': F.anim('staub', e[1], e[2], 6, 0.9); F.spray('span', e[1], e[2], 10, 5, 80, 140, { s: 0.6 }); break;
       case 'gone': F.anim('poof', e[1], e[2], 20, 0.8); break;
@@ -525,21 +529,22 @@ export class View {
     const F = this, S = sim.S, T0 = S.time + a, any = S.en.length > 0, mark = F.tick, out = F.o1, o2 = F.o2; let neu = 0, bau = 0, gross = 0; // bau: an einem Turm mit Sockel hat sich etwas geändert. Kleine Helfer kommen und gehen dauernd, haben aber keinen
     for (const t of S.tw) { const klein = t.t === 'mini' || t.t === 'phoenix', v = F.towerView(t), vk = sim.st.get(t.id)?.vor?.join() || ''; v.seen = mark; if (v.vk !== vk || v.a !== t.a || v.b !== t.b || v.es !== t.es || v.es2 !== t.es2 || v.p !== t.p || v.tx !== t.x || v.ty !== t.y) { v.vk = vk; v.a = t.a; v.b = t.b; v.es = t.es; v.es2 = t.es2; v.p = t.p; v.tx = t.x; v.ty = t.y; v.hg = F.hgt(t.x, t.y); neu = 1; if (!klein) bau = 1; } if (!klein) { gross++; if (F.now - v.born < 0.6) bau = 1; } }
     if (neu || F.tv.size !== F.tvn) { F.tvn = F.tv.size; F.plan(S, sim.st); } if (bau || gross !== F.gross) { F.gross = gross; F.rev++; }
-    const fest = F.built !== F.rev, fixed = [F.stump, F.band, F.leaf, F.berry, F.orden, F.nest]; if (fest) for (const b of fixed) b.begin(); // Sockel, Reifen und Blättchen ändern sich nur beim Bauen
+    const fest = F.built !== F.rev, fixed = [F.stump, F.band, F.leaf, F.berry, F.orden, F.nest, F.schild]; if (fest) for (const b of fixed) b.begin(); // Sockel, Reifen und Blättchen ändern sich nur beim Bauen
     for (const t of S.tw) {
       const s = sim.st.get(t.id), v = F.tv.get(t.id); if (!s) continue;
       const D = TOWERS[t.t], stun = t.sn > S.time, buff = t.bf > S.time || S.wir > S.time;
       let x = t.x, y = t.y, h = v.hg, rot = 0; const fly = !!s.air, home = fly && t.t !== 'phoenix', bh = h; // home: hat einen Landeplatz, der zeigt, wo der Turm hingehört
-      if (fly) { airPos(t, s, T0, out); airPos(t, s, T0 + 2, o2); x = out.x; y = out.y; const vx = o2.x - x, vy = o2.y - y; if (abs(vx) > 0.4) v.dir = vx > 0 ? 1 : -1; rot = -vy * 0.045 * v.dir; h = 74 + sin(F.now * 3 + v.ph) * 4; }
+      if (s.air === 2) { rot = F.flug(t, s, v, T0, S.phase === 'run', g); x = v.x; y = v.y; h = v.h; }
+      else if (fly) { airPos(t, s, T0, out); airPos(t, s, T0 + 2, o2); x = out.x; y = out.y; const vx = o2.x - x, vy = o2.y - y; if (abs(vx) > 0.4) v.dir = vx > 0 ? 1 : -1; rot = -vy * 0.045; h = 74 + sin(F.now * 3 + v.ph) * 4; }
       else if (any && v.at < 0) { v.lk = (v.lk || rnd() * 0.2) - g; if (v.lk <= 0) { // schon vor dem Schuss zum nächsten Ziel drehen
         v.lk = 0.16; const R = (s.atk[0] && s.atk[0].rng || s.range) + 14, R2 = R * R; let b = null, bs = -1e12; for (const e of S.en) { const dx = e.x - x, dy = e.y - y, q = dx * dx + dy * dy; if (q > R2 || ((e.f & CAMO) && !s.camo)) continue; const sc = t.tm === 1 ? -e.d : t.tm === 2 ? -q : e.d - sim.paths[e.p].len; if (sc > bs) { bs = sc; b = e; } } v.tg = b ? 1 : 0; if (b && abs(b.x - x) > 9) v.dir = b.x > x ? 1 : -1; } }
-      v.x = x; v.y = y; v.h = h; v.air = fly ? 1 : 0; let sprung = 0;
+      v.x = x; v.y = y; v.h = h; v.air = fly && (s.air !== 2 || v.fh > 0.05) ? 1 : 0; let sprung = 0;
       if (v.sp) { // Känguru auf Sprungtour: von Glibber zu Glibber, zum Schluss nach Hause
-        const q = v.sp, u = min(1, (F.now - q.t) / q.l); x = lerp(q.x0, q.x1, u); y = lerp(q.y0, q.y1, u); sprung = u < 1 ? (u < 0.18 ? 1 : u < 0.8 ? 2 : 3) : 4; h = lerp(F.hgt(q.x0, q.y0), F.hgt(q.x1, q.y1), u) + 4 * u * (1 - u) * (q.hh || 130); v.x = x; v.y = y; v.h = h;
+        const q = v.sp, u = min(1, (F.now - q.t) / q.l), h1 = q.n && fly ? h : F.hgt(q.x1, q.y1), h0 = q.h0 ?? F.hgt(q.x0, q.y0); if (q.n && fly) { q.x1 = x; q.y1 = y; } x = lerp(q.x0, q.x1, u); y = lerp(q.y0, q.y1, u); sprung = u < 1 ? (u < 0.18 ? 1 : u < 0.8 ? 2 : 3) : 4; h = lerp(h0, h1, u) + 4 * u * (1 - u) * (q.hh || 130); v.x = x; v.y = y; v.h = h;
         if (F.now - q.t > q.l + (q.hh ? 0.12 : 0.24)) { if (q.n) { v.sp = null; v.sq += 0.3; } else { v.sp = { x0: q.x1, y0: q.y1, x1: t.x, y1: t.y, t: F.now, l: q.hh ? 0.26 : 0.42, hh: q.hh, n: 1 }; v.dir = t.x > q.x1 ? 1 : -1; } }
       }
       // Umdrehen wie ein Blatt Pappe
-      v.turn += (v.dir - v.turn) * min(1, g * 16); let turn = v.turn; if (abs(turn) < 0.12) turn = 0.12 * v.dir;
+      v.turn += (v.dir - v.turn) * min(1, g * (v.air && s.air === 2 ? 7 : 16)); let turn = v.turn; if (abs(turn) < 0.12) turn = 0.12 * v.dir;
       // Federung
       for (let r = min(g, 0.25); r > 0; r -= 1 / 60) { const d = min(r, 1 / 60); v.vs += (-v.sq * 260 - v.vs * 15) * d; v.sq = clamp(v.sq + v.vs * d, -0.35, 0.6); } // kleine Schritte, damit es auch bei wenigen Bildern nicht überschwingt
       // Ablauf: ausholen, Schlag, Überschwung, Nachfedern
@@ -554,7 +559,7 @@ export class View {
       if (!f) {
         const atk = s.atk[v.idx || 0], vv = (S.wir > S.time ? 1.8 : 1) * (t.bf > S.time ? t.bm : 1), rem = atk ? ((t.cd[v.idx || 0] || 0) / vv - a) / TPS : 9;
         if (any && (v.tg || fly) && atk && rem > 0 && rem < PRE * v.k && F.now - v.lf < v.iv * 1.6 + 0.2) f = rem * 1000 > ATK_MS[1] * v.k ? 'a0' : 'a1';
-        else { v.bl -= g; if (v.bl < 0) { f = 'b'; if (v.bl < -0.13) v.bl = 2 + rnd() * 5; } else { const n = idleN(t.t), rate = fly ? 13 : n > 6 ? 8 : 6.4; f = 'i' + floor((F.bob * rate * (buff ? 1.8 : 1) + v.ph * 3) % n); } }
+        else { v.bl -= g; if (v.bl < 0) { f = 'b'; if (v.bl < -0.13) v.bl = 2 + rnd() * 5; } else { const n = idleN(t.t), rate = s.air === 1 ? 13 : n > 6 ? 8 : 6.4; f = 'i' + floor((F.bob * rate * (buff ? 1.8 : 1) + v.ph * 3) % n); } }
       }
       if (sprung) f = ['', 'a1', 'a2', 'a3', 'a1'][sprung];
       const mo = v.mo && !sprung && !(t.wg > S.time) ? laune(F, v) : null, mh = mo ? mo.h : 0; if (mo && mo.b && f[0] === 'i' && !stun) f = 'b'; // Jubel, Schreck, Gähnen: nur Versatz und Lider, kein eigenes Bild
@@ -565,18 +570,22 @@ export class View {
       if (t.t === 'maus' && S.phase === 'run' && !stun && (f[0] === 'i' || f === 'b')) F.ofenDraw(t, s, v, S, a, g);
       let bx = 1, by = 1; if (s.bauch) { const n = bauchStufe(s.bauch, t.pops), k = min(9, n); if (v.bs !== undefined && n > v.bs) { v.sq += 0.7; v.fl = 0.3; F.text('Satt!', x, y, 92, '#ffd34d', 0.55, 1.2); for (let i = 0; i < 5; i++) F.bit('herz', x + (rnd() - 0.5) * 56, y + 6, h + 24 + rnd() * 34, { vh: 80 + rnd() * 50, g: 0, vr: 0, r: 0, s: 0.7, l: 0.8, drag: 1 }); } v.bs = n; bx = 1 + k * 0.024; by = 1 + k * 0.012; } // je mehr sie verputzt, desto dicker
       const wf = max(0, v.fl), base = fly && !home ? 0 : D.water && F.world.field.at(F.world.field.water, t.x, t.y) < 0 ? 2 : 1;
-      const hh = fly || sprung ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : D.r * 0.39), al = 1;
-      (fly || sprung ? F.air : F.heroes).put(e, x - CX, hh + mh, y - CY + (base && !fly && !sprung ? 6 : 0), sc * (1 + q * 0.55) * (0.6 + 0.4 * up) * bx, sc * (1 - q) * up * by, turn, (rot + v.lean * (v.at >= 0 ? 1 : 0)) * 1, al, (fly ? h : sprung ? hh - F.hgt(x, y) : hh - h) + mh, stun ? 1 : 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
+      const hh = fly || sprung ? h : h + (base === 2 ? 7 : t.t === 'mini' ? 0 : D.r * 0.39);
+      const ente = s.air === 2, luft = fly && (!ente || v.fh > 0) || sprung, B = luft ? F.air : F.heroes, zu = F.stage.zu, vz = ente && !luft ? 11 : 0, // auf dem Nest ein Stück nach vorn, damit nur der vordere Rand über die Füße ragt
+        px = x - CX, ph = hh + mh + vz * zu.y, pz = y - CY + (base && !fly && !sprung ? 6 : 0) + vz * zu.z, sx = sc * (1 + q * 0.55) * (0.6 + 0.4 * up) * bx, sy = sc * (1 - q) * up * by, hoch = (fly ? (ente ? h - v.hg : h) : sprung ? hh - F.hgt(x, y) : hh - h) + mh + vz * zu.y;
+      if (ente) F.schwingen(v, B, px, ph, pz, sx, sy, turn, rot, hoch, f, stun, 0);
+      B.put(e, px, ph, pz, sx, sy, turn, rot + v.lean * (v.at >= 0 ? 1 : 0), 1, hoch, 1, stun ? 0.82 : 0.98, stun ? 0.88 : 0.86, stun ? 0.45 : wf);
+      if (ente) F.schwingen(v, B, px, ph, pz, sx, sy, turn, rot, hoch, f, stun, 1);
       if (stun) { const l = F.bitImg('leim'); if (l) { F.over.put(l, x - CX, hh + 53, y - CY + 2, 1.7, 1.7, 1, 0.3, 1, 0); F.over.put(l, x - CX - 14, hh + 16, y - CY + 2, 1.25, 1.25, 1, 2, 1, 0); } }
       if (buff && !stun && !fly && (v.bp = (v.bp || 0) - g) < 0) { v.bp = 0.42; F.decal('welle', t.x, t.y, 0.22, 0.4, { gr: 1.2, u: 1, r: 0 }); } // im Takt pulsierender Boden
       if (buff && t.t === 'chamaeleon' && rnd() < g * 14) F.bit('farbe' + floor(rnd() * 4), x + (rnd() - 0.5) * 50, y, hh + 20 + rnd() * 50, { vh: 70, vx: (rnd() - 0.5) * 80, g: 160, s: 0.55, l: 0.7 });
       if (buff && !stun && rnd() < g * 3) F.bit(rnd() < 0.5 ? 'note1' : 'note2', x + (rnd() - 0.5) * 40, y, hh + 58, { vh: 50, g: 0, vr: 0, r: (rnd() - 0.5) * 0.6, s: 0.75, l: 0.9, sway: 1 });
-      if (home) { const nk = D.r / 27, k = 43 * nk / max(e.w, e.h) * (born < 1 ? min(1, born * 3) : 1), c = (0.5 - e.oy) * e.h * k, up = F.stage.up; F.heroes.put(e, t.x - CX - (0.5 - e.ox) * e.w * k, bh + 77 * nk - up.y * c, t.y - CY - 6 * nk - up.z * c, k, k, 1, 0, 1, 0, 1, stun ? 0.82 : 0.98, 0.9, 0); } // Bild auf dem Schild
+      if (home && luft) { const nk = D.r / 27, k = 43 * nk / max(e.w, e.h) * (born < 1 ? min(1, born * 3) : 1), c = (0.5 - e.oy) * e.h * k, up = F.stage.up; F.heroes.put(e, t.x - CX - (0.5 - e.ox) * e.w * k, bh + 77 * nk - up.y * c, t.y - CY - 6 * nk - up.z * c, k, k, 1, 0, 1, 0, 1, stun ? 0.82 : 0.98, 0.9, 0); } // Bild auf dem Schild
       if (base === 2) F.inst(F.pad, t.x, bh + 1.5 + sin(F.bob * 1.4 + v.ph) * 0.8, t.y, 0, v.ph, 0, (born < 1 ? min(1, born * 3) : 1) * D.r / 27);
       if (base && fest) {
         const st = born < 1 ? min(1, born * 3) : 1;
         if (base !== 2 && t.t !== 'mini') F.inst(F.stump, t.x, bh - 0.6, t.y, 0, v.ph, 0, st * D.r / 24);
-        if (t.t !== 'mini') { const k = D.r / 24, yy = base === 2 ? bh - 2 : bh; if (home) F.inst(F.nest, t.x, yy, t.y, 0, 0, 0, st * D.r / 27); if (S.pl.length > 1) F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.cols[t.p]); else F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.neutral);
+        if (t.t !== 'mini') { const k = D.r / 24, yy = base === 2 ? bh - 2 : bh; if (home) F.inst(F.nest, t.x, yy, t.y, 0, 0, 0, st * D.r / 27); if (home && luft) F.inst(F.schild, t.x, yy, t.y, 0, 0, 0, st * D.r / 27); if (S.pl.length > 1) F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.cols[t.p]); else F.inst(F.band, t.x, yy, t.y, 0, 0, 0, st * k, F.neutral);
           const lk = sim.lern && sim.lern[t.p][t.t], n = punkte(lk); if (n) F.inst(F.orden, t.x, yy + 6.2 * k, t.y + 21.4 * k, -0.25, 0, 0, st * (n > 9 ? 1.25 : 1), ORDEN[n > 9 ? 2 : n > 4 ? 1 : 0]);
           for (let i = 0; i < t.a; i++) { const an = PI / 2 + 0.62 + i * 0.27; F.inst(F.leaf, t.x + cos(an) * 20 * k, yy + 6.5 * k, t.y + sin(an) * 20 * k, 0, -an + PI / 2, 0.2, st); } for (let i = 0; i < t.b; i++) { const an = PI / 2 - 0.62 - i * 0.27; F.inst(F.berry, t.x + cos(an) * 20 * k, yy + 6.5 * k, t.y + sin(an) * 20 * k, 0, 0, 0, st); } }
       }
@@ -585,8 +594,33 @@ export class View {
     if (F.tv.size > S.tw.length) for (const [k, v] of F.tv) if (v.seen !== mark) F.tv.delete(k);
     // Auswahl
     const sel = F.sel && sim.byT.get(F.sel); if (sel) { const s = sim.st.get(sel.id), R = s.range; if (R < 900) F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), R, '#fffdf0'); else F.ring.set(sel.x, sel.y, F.hgt(sel.x, sel.y), 36, '#ffd34d');
-      const v = s.air && F.tv.get(sel.id); if (v && sel.t !== 'phoenix') { const x0 = sel.x - CX, y0 = sel.y - CY, h0 = v.hg + 22, x1 = v.x - CX, y1 = v.y - CY, h1 = v.h + 20, n = clamp(floor(hypot(x1 - x0, y1 - y0) / 34), 2, 24), o = (F.now * 0.9) % 1; for (let i = 0; i < n; i++) { const p = []; for (let j = 0; j < 3; j++) { const u = clamp((i + o + j * 0.24) / n, 0, 1); p.push([lerp(x0, x1, u), lerp(h0, h1, u) + sin(u * PI) * 26, lerp(y0, y1, u)]); } F.rib.strip(p, () => 4.2, IR, IG, IB, 0.9); F.rib.strip(p, () => 2.4, 1, 0.83, 0.3, 1); } } // gestrichelte Leine vom Landeplatz zum Turm in der Luft
+      const v = s.air && F.tv.get(sel.id); if (v && v.air && sel.t !== 'phoenix') { const x0 = sel.x - CX, y0 = sel.y - CY, h0 = v.hg + 22, x1 = v.x - CX, y1 = v.y - CY, h1 = v.h + 20, n = clamp(floor(hypot(x1 - x0, y1 - y0) / 34), 2, 24), o = (F.now * 0.9) % 1; for (let i = 0; i < n; i++) { const p = []; for (let j = 0; j < 3; j++) { const u = clamp((i + o + j * 0.24) / n, 0, 1); p.push([lerp(x0, x1, u), lerp(h0, h1, u) + sin(u * PI) * 26, lerp(y0, y1, u)]); } F.rib.strip(p, () => 4.2, IR, IG, IB, 0.9); F.rib.strip(p, () => 2.4, 1, 0.83, 0.3, 1); } } // gestrichelte Leine vom Landeplatz zum Turm in der Luft
     } else F.ring.off();
+  }
+
+  /**
+   * Ente eingemischt: Solange die Runde läuft, zieht der Turm weite Schleifen, dazwischen sitzt er auf seinem Nest. Setzt v.x, v.y, v.h und liefert die Neigung.
+   * v.fh = wie weit abgehoben (0 bis 1), v.fr = Neigung, v.fp = Takt der Flügel, v.fa = wie weit sie ausschlagen
+   */
+  flug(t, s, v, T0, los, g) {
+    const F = this, o = F.o1, p = F.o2, H0 = v.hg + 13; if (v.fh === undefined) { v.fh = v.fr = 0; v.fp = v.ph; v.fa = 0; v.fz = 0; }
+    if (los && !v.fz) { v.vs += 4; F.anim('staub', t.x, t.y + 8, H0, 1.1, { fps: 15 }); F.spray('feder1', t.x, t.y, H0 + 30, 5, 100, 120, { s: 0.8, g: 90, l: 1.1 }); } v.fz = los ? 1 : 0;
+    const vor = v.fh; v.fh = clamp(vor + (los ? g / 1.1 : -g / 0.9), 0, 1); const u = v.fh * v.fh * (3 - 2 * v.fh); if (!vor !== !v.fh) F.rev++; /* Schild aufstellen oder wegnehmen */ if (vor > 0 && !v.fh) { v.sq += 0.26; F.anim('staub', t.x, t.y + 8, H0, 0.9, { fps: 16 }); }
+    airPos(t, s, T0, o); airPos(t, s, T0 + 3, p); const vx = (p.x - o.x) / 3 * u, vy = (p.y - o.y) / 3 * u, x = lerp(t.x, o.x, u), y = lerp(t.y, o.y, u); if (v.fh > 0 && abs(vx) > 0.35) v.dir = vx > 0 ? 1 : -1;
+    // Nase hoch, wenn es aufwärts geht, nach vorn gelehnt bei flotter Fahrt; alles mit etwas Verzug, das wirkt schwerer
+    const auf = los && v.fh < 1 ? 1 : 0, ziel = clamp(-vy * 0.085, -0.24, 0.24) - min(0.13, abs(vx) * 0.045) + auf * 0.16; v.fr += (ziel * u - v.fr) * min(1, g * 5);
+    const kraft = v.fh <= 0 ? 0 : auf || vy < -0.5 ? 1 : vy > 0.9 ? 0.42 : 0.74; v.fa += (kraft - v.fa) * min(1, g * 4); v.fp += g * (6.5 + 7.5 * v.fa); // steigen: kräftig schlagen, sinken: gleiten
+    v.x = x; v.y = y; v.h = lerp(H0, 76 + sin(T0 * 0.041 + v.ph) * 9, u) - cos(v.fp) * 4.5 * v.fa * u;
+    if (u > 0.9 && F.air.n < 90 && F.q.particles) { const L = []; for (let i = 7; i >= 0; i--) { airPos(t, s, T0 - 3 - i * 2.4, p); L.push([p.x - CX, v.h + 20, p.y - CY]); } F.rib.strip(L, k => k * 7, 1, 1, 1, 0.26); F.rib.strip(L, k => k * 2.6, 1, 1, 1, 0.42); if (rnd() < g * 0.22) F.bit('feder1', x, y, v.h + 26, { vh: 10, g: 34, vr: 2, r: rnd() * 6, s: 0.75, l: 1.6, sway: 1 }); }
+    return v.fr;
+  }
+  /** Flügel (vorn = 0, hinter der Figur) und Rotor (vorn = 1) eines Turms mit eingemischter Ente. X, H, Z, sx, sy, turn, rot wie bei der Figur, f = ihr Bild */
+  schwingen(v, B, X, H, Z, sx, sy, turn, rot, hoch, f, stun, vorn) {
+    const F = this, L = v.look; if (!L.fl) return; const [b, k] = entenplatz(L.t, L.es), an = vorn ? k : b, act = f[0] === 'a' && f[1] > 1 && f[1] < 5, d = act && an.s || NIX; if (vorn && act && an.fort) return; // der Hut ist gerade mit unterwegs
+    const e = F.flugImg(vorn); if (!e) return; const z = an[2], c = cos(rot), s = sin(rot), lx = (an[0] + d[0] + (vorn ? ROTOR[0] * z : 0)) * sx, ly = -(an[1] + d[1] + (vorn ? ROTOR[1] * z : 0)) * sy, wx = X + (lx * c - ly * s) * turn, q = lx * s + ly * c, up = F.stage.up, h = H + up.y * q, y = Z + up.z * q, D = stun ? 0.82 : 0.98, m = stun ? 0.45 : max(0, v.fl);
+    if (vorn) { B.put(e, wx, h, y, sx * z, sy * z, turn * (v.fh > 0 ? cos(F.now * 23 + v.ph) : 1), rot, 1, hoch + q, 1, D, 0.88, m); return; }
+    const o = min(1, v.fh * 3), w = lerp(0.16 + sin(F.bob * 1.6 + v.ph) * 0.05, 0.13 - sin(v.fp - 0.35 * cos(v.fp)) * 0.58 * v.fa, o), g = z * lerp(0.8, 1, o), zu = F.stage.zu, t = B === F.heroes ? q * (up.y * zu.y + up.z * zu.z) + 5 : 0, h2 = h - t * zu.y, y2 = y - t * zu.z; // auf dem Nest halb aufgestellt; der Aufhängepunkt liegt höher als die Füße, also näher an der Kamera: um so viel zurück, dann bleiben die Flügel hinter dem Turm
+    B.put(e, wx, h2, y2, sx * g, sy * g, turn, rot - w, 1, hoch, 1, D, 0.88, m); B.put(e, wx, h2, y2, sx * g, sy * g, -turn, -rot - w, 1, hoch, 1, D, 0.88, m);
   }
 
   enemiesDraw(sim, a, g) {

@@ -17,7 +17,7 @@ export class Stage {
     const sun = this.sun = new T.DirectionalLight(0xffffff, 1); sun.position.set(-620, 900, 330); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.6; sun.shadow.radius = 1.6; this.scene.add(sun, sun.target); for (const l of [amb, sun]) { l.layers.enable(1); l.layers.enable(STILL); } this.lamp(); // Ebenen siehe merkbild.js
     this.mood(false); this.tilt = 0.93; this.sky = 60; this.sway = [0, 0]; this.nah = { ...GANZ }; this.ziel = null; this.shake = 0; this.versatz = [0, 0]; this.w = this.h = 1;
-    this.up = new T.Vector3(0, 1, 0); this.ray = new T.Raycaster(); this.v2 = new T.Vector2(); this.plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+    this.up = new T.Vector3(0, 1, 0); this.zu = new T.Vector3(0, 0, 1); this.ray = new T.Raycaster(); this.v2 = new T.Vector2(); this.plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   }
   mood(dark) { // Schatten sind violett statt grau – wie eine zweite Druckfarbe
     const k = Math.PI; if (dark) { this.amb.color.setRGB(0.70, 0.66, 0.84); this.amb.groundColor.setRGB(0.52, 0.46, 0.7); this.sun.color.setRGB(0.36, 0.36, 0.3); } else { this.amb.color.setRGB(0.70, 0.64, 0.76); this.amb.groundColor.setRGB(0.6, 0.5, 0.62); this.sun.color.setRGB(0.36, 0.39, 0.27); }
@@ -56,7 +56,7 @@ export class Stage {
     // Wackeln verschiebt das fertige Bild um ganze Bildpunkte. Die Kamera selbst steht still, so bleibt das gemerkte Bild der Landschaft gültig
     const cv = this.r.domElement, u = s ? cv.height / 2 / Math.tan(FOV * Math.PI / 360) / D * s : 0, q = this.versatz, P = this.cam.projectionMatrix.elements; q[0] = u ? Math.round((Math.random() - 0.5) * u) : 0; q[1] = u ? Math.round((Math.random() - 0.5) * u * Math.cos(t)) : 0; P[8] = -2 * q[0] / cv.width; P[9] = -2 * q[1] / cv.height;
     // Aufsteller lehnen sich leicht zur Kamera
-    this.up.set(0, Math.cos(t) * 0.62 + 0.62, -Math.sin(t) * 0.55).normalize(); this.up.multiplyScalar(1.0);
+    this.up.set(0, Math.cos(t) * 0.62 + 0.62, -Math.sin(t) * 0.55).normalize(); this.up.multiplyScalar(1.0); this.zu.set(0, Math.sin(t), Math.cos(t)); // zu = Richtung zur Kamera: daran entlang verschoben, bleibt ein Teil im Bild am selben Fleck und wechselt nur die Tiefe
   }
   // ---------- Heranzoomen: nah.z = Vergrößerung, nah.x/y = Punkt des Feldes in der Bildmitte ----------
   /** Punkt am Boden unter einem Bildpunkt, in Ansichtskoordinaten */
