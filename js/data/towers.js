@@ -1,6 +1,6 @@
 // Alle Türme mit je zwei Ausbaupfaden (A/B, je 4 Stufen). Wie im Genre üblich: ein Pfad darf bis Stufe 4, der andere bis Stufe 2. Das gilt auch für gemischte Türme.
 // Zeiten in Ticks (30 pro Sekunde), Tempo in Pixel pro Tick. f(s) verändert die Werte s des Turms.
-import { SP, KN, FR, MA, GI, WU, ALL } from './enemies.js';
+import { SP, KN, FR, MA, GI, WU, ALL, PASST } from './enemies.js';
 
 const a0 = s => s.atk[0];
 const shot = o => ({ k: 'shot', rate: 30, n: 1, spread: 0.2, dmg: 1, ty: SP, pc: 1, spd: 16, life: 0, r: 7, spr: 'dorn', ...o });
@@ -247,12 +247,12 @@ export const TOWERS = {
   hamster: {
     name: 'Hamster Hugo', short: 'Hamster', cost: 650, rank: 8, r: 29, kind: 'Verrückt', kat: 'flaeche', col: '#e8a95c',
     desc: 'Saugt kleine Glibber in seine Backentaschen und spuckt sie als Glibberkugel wieder aus. Je voller, desto wuchtiger. Große knabbert er nur an.',
-    base: () => ({ range: 135, atk: [{ k: 'suck', rate: 30, lim: 5, cap: 24, mul: 0.4, ty: WU, splash: 58, smax: 18, spd: 12, r: 14, spr: 'ball' }] }),
+    base: () => ({ range: 135, atk: [{ k: 'suck', rate: 30, lim: PASST.h, cap: 24, mul: 0.4, ty: WU, splash: 58, smax: 18, spd: 12, r: 14, spr: 'ball' }] }),
     A: [
-      { n: 'Größere Backen', c: 420, d: 'Verschluckt auch Lakritz- und Kokos-Glibber am Stück.', f: s => { a0(s).lim = 11; a0(s).cap = 40; } },
+      { n: 'Größere Backen', c: 420, d: 'Verschluckt auch Lakritz- und Kokos-Glibber am Stück.', f: s => { a0(s).lim = PASST.l; a0(s).cap = 40; } },
       { n: 'Tiefes Luftholen', c: 650, d: 'Saugt fast doppelt so schnell.', f: s => { a0(s).rate = 17; } },
-      { n: 'Nimmersatt', c: 2100, d: 'Verschluckt sogar ganze Regenbogen-Glibber und saugt noch schneller.', f: s => { a0(s).lim = 47; a0(s).cap = 110; a0(s).rate = 12; } },
-      { n: 'Schwarzes Loch', c: 8400, d: 'In diese Backen passt alles außer Bossen – auch Krokant. Saugt rasend schnell.', f: s => { a0(s).lim = 114; a0(s).cap = 320; a0(s).rate = 6; s.range += 25; } },
+      { n: 'Nimmersatt', c: 2100, d: 'Verschluckt sogar ganze Regenbogen-Glibber und saugt noch schneller.', f: s => { a0(s).lim = PASST.r; a0(s).cap = 110; a0(s).rate = 12; } },
+      { n: 'Schwarzes Loch', c: 8400, d: 'In diese Backen passt alles außer Bossen – auch Krokant. Saugt rasend schnell.', f: s => { a0(s).lim = PASST.o; a0(s).cap = 320; a0(s).rate = 6; s.range += 25; } },
     ],
     B: [
       { n: 'Weitspucker', c: 250, d: 'Mehr Reichweite beim Saugen und Spucken.', f: s => { s.range += 28; a0(s).spd = 15; } },
@@ -570,9 +570,9 @@ export const TOWERS = {
   schnappi: {
     name: 'Fliegenfalle Schnappi', short: 'Schnappi', cost: 1450, rank: 32, r: 32, kind: 'Feinschmeckerin', kat: 'weg', col: '#5fae52',
     desc: 'Ihre Wurzeln reichen bis unter den Weg. Plötzlich schießt ein Maul aus dem Boden und verschlingt den dicksten Glibber samt Inhalt. Dann muss sie erst verdauen. Bosse und Krokant sind ihr zu groß, die beißt sie nur.',
-    base: () => ({ range: 170, atk: [{ k: 'happs', rate: 46, n: 1, lim: 47, je: 0.03, biss: 6, ty: ALL, spr: 'happs' }] }),
+    base: () => ({ range: 170, atk: [{ k: 'happs', rate: 46, n: 1, lim: PASST.r, je: 0.03, biss: 6, ty: ALL, spr: 'happs' }] }),
     A: [
-      { n: 'Großes Maul', c: 700, d: 'Verschlingt auch Krokant-Glibber. Bisse machen 12 Schaden.', f: s => { a0(s).lim = 120; a0(s).biss = 12; } },
+      { n: 'Großes Maul', c: 700, d: 'Verschlingt auch Krokant-Glibber. Bisse machen 12 Schaden.', f: s => { a0(s).lim = PASST.o; a0(s).biss = 12; } },
       { n: 'Schnelle Verdauung', c: 1100, d: 'Hat doppelt so schnell wieder Hunger.', f: s => { a0(s).rate = 23; a0(s).je = 0.018; } },
       { n: 'Drei Köpfe', c: 4600, d: 'Drei Mäuler schnappen unabhängig voneinander zu, Bisse machen 15 Schaden.', f: s => { a0(s).n = 3; a0(s).biss = 15; a0(s).je = 0.012; } },
       { n: 'Königin des Dschungels', c: 13500, d: 'Fünf Mäuler, die sofort wieder hungrig sind. Bisse machen 38 Schaden.', f: s => { const a = a0(s); a.n = 5; a.biss = 38; a.rate -= 7; a.je = 0.004; } },
@@ -615,7 +615,7 @@ export const TOWERS = {
       { n: 'Guter Appetit', c: 480, d: 'Wird doppelt so schnell dick.', f: s => { s.bauch.f = 2; } },
       { n: 'Frisst einfach alles', c: 720, d: 'Erkennt getarnte Glibber und knabbert ihnen beim Meckern Tarnung und Krusten weg.', f: s => { s.camo = 1; a0(s).fx = { ...(a0(s).fx || {}), strip: 1, knack: 1 }; } },
       { n: 'Vier Mägen', c: 3000, d: '3 Schaden mehr. Neun statt fünf Bauchstufen, und jede bringt 25 % mehr Schaden.', f: s => { a0(s).dmg += 3; s.bauch.n = 9; s.bauch.k = 0.25; } },
-      { n: 'Kugelrund', c: 9900, d: '7 Schaden mehr durch jede Kruste, jede Bauchstufe bringt 40 %. Kleine Glibber verputzt sie manchmal im Ganzen.', f: s => { const a = a0(s); a.dmg += 7; a.ty = ALL; s.bauch.k = 0.4; a.fx = { ...(a.fx || {}), gulp: 0.3, gulpL: 47 }; } },
+      { n: 'Kugelrund', c: 9900, d: '7 Schaden mehr durch jede Kruste, jede Bauchstufe bringt 40 %. Kleine Glibber verputzt sie manchmal im Ganzen.', f: s => { const a = a0(s); a.dmg += 7; a.ty = ALL; s.bauch.k = 0.4; a.fx = { ...(a.fx || {}), gulp: 0.3, gulpL: PASST.r }; } },
     ],
   },
   // Von anderen Türmen erzeugt, nicht kaufbar

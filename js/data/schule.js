@@ -2,7 +2,7 @@
 // Türme sammeln Übung, wenn sie mitspielen. Übung bringt Klassen, jede Klasse einen Lernpunkt.
 // Grundschule: drei Lektionen mit je drei Stufen, danach die Meisterprüfung, zusammen zehn Lernpunkte.
 // Oberstufe: zwei Lektionen mit je drei Stufen, danach der Großmeister, noch einmal sieben.
-import { SP, KN, WU, ALL } from './enemies.js';
+import { SP, KN, WU, ALL, PASST } from './enemies.js';
 
 /** Übung, ab der Klasse 1 bis 17 erreicht ist */
 export const KLASSEN = [15, 50, 110, 200, 330, 510, 750, 1060, 1470, 2000, 2650, 3400, 4250, 5200, 6300, 7500, 8800];
@@ -72,7 +72,7 @@ export const SCHULE = {
   hamster: [
     { n: 'Kräftige Lunge', ...tempo(5, 'Saugt # schneller.') }, { n: 'Langer Atem', ...weit(4) },
     { n: 'Feste Kugeln', d: l => `Glibberkugeln treffen ${8 * l} % härter.`, f: (s, l) => { a0(s).mul *= 1 + 0.08 * l; } },
-    { n: 'Guter Appetit', d: () => 'Verschluckt von Anfang an Lakritz und Kokos. Kugeln treffen noch 10 % härter.', f: s => { a0(s).lim = Math.max(a0(s).lim, 11); a0(s).mul *= 1.1; } }],
+    { n: 'Guter Appetit', d: () => 'Verschluckt von Anfang an Lakritz und Kokos. Kugeln treffen noch 10 % härter.', f: s => { a0(s).lim = Math.max(a0(s).lim, PASST.l); a0(s).mul *= 1.1; } }],
   krake: [
     { n: 'Fingerfertig', ...tempo(5, 'Wirft # schneller.') }, { n: 'Lange Tentakel', ...weit(4) }, { n: 'Große Bühne', ...boss(8) },
     { n: 'Geistesblitz', d: () => 'Jongliert von Anfang an auch Blitze. Stacheln durchbohren 2 Glibber mehr.', f: s => { a0(s).els = Math.max(a0(s).els, 6); a0(s).pc += 2; } }],
@@ -143,7 +143,7 @@ export const SCHULE = {
   schnappi: [
     { n: 'Guter Magen', ...tempo(5, 'Verdaut # schneller.') }, { n: 'Tiefe Wurzeln', ...weit(4) },
     { n: 'Scharfe Zähne', d: l => `Bisse machen ${8 * l} % mehr Schaden.`, f: (s, l) => { a0(s).biss *= 1 + 0.08 * l; } },
-    { n: 'Extraportion', d: () => 'Verschlingt von Anfang an Krokant. Kann sie das schon, verdaut sie ein Zehntel schneller.', f: s => { const a = a0(s); if (a.lim < 120) a.lim = 120; else a.rate /= 1.1; } }],
+    { n: 'Extraportion', d: () => 'Verschlingt von Anfang an Krokant. Kann sie das schon, verdaut sie ein Zehntel schneller.', f: s => { const a = a0(s); if (a.lim < PASST.o) a.lim = PASST.o; else a.rate /= 1.1; } }],
   katze: [
     { n: 'Frisch gewetzt', ...tempo(5, 'Haut # schneller zu.') }, { n: 'Hoher Aussichtsplatz', ...weit(4) },
     { n: 'Volle Pranke', d: l => `Der neunte Hieb trifft ${10 * l} % härter.`, f: (s, l) => { a0(s).voll *= 1 + 0.1 * l; } },

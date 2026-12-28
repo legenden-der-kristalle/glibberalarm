@@ -103,9 +103,10 @@ Manche Handys übergehen `user-scalable=no` (Bedienungshilfe „Zoom erzwingen�
 
 ## Schwierigkeit und Balance
 
-- `DIFFS` in `js/data/rounds.js` legt die fünf Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zu zweit dreimal so stark. `mehr` vergrößert zu zweit den letzten Schub auf bis zu das Anderthalbfache.
+- `DIFFS` in `js/data/rounds.js` legt die fünf Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zu zweit dreimal so stark. `mehr` vergrößert zu zweit den letzten Schub auf bis zu das Anderthalbfache. Im Freispiel macht `zaeher` Bosse mit jeder Runde nach dem Ziel zäher, ohne Obergrenze.
 - `duo` kennzeichnet, was es nur zu zweit gibt (Kuchendämmerung). `finster` bestimmt, was die Glibber dort in jeder fünften Runde zusätzlich haben. Wer allein weiterspielt, weil die andere Person geht, behält die volle Härte.
 - Albtraum und Kuchendämmerung öffnen sich je Karte (`hasHart` in `js/app/store.js`), zu zweit müssen beide dort Leicht, Mittel und Schwer geschafft haben. Wer Albtraum nach der alten Regel schon überall hatte (Gold auf allen Karten vor dem 28.12.2026), behält beides.
+- Leben, Tempo und Inhalt jeder Glibberart stehen in `js/data/enemies.js`. Wie viel Kuchen einer frisst, ergibt sich daraus. Türme, die Glibber verschlucken, richten sich nach `PASST`: Wird eine Art dicker, passt sie trotzdem noch in dieselben Mäuler.
 - Karten können in `js/data/maps.js` ein eigenes `tempo` haben (1 = normal). Damit laufen Glibber auf leichten Karten etwas schneller und auf schweren etwas langsamer.
 - Weitermachen nach dem Verlieren: Preis, Gold und wie weit die Glibber zurückrutschen, stehen als `WEITER` in `js/data/rounds.js`, der Befehl `weiter` in `js/sim/sim.js`. Es geht beliebig oft und auf jeder Schwierigkeit. Zu zweit zahlt, wer zuerst drückt, das Gold bekommen beide. Abgebucht wird erst, wenn der Spielkern es bestätigt (`zahleWeiter` in `js/app/store.js`). `st.weg` merkt sich die verbrauchten Goldeicheln: Das Baumhaus gibt sie nicht zurück, und der Geräteabgleich bringt sie nicht wieder.
 - `node tests/balance.mjs` lässt den Automaten spielen und zeigt, wie weit er kommt.

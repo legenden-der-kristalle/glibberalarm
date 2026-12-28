@@ -4,7 +4,7 @@
 // 36 Träger × 630 Paare = 22.680 Doppelmischungen. In welcher Reihenfolge die Zutaten in den Kessel kommen, ist egal.
 // Jede Zutat kennt zwei Kräfte: eine für den grünen, eine für den roten Weg. Welche in den Kessel kommt, entscheidet der weiter ausgebaute Weg des Spenders, bei Gleichstand der grüne.
 // ESS ist die erste, ZWEI die zweite Kraft. rot: 1 heißt, dass bei dieser Art die erste Kraft zum roten Weg gehört. Türme tragen in ev/ev2, welche Kraft in ihnen steckt (0 = erste, 1 = zweite).
-import { SP, KN, MA, GI, WU, ALL } from './enemies.js';
+import { SP, KN, MA, GI, WU, ALL, PASST } from './enemies.js';
 import { bremsSumme, RESTTEMPO, RESTBOSS } from '../sim/math.js';
 
 const L = (l, a, b, c, d) => (l <= 1 ? a : l === 2 ? b : l === 3 ? c : d);
@@ -59,7 +59,7 @@ export const ESS = {
   hirsch: { pre: 'Kristall', suf: 'hirsch', t: 'Kristallgeweih', d: 'Ein zweiter Angriff aus gleißendem Licht.',
     f: (s, l) => { s.atk.push(shot({ rate: L(l, 9, 7, 5, 4), dmg: L(l, 1, 3, 7, 13), pc: 3 + l, spr: 'licht', spd: 20, r: 8, ty: l >= 2 ? ALL : SP, rng: Math.max(160, slowRange(s)) })); } },
   hamster: { pre: 'Schluck', suf: 'hamster', t: 'Backentaschen', d: 'Treffer können kleine Glibber im Ganzen verschlucken.',
-    f: (s, l) => { if (!addFx(s, { gulp: 0.07 + 0.06 * l, gulpL: L(l, 5, 23, 47, 114) }) || s.sup) s.atk.push({ k: 'suck', rate: L(l, 36, 28, 20, 14), lim: L(l, 5, 11, 47, 114), cap: L(l, 24, 40, 110, 260), mul: L(l, 0.5, 0.8, 1.6, 3), ty: WU, splash: 64, smax: 20, spd: 12, r: 14, spr: 'ball', rng: 140, es: 1 }); } },
+    f: (s, l) => { if (!addFx(s, { gulp: 0.07 + 0.06 * l, gulpL: L(l, PASST.h, PASST.a, PASST.r, PASST.o) }) || s.sup) s.atk.push({ k: 'suck', rate: L(l, 36, 28, 20, 14), lim: L(l, PASST.h, PASST.l, PASST.r, PASST.o), cap: L(l, 24, 40, 110, 260), mul: L(l, 0.5, 0.8, 1.6, 3), ty: WU, splash: 64, smax: 20, spd: 12, r: 14, spr: 'ball', rng: 140, es: 1 }); } },
   krake: { pre: 'Chaos', suf: 'krake', t: 'Zirkusblut', d: 'Jongliert nebenbei und wirft zufällige Elemente.',
     f: (s, l) => { s.atk.push({ k: 'jongl', rate: L(l, 32, 25, 20, 16), n: l >= 3 ? 2 : 1, dmg: L(l, 1, 2, 4, 7), pc: 4 + l, els: l >= 2 ? 7 : 5, spd: 13, rng: Math.max(145, slowRange(s)), es: 1 }); } },
   schaf: { pre: 'Woll', suf: 'schaf', t: 'Schaf im Gepäck', d: 'Wirft ab und zu ein hüpfendes Schaf auf den Weg.',
@@ -97,7 +97,7 @@ export const ESS = {
   kroete: { pre: 'Zeit', suf: 'kröte', t: 'Rückwärtsgang', d: 'Treffer drehen manchmal die Zeit zurück: Glibber sind plötzlich wieder dort, wo sie vorhin waren.',
     f: (s, l) => { if (!addFx(s, { zur: 0.08 + 0.07 * l, zurS: 45 + 20 * l, zurB: 10 + 6 * l }) || s.sup) s.atk.push({ k: 'uhr', rate: L(l, 170, 150, 130, 110), dmg: L(l, 1, 3, 8, 16), ty: ALL, r: 62 + 6 * l, max: 6 + 4 * l, spr: 'uhr', fx: { zur: 1, zurS: 60 + 15 * l, zurB: 12 }, rng: 150, es: 1 }); } },
   schnappi: { pre: 'Happs', suf: 'blüte', t: 'Hungrige Wurzel', d: 'Ein Maul schießt aus dem Boden und verschlingt einen Glibber samt Inhalt. Was zu groß ist, wird gebissen.',
-    f: (s, l) => { s.atk.push({ k: 'happs', rate: L(l, 80, 64, 46, 36), n: l >= 3 ? 2 : 1, lim: L(l, 11, 23, 47, 120), je: 0.015, biss: L(l, 6, 14, 34, 64), ty: ALL, spr: 'happs', rng: Math.max(150, slowRange(s)), es: 1 }); } },
+    f: (s, l) => { s.atk.push({ k: 'happs', rate: L(l, 80, 64, 46, 36), n: l >= 3 ? 2 : 1, lim: L(l, PASST.l, PASST.a, PASST.r, PASST.o), je: 0.015, biss: L(l, 6, 14, 34, 64), ty: ALL, spr: 'happs', rng: Math.max(150, slowRange(s)), es: 1 }); } },
   katze: { pre: 'Katzen', suf: 'katze', t: 'Samtpfoten', d: 'Kratzt nebenbei mit Krallen, jeder neunte Hieb trifft neunmal so hart. Dazu fangen ein paar Katzenleben verlorene Kuchenstücke ab.',
     f: (s, l) => { const n = L(l, 2, 3, 5, 7), q = s.leben; s.leben = { n: Math.max(n, q ? q.n : 0), r: Math.max(1, q ? q.r : 0) }; s.atk.push({ k: 'kratz', rate: L(l, 34, 29, 23, 18), dmg: L(l, 2, 4, 10, 18), ty: l >= 2 ? ALL : SP, r: 34, max: 2 + l, voll: 9, spr: 'kralle', rng: Math.max(140, slowRange(s)), es: 1, ...(l >= 3 ? { satz: 76, smax: 22 } : {}) }); } },
   ziege: { pre: 'Mecker', suf: 'ziege', t: 'Ziegenhunger', d: 'Meckert nebenbei im Kegel. Je mehr der Turm verputzt, desto dicker und lauter wird er, für das ganze Spiel.',
@@ -135,7 +135,7 @@ export const ZWEI = {
   hirsch: { pre: 'Nordlicht', t: 'Nordlicht', d: 'Schickt Lichtwellen rundherum, die Glibber zurückdrängen.',
     f: (s, l) => { s.atk.push({ k: 'nova', rate: L(l, 44, 38, 32, 26), dmg: L(l, 1, 3, 8, 14), ty: l >= 2 ? ALL : MA, max: 14 + 8 * l, spr: 'aurora', rng: 108 + 8 * l, fx: { kb: 8 + 4 * l }, es: 1 }); } },
   hamster: { pre: 'Backen', t: 'Klebekugel', d: 'Kaut kleine Glibber zu klebrigen Kugeln und spuckt sie in die Menge. Je voller die Backen, desto wuchtiger.',
-    f: (s, l) => { s.atk.push({ k: 'suck', rate: L(l, 38, 30, 22, 16), lim: L(l, 3, 5, 14, 40), cap: L(l, 12, 20, 40, 70), mul: L(l, 0.9, 1.4, 2.6, 4.4), ty: WU, splash: 66 + 6 * l, smax: 14 + 7 * l, spd: 13, r: 14, spr: 'ball', rng: 142, fx: { slow: 0.5, slowT: 100, honey: 1, deep: 1 }, es: 1 }); } },
+    f: (s, l) => { s.atk.push({ k: 'suck', rate: L(l, 38, 30, 22, 16), lim: L(l, PASST.k, PASST.h, PASST.l, PASST.a), cap: L(l, 12, 20, 40, 70), mul: L(l, 0.9, 1.4, 2.6, 4.4), ty: WU, splash: 66 + 6 * l, smax: 14 + 7 * l, spd: 13, r: 14, spr: 'ball', rng: 142, fx: { slow: 0.5, slowT: 100, honey: 1, deep: 1 }, es: 1 }); } },
   krake: { pre: 'Manegen', t: 'Großes Finale', d: 'Alle paar Sekunden fliegen Stacheln, Nüsse, Schnee, Feuer und Blitze in alle Richtungen.',
     f: (s, l) => { s.atk.push({ k: 'jongl', rund: 1, rate: L(l, 118, 102, 84, 68), n: L(l, 6, 7, 9, 11), dmg: L(l, 1, 3, 7, 12), pc: 4 + l, els: 7, spd: 13, rng: Math.max(150, slowRange(s)), es: 1 }); } },
   schaf: { pre: 'Herden', t: 'Ganze Herde', d: 'Schickt gleich mehrere schwarze Schafe auf einmal los. Sie hüpfen nicht so wuchtig, dafür überall.',
@@ -173,7 +173,7 @@ export const ZWEI = {
   kroete: { pre: 'Trödel', t: 'Zeitlupe', d: 'Rund um den Turm läuft alles langsamer, auch Bosse. Fähigkeiten von Türmen in der Nähe laden dafür schneller.',
     f: (s, l) => { s.atk.push({ k: 'lupe', rate: 10, sl: L(l, 0.82, 0.77, 0.7, 0.62), bs: L(l, 0.93, 0.91, 0.87, 0.82), rng: L(l, 125, 135, 150, 165), es: 1 }); s.lade = Math.max(s.lade || 0, L(l, 0.15, 0.25, 0.4, 0.55)); } },
   schnappi: { pre: 'Säure', t: 'Verdauungssaft', d: 'Ein kleines Maul schnappt aus dem Boden, und dabei spritzt ätzender Saft auf alle ringsum. Er brennt lange nach.',
-    f: (s, l) => { s.atk.push({ k: 'happs', rate: L(l, 74, 62, 48, 38), n: 1, lim: L(l, 3, 5, 11, 23), je: 0.015, biss: L(l, 3, 6, 15, 27), ty: ALL, spr: 'happs', saft: { r: 58 + 6 * l, max: 10 + 6 * l, dmg: L(l, 1, 3, 8, 14), fx: { dot: L(l, 1, 2, 5, 9), dotE: 15, dotT: 120 } }, rng: Math.max(150, slowRange(s)), es: 1 }); } },
+    f: (s, l) => { s.atk.push({ k: 'happs', rate: L(l, 74, 62, 48, 38), n: 1, lim: L(l, PASST.k, PASST.h, PASST.l, PASST.a), je: 0.015, biss: L(l, 3, 6, 15, 27), ty: ALL, spr: 'happs', saft: { r: 58 + 6 * l, max: 10 + 6 * l, dmg: L(l, 1, 3, 8, 14), fx: { dot: L(l, 1, 2, 5, 9), dotE: 15, dotT: 120 } }, rng: Math.max(150, slowRange(s)), es: 1 }); } },
   katze: { pre: 'Scherben', t: 'Ups!', d: 'Schubst Blumentöpfe auf die Glibber, alle ringsum sehen Sternchen. Dazu fangen ein paar Katzenleben verlorene Kuchenstücke ab und kommen schneller zurück.',
     f: (s, l) => { const n = L(l, 2, 3, 5, 7), q = s.leben, r = L(l, 1, 2, 3, 4); s.leben = { n: Math.max(n, q ? q.n : 0), r: Math.max(r, q ? q.r : 0) }; s.atk.push(shot({ rate: L(l, 76, 66, 55, 44), dmg: L(l, 4, 8, 21, 38), ty: WU, spr: 'topf', r: 12, spd: 11, splash: 56 + 5 * l, smax: 10 + 6 * l, fx: { stun: 14 + 4 * l, ...(l >= 3 ? { bossStun: 4 } : {}) }, rng: Math.max(150, slowRange(s)) })); } },
   ziege: { pre: 'Vielfraß', t: 'Vier Mägen', d: 'Meckert nebenbei ein bisschen. Je mehr der Turm verputzt, desto dicker wird er, und desto härter trifft er mit allem, was er hat. Jeder Treffer knabbert Tarnung und Krusten weg.', alle: 1,

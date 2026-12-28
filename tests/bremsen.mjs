@@ -26,9 +26,9 @@ const neu = () => { const z = new Sim(newGame({ map: 'wiese', diff: 'leicht', se
 }
 { // nächste Schicht: nur tiefer Honig bleibt, jedes Kind hat seine eigene Liste
   const z = neu(), T = z.S.time, e = z.addEnemy(klein, 0, 200, 0); z.applyFx(e, { slow: 0.6, slowT: 200 }, 1, 0); z.applyFx(e, { slow: 0.7, slowT: 200, honey: 1 }, 2, 0); z.applyFx(e, { slow: 0.8, slowT: 200, honey: 1, deep: 1 }, 3, 0); ok(nah(e.sf, RESTTEMPO) && e.hn === T + 200, 'drei Bremsen');
-  z.hurt(e, 1, 0, 0, 0); const k = z.S.en[1]; ok(!e.dead && k && nah(e.sf, 0.8) && nah(k.sf, 0.8) && e.hn === T + 200 && k.br !== e.br && k.br[0] !== e.br[0], 'tiefer Honig zieht durch', e.sf, k && k.sf);
+  z.hurt(e, e.hp, 0, 0, 0); const k = z.S.en[1]; ok(!e.dead && k && nah(e.sf, 0.8) && nah(k.sf, 0.8) && e.hn === T + 200 && k.br !== e.br && k.br[0] !== e.br[0], 'tiefer Honig zieht durch', e.sf, k && k.sf);
   z.applyFx(k, { slow: 0.5, slowT: 60 }, 9, 0); ok(nah(e.sf, 0.8) && nah(k.sf, 0.3), 'Kinder getrennt');
-  const o = z.addEnemy(klein, 0, 300, 0); z.applyFx(o, { slow: 0.6, slowT: 200, honey: 1 }, 2, 0); z.hurt(o, 1, 0, 0, 0); ok(o.sf === 1 && !o.su && !o.hn && !o.br, 'einfacher Honig fällt mit der Schicht ab', o.sf);
+  const o = z.addEnemy(klein, 0, 300, 0); z.applyFx(o, { slow: 0.6, slowT: 200, honey: 1 }, 2, 0); z.hurt(o, o.hp, 0, 0, 0); ok(o.sf === 1 && !o.su && !o.hn && !o.br, 'einfacher Honig fällt mit der Schicht ab', o.sf);
 }
 { // Feuer brennt nur den Honig weg
   const z = neu(), e = z.addEnemy(boss, 0, 200, 0); z.applyFx(e, { bossSlow: 0.8, slowT: 200, honey: 1 }, 1, 0); z.applyFx(e, { bossSlow: 0.9, slowT: 200 }, 2, 0); z.hit(e, 1, 0, { fire: 1 }, 3, 0, null, 'feuer'); ok(nah(e.sf, 0.9) && !e.hn, 'Honig verbrannt, Kälte bleibt', e.sf, e.hn);

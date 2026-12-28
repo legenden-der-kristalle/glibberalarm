@@ -185,6 +185,9 @@ const LOHN = 1.1;
 /** Die Schwierigkeit zieht erst nach dem Anfang an: Zahl der Runden seit Runde 15, höchstens 85, zu zweit deutlich steiler. Je Runde werden Glibber um eile schneller und Bosse um boss zäher */
 export const druck = (r, lang) => Math.max(0, Math.min(r, 100) - 15) * (lang ? 3 : 1);
 
+/** Freispiel: Mit jeder Runde nach dem Ziel haben Bosse 2 % mehr Leben, ohne Obergrenze */
+export const zaeher = (r, D) => 1 + 0.02 * Math.max(0, r - D.end);
+
 /** Weitermachen nach dem Verlieren: Preis in Goldeicheln, Gold obendrauf für alle, die mitspielen, und der Teil ihres Weges, den die Glibber auf dem Feld behalten */
 export const WEITER = { eicheln: 15, gold: 1000, weg: 0.25 };
 /** duo = gibt es nur zu zweit, noch = Goldeicheln, wenn man die Karte noch einmal schafft */

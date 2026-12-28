@@ -3,7 +3,7 @@
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, BUYABLE, ABILITIES, bauchStufe } from '../data/towers.js';
 import { applyMix, essLevel, kraftAus, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
-import { roundDef, langDef, langGold, waves, druck, DIFFS, WEITER } from '../data/rounds.js';
+import { roundDef, langDef, langGold, waves, druck, zaeher, DIFFS, WEITER } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
 import { lerne, rabatt, entpacke, packe } from '../data/schule.js';
@@ -103,7 +103,7 @@ export class Sim {
   }
 
   /** Was in dieser Runde kommt. Zu zweit sind die Runden lang und kommen in Schüben; S.lang hält das fest, solange die Runde läuft, auch wenn jemand mittendrin geht */
-  plan() { const S = this.S; this.lang = S.phase === 'run' ? !!S.lang : S.coop && this.active() > 1; this.def = this.lang ? langDef(S.round, this.D) : roundDef(S.round, this.D); this.gk = this.lang ? langGold(S.round, this.D) : 1; this.zug = druck(S.round, this.lang || this.D.duo); } // Kuchendämmerung wird nicht leichter, wenn jemand geht
+  plan() { const S = this.S; this.lang = S.phase === 'run' ? !!S.lang : S.coop && this.active() > 1; this.def = this.lang ? langDef(S.round, this.D) : roundDef(S.round, this.D); this.gk = this.lang ? langGold(S.round, this.D) : 1; this.zug = druck(S.round, this.lang || this.D.duo); this.zh = zaeher(S.round, this.D); } // Kuchendämmerung wird nicht leichter, wenn jemand geht
 
   /** die nächste Runde für die Vorschau; ändert nichts */
   kommt() { const S = this.S; return S.coop && this.active() > 1 ? langDef(S.round, this.D) : roundDef(S.round, this.D); }
@@ -534,7 +534,7 @@ export class Sim {
     }
   }
 
-  maxHp(t, f) { const E = ENEMIES[t], n = E.boss ? Math.round(E.hp * (1 + this.D.boss * this.zug)) : E.hp; return n > 1 && (f & CRUST) ? n * 2 : n; }
+  maxHp(t, f) { const E = ENEMIES[t], n = E.boss ? Math.round(E.hp * (1 + this.D.boss * this.zug) * this.zh) : E.hp; return n > 1 && (f & CRUST) ? n * 2 : n; }
 
   addEnemy(t, p, d, f) {
     const E = ENEMIES[t], S = this.S;
