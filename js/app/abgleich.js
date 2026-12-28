@@ -2,6 +2,7 @@
 // Vergleich zu dritt: base = letzter gemeinsamer Stand, a = dieses Gerät, b = Cloud. Ohne base zählt jeweils das Beste aus beiden.
 import { EICHELN } from '../data/missionen.js';
 import { behalten } from './raenge.js';
+import { doppelt, legePass } from './pass.js';
 import { vorteilSumme as spent, kaufSumme, sichereKaeufe, kaeufe, legeZusammen } from './vitrine.js';
 import { SCHULE, STUFEN, ALLES, klasse, stimmig, punkte } from '../data/schule.js';
 
@@ -24,17 +25,17 @@ function teil(o, a, b, t, l) {
 
 /** Fortschritt (Rang, Eicheln, Medaillen, Statistik …). rewards: Eicheln je Erfolg, damit doppelt Geschafftes nicht doppelt zählt */
 export function mergeProgress(base, a, b, rewards = {}) {
-  const o = base || null, r = { ...b, ...a };
-  r.xp = count(o ? num(o.xp) : null, a.xp, b.xp); if (a.da || b.da) r.da = best(behalten(a), behalten(b)); // Türme von früher, siehe raenge.js
+  const o = base || null, r = { ...b, ...a }, dp = doppelt(o, a, b); // dp: dieselbe Stufe im Picknick-Pass auf beiden Geräten ausgezahlt, siehe pass.js
+  r.xp = max(num(a.xp), num(b.xp), count(o ? num(o.xp) : null, a.xp, b.xp) - dp.x); if (a.da || b.da) r.da = best(behalten(a), behalten(b)); // Türme von früher, siehe raenge.js
   for (const k of ['medals', 'fus', 'fus2', 'seen', 'best', 'done']) r[k] = best(a[k], b[k]);
-  r.ach = {}; let twice = 0; for (const k of keys(a.ach, b.ach)) { const x = num(a.ach && a.ach[k]), y = num(b.ach && b.ach[k]); r.ach[k] = x && y ? min(x, y) : x || y; if (o && x && y && !(o.ach && o.ach[k])) twice += rewards[k] || 0; }
+  r.ach = {}; let twice = dp.e; for (const k of keys(a.ach, b.ach)) { const x = num(a.ach && a.ach[k]), y = num(b.ach && b.ach[k]); r.ach[k] = x && y ? min(x, y) : x || y; if (o && x && y && !(o.ach && o.ach[k])) twice += rewards[k] || 0; }
   if (o) for (const k of keys(a.mb)) if (num(b.mb && b.mb[k]) && !num(o.mb && o.mb[k])) twice += EICHELN[k[0]] || 0; // dieselbe Mission auf beiden Geräten geschafft
   // Eicheln: Kaufen und Zurückgeben ändern die Summe aus Vorrat und Ausgegebenem nicht, sie lässt sich also wie ein Zähler behandeln
   const T = x => num(x.acorns) + num(x.spent), total = max(T(a), T(b), count(o ? T(o) : null, T(a), T(b)) - twice), pj = x => stable(x.perks || {});
   const sicher = kaufSumme({ kauf: sichereKaeufe(a, b) }); let perks = o && pj(a) === pj(o) ? b.perks : o && pj(b) === pj(o) ? a.perks : best(a.perks, b.perks); if (spent(perks) + sicher > total) perks = T(a) > T(b) || (T(a) === T(b) && pj(a) >= pj(b)) ? a.perks : b.perks; // reicht nicht für beides: bei Gleichstand entscheidet die Schreibweise, damit alle Geräte dasselbe wählen
   r.perks = { ...perks }; if (a.kauf || b.kauf) r.kauf = kaeufe(a, b, total - spent(r.perks)); r.spent = min(spent(r.perks) + kaufSumme(r), total); r.acorns = total - r.spent;
   // Turmschule: Übung zählt zusammen; Lektionen je Turm wie zuletzt geändert, sonst die weiter gelernten, soweit die Klasse reicht
-  r.ueb = counts(o && o.ueb ? o.ueb : null, a.ueb, b.ueb); r.tw = {};
+  r.ueb = counts(o && o.ueb ? o.ueb : null, a.ueb, b.ueb); r.tw = {}; for (const k in dp.u) if (r.ueb[k]) r.ueb[k] = max(0, r.ueb[k] - dp.u[k]);
   const lek = l => (l ? stimmig(l, ALLES) : l);
   for (const k of keys(a.tw, b.tw)) { if (!SCHULE[k]) continue; const x = lek(a.tw && a.tw[k]), y = lek(b.tw && b.tw[k]), z = lek(o && o.tw && o.tw[k]), jx = stable(x || 0), jy = stable(y || 0), jz = stable(z || 0); const l = stimmig(o && jx === jz ? y : o && jy === jz ? x : STUFEN.map((_, i) => max(num(x && x[i]), num(y && y[i]))), klasse(r.ueb[k] || 0)); if (punkte(l)) r.tw[k] = l; }
   r.tut = max(num(a.tut), num(b.tut)); r.name = a.name || b.name || '';
@@ -44,7 +45,7 @@ export function mergeProgress(base, a, b, rewards = {}) {
   if (a.mb || b.mb) r.mb = best(a.mb, b.mb); const ma = a.mis, mb = b.mis, mo = o && o.mis; if (ma && mb) r.mis = { ...teil(mo, ma, mb, 't', 'd'), ...teil(mo, ma, mb, 'w', 's') }; else if (ma || mb) r.mis = ma || mb;
   // Anmeldung (siehe konto.js): zuletzt geänderte
   const jk = v => stable((v && v.konto) || null), ko = o && jk(a) === jk(o) ? b.konto : o && jk(b) === jk(o) ? a.konto : num(a.konto && a.konto.t) > num(b.konto && b.konto.t) || (num(a.konto && a.konto.t) === num(b.konto && b.konto.t) && jk(a) >= jk(b)) ? a.konto : b.konto; if (ko === undefined) delete r.konto; else r.konto = ko;
-  legeZusammen(r, o, a, b); // Kuchen, Skins und Funde
+  legePass(r, o, a, b); legeZusammen(r, o, a, b); // Beeren und Pass; Kuchen, Skins und Funde
   return r;
 }
 

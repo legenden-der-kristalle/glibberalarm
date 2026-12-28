@@ -9,7 +9,9 @@ import { MAPS, W, H } from '../data/maps.js';
 import { store, Tally, roundXP, addXP, hasTower, win, checkAch, erfolgText, uebe, hasHart, STUFE3, rankTitle, MEDAL } from './store.js';
 import { gelernt } from '../ui/schule.js';
 import { missionsDialog, eicheln } from '../ui/missionen.js';
+import { beeren } from '../ui/pass.js';
 import { Zaehler } from './missionen.js';
+import { fuerRunde, fuerSieg } from './passlohn.js';
 import { MISSIONEN } from '../data/missionen.js';
 import { audio } from './audio.js';
 import { damage, dmgOf, dmgRound, share } from './schaden.js';
@@ -165,7 +167,7 @@ export class Session {
   name(p) { return p === this.me && !this.duo ? 'Du' : (this.S.pl[p] && this.S.pl[p].name) || 'Dein Gegenüber'; }
   /** lang: Zahl der Schübe, 0 = kurze Runde */
   endRound(r, lang) {
-    const S = this.S, d = roundXP(r, S.diff, store.p.perks, lang); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); this.klassen(uebe(S, this.me, lang)); this.erfolge(); this.kuchenDa(); store.save(); this.music();
+    const S = this.S, d = roundXP(r, S.diff, store.p.perks, lang); this.xp += d; audio.play('fertig', 0.8); const up = addXP(d); for (const u of up) this.rankUp(u); this.klassen(uebe(S, this.me, lang)); fuerRunde(r, lang); this.erfolge(); this.kuchenDa(); store.save(); this.music();
     setTimeout(() => { if (!this.dead && this.S.phase === 'build') this.keep(); }, 60);
     if (this.bonus) { this.mel([ico('coin'), h('p', `Runde ${r} geschafft: +${num(this.bonus)} Gold`)], 1900, 'r'); this.bonus = 0; }
     if (this.tut === 0 && this.tutN === 1) { this.tutN = 2; this.tutor(3); } else if (this.tut === 4 && r >= 4 && new Set(S.tw.map(t => t.t)).size > 1) this.tutor(5);
@@ -182,7 +184,7 @@ export class Session {
   missionen(l) {
     for (const r of l) {
       this.xp += r.xp; audio.play('neu'); const M = r.m && MISSIONEN[r.m.k];
-      this.mel([ico('mission'), h('div', h('h3', M ? `${r.a === 'd' ? 'Tagesmission' : 'Wochenmission'} geschafft` : 'Alle Missionen geschafft'), h('p', [M ? `${M.n}: +${num(r.xp)} Erfahrung${r.ub ? `, +${r.ub} Übung für ${TOWERS[r.m.x].short}` : ''}.` : '', r.eich ? ` Alle drei ${r.a === 'd' ? 'von heute' : 'dieser Woche'}: +${eicheln(r.eich)}!` : '']))], r.eich ? 5600 : 4200);
+      this.mel([ico('mission'), h('div', h('h3', M ? `${r.a === 'd' ? 'Tagesmission' : 'Wochenmission'} geschafft` : 'Alle Missionen geschafft'), h('p', [M ? `${M.n}: +${num(r.xp)} Erfahrung${r.ub ? `, +${r.ub} Übung für ${TOWERS[r.m.x].short}` : ''}${r.be ? `, +${beeren(r.be)}` : ''}.` : '', r.eich ? ` Alle drei ${r.a === 'd' ? 'von heute' : 'dieser Woche'}: +${eicheln(r.eich)}!` : '']))], r.eich ? 5600 : 4200);
       for (const u of r.up) this.rankUp(u); this.klassen(r.kl);
     }
   }
@@ -425,7 +427,7 @@ export class Session {
   }
   /** Spielende; wieder = nur anzeigen (nach Neuladen oder Wiedereinstieg), nichts noch einmal gutschreiben */
   finish(won, wieder) {
-    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop, S.seed); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } this.tally.mis.sieg(S.map); } } this.erfolge(); this.kuchenDa(); store.save(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
+    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = win(S.map, S.diff, coop, S.seed); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } fuerSieg(S.diff); this.tally.mis.sieg(S.map); } } this.erfolge(); this.kuchenDa(); store.save(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
     this.endD = () => {
       if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); };
       const body = [won ? h('.row.mitte', h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal })) : h('.row.mitte', glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross')), h('p.mitte', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), won && rw && rw.again ? h('p.mitte.klein', 'Die Belohnung für dieses Spiel hast du schon bekommen.') : null, won && rw && rw.n ? h('.row.mitte', h('.pill', ico('acorn'), '+' + rw.n), rw.first ? h('span', `Neue Medaille: ${D.medal}`) : null) : null, rw && rw.first && zu ? h('p.mitte', fehlt.length ? `Auf dieser Karte ${fehlt.length > 1 ? 'fehlen' : 'fehlt'} noch ${fehlt.join(' und ')}, dann öffnet sich hier Albtraum.` : h('b.frei', ico('kristall'), 'Albtraum ist auf dieser Karte frei!')) : null, rw && rw.first && zu && !fehlt.length ? h('p.mitte.klein', 'Zu zweit wartet hier jetzt auch die Kuchendämmerung.') : null, h('.row.mitte.wrap.klein', h('span', `Erfahrung: +${num(this.xp)}`), ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null), h('.row.mitte', (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];

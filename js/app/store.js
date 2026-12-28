@@ -11,15 +11,16 @@ import { TURBO } from '../sim/sim.js';
 import { damage } from './schaden.js';
 import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
 import { needXP, rankOf, behalten } from './raenge.js';
+import { fixPass } from './pass.js';
 import { fixVitrine, kaufSumme, funde, kuchenZahl, skinZahl, liste } from './vitrine.js';
 import { GEHEIM_ZAHL } from '../data/geheim.js';
 import { KUCHENL } from '../data/vitrine.js';
 
 const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
-  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, frei: null, kauf: {}, ku: 'picknick', sk: {}, fund: {}, // frei bis fund: Kuchen, Skins und Funde, siehe vitrine.js; da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, frei: null, kauf: {}, ku: 'picknick', sk: {}, fund: {}, pass: {}, stempel: {}, // frei bis fund: Kuchen, Skins und Funde, siehe vitrine.js; pass, stempel: Beeren und geschaffte Pässe, siehe pass.js; da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, blech: 0, blechWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, zur: 0, mis: 0, misw: 0, wochen: 0, plausch: 0 },
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, blech: 0, blechWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, zur: 0, mis: 0, misw: 0, wochen: 0, plausch: 0, beeren: 0, koerbe: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, hold: 0, ord: 'preis', blasen: 1 },
 });
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
@@ -52,7 +53,7 @@ export const store = {
   fremd: 0,
   save() { if (this.fremd) return; try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } this.on(); },
   /** Werte prüfen, damit ein beschädigter Spielstand nichts kaputt macht */
-  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.da = behalten(p); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; const mb = Object.keys(p.mb).filter(k => /^[dw]\d{4}-\d\d-\d\d$/.test(k) && p.mb[k] > 0).sort((a, b) => (a.slice(1) < b.slice(1) ? 1 : -1)); p.mb = Object.fromEntries(mb.slice(0, 60).map(k => [k, 1])); fixSchule(p); fixVitrine(p); },
+  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.da = behalten(p); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; const mb = Object.keys(p.mb).filter(k => /^[dw]\d{4}-\d\d-\d\d$/.test(k) && p.mb[k] > 0).sort((a, b) => (a.slice(1) < b.slice(1) ? 1 : -1)); p.mb = Object.fromEntries(mb.slice(0, 60).map(k => [k, 1])); fixSchule(p); fixPass(p); fixVitrine(p); },
   /** von vorn anfangen, nur die Einstellungen bleiben. Vorher muss der alte Stand sicher abgelegt sein: cloud.frei() */
   reset() { const s = this.p.set; this.p = fresh(); this.p.set = s; this.fix(); try { localStorage.removeItem(ALT); } catch (e) { /* egal */ } for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
   // Gespeicherte Spiele: g = laufendes Spiel, s1 bis s5 = feste Plätze, s0 = Sicherung aus dem Abgleich

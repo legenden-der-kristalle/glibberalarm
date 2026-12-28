@@ -5,13 +5,15 @@ import { TOWERS, BUYABLE } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { KLASSEN, SCHULE, klasse } from '../data/schule.js';
 import { store, addXP, hasTower, hasMap, rankOf, uebeZu } from './store.js';
+import { fuerMission } from './pass.js';
+import { jetzt } from './kalender.js';
 
 const zwei = n => String(n).padStart(2, '0'), text = d => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
 /** laufende Nummer eines Tages, unabhängig von Zeitzone und Sommerzeit */
 export const tagNr = t => { const [j, m, d] = t.split('-').map(Number); return Math.round(Date.UTC(j, m - 1, d) / 864e5); };
-export const heute = (d = new Date()) => text(d);
+export const heute = (d = jetzt()) => text(d);
 /** der Montag dieser Woche */
-export const montag = (d = new Date()) => text(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
+export const montag = (d = jetzt()) => text(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
 /** Zahl von 0 bis 1 aus Wörtern: gleiche Wörter, gleiche Zahl */
 const wurf = (...x) => { let h = 2166136261; for (const c of x.join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 /** Reihenfolge einer Gruppe: jede kommt einmal dran, bevor sich etwas wiederholt, und nie dieselbe zweimal nacheinander */
@@ -38,24 +40,27 @@ export function stelle(a, t) {
 }
 const gut = (l, a) => Array.isArray(l) && l.length === 3 && l.every(m => m && MISSIONEN[m.k] && MISSIONEN[m.k][a] && (!MISSIONEN[m.k].x || (MISSIONEN[m.k].x === 'turm' ? TOWERS[m.x] : MAPS[m.x])) && m.z > 0 && m.n >= 0 && (m.k !== 'art' || Array.isArray(m.l)));
 /** Missionen von heute und dieser Woche. Beginnt ein neuer Tag oder eine neue Woche, gibt es neue: { t, w, d: […], s: […], n } */
-export function missionen(jetzt = new Date()) {
-  const p = store.p, t = heute(jetzt), w = montag(jetzt); let m = p.mis; if (!m || typeof m !== 'object') m = p.mis = { t: '', w: '', d: [], s: [], n: 0 };
+export function missionen(um = jetzt()) {
+  const p = store.p, t = heute(um), w = montag(um); let m = p.mis; if (!m || typeof m !== 'object') m = p.mis = { t: '', w: '', d: [], s: [], n: 0 };
   for (const [a, l] of [['d', m.d], ['w', m.s]]) if (gut(l, a)) for (const q of l) if (!q.f && !(q.h >= 0)) Object.assign(q, ziel(a, q.k, haerte(), q.x)); // aus der Zeit vor den Härtestufen: neues Ziel, Gezähltes bleibt
   if (m.t !== t || !gut(m.d, 'd')) { m.t = t; m.d = stelle('d', t); m.n = 0; }
   if (m.w !== w || !gut(m.s, 'w')) { m.w = w; m.s = stelle('w', w); }
   return m;
 }
+const faktor = a => (1 + 0.1 * (store.p.perks.xp || 0)) * (a === 'd' ? 2 : 10);
+/** Erfahrung für eine Tages- oder Wochenmission */
+export const erfahrung = a => Math.round((30 + 12 * Math.min(20, rankOf(store.p.xp))) * faktor(a));
 /** Belohnung für eine Mission: Erfahrung und, wenn es um einen Turm geht, Übung für ihn */
-export function lohn(a, m) { const f = (1 + 0.1 * (store.p.perks.xp || 0)) * (a === 'd' ? 2 : 10); return { xp: Math.round((30 + 12 * Math.min(20, rankOf(store.p.xp))) * f), ub: MISSIONEN[m.k].x === 'turm' && SCHULE[m.x] ? Math.round(15 * f) : 0 }; }
+export function lohn(a, m) { const f = faktor(a); return { xp: erfahrung(a), ub: MISSIONEN[m.k].x === 'turm' && SCHULE[m.x] ? Math.round(15 * f) : 0 }; }
 const schein = (a, m) => a + (a === 'd' ? m.t : m.w); // jede Tages- und Wochenbelohnung gibt es nur einmal, auch über mehrere Geräte
 function fertig(a, m, M) {
-  const p = store.p, L = lohn(a, m), r = { a, m, xp: L.xp, ub: L.ub, eich: 0, up: addXP(L.xp), kl: L.ub ? uebeZu(m.x, L.ub) : [] }; m.n = m.z; m.f = 1; p.st[a === 'd' ? 'mis' : 'misw']++; r.eich = alle(a, M); return r;
+  const p = store.p, L = lohn(a, m), r = { a, m, xp: L.xp, ub: L.ub, be: fuerMission(p, a, a === 'd' ? M.t : M.w, (a === 'd' ? M.d : M.s).indexOf(m)), eich: 0, up: addXP(L.xp), kl: L.ub ? uebeZu(m.x, L.ub) : [] }; m.n = m.z; p.st.beeren += r.be; m.f = 1; p.st[a === 'd' ? 'mis' : 'misw']++; r.eich = alle(a, M); return r;
 }
 /** Sind alle drei geschafft, gibt es Goldeicheln dazu */
 function alle(a, M) { const p = store.p, k = schein(a, M); if (p.mb[k] || !(a === 'd' ? M.d : M.s).every(q => q.f)) return 0; p.mb[k] = 1; p.acorns += EICHELN[a]; if (a === 'w') p.st.wochen++; return EICHELN[a]; }
 /** Nach dem Abgleich mit einem anderen Gerät kann zusammen schon genug geschafft sein: dann jetzt belohnen */
 export function nachholen() {
-  const M = missionen(), out = []; for (const [a, l] of [['d', M.d], ['w', M.s]]) { for (const m of l) if (!m.f && m.n >= m.z) { out.push(fertig(a, m, M)); if (a === 'd') out.push(...zaehle('tag')); } const e = alle(a, M); if (e) out.push({ a, m: null, xp: 0, ub: 0, eich: e, up: [], kl: [] }); }
+  const M = missionen(), out = []; for (const [a, l] of [['d', M.d], ['w', M.s]]) { for (const m of l) if (!m.f && m.n >= m.z) { out.push(fertig(a, m, M)); if (a === 'd') out.push(...zaehle('tag')); } const e = alle(a, M); if (e) out.push({ a, m: null, xp: 0, ub: 0, be: 0, eich: e, up: [], kl: [] }); }
   return out;
 }
 /** Etwas ist passiert: k = Art der Mission, n = wie oft, x = Turm oder Karte, passt = erfüllt das Spiel die Bedingungen der Mission? Liefert die Missionen, die damit geschafft sind */
@@ -76,7 +81,7 @@ export function tausche(i) {
   const k = l[(j + 1) % l.length]; M.d[i] = baue('d', k, wurf('d', M.t, i, 'y', M.n)); store.save(); return true;
 }
 /** Zeit bis zu den nächsten Missionen in Worten */
-export function rest(a, d = new Date()) {
+export function rest(a, d = jetzt()) {
   const e = a === 'd' ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 - (d.getDay() + 6) % 7), m = Math.max(1, Math.ceil((e - d) / 6e4)), st = Math.floor(m / 60), t = Math.floor(st / 24);
   return t > 1 ? `noch ${t}\u00a0Tage` : t === 1 ? 'noch 1\u00a0Tag' : st > 1 ? `noch ${st}\u00a0Stunden` : st === 1 ? 'noch 1\u00a0Stunde' : m === 1 ? 'noch 1\u00a0Minute' : `noch ${m}\u00a0Minuten`;
 }

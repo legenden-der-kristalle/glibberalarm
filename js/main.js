@@ -18,7 +18,9 @@ import { einsetzen, VORTEILE } from './app/mitspieler.js';
 import { MAP_ORDER } from './data/maps.js';
 import { DIFFS } from './data/rounds.js';
 import { Fassung } from './app/fassung.js';
+import { stelle } from './app/kalender.js';
 import { vitrineMeldung } from './ui/vitrine.js';
+import { beeren } from './ui/pass.js';
 import { gemalte } from './art/bilder.js';
 import { VERSION } from './version.js';
 
@@ -63,7 +65,7 @@ const app = window.glibberalarm = {
   async online(code, laden, suchen) { if (this.sucht) return; this.sucht = 1; const neu = !(this.net && !this.net.closed) && await this.fassung.holen(code ? { raum: code } : { hash: suchen || (this.suche && this.suche.an) ? 'suche' : 'zuzweit' }); this.sucht = 0; if (neu) return; const m = await import('./net/lobby.js'); m.lobby(this, code, laden, suchen); },
   settings() { return scr.settings(this); }, book() { return scr.book(this, 'anl', { over: 1 }); },
   /** Missionen, die zusammen mit einem anderen Gerät geschafft sind */
-  nachholen() { const l = nachholen(); if (!l.length) return; const e = l.reduce((a, r) => a + r.eich, 0), x = l.reduce((a, r) => a + r.xp, 0); this.toast(ico('mission'), `Mission geschafft: ${[x ? `+${x} Erfahrung` : '', e ? `+${e} ${e === 1 ? 'Goldeichel' : 'Goldeicheln'}` : ''].filter(Boolean).join(', ')}`); store.save(); },
+  nachholen() { const l = nachholen(); if (!l.length) return; const e = l.reduce((a, r) => a + r.eich, 0), x = l.reduce((a, r) => a + r.xp, 0), b = l.reduce((a, r) => a + r.be, 0); this.toast(ico('mission'), `Mission geschafft: ${[x ? `+${x} Erfahrung` : '', b ? `+${beeren(b)}` : '', e ? `+${e} ${e === 1 ? 'Goldeichel' : 'Goldeicheln'}` : ''].filter(Boolean).join(', ')}`); store.save(); },
   /** Neues in der Vitrine: eine Meldung für alles zusammen */
   neuesFach() {
     const v = vitrineMeldung(); if (!v) return this.awards();
@@ -77,6 +79,7 @@ const app = window.glibberalarm = {
 app.fassung = new Fassung(app);
 // ---------- Cloud-Spielstand ----------
 const daheim = /^(localhost|127\.|\[::1\])/.test(location.hostname); // beim Entwickeln nicht von selbst in die echte Datenbank schreiben
+if (daheim) stelle(q.get('monat')); // zum Testen: ?monat=2027-03 oder ?monat=2027-03-15 verstellt den Kalender für Missionen und Picknick-Pass
 app.cloud = new Cloud({
   auto: () => online() && !LOCAL && (!daheim || !!EMU), hat: () => store.hat(), aus: () => !!store.fremd,
   net: speicher, ls: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }, rewards: Object.fromEntries(ACH.map(a => [a[0], a[3]])),

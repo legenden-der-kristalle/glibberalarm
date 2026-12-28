@@ -67,5 +67,17 @@ export const SKINS = {
   schnappi: { n: 'Sonnenblume', d: 'Dreht sich zur Sonne und schnappt trotzdem zu.' },
 };
 export const SKINKLASSE = 10, SKINPREIS = 10;
+/**
+ * Was der Picknick-Pass in welchem Monat bringt, Januar zuerst: Kuchen, Decke, Platzeffekt und Titel als Kennungen (ohne k., d., e. und t. davor).
+ * Jedes Jahr kommen dieselben zwölf wieder.
+ */
+export const MONATE = [
+  ['schneekugel', 'flocken', 'flocken', 'frostnase'], ['krapfen', 'schlangen', 'konfetti', 'pappnase'], ['blumentopf', 'krokus', 'blueten', 'gruenepfote'], ['eiernest', 'ostern', 'federn', 'goldei'],
+  ['rhabarber', 'klee', 'kaefer', 'gluecksp'], ['melone', 'melone', 'tropfen', 'sonnenpfote'], ['sandburg', 'strand', 'blasen', 'wasserratte'], ['lagerfeuer', 'sterne', 'leuchten', 'nachteule'],
+  ['apfel', 'karo', 'laub', 'baeckchen'], ['kuerbis', 'spinnweb', 'geister', 'gespenst'], ['laterne', 'laternen', 'funken', 'licht'], ['tanne', 'tannen', 'sterne', 'zimtstern'],
+];
+const ARTEN = { kuchen: ['k.', 0], decke: ['d.', 1], effekt: ['e.', 2], titel: ['t.', 3] };
+/** Kennung dessen, was es in diesem Monat (2027-01) gibt. art = kuchen, decke, effekt oder titel */
+export const ding = (mo, art) => ARTEN[art][0] + MONATE[+mo.slice(5) - 1][ARTEN[art][1]];
 /** Geheimnisse je Karte */
 export const FUNDE = 3;

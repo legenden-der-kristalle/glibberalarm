@@ -1,6 +1,6 @@
 // Kuchen, Skins und Funde im Fortschritt. Reine Rechnung auf einem Fortschritt p: kein Speicher, kein Netz, damit auch der Geräteabgleich sie benutzen kann.
 // p.frei = freigeschaltet, p.kauf = gekauft (mit dem bezahlten Preis), p.ku = gewählter Kuchen, p.sk = angezogene Skins, p.fund = gefundene Geheimnisse
-// Kennungen: k.<Kuchen> und s.<Turm>, Funde <Karte>.<0 bis 2>
+// Kennungen: k.<Kuchen>, s.<Turm>, d.<Decke>, e.<Platzeffekt> und t.<Titel>, Funde <Karte>.<0 bis 2>
 import { KUCHEN, KUCHENL, START, SKINKLASSE, SKINPREIS } from '../data/vitrine.js';
 import { PERKS } from '../data/perks.js';
 import { SCHULE, klasse } from '../data/schule.js';
@@ -8,7 +8,7 @@ import { MAP_ORDER } from '../data/maps.js';
 import { TOWERS } from '../data/towers.js';
 import { rankOf } from './raenge.js';
 
-const ID = /^[ks]\.[a-z]{2,14}$/, FUND = /^[a-z]{2,16}\.[0-2]$/, OBJ = v => !!v && typeof v === 'object' && !Array.isArray(v), sum = o => Object.values(o || {}).reduce((a, n) => a + (Number.isFinite(n) ? n : 0), 0);
+const ID = /^[ksetd]\.[a-z]{2,14}$/, FUND = /^[a-z]{2,16}\.[0-2]$/, OBJ = v => !!v && typeof v === 'object' && !Array.isArray(v), sum = o => Object.values(o || {}).reduce((a, n) => a + (Number.isFinite(n) ? n : 0), 0);
 export const TUERME = Object.keys(SCHULE); // Reihenfolge für unterwegs, wird nur hinten länger
 export const ALLE = [...KUCHENL.map(k => 'k.' + k), ...TUERME.map(k => 's.' + k)];
 export const istSkin = id => id[0] === 's';
