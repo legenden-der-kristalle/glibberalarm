@@ -87,7 +87,7 @@ export class Session {
   /** gewünschte Bilder pro Sekunde: im Bau und in der Pause spart das Spiel Strom */
   get fps() {
     const r = this.app.ruhe; if (this.pl || this.t < this.busy) return 60; if (this.still) return r < 0.6 || this.view.offen ? 30 : 4;
-    return this.S.phase === 'run' ? (store.p.set.q === 'spar' ? 30 : 60) : r > 60 || topDialog() ? 15 : r > 25 ? 20 : 30;
+    const q = store.p.set.q; return this.S.phase === 'run' ? (q === 'spar' || (q === 'auto' && this.app.knapp) ? 30 : 60) : r > 40 || topDialog() ? 15 : r > 12 ? 20 : 30;
   }
   price(k, x, y) { return this.sim.price(this.me, k, x, y); }
   /** Stand für einen Speicherplatz */

@@ -17,7 +17,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - Zu zweit online über einen Raumcode mit vier Buchstaben oder über die Spielersuche, die zwei Unbekannte zusammenbringt, mit doppeltem Gold, längeren Runden in mehreren Schüben und zäheren Bossen
 - Zu zweit mit dem Computer, auch ohne Internet: Blechbert spielt immer gleich stark, sagt Ja zum Mischen und zum Blitztempo, hilft mit Gold aus und baut dort, wo man hinzeigt
 - Rote Pfeile zeigen vor jeder Runde, aus welchen Eingängen die Glibber kommen
-- Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist; die Landschaft kommt samt Tiefe aus dem Speicher
+- Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist; die Landschaft kommt samt Tiefe aus dem Speicher. Unter 20 % Akku läuft bei „Automatisch“ auch die Runde mit 30 statt 60 Bildern je Sekunde
 - Fünf Speicherplätze, auch für Spiele zu zweit. Der Spielstand sichert sich von selbst in der Cloud und lässt sich im Spiel nicht löschen; mit Name und Passwort spielt man auf jedem Gerät weiter
 - Keine Käufe, keine Werbung, kein Tracking. Alles wird erspielt.
 
