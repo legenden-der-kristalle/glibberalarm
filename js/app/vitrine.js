@@ -42,6 +42,8 @@ export const hat = (p, id) => !!((p.frei && p.frei[id]) || (p.kauf && p.kauf[id]
 /** Wie viele Kuchen (die Picknicktorte zählt mit) und Skins gehören einem? STAMM = Kuchen, die es immer gibt, ohne die zwölf aus dem Picknick-Pass */
 export const STAMM = KUCHENL.filter(k => !KUCHEN[k].mo), stammZahl = p => STAMM.filter(k => hat(p, 'k.' + k)).length;
 export const kuchenZahl = p => KUCHENL.filter(k => hat(p, 'k.' + k)).length, skinZahl = p => TUERME.filter(k => hat(p, 's.' + k)).length;
+/** wie viele Decken (d), Platzeffekte (e) oder Titel (t) gehören einem? Das Übliche zählt mit */
+export const sortenZahl = (p, a) => kennungen(a).filter(id => hat(p, id)).length;
 export const turmFrei = (p, k) => !!TOWERS[k] && (rankOf(p.xp || 0) >= TOWERS[k].rank || !!(p.da && p.da[k]));
 /** Preis in Goldeicheln, 0 = nicht zu kaufen (gehört einem schon, ist nur zu verdienen, kommt erst noch in den Pass, oder der Turm fehlt noch) */
 export function preis(p, id) { if (hat(p, id)) return 0; if (istSkin(id)) return turmFrei(p, id.slice(2)) ? SKINPREIS : 0; const K = eintrag(id); return K && K.mo ? (verpasst(K.mo) ? PASSPREIS[id[0]] : 0) : (K && K.preis) || 0; }

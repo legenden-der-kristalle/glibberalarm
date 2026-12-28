@@ -11,7 +11,7 @@ import { TURBO } from '../sim/sim.js';
 import { damage } from './schaden.js';
 import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
 import { needXP, rankOf, behalten } from './raenge.js';
-import { fixPass } from './pass.js';
+import { fixPass, stempel } from './pass.js';
 import { fixVitrine, kaufSumme, funde, kuchenZahl, stammZahl, STAMM, skinZahl, liste, eintrag } from './vitrine.js';
 import { GEHEIM_ZAHL } from '../data/geheim.js';
 
@@ -197,6 +197,9 @@ export const ACH = [
   ['mi1', 'Fleißige Biene', 'Schaffe 10 Tagesmissionen.', 1, 10, p => p.st.mis, 'i:mission'],
   ['mi2', 'Auf dich ist Verlass', 'Schaffe 100 Tagesmissionen.', 3, 100, p => p.st.mis, 'i:mission'],
   ['mi3', 'Rundum gelungene Wochen', 'Schaffe in 8 Wochen alle Wochenmissionen.', 5, 8, p => p.st.wochen, 'i:mission'],
+  ['pa1', 'Ein ganzer Korb voll', 'Schaffe einen Picknick-Pass bis Stufe 30.', 1, 1, p => stempel(p).length, 'i:korb'],
+  ['pa2', 'Stammgast am Picknicktisch', 'Schaffe drei Picknick-Pässe.', 2, 3, p => stempel(p).length, 'i:korb'],
+  ['pa3', 'Einmal rund ums Jahr', 'Schaffe zwölf Picknick-Pässe.', 3, 12, p => stempel(p).length, 'i:korb'],
   ['ge1', 'Adleraugen', 'Finde 10 Geheimnisse auf den Karten.', 1, 10, funde, 'i:geheim'],
   ['ge2', 'Spürnase', 'Finde 36 Geheimnisse.', 2, 36, funde, 'i:geheim'],
   ['ge3', 'Nichts bleibt verborgen', 'Finde 72 Geheimnisse.', 4, 72, funde, 'i:geheim'],

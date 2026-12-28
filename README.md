@@ -10,6 +10,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - Nur zu zweit gibt es die fünfte und härteste, die Kuchendämmerung (auch mit dem Computer): 120 Runden, 1 Leben, jede fünfte Runde ist finster
 - 50 bis 120 Runden je nach Schwierigkeit
 - Jeden Tag drei Missionen, jede Woche drei größere, mit Erfahrung, Übung und Goldeicheln als Lohn. Wer eine auslässt, verliert nichts
+- Jeden Monat ein kostenloser Picknick-Pass mit 30 Stufen: Beeren aus Runden, Siegen und Missionen bringen Kuchen, Decke, Platzeffekt und Titel des Monats. Man sieht vorher, was man bekommt, und kann alles nachholen
 - Baumhaus mit 15 Vorteilen und einer Turmschule mit 17 Klassen je Turm
 - Heranzoomen mit zwei Fingern, Mausrad oder Lupe, um in dichten Gruppen den richtigen Turm zu treffen
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
@@ -51,8 +52,8 @@ Die Werte aus Schritt 5 sind keine Geheimnisse. Den Zugriff schützen die Regeln
 - Treffpunkte sind gewöhnliche Räume, deren Code mit `QX` beginnt. Wer sucht, schaut sie der Reihe nach durch und setzt sich zur ersten wartenden Person, sonst eröffnet das Gerät selbst einen und wartet. Die vorhandenen Datenbankregeln genügen dafür.
 - Die Karte wird aus denen ausgelost, die beide offen haben, die Schwierigkeit richtet sich nach den Wünschen, bei verschiedenen nach der leichteren. Danach dürfen beide noch umstellen.
 - Wer 90 Sekunden lang nicht „Bereit!“ drückt, fliegt aus der Suche, die andere Person sucht von selbst weiter. „Jemand anderes“ führt drei Minuten lang nicht zur selben Person zurück.
-- Man sieht voneinander nur Name und Rang. Chat gibt es keinen. Aus Namen werden Zeichen entfernt, die nichts darin verloren haben.
-- Das Feld `m` im Raum trägt je Karte ein Zeichen, dahinter Kuchen und Skins (`,v…`), bei der Spielersuche den Wunsch (`,w…`) und zuletzt einen Vorschlag (`,k…`). Mehr Felder erlauben die Datenbankregeln nicht, zusammen müssen es unter 200 Zeichen bleiben.
+- Man sieht voneinander nur Name, Rang und Titel. Titel kommen immer aus der festen Liste in `js/data/vitrine.js`, nie als freier Text. Chat gibt es keinen. Aus Namen werden Zeichen entfernt, die nichts darin verloren haben.
+- Das Feld `m` im Raum trägt je Karte ein Zeichen, dahinter Kuchen und Skins (`,v…`), Decke und Titel als Nummern (`,d…`), bei der Spielersuche den Wunsch (`,w…`) und zuletzt einen Vorschlag (`,k…`). Mehr Felder erlauben die Datenbankregeln nicht, zusammen müssen es unter 200 Zeichen bleiben.
 - Im Spiel mit Unbekannten beginnt die nächste Runde nach 25 Sekunden von selbst (die erste nach 60), sobald eine Person bereit ist.
 
 ## Spielstände und Cloud
@@ -68,7 +69,7 @@ Sobald es etwas zu sichern gibt, legt das Spiel von selbst einen Eintrag unter `
 - Mehrere Geräte: Jede Sicherung trägt eine laufende Nummer. War ein anderes Gerät schneller, lehnt die Datenbank ab, das Spiel holt den neuen Stand und führt beide zusammen (`js/app/abgleich.js`). Fortschritt addiert sich, nichts zählt doppelt.
 - Zwei verschiedene Spiele auf zwei Geräten: Das ältere wandert auf einen freien Speicherplatz.
 - Ohne Internet läuft alles weiter und wird später nachgeholt.
-- Kuchen, Skins und Funde stehen als `frei`, `kauf`, `ku`, `sk` und `fund` im Fortschritt (`js/app/vitrine.js`). `spent` enthält Vorteile und Käufe. Kaufen zwei Geräte dasselbe, wird einmal bezahlt. Reicht es nach dem Zusammenführen nicht für alles, bleiben ältere Käufe und Vorteile, neue kommen dazu, solange es geht, Günstiges zuerst. Was nicht mehr passt, gilt als nicht gekauft, die Goldeicheln sind dann noch da.
+- Kuchen, Skins und Funde stehen als `frei`, `kauf`, `ku`, `sk` und `fund` im Fortschritt, gewählte Decke, Platzeffekt und Titel als `de`, `ef` und `ti` (`js/app/vitrine.js`). `spent` enthält Vorteile und Käufe. Kaufen zwei Geräte dasselbe, wird einmal bezahlt. Reicht es nach dem Zusammenführen nicht für alles, bleiben ältere Käufe und Vorteile, neue kommen dazu, solange es geht, Günstiges zuerst. Was nicht mehr passt, gilt als nicht gekauft, die Goldeicheln sind dann noch da.
 - Einstellungen wie Lautstärke und Grafik bleiben auf dem Gerät.
 - Möchte jemand seine Daten entfernt haben, geht das nur in der Firebase-Konsole: *Realtime Database → Daten → saves*, dort den Eintrag löschen. Vorher muss die Person die Browserdaten des Spiels auf ihren Geräten löschen, sonst wird er neu angelegt.
 - Beim Entwickeln auf `localhost` wird nichts von selbst in die echte Datenbank geschrieben.
@@ -112,6 +113,20 @@ Drei Aufgaben für den Tag und drei für die Woche (ab Montag). Welche es sind, 
 - `mb` merkt sich, für welche Tage und Wochen es schon Goldeicheln gab, damit nichts doppelt ausgezahlt wird.
 - Mit dem Vorteil „Schwarzes Brett“ lassen sich Tagesmissionen tauschen.
 
+## Picknick-Pass
+
+Jeder Kalendermonat ab Januar 2027 (`ANFANG`) ist ein Pass mit 30 Stufen zu je 120 Beeren. Er kostet nichts, es gibt keine Bezahlspur und keine Zufallskisten. Beeren kann man nicht ausgeben, sie füllen nur den Pass. Zahlen und Belohnungen je Stufe stehen in `js/data/pass.js`, was es in welchem Monat gibt, in `MONATE` (`js/data/vitrine.js`). Nach zwölf Monaten geht es von vorn los, ohne Update.
+
+- `js/app/pass.js` rechnet nur auf dem Fortschritt (Stand, Fälliges, Bremse, Abgleich), `js/app/passlohn.js` schreibt gut, `js/app/beute.js` merkt sich für die Tafel am Spielende, was ein Spiel gebracht hat, `js/ui/pass.js` ist die Seite im Menü, `js/ui/tafel.js` die Tafel.
+- Beeren gibt es immer dann, wenn es auch Erfahrung für die Runde gibt (`roundXP`), für den Sieg nur einmal je Spiel und für Missionen.
+- Bremse: Von den Beeren aus Spielen zählen am Tag T höchstens 100 × (T + 2). Der Rest „reift“ und zählt an den nächsten Tagen von selbst mit. Beeren aus Missionen zählen immer.
+- Wer sehr viel spielt, ist frühestens etwa am 19. fertig, mit einer mittleren Partie und zwei Tagesmissionen am Tag etwa am 23., nur am Wochenende gegen Monatsende. `tests/pass.mjs` rechnet das nach.
+- Im Fortschritt liegt je Monat unter `pass`, was gesammelt (`s`, `d`, `w`) und welche Stufe schon ausgezahlt wurde (`z`). So wird auf zwei Geräten nichts doppelt gutgeschrieben, und was offline noch im alten Monat erspielt wurde, zählt nachträglich für diesen. `stempel` merkt sich die geschafften Pässe.
+- Ausgezahlt wird von selbst: im Menü, nach jeder Runde und am Spielende.
+- Verpasstes gibt es ab dem Folgemonat in der Vitrine für Goldeicheln (`PASSPREIS`). Wer etwas aus dem Pass schon hat, bekommt dafür Erfahrung.
+- Nichts davon steht im Spielzustand, keine Belohnung hilft im laufenden Spiel.
+- Zum Testen lässt sich der Tag einstellen, nur auf `localhost`: `?monat=2027-03` oder `?monat=2027-03-15`.
+
 ## Computer-Mitspieler
 
 Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` bei der Person) und gibt dieselben Befehle wie ein Mensch. `js/sim` weiß nichts von ihm.
@@ -122,12 +137,13 @@ Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` 
 
 ## Vitrine
 
-24 Kuchen für die Picknickdecke und ein Skin für jeden der 34 Türme, reine Optik. Nichts davon steht im Spielzustand.
+36 Kuchen (zwölf davon aus dem Picknick-Pass), 13 Decken, 13 Platzeffekte, 13 Titel und ein Skin für jeden der 34 Türme, reine Optik. Nichts davon steht im Spielzustand.
 
-- Liste, Bedingungen und Preise: `js/data/vitrine.js`. Neues nur hinten anfügen, zu zweit reisen Kuchen als Nummern. Regeln (freischalten, kaufen, wählen): `js/app/vitrine.js`, Seite im Menü: `js/ui/vitrine.js`.
+- Liste, Bedingungen und Preise: `js/data/vitrine.js`. Neues nur hinten anfügen, zu zweit reisen Kuchen, Decken und Titel als Nummern. Kennungen beginnen mit `k.` (Kuchen), `s.` (Skin), `d.` (Decke), `e.` (Platzeffekt) oder `t.` (Titel). Regeln (freischalten, kaufen, wählen): `js/app/vitrine.js`, Seite im Menü: `js/ui/vitrine.js`.
 - Die Modelle stehen in `js/gfx/kuchen.js`. `backe(b, kuchen, x, y, z, n)` baut den Kuchen mit n von 8 Stücken. `teig` wird angeschnitten und zeigt sein Innenleben, `zier` verschwindet mit dem Stück, auf dem es sitzt, `fest` bleibt.
 - Die Bilder in Menü und Lebensanzeige sind Aufnahmen dieser Modelle: `tests/kuchen.html` zeigt alle (`?n=5` angeschnitten), mit `?blatt` entsteht `img/kuchen.webp` (steht danach in `window.BLATT`).
-- Zu zweit gilt der Kuchen der Person, die den Raum eröffnet hat (`Session.aus`).
+- Muster der Decken, Platzeffekte (`PUFF`) und Titelschildchen stehen in `js/art/monate.js`, ansehen: `tests/monate.html`. Ein Platzeffekt ersetzt die Glibberspritzer (`popFx` in `js/gfx/view.js`), es fliegen nie mehr Teilchen als ohne, bei sparsamer Grafik entsprechend weniger.
+- Zu zweit gelten Kuchen und Decke der Person, die den Raum eröffnet hat (`Session.aus`). Den Platzeffekt sieht nur, wer ihn gewählt hat.
 
 ### Skins
 
@@ -159,7 +175,7 @@ Auf jeder Karte sitzen drei versteckte Dinge zum Antippen, zusammen 108. Reine Z
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, Schadensanalyse, Speichern, Geräteabgleich, Kuchen-Vitrine (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Launen und Gespräche der Türme (`tests/plausch.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, den Picknick-Pass samt Monats- und Jahreswechsel (`tests/pass.mjs`), Schadensanalyse, Speichern, Geräteabgleich, die Vitrine mit Kuchen, Decken, Platzeffekten und Titeln (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Launen und Gespräche der Türme (`tests/plausch.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 
