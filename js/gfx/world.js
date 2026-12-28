@@ -141,9 +141,9 @@ export function buildWorld(key, o = {}) {
   const bg = new T.PlaneGeometry(92, 92, 10, 10); bg.rotateX(-Math.PI / 2); { const p = bg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 1.2 + 1.3 * Math.sin(p.getX(i) * 0.14) * Math.cos(p.getZ(i) * 0.12)); bg.computeVertexNormals(); } const bl = mesh(bg, new T.MeshLambertMaterial()); bl.position.set(ex, -DEEP + 0.6, ez); bl.rotation.y = 0.5; fix(bl, 0.5); const blM = bl.material; let deN = '';
   /** k = welche Decke aus der Vitrine */
   const setDecke = (k = 'rot') => { if (k === deN) return false; deN = k; if (blM.map) blM.map.dispose(); blM.map = tex(malDecke(k)); blM.needsUpdate = true; return true; }; setDecke(o.decke);
-  const ck = new T.Group(); G.add(ck); let ckN = '', ckG = null;
+  const ck = new T.Group(); G.add(ck); let ckN = '', ckG = null, ckU = null;
   /** f = Anteil, der vom Kuchen noch da ist, k = welcher Kuchen aus der Vitrine */
-  const setCake = (f, k = START) => { const n = f >= 1 ? 8 : f <= 0 ? 0 : Math.max(1, Math.min(7, Math.ceil(f * 8))); if (n + k === ckN) return false; ckN = n + k; while (ck.children.length) ck.remove(ck.children[0]); if (ckG) ckG.dispose(); const b = new Build(2); backe(b, k, ex, -DEEP + 2, ez, n); ckG = b.geometry(); const a = still(new T.Mesh(ckG, tm)); a.castShadow = true; a.receiveShadow = true; ck.add(a); ck.add(still(new T.Mesh(b.outline(ckG), hm))); return true; };
+  const setCake = (f, k = START) => { const n = f >= 1 ? 8 : f <= 0 ? 0 : Math.max(1, Math.min(7, Math.ceil(f * 8))); if (n + k === ckN) return false; ckN = n + k; while (ck.children.length) ck.remove(ck.children[0]); if (ckG) { ckG.dispose(); ckU.dispose(); } const b = new Build(2); backe(b, k, ex, -DEEP + 2, ez, n); ckG = b.geometry(); const a = still(new T.Mesh(ckG, tm)); a.castShadow = true; a.receiveShadow = true; ck.add(a); ck.add(still(new T.Mesh(ckU = b.outline(ckG), hm))); return true; };
   setCake(1, o.kuchen);
 
   // Kulissen am hinteren Buchrand: erst der Himmel, davor drei Hügelreihen. Breiter als das Buch, damit oben kein Tisch zu sehen ist
@@ -154,5 +154,5 @@ export function buildWorld(key, o = {}) {
   }
 
   const height = (x, y) => { const d = F.at(F.path, x, y); if (F.at(F.water, x, y) < 0) return -DEEP * 0.5; return d >= 1 ? 0 : d <= -4 ? -DEEP : -DEEP * (1 - (d + 4) / 5); };
-  return { group: G, key, turn: TURN, th, wet, height, setCake, setDecke, bild, merk(an) { for (const f of fest) f.q.material = an ? f.m1 : f.m0; }, /** Wasser über der gemerkten Wasserfläche einen Hauch nach vorn */ flut(an) { if (wasser) wasser.polygonOffset = !!an; }, end: [ex, ez], field: F, tick(t) { for (const [n, a, v] of spin) n.rotation[a] = t * v; }, dispose() { for (const d of disp) d.dispose(); blM.map.dispose(); if (ckG) ckG.dispose(); } };
+  return { group: G, key, turn: TURN, th, wet, height, setCake, setDecke, bild, merk(an) { for (const f of fest) f.q.material = an ? f.m1 : f.m0; }, /** Wasser über der gemerkten Wasserfläche einen Hauch nach vorn */ flut(an) { if (wasser) wasser.polygonOffset = !!an; }, end: [ex, ez], field: F, tick(t) { for (const [n, a, v] of spin) n.rotation[a] = t * v; }, dispose() { for (const d of disp) d.dispose(); blM.map.dispose(); if (ckG) { ckG.dispose(); ckU.dispose(); } } };
 }

@@ -160,7 +160,7 @@ export class View {
   laufKleid(sim, id, k) { const t = sim.byT.get(id); return t && t.t === k && this.kleid(t.p, k) ? k : ''; }
   heroImg(t, a, b, es, f, must, sk) { return this.lookImg({ t, a, b, es, sk, key: t + a + b + (es || '') + (sk ? '*' : '') }, f, must); }
   lookImg(l, f, must) {
-    return this.paint(this.hero, l.key + f, () => { const { t, a, b, es, sk } = l, [p, act] = frame(t, f); return piece(g => { g.pose = p; g.schlag = act; figur(g, t, a, b, es, act, sk); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: es || (a > 3 && b > 3) ? 100 : 0 }); }, must);
+    return this.paint(this.hero, l.key + f, () => { const { t, a, b, es, sk } = l, [p, act] = frame(t, f); return piece(g => { g.pose = p; g.schlag = act; figur(g, t, a, b, es, act, sk); }, HBOX, this.S1, this.sw, this.sh, 3, 2.6, { grow: 100 }); }, must);
   }
   /** Bild f. Fehlt es noch: das Ruhebild; kommen sehr viele neue Türme auf einmal (Spielstand geladen), kurz das Bild ohne Ausbau */
   lookBest(l, f) {
@@ -294,7 +294,7 @@ export class View {
     }
   }
   near(x, y) { let b = null, q = 900; for (const v of this.tv.values()) { const d = (v.x - x) ** 2 + (v.y - y) ** 2; if (d < q) { q = d; b = v; } } return b; }
-  towerView(t) { t = tower(t); let v = this.tv.get(t.id); if (!v) { v = { id: t.id, x: t.x, y: t.y, h: this.hgt(t.x, t.y), dir: t.x > CX ? -1 : 1, turn: 0, at: -1, k: 1, sq: 0, vs: 0, born: -9, fl: 0, ph: rnd() * 9, bl: 2 + rnd() * 5, lf: -9, lean: 0, air: 0, iv: 1, seen: 0 }; v.turn = v.dir; this.tv.set(t.id, v); } return v; }
+  towerView(t) { t = tower(t); let v = this.tv.get(t.id); if (!v) { const hg = this.hgt(t.x, t.y); v = { id: t.id, x: t.x, y: t.y, h: hg, hg, dir: t.x > CX ? -1 : 1, turn: 0, at: -1, k: 1, sq: 0, vs: 0, born: -9, fl: 0, ph: rnd() * 9, bl: 2 + rnd() * 5, lf: -9, lean: 0, air: 0, iv: 1, seen: 0 }; v.turn = v.dir; this.tv.set(t.id, v); } return v; }
 
   // ---------- Angriffe ----------
   strike(sim, id, idx) { // Schlagbild auslösen
@@ -597,7 +597,7 @@ export class View {
       if (zu) { const u = (F.now - zu.t) / zu.l; if (u >= 1 || u < 0) v.zu = 0; else { const p = ps[e.p], q = u * u * (3 - 2 * u), L = []; ed = lerp(zu.d0, e.d, q); pathAt(p, ed, ZP); x = ZP.x; y = ZP.y; for (let d = ed, n = 0; d < zu.d0 && n < 9; d += max(12, (zu.d0 - e.d) / 16), n++) { pathAt(p, d, ZP); L.push([ZP.x - CX, F.hgt(ZP.x, ZP.y) + 16, ZP.y - CY]); } if (L.length > 1 && !many) { F.rib.strip(L, t => (1 - t) * E.r * 0.75, 0.62, 0.8, 1, 0.5); F.rib.strip(L, t => (1 - t) * E.r * 0.3, 1, 1, 1, 0.6); } } } // Oma Tick spult ihn zurück
       const vx = e.x - e.ox, mv = abs(vx) + abs(e.y - e.oy) > 0.01; if (abs(vx) > 0.35) v.dir = vx > 0 ? 1 : -1; v.turn += (v.dir - v.turn) * min(1, g * 14);
       if (e.hp < v.hp || e.t !== v.t) { v.hu = 0.13; v.sq = max(v.sq, E.boss ? 0.07 : 0.24); v.hp = e.hp; v.t = e.t; } else if (e.hp > v.hp) v.hp = e.hp; v.hu -= g; v.sq *= Math.pow(0.002, g);
-      const born = e.d < 78 ? clamp((e.d - 40) / 34, 0, 1) : 1; if (born <= 0) continue;
+      const born = e.d < 78 ? clamp((e.d - 40) / 34, 0, 1) : 1; if (born <= 0) { v.X = x; v.Y = y; v.H = F.hgt(x, y) + 20; continue; } // noch unsichtbar, aber schon ein Ziel
       const frz = e.fz > T, fest = e.gt >= T, slf = e.sl > T && !frz, stn = e.st > T || slf, chm = e.ch > T, W1 = E.boss ? 0.055 : 0.13, ph = ed * W1 + v.ph, hop = frz || stn ? 0 : abs(sin(ph)), land = frz || stn ? 0 : max(0, 1 - hop * 3), amp = E.boss ? E.r * 0.12 : 9;
       if (E.boss === 2 && land > 0.6 && v.st > 0.4 && mv) { F.anim('staub', x + (rnd() - 0.5) * E.r, y + 8, -4, E.r / 40, { fps: 11 }); } v.st = 1 - land;
       const sq = v.sq + land * 0.13, gz = F.hgt(x, y), k = E.r * 2.45 / 80 * (0.3 + 0.7 * born), hh = gz + hop * amp;
