@@ -13,6 +13,7 @@ const eicheln = n => `${num(n)} ${n === 1 ? 'Goldeichel' : 'Goldeicheln'}`;
 const von = id => (istSkin(id) ? SKINS : KUCHEN)[kurz(id)], nenn = id => von(id).n;
 /** Bild eines Fachs. Skins werden erst gemalt, wenn sie zu sehen sind */
 const bild = (id, c = '') => (istSkin(id) ? heroBald(kurz(id), 0, 0, null, c.slice(1), 1) : kuchen(kurz(id), c));
+export const fachBild = bild, fachName = nenn;
 /** Bedingung in einem Satz */
 function wofuer(id) {
   if (istSkin(id)) return hasTower(kurz(id)) ? `Klasse ${SKINKLASSE} in der Turmschule oder ${eicheln(SKINPREIS)}.` : `${TOWERS[kurz(id)].name} kommt ab Rang ${TOWERS[kurz(id)].rank} dazu. Danach gibt es den Skin mit Klasse ${SKINKLASSE} in der Turmschule oder für ${eicheln(SKINPREIS)}.`;
@@ -23,9 +24,9 @@ function wofuer(id) {
 const frisch = id => !store.p.seen['v.' + id] && hat(store.p, id) && id !== 'k.picknick';
 export const vitrineNeu = () => ALLE.some(frisch);
 const gesehen = l => { let m = 0; for (const id of l) if (frisch(id)) { store.p.seen['v.' + id] = 1; m = 1; } if (m) store.save(); };
-/** Was gibt es Neues? Liefert [Bild, Überschrift, Text, erstes Mal] für eine einzige Meldung oder null */
-export function vitrineMeldung() {
-  const { erst, l } = neues(store.p), n = l.length; if (!n) return null; const s = l.filter(istSkin).length, k = n - s, was = [k ? `${k} Kuchen` : '', s ? `${s} ${s > 1 ? 'Skins' : 'Skin'}` : ''].filter(Boolean).join(' und ');
+/** Was gibt es Neues? Liefert [Bild, Überschrift, Text, erstes Mal] für eine einzige Meldung oder null. merk(Kennungen) erfährt, was es ist */
+export function vitrineMeldung(merk) {
+  const { erst, l } = neues(store.p), n = l.length; if (!n) return null; if (merk) merk(l); const s = l.filter(istSkin).length, k = n - s, was = [k ? `${k} Kuchen` : '', s ? `${s} ${s > 1 ? 'Skins' : 'Skin'}` : ''].filter(Boolean).join(' und ');
   if (erst) return [ico('vitrine'), 'Neu: die Vitrine', n > 1 ? `${was} hast du dir schon verdient. Such dir im Menü etwas aus.` : istSkin(l[0]) ? `Den Skin „${nenn(l[0])}“ für ${TOWERS[kurz(l[0])].name} hast du dir schon verdient. Du findest ihn im Menü.` : `Den Kuchen „${nenn(l[0])}“ hast du dir schon verdient. Du findest ihn im Menü.`, 1];
   if (n > 1) { const t = liste(l.map(id => (istSkin(id) ? `${nenn(id)} (${TOWERS[kurz(id)].short})` : nenn(id)))); return [ico('vitrine'), k && s ? 'Neues in der Vitrine' : `${n} neue ${s ? 'Skins' : 'Kuchen'}`, `${t}. ${k && s ? 'Alles wartet in der Vitrine.' : s ? 'Anziehen kannst du sie in der Vitrine.' : 'Sie stehen in der Vitrine.'}`]; }
   return istSkin(l[0]) ? [hero(kurz(l[0]), 0, 0, null, '', 1), 'Neuer Skin', `${nenn(l[0])} für ${TOWERS[kurz(l[0])].name}. Anziehen kannst du ihn in der Vitrine oder in der Turmschule.`] : [bild(l[0]), 'Neuer Kuchen', `${nenn(l[0])}. Du findest ihn in der Vitrine.`];

@@ -54,13 +54,13 @@ export const erfahrung = a => Math.round((30 + 12 * Math.min(20, rankOf(store.p.
 export function lohn(a, m) { const f = faktor(a); return { xp: erfahrung(a), ub: MISSIONEN[m.k].x === 'turm' && SCHULE[m.x] ? Math.round(15 * f) : 0 }; }
 const schein = (a, m) => a + (a === 'd' ? m.t : m.w); // jede Tages- und Wochenbelohnung gibt es nur einmal, auch über mehrere Geräte
 function fertig(a, m, M) {
-  const p = store.p, L = lohn(a, m), r = { a, m, xp: L.xp, ub: L.ub, be: fuerMission(p, a, a === 'd' ? M.t : M.w, (a === 'd' ? M.d : M.s).indexOf(m)), eich: 0, up: addXP(L.xp), kl: L.ub ? uebeZu(m.x, L.ub) : [] }; m.n = m.z; p.st.beeren += r.be; m.f = 1; p.st[a === 'd' ? 'mis' : 'misw']++; r.eich = alle(a, M); return r;
+  const p = store.p, L = lohn(a, m), vor = p.ueb[m.x] || 0, r = { a, m, xp: L.xp, ub: L.ub, be: fuerMission(p, a, a === 'd' ? M.t : M.w, (a === 'd' ? M.d : M.s).indexOf(m)), eich: 0, up: addXP(L.xp), kl: L.ub ? uebeZu(m.x, L.ub) : [] }; m.n = m.z; p.st.beeren += r.be; m.f = 1; p.st[a === 'd' ? 'mis' : 'misw']++; r.eich = alle(a, M); r.ug = L.ub ? p.ueb[m.x] - vor : 0; return r;
 }
 /** Sind alle drei geschafft, gibt es Goldeicheln dazu */
 function alle(a, M) { const p = store.p, k = schein(a, M); if (p.mb[k] || !(a === 'd' ? M.d : M.s).every(q => q.f)) return 0; p.mb[k] = 1; p.acorns += EICHELN[a]; if (a === 'w') p.st.wochen++; return EICHELN[a]; }
 /** Nach dem Abgleich mit einem anderen Gerät kann zusammen schon genug geschafft sein: dann jetzt belohnen */
 export function nachholen() {
-  const M = missionen(), out = []; for (const [a, l] of [['d', M.d], ['w', M.s]]) { for (const m of l) if (!m.f && m.n >= m.z) { out.push(fertig(a, m, M)); if (a === 'd') out.push(...zaehle('tag')); } const e = alle(a, M); if (e) out.push({ a, m: null, xp: 0, ub: 0, be: 0, eich: e, up: [], kl: [] }); }
+  const M = missionen(), out = []; for (const [a, l] of [['d', M.d], ['w', M.s]]) { for (const m of l) if (!m.f && m.n >= m.z) { out.push(fertig(a, m, M)); if (a === 'd') out.push(...zaehle('tag')); } const e = alle(a, M); if (e) out.push({ a, m: null, xp: 0, ub: 0, ug: 0, be: 0, eich: e, up: [], kl: [] }); }
   return out;
 }
 /** Etwas ist passiert: k = Art der Mission, n = wie oft, x = Turm oder Karte, passt = erfüllt das Spiel die Bedingungen der Mission? Liefert die Missionen, die damit geschafft sind */
