@@ -6,7 +6,7 @@ import { buildWorld } from './world.js';
 import { Merkbild, BAU, ALLES } from './merkbild.js';
 import { Atlas, Sprites, piece } from './atlas.js';
 import { Build, mat, cyl, cone, ball, blob, toonMaterial, hullMaterial, TIME } from './props.js';
-import { GLIB } from '../art/glibber.js';
+import { GLIB, STIFT } from '../art/glibber.js';
 import { frame, idleN, ATK, ATK_MS, WIND } from '../art/pose.js';
 import { verteile, statt } from './bilderplan.js';
 import { figur } from '../art/fusion-art.js';
@@ -185,7 +185,7 @@ export class View {
     if (S.phase === 'build' && this.next !== S.round) { this.next = S.round; for (const g of roundDef(S.round, DIFFS[S.diff])) if (ENEMIES[g.t].boss) for (const f of 'nhb') this.warm.unshift(() => this.glibImg(g.t, f)); } // große Bosse sind teuer zu malen
     const l = this.todo; while (l.length && this.budget > 0) { const [k, f] = l.shift(); if (this.looks.get(k.key) !== k) continue; const e = this.lookImg(k, f); if (e) e.keep = 1; }
   }
-  glibImg(i, f) { const E = ENEMIES[i], B = E.boss; return this.paint(B ? this.boss : this.fxa, 'g' + E.key + f, () => piece(g => { g.pose = f === 'b' ? { blink: 1 } : f === 'h' ? { mood: -1 } : null; GLIB[E.key](g); }, B ? [240, 230, 120, 140] : GBOX, B ? 2.6 : 1.05, B ? 512 : 160, B ? 512 : 160, i + 2, B ? 2 : 2.8, { alt: 1 }), f === 'n'); }
+  glibImg(i, f) { const E = ENEMIES[i], B = E.boss; return this.paint(B ? this.boss : this.fxa, 'g' + E.key + f, () => piece(g => { g.pose = f === 'b' ? { blink: 1 } : f === 'h' ? { mood: -1 } : null; GLIB[E.key](g); }, B ? [240, 230, 120, 140] : GBOX, B ? 2.6 : 1.05, B ? 512 : 160, B ? 512 : 160, i + 2, B ? 2 : 2.8, STIFT), f === 'n'); }
   /** sk: Turmart, deren Skin der Läufer trägt */
   shotImg(k, f, sk) { const D = SHOT[k] || SHOT.dorn, z = sk ? D.w * 0.2 : 0; f %= D.n; return this.paint(this.fxa, 's' + k + f + (sk ? '*' : ''), () => piece(g => { if (sk) kleide(g, sk); D.d(g, f); }, [D.w + 12 + z * 2, D.h + 12 + z * 2, D.w / 2 + 6 + z, D.h / 2 + 6 + z], 2.1, 160, 160, 3, 1.5, { w: 2.2, saum: 0.6 }), 1); }
   fxImg(set, f, a) {

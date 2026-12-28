@@ -13,6 +13,7 @@ import { INK } from './ink.js';
 import { Maler } from './maler.js';
 import { SKIN } from './skins.js';
 import { faerbe, farbeVon, flaechen } from './faerben.js';
+import { gemalteGlibber } from './glibbild.js';
 
 const BLATT = {
   igel: {
@@ -282,4 +283,4 @@ function setze(k, im) {
   };
 }
 /** lädt alle Blätter, bevor die erste Figur gemalt wird */
-export const gemalte = () => Promise.all(Object.keys(BLATT).map(async k => { const im = await lade(k); if (im) setze(k, im); }));
+export const gemalte = () => Promise.all([gemalteGlibber(), ...Object.keys(BLATT).map(async k => { const im = await lade(k); if (im) setze(k, im); })]);

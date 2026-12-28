@@ -2,7 +2,7 @@
 import { canvas, addGrain, ell, INK, PAPER, rand } from '../art/ink.js';
 import { cutout, piece } from '../gfx/atlas.js';
 import { star } from '../art/heroes.js';
-import { GLIB } from '../art/glibber.js';
+import { GLIB, STIFT } from '../art/glibber.js';
 import { BIT, SHOT, drop } from '../art/fx-art.js';
 import { malDecke, malEffekt, malTitel } from '../art/monate.js';
 import { GEHEIM } from '../art/geheim.js';
@@ -106,7 +106,7 @@ const fit = (fn, bx, s, seed, bd, o) => { const p = piece(fn, bx, s, 400, 400, s
 export const heroURL = (k, a = 0, b = 0, es = null, s = 1.5, sk = 0) => url(['h', k, a, b, es, s, sk ? 1 : 0].join(), () => fit(g => figur(g, k, a, b, es, 0, sk), [214, 196, 104, 172], s, 3, 2.8, { grow: es || (a > 3 && b > 3) ? 40 : 0 }));
 /** ist das Bild schon gemalt? */
 export const heroDa = (k, a = 0, b = 0, es = null, s = 1.5, sk = 0) => cache.has(['h', k, a, b, es, s, sk ? 1 : 0].join());
-export const glibURL = (i, s = 1.3) => { const E = ENEMIES[i]; return url('g' + i + s, () => fit(g => GLIB[E.key](g), E.boss ? [240, 230, 120, 140] : [150, 150, 75, 90], E.boss ? s : s * 1.3, i + 2, 2.4, { alt: 1 })); };
+export const glibURL = (i, s = 1.3) => { const E = ENEMIES[i]; return url('g' + i + s, () => fit(g => GLIB[E.key](g), E.boss ? [240, 230, 120, 140] : [150, 150, 75, 90], E.boss ? s : s * 1.3, i + 2, 2.4, STIFT)); };
 /** ein Geheimnis fürs Album, a = 1: die Antwort aufs Antippen */
 export const geheimURL = (k, a = 0) => url('G' + k + a, () => fit(g => GEHEIM[k](g, a), [88, 82, 44, 71], 1.9, 3, 0, { saum: 0.9 }));
 export const geheimDa = (k, a = 0) => cache.has('G' + k + a);

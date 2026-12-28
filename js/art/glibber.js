@@ -2,6 +2,8 @@ import { ell, INK } from './ink.js';
 import { star } from './heroes.js';
 // Glibber im Maßstab 100 (Mitte bei 0,0; Breite rund 80). Jede Sorte hat eine eigene Silhouette.
 export const GLIB = {};
+/** Womit piece (atlas.js) die Glibber malt: alt = 1 der Pinsel der gezeichneten, 0 die Papierstruktur der gemalten (glibbild.js) */
+export const STIFT = { alt: 1 };
 
 function face(g, x, y, s, o = {}) {
   const e = (o.e || 7 * s) * 1.1, d = (o.d || 13) * s * 0.93; // große Augen, dicht beieinander
