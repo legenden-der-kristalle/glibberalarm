@@ -35,11 +35,11 @@ export function seenSim(sim, all) {
 }
 export function air(t, s, time, out) { airPos(t.__o || t, s, time, out); if (TURN) { const x = out.x; out.x = H - out.y; out.y = x; } return out; }
 
-// an welcher Stelle im Ereignis x und y stehen
-const AT = { nova: 1, suck: 1, egg: 1, boom: 1, pop: 1, imm: 1, gulp: 1, rx: 2, poof: 1, sell: 1, fuse: 4, abil: 2, gold: 1, leak: 2, drop: 2, mini: 1, gone: 1, stun: 2, roar: 1, bossDead: 2, ping: 2, prall: 1, pick: 1, klau: 1, nass: 1, gaehn: 1, wach: 1, raus: 1, hieb: 1, heim: 1, knab: 1, flick: 1, zurueck: 1, uhr: 1, ramm: 1, happs: 1 };
+// an welcher Stelle im Ereignis x und y stehen. Fehlt hier eines, landet seine Wirkung im Hochformat an der falschen Stelle (tests/blick.mjs passt auf)
+const AT = { nova: 1, suck: 1, egg: 1, boom: 1, pop: 1, imm: 1, gulp: 1, rx: 2, poof: 1, sell: 1, fuse: 4, abil: 2, gold: 1, leak: 2, drop: 2, mini: 1, gone: 1, stun: 2, roar: 1, bossDead: 2, ping: 2, prall: 1, pick: 1, klau: 1, nass: 1, gaehn: 1, wach: 1, raus: 1, hieb: 1, heim: 1, knab: 1, flick: 1, zurueck: 1, uhr: 1, ramm: 1, happs: 1, kratz: 1, neun: 1, mecker: 1, gipfel: 1 };
 export function seenEvent(e) {
   if (!TURN) return e; const i = AT[e[0]];
-  if (i) { const r = e.slice(); r[i] = H - e[i + 1]; r[i + 1] = e[i]; if (e[0] === 'hieb') { r[3] = H - e[4]; r[4] = e[3]; } return r; }
+  if (i) { const r = e.slice(); r[i] = H - e[i + 1]; r[i + 1] = e[i]; if (e[0] === 'hieb') { r[3] = H - e[4]; r[4] = e[3]; } else if (e[0] === 'mecker') { r[7] = -e[8]; r[8] = e[7]; } return r; } // mecker: auch die Richtung
   if (e[0] === 'beam' || e[0] === 'zaun') { const r = e.slice(), p = e[2], q = r[2] = new Array(p.length); for (let k = 0; k + 1 < p.length; k += 2) { q[k] = H - p[k + 1]; q[k + 1] = p[k]; } return r; }
   return e;
 }
