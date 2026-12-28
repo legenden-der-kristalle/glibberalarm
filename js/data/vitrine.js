@@ -78,6 +78,8 @@ export const SKINS = {
   nashorn: { n: 'Dino', d: 'Vor 70 Millionen Jahren war das der letzte Schrei.' },
   kroete: { n: 'Blumenbeet', d: 'Oma Tick gießt jeden Morgen ihren Panzer.' },
   schnappi: { n: 'Sonnenblume', d: 'Dreht sich zur Sonne und schnappt trotzdem zu.' },
+  katze: { n: 'Stiefelkatze', d: 'Rote Stiefel, großer Hut und keine Lust auf Märchen.' },
+  ziege: { n: 'Almkönigin', d: 'Den Blumenkranz hat sie noch nicht aufgegessen. Noch nicht.' },
 };
 export const SKINKLASSE = 10, SKINPREIS = 10;
 /** Picknickdecken, Platzeffekte und Titel: die erste Sorte gehört allen, die übrigen gibt es im Picknick-Pass (mo = Monat). Decken und Titel gehen zu zweit als Nummern zur anderen Person, also auch hier: nur hinten anfügen */

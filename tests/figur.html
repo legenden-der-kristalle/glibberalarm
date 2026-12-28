@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf8><base href="../"><body style="margin:0;background:#96c96f"><script type=module>
+// Malt das Blatt einer Figur (sechs Bilder) aus ihrer Zeichnung in heroes.js: ?k=katze. Liefert Blatt und Maße für js/art/bilder.js in window.blatt
+import { HERO } from './js/art/heroes.js'; import { piece } from './js/gfx/atlas.js';
+const k = new URLSearchParams(location.search).get('k') || 'katze', U = 0.44, L = 3, M = [['nr', 0, 0, 0], ['ar', 4, 0, 0], ['br', 0, 4, 0], ['ns', 0, 0, 1], ['as', 4, 0, 1], ['bs', 0, 4, 1]];
+const T = M.map(([n, a, b, act]) => ({ n, act, p: piece(g => HERO[k](g, a, b, act), [260, 230, 120, 190], 1 / U, 9999, 9999, 3, 0, { saum: 0.75 }) })), P = 2, t = {}, zeile = [T.slice(0, 3), T.slice(3)], W = Math.max(...zeile.map(z => z.reduce((s, q) => s + q.p.cv.width - 2 * P + L, L)));
+let y = L; const pos = []; for (const z of zeile) { let x = L; for (const q of z) { const w = q.p.cv.width - 2 * P, h = q.p.cv.height - 2 * P; pos.push([q, x, y, w, h]); const f = q.p.ox * q.p.cv.width - P, b = (1 - q.p.oy) * q.p.cv.height - P; t[q.n] = [x, y, w, h, +((f + 5 / U) / w).toFixed(3), +(h - b - 4 / U).toFixed(1)]; x += w + L; } y += Math.max(...z.map(q => q.p.cv.height - 2 * P)) + L; }
+const c = document.createElement('canvas'); c.width = W; c.height = y; const x = c.getContext('2d'); for (const [q, X, Y, w, h] of pos) x.drawImage(q.p.cv, P, P, w, h, X, Y, w, h); document.body.append(c);
+window.blatt = { t, url: c.toDataURL('image/webp', 0.88), w: W, h: y }; document.title = 'ok';
+</script>

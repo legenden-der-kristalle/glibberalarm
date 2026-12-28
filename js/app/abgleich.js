@@ -13,7 +13,7 @@ const num = v => (Number.isFinite(v) ? v : 0), keys = (...o) => [...new Set(o.fl
 const count = (o, a, b) => (o === null ? max(num(a), num(b)) : max(num(a), num(b), num(a) + num(b) - num(o)));
 const counts = (o, a, b) => { const r = {}; for (const k of keys(a, b)) r[k] = count(o ? o[k] || 0 : null, a && a[k], b && b[k]); return r; };
 const best = (a, b) => { const r = {}; for (const k of keys(a, b)) r[k] = max(num(a && a[k]), num(b && b[k])); return r; };
-const HIGH = ['maxRound']; // Bestwerte in der Statistik, keine Zähler
+const HIGH = ['maxRound', 'bauch']; // Bestwerte in der Statistik, keine Zähler
 
 /** Missionen eines Zeitraums zusammenführen. t = Datum, l = Liste */
 function teil(o, a, b, t, l) {

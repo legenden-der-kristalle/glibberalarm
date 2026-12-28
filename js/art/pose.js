@@ -249,13 +249,27 @@ export const ANIM = {
     N: { body: { sy: 1.02 }, head: { r: -0.05 }, blattL: { r: -0.04 }, maul: 0.1, kipp: -0.05, arm: 0.1, voll: 0.3 },
     I: (s, c) => ({ head: { r: c * 0.045, y: -s }, blattL: { r: s * 0.06 }, blattR: { r: -s * 0.06 }, kopfL: { r: c * 0.05 }, kopfR: { r: -c * 0.05 }, maul: 0.42 + s * 0.12, arm: s * 0.06 }), n: 8,
   },
+  katze: {
+    W: { body: { r: -0.1, sx: 1.06, sy: 0.9, x: -4 }, head: { r: -0.08, y: 3 }, earL: { r: -0.2 }, earR: { r: 0.2 }, tail: { r: 0.22 }, hat: { r: -0.05 }, arm: -1, mood: -0.5 },
+    S: { body: { r: 0.12, sx: 0.97, sy: 1.05, x: 8 }, head: { r: 0.08, x: 3 }, earL: { r: -0.4 }, earR: { r: 0.36 }, tail: { r: -0.3 }, hat: { r: 0.05 }, arm: 1, mood: 1 },
+    O: { body: { r: 0.16, sx: 1.04, sy: 0.96, x: 9 }, head: { r: 0.1, x: 3, y: 2 }, earL: { r: -0.2 }, earR: { r: 0.2 }, tail: { r: -0.4 }, arm: 1.1, mood: 0.7 },
+    N: { body: { r: -0.03, sy: 1.02 }, head: { r: -0.04 }, earL: { r: 0.06 }, tail: { r: 0.12 }, arm: 0.2 },
+    I: (s, c) => ({ head: { r: c * 0.03, y: -s * 0.7 }, earL: { r: s * 0.05 }, earR: { r: -c * 0.05 }, tail: { r: c * 0.1 }, arm: s * 0.04 }),
+  },
+  ziege: {
+    W: { body: { r: -0.05, sx: 1.04, sy: 0.95 }, head: { r: -0.2, y: 2 }, bauch: { sx: 1.06, sy: 1.04 }, earL: { r: 0.2 }, earR: { r: -0.2 }, hat: { r: -0.08 }, tail: { r: 0.2 }, arm: -1, mood: -0.5 },
+    S: { body: { r: 0.05, sx: 0.98, sy: 1.03 }, head: { r: 0.12, x: 4 }, bauch: { sx: 0.96, sy: 0.97 }, earL: { r: 0.5 }, earR: { r: -0.4 }, hat: { r: 0.1, y: -3 }, tail: { r: -0.5 }, arm: 1, mood: 1 },
+    O: { body: { r: 0.04 }, head: { r: 0.08, x: 3, y: 2 }, earL: { r: 0.3 }, earR: { r: -0.2 }, tail: { r: -0.2 }, arm: 0.7, mood: 0.6 },
+    N: { body: { sy: 1.02 }, head: { r: -0.05 }, earL: { r: -0.1 }, tail: { r: 0.12 }, arm: 0.1 },
+    I: (s, c) => ({ head: { r: c * 0.028, y: -s * 0.8 }, bauch: { sx: 1 + s * 0.012 }, earL: { r: s * 0.08 }, earR: { r: c * 0.07 }, tail: { r: c * 0.2 }, arm: s * 0.04 }),
+  },
   mini: { W: { rec: -3 }, S: { rec: 13, body: { x: -3, r: -0.05 }, mood: 1 }, O: { rec: 8, body: { x: -2 } }, N: { rec: -1 }, I: s => ({ body: { y: s * 0.7 } }) },
   phoenix: { W: { flap: 0 }, S: { flap: 1 }, O: { flap: 0.8 }, N: { flap: 0.2 }, I: (s, c) => ({ flap: 0.5 - 0.5 * c }), n: 6, fly: 1 },
 };
 
 /** Drehpunkte, damit Fusions-Verkleidungen an Kopf und Rumpf mitwandern */
-export const HEADJ = { baer: ['head', 0, -58], fuchs: ['head', 2, -46], stinktier: ['head', 2, -40], hoernchen: ['head', 3, -40], eule: ['head', 0, -48], hase: ['head', 4, -40], biber: ['head', 2, -44], waschbaer: ['head', 4, -40], ente: ['head', 18, -52], dachs: ['head', 2, -42], hirsch: ['head', 2, -46], pilz: ['hat', 2, -44], maulwurf: ['hat', 0, -64], kaenguru: ['head', 4, -64], spinne: ['head', 6, -34], guertel: ['head', 4, -56], frosch: ['head', 2, -74], ameise: ['head', 2, -50], chamaeleon: ['head', 24, -48], elster: ['head', 4, -72], elefant: ['head', 0, -58], faultier: ['head', 14, -58], aal: ['head', 10, -84], lama: ['head', 12, -44], maus: ['head', 6, -48], nashorn: ['head', 16, -44], kroete: ['head', 8, -62], schnappi: ['head', 0, -44] };
-export const BODYP = { bienen: [0, -16], ente: [0, -46], krake: [0, -20], frosch: [0, -34], chamaeleon: [0, -14], elster: [0, -14], elefant: [0, -8], aal: [0, -26], garde: [14, 0], lama: [0, 0], maus: [6, 0], nashorn: [-8, 0], kroete: [4, 4], schnappi: [0, -4] };
+export const HEADJ = { baer: ['head', 0, -58], fuchs: ['head', 2, -46], stinktier: ['head', 2, -40], hoernchen: ['head', 3, -40], eule: ['head', 0, -48], hase: ['head', 4, -40], biber: ['head', 2, -44], waschbaer: ['head', 4, -40], ente: ['head', 18, -52], dachs: ['head', 2, -42], hirsch: ['head', 2, -46], pilz: ['hat', 2, -44], maulwurf: ['hat', 0, -64], kaenguru: ['head', 4, -64], spinne: ['head', 6, -34], guertel: ['head', 4, -56], frosch: ['head', 2, -74], ameise: ['head', 2, -50], chamaeleon: ['head', 24, -48], elster: ['head', 4, -72], elefant: ['head', 0, -58], faultier: ['head', 14, -58], aal: ['head', 10, -84], lama: ['head', 12, -44], maus: ['head', 6, -48], nashorn: ['head', 16, -44], kroete: ['head', 8, -62], schnappi: ['head', 0, -44], katze: ['head', 8, -58], ziege: ['head', 18, -82] };
+export const BODYP = { bienen: [0, -16], ente: [0, -46], krake: [0, -20], frosch: [0, -34], chamaeleon: [0, -14], elster: [0, -14], elefant: [0, -8], aal: [0, -26], garde: [14, 0], lama: [0, 0], maus: [6, 0], nashorn: [-8, 0], kroete: [4, 4], schnappi: [0, -4], katze: [0, 0], ziege: [0, -28] };
 
 export const WIND = 2, ATK = 7; // Bilder 0,1 = ausholen, ab 2 = Schlag
 export const ATK_MS = [75, 95, 45, 75, 80, 85, 90];

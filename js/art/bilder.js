@@ -1,6 +1,6 @@
 // Gemalte Figuren: ganze Bilder statt gezeichneter Teile. Die Bewegung (Ausholen, Zuschlagen, Atmen) kommt weiter aus pose.js.
 // Je Turm ein Blatt img/figuren/<turm>.webp mit sechs Figuren: n = Grundform, a und b = linker und rechter Ausbauweg; r = Ruhe, s = Schlag.
-// u = Kunst-Einheiten je Bildpunkt, t = [x, y, Breite, Höhe, Fußmitte als Anteil der Breite], lid = Augen im Ruhebild zum Blinzeln [x, y, halbe Breite, halbe Höhe],
+// u = Kunst-Einheiten je Bildpunkt, t = [x, y, Breite, Höhe, Fußmitte als Anteil der Breite], lid = Augen im Ruhebild zum Blinzeln [x, y, halbe Breite, halbe Höhe, eigene Farbe],
 // neig = Neigung beim Ausholen, Schlag, Überschwung (im Schlagbild lehnt die Figur sich schon selbst vor), vor = so weit rückt der Kopf im Schlagbild vor,
 // an = Haltepunkte für Verkleidungen (siehe fusion-art.js), fest = Füße (oder Erdhügel) bleiben am Boden, los = freies Teil in der Luft (Ball, Biene) [x, y, Breite, Höhe, links, oben im Bild]
 // Sechster Wert in t = so viele Bildpunkte reicht das Bild unter die Standlinie (Flieger: negativ). weg = eigene Regel, welches Bild welche Stufe zeigt.
@@ -223,6 +223,20 @@ const BLATT = {
     lid: { haut: '#4fb648', n: [[160.7, 34.1, 19, 21.7], [106.2, 38.9, 23.8, 24.5]], a: [[461.6, 89.8, 21.4, 24.4], [400.1, 95.2, 26.7, 27.5]], b: [[794.9, 75.1, 19, 21.7], [740.3, 79.8, 23.8, 24.5]] },
     an: { h: [3, -125, 0.88], e: [3, -109, 1.04], b: [3, -38, 1.1], n: [5, -44, 0.9] },
   },
+  // BLATT-ANFANG
+  katze: {
+    u: 0.44, vor: [12, 1],
+    t: { nr: [3, 3, 257, 312, 0.557, 2.1], ar: [263, 3, 257, 312, 0.557, 2.1], br: [523, 3, 281, 312, 0.509, 2.1], ns: [3, 318, 336, 297, 0.509, 3.1], as: [342, 318, 344, 297, 0.497, 3.1], bs: [689, 318, 414, 297, 0.413, 3.1] },
+    lid: { haut: '#f2963c', n: [[141.6, 117.4, 21.4, 22.4, '#f2963c'], [199.8, 112.9, 17.7, 18.6, '#4b4152']], a: [[401.6, 117.4, 21.4, 22.4, '#f2963c'], [459.8, 112.9, 17.7, 18.6, '#4b4152']], b: [[661.5, 117.4, 21.4, 22.4, '#f2963c'], [719.7, 112.9, 17.7, 18.6, '#4b4152']] },
+    an: { h: [9, -101, 1], e: [16, -83, 0.95], b: [-2, -34, 1.15], n: [12, -47, 0.95] },
+  },
+  ziege: {
+    u: 0.44, vor: [-4, 0], fest: 1,
+    t: { nr: [3, 3, 309, 350, 0.437, 4.1], ar: [315, 3, 309, 350, 0.437, 4.1], br: [627, 3, 286, 363, 0.476, 4.1], ns: [3, 369, 271, 339, 0.498, 4.1], as: [277, 369, 271, 339, 0.498, 4.1], bs: [551, 369, 272, 360, 0.5, 4.1] },
+    lid: { haut: '#a9683c', n: [[165.3, 126.2, 20.9, 22.0], [210.8, 119.4, 16.8, 17.7]], a: [[477.3, 126.2, 20.9, 22.0], [522.8, 119.4, 16.8, 17.7]], b: [[790.4, 139.2, 20.9, 22.0], [835.9, 132.4, 16.8, 17.7]] },
+    an: { h: [22, -109, 0.92], e: [28, -95, 0.84], b: [-4, -56, 1.1], n: [23, -57, 0.85] },
+  },
+  // BLATT-ENDE
   mini: {
     u: 0.44, weg: (a) => (a >= 3 ? 'b' : a >= 2 ? 'a' : 'n'),
     t: { nr: [3, 3, 159, 216, 0.394, 2.1], ar: [165, 3, 164, 216, 0.383, 2.1], br: [332, 3, 159, 216, 0.394, 2.1], ns: [3, 222, 150, 213, 0.469, 2.1], as: [156, 222, 154, 213, 0.455, 2.1], bs: [313, 222, 150, 213, 0.469, 2.1] },
@@ -259,8 +273,8 @@ function setze(k, im) {
     if (S.los && S.los[bild]) { const [lx, ly, lw, lh, dx, dy] = S.los[bild], q = g.v('t') * 6.283; c.drawImage(im, lx, ly, lw, lh, X + dx * u + Math.sin(q) * 2.5, Y + dy * u + Math.cos(q) * 4, lw * u, lh * u); }
     g.o('body', bx, by); const zub = sk && g.skin > 1 && bild[1] !== 'w'; if (zub && sk.hinten) sk.hinten(g, bild, act);
     if (sk) c.drawImage(skinBild(k, bild, im, [x, y, bw, bh], X, Y, u, zub), 0, 0, bw, bh, X, Y, bw * u, bh * u); else c.drawImage(im, x, y, bw, bh, X, Y, bw * u, bh * u);
-    if (bild[1] === 'r' && g.v('blink')) for (const [ex, ey, rx, ry] of S.lid[w]) {
-      const px = X + (ex - x) * u, py = Y + (ey - y) * u; c.beginPath(); c.ellipse(px, py, rx * u, ry * u, 0, 0, 7); const haut = S.lid.haut[w] || S.lid.haut; c.fillStyle = sk ? sk.lid || farbeVon(sk, haut) : haut; c.fill();
+    if (bild[1] === 'r' && g.v('blink')) for (const [ex, ey, rx, ry, eh] of S.lid[w]) {
+      const px = X + (ex - x) * u, py = Y + (ey - y) * u; c.beginPath(); c.ellipse(px, py, rx * u, ry * u, 0, 0, 7); const haut = eh || S.lid.haut[w] || S.lid.haut; c.fillStyle = sk ? sk.lid || farbeVon(sk, haut) : haut; c.fill();
       c.beginPath(); c.ellipse(px, py - ry * u * 0.1, rx * u * 0.9, ry * u * 0.55, 0, 0.25, Math.PI - 0.25); c.lineWidth = 1.7; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke();
     }
     if (zub && sk.vorn) { sk.vorn(g, bild, act); const L = sk.oben && (sk.oben[bild] || sk.oben[bild[1]]); if (L) { c.save(); c.beginPath(); flaechen(c, L); c.clip(); c.drawImage(skinBild(k, bild, im, [x, y, bw, bh], X, Y, u, zub), 0, 0, bw, bh, X, Y, bw * u, bh * u); c.restore(); } } // oben: was vor dem Zubehör liegt (Schnauze vor dem Schal, Laterne vor dem Hut)

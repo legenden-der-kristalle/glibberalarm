@@ -38,6 +38,8 @@ export const ANCHOR = {
   nashorn: { h: [27, -84, 1], e: [40, -61, 1], b: [-12, -48, 1.2], n: [20, -38, 0.95] },
   kroete: { h: [8, -106, 0.95], e: [13, -88, 0.95], b: [-6, -48, 1.2], n: [8, -54, 0.9] },
   schnappi: { h: [0, -127, 0.88], e: [2, -115, 0.88], b: [0, -46, 1.1], n: [0, -62, 0.9] },
+  katze: { h: [9, -101, 1], e: [16, -83, 0.95], b: [-2, -34, 1.15], n: [12, -47, 0.95] },
+  ziege: { h: [22, -109, 0.92], e: [28, -95, 0.84], b: [-4, -56, 1.1], n: [23, -57, 0.85] },
 };
 for (const k in ANCHOR) { const A = ANCHOR[k]; for (const n of ['h', 'hb', 'e', 'b', 'n']) if (A[n]) { A[n].j = n !== 'b' && n !== 'n' ? HEADJ[k] : null; A[n].p = BODYP[k] || [0, 0]; } }
 for (const n of ['h', 'e']) { const A = ANCHOR.schaf[n]; A.j = ['sling', 2, -41]; A.j2 = ['ammo', -38, -46]; A.fort = 1; } // Hut und Brille sitzen auf dem Schaf im Korb und fliegen mit ihm davon
@@ -46,9 +48,9 @@ for (const n of ['h', 'e']) { const A = ANCHOR.schaf[n]; A.j = ['sling', 2, -41]
 const HAT = {
   hase: { r: 0 }, bienen: { r: 1 }, ameise: { r: 1.5 }, igel: { r: 2 }, stinktier: { r: 3 }, baer: { r: 4, t: [0, -7, 0.94] }, schaf: { r: 5, t: [0, -13, 0.86] }, pilz: { r: 6, t: [2, -20, 0.8] }, frosch: { r: 6.4, t: [0, -20, 0.8] }, guertel: { r: 6.7, t: [0, -10, 0.88] },
   biber: { r: 7, t: [0, -13, 0.84] }, maulwurf: { r: 8, t: [-3, -13, 0.84] }, hoernchen: { r: 9, t: [0, -10, 0.85] }, chamaeleon: { r: 9.5, t: [3, -10, 0.8] }, krake: { r: 10, t: [2, -23, 0.74] }, fuchs: { r: 11, t: [-18, -34, 0.62] }, ente: { r: 12 }, spinne: { r: 13 },
-  garde: { r: 6.8, t: [0, -12, 0.86] }, lama: { r: 0.5, t: [0, -5, 0.92] }, maus: { r: 7.8, t: [0, -30, 0.7] }, nashorn: { r: 3.5, t: [-4, -3, 0.9] }, aal: { r: 9.8, t: [0, -9, 0.85] }, faultier: { r: 7.5, t: [0, -14, 0.84] },
+  garde: { r: 6.8, t: [0, -12, 0.86] }, lama: { r: 0.5, t: [0, -5, 0.92] }, maus: { r: 7.8, t: [0, -30, 0.7] }, nashorn: { r: 3.5, t: [-4, -3, 0.9] }, aal: { r: 9.8, t: [0, -9, 0.85] }, faultier: { r: 7.5, t: [0, -14, 0.84] }, katze: { r: 0.3, t: [0, -4, 0.94] }, ziege: { r: 2.6, t: [0, -5, 0.9] },
 };
-const BACKR = { igel: 0, ente: 1, eule: 2, guertel: 2.5, bienen: 3, spinne: 3.5, kaenguru: 4.5, chamaeleon: 7.5, krake: 4, dachs: 5, hirsch: 6, biber: 7, hoernchen: 8, stinktier: 9, garde: 1.5, elster: 3.2, faultier: 0.5, aal: 7.2, elefant: 9.5, lama: 7.6, maus: 8.5, nashorn: 6.5, kroete: 6.2, schnappi: 5.5 }, FACE = { hamster: 0, waschbaer: 1, eule: 2, ameise: 3 };
+const BACKR = { igel: 0, ente: 1, eule: 2, guertel: 2.5, bienen: 3, spinne: 3.5, kaenguru: 4.5, chamaeleon: 7.5, krake: 4, dachs: 5, hirsch: 6, biber: 7, hoernchen: 8, stinktier: 9, garde: 1.5, elster: 3.2, faultier: 0.5, aal: 7.2, elefant: 9.5, lama: 7.6, maus: 8.5, nashorn: 6.5, kroete: 6.2, schnappi: 5.5, katze: 8.2, ziege: 0.8 }, FACE = { hamster: 0, waschbaer: 1, eule: 2, ameise: 3 };
 const move = (a, x, y, s, m) => Object.assign([a[0] + x * a[2], a[1] + y * a[2], a[2] * s, m || 1], { j: a.j, p: a.p, s: a.s });
 const pairs = new Map();
 /** Ankerpunkte und Zeichenreihenfolge für ein Paar */
@@ -63,6 +65,7 @@ function pair(k, mix) {
   for (const q of ['hoernchen', 'stinktier', 'biber']) if (has('chamaeleon', q)) a.chamaeleon.b = move(A.b, 0, 0, 1, -1);
   if (has('ameise', 'bienen')) a.ameise.h = move(A.h, 0, -2, 1.25);
   if (has('kaenguru', 'dachs')) a.kaenguru.n = move(A.n, 0, 14, 0.85); if (has('kaenguru', 'schaf')) a.kaenguru.n = move(A.n, 0, 7, 0.95);
+  if (has('katze', 'ziege')) a.katze.n = move(A.n, 0, -5, 0.96);
   if (has('dachs', 'schaf')) a.dachs.n = move(A.n, 0, 7, 0.95);
   P = { a, back: [x, y].sort((p, q) => rank(BACKR, p) - rank(BACKR, q)), front: [x, y].sort((p, q) => rank(FACE, p) - rank(FACE, q) || (HAT[p] ? HAT[p].r : 50) - (HAT[q] ? HAT[q].r : 50)) }; if (x === 'hirsch' || y === 'hirsch') P.front.sort((p, q) => (p === 'hirsch') - (q === 'hirsch'));
   pairs.set(key, P); return P;

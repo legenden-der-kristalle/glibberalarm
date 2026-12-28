@@ -1,6 +1,6 @@
 // Was sich die Türme in der Bauphase erzählen. Reine Texte, das Reden selbst regelt js/app/plausch.js.
 // PAARE: Turm, Turm, dann abwechselnd die Sätze. Der erste Turm fängt an. SPRUCH: drei Sprüche je Turm für alle übrigen Nachbarn.
-// Geschlecht beachten: Huberta, Mähtilda, Strickliesel, Mimi, Klunker, Krümel, Oma Tick, Schnappi, Zündel und die Ente sind weiblich, Stock und Garde reden als „wir“.
+// Geschlecht beachten: Huberta, Mähtilda, Strickliesel, Mimi, Klunker, Krümel, Oma Tick, Schnappi, Minka, Zenzi, Zündel und die Ente sind weiblich, Stock und Garde reden als „wir“.
 export const PAARE = [
   ['igel', 'baer', 'Brumm, hast du noch Honig?', 'Für dich immer. Aber nicht wieder darin einrollen.', 'Das war nur einmal!'],
   ['igel', 'hase', 'Flocke, warum zitterst du?', 'Ich zittere nicht. Ich bin die Kälte.'],
@@ -63,6 +63,16 @@ export const PAARE = [
   ['nashorn', 'kroete', 'Oma Tick, soll ich dich mitnehmen?', 'Danke, mein Junge. Aber ich möchte heil ankommen.'],
   ['maulwurf', 'schnappi', 'Deine Wurzeln kitzeln mich.', 'Dann grab doch bitte außen herum.'],
   ['kroete', 'faultier', 'Du bist aber langsam, mein Junge.', 'Das sagt eine Schildkröte?', 'Eben. Ich kenne mich aus.'],
+  ['katze', 'maus', 'Keine Angst, ich will nur spielen.', 'Das sagen sie alle.', 'Na gut. Dann nehme ich einen Muffin.'],
+  ['katze', 'spinne', 'Liesel, brauchst du das Wollknäuel noch?', 'Ja!', 'Zu spät.'],
+  ['kroete', 'katze', 'Wie viele Leben hast du noch, Kind?', 'Neun. Oder acht. Eins liegt unterm Sofa.'],
+  ['elefant', 'katze', 'Lust auf eine Dusche?', 'Wage es nicht.', 'Nur ein Tröpfchen?', 'Nein!'],
+  ['faultier', 'katze', 'Ich schlafe zwanzig Stunden am Tag.', 'Ich auch. Aber mit Stil.'],
+  ['ziege', 'lama', 'Ich kann lauter meckern als du.', 'Ich kann beleidigter gucken.', 'Unentschieden.'],
+  ['schaf', 'ziege', 'Määäh!', 'Mit etwas mehr Wut, bitte.', 'Mäh?', 'Üben wir morgen.'],
+  ['ziege', 'schnappi', 'Du riechst aber lecker.', 'Ich beiße zurück.', 'Das macht es erst spannend.'],
+  ['ziege', 'katze', 'Isst du deinen Blumentopf noch?', 'Welchen? Ups.', 'Danke, sehr lieb.'],
+  ['hamster', 'ziege', 'Wer von uns ist dicker?', 'Frag nach der nächsten Runde noch mal.'],
   ['eule', 'hirsch', 'Aurelio, du blendest.', 'Danke.', 'Das war kein Kompliment.', 'Trotzdem danke.'],
 ];
 
@@ -102,6 +112,8 @@ export const SPRUCH = {
   nashorn: ['Bremsen lerne ich nächste Woche.', 'Ich laufe mich nur warm.', 'Im Weg stehen ist keine gute Idee.'],
   kroete: ['Früher waren die Glibber höflicher.', 'Immer mit der Ruhe, Kinder.', 'Drei Sekunden zurück, und alles ist gut.'],
   schnappi: ['Ich bin eine ganz normale Blume.', 'Darf ich mal kurz schnuppern?', 'Gut kauen, dann schlucken. So gehört sich das.'],
+  katze: ['Das Glas stand schon so am Rand.', 'Streicheln? Heute nicht. Oder doch. Nein.', 'Ich schlafe nicht. Ich lauere.'],
+  ziege: ['Schmeckt nach Pappe. Lecker!', 'Wer hat hier gemeckert? Ich natürlich.', 'Ich bin nicht dick. Ich bin gut gelaunt.'],
 };
 
 /** kurze Antworten auf einen Spruch, passen zu allem */

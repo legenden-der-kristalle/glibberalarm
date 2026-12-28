@@ -2,9 +2,9 @@
 
 Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. Waldtiere verteidigen ihren Picknickkuchen gegen Glibber. Läuft im Browser auf Handy, Tablet und Computer und lässt sich als App installieren.
 
-- 34 Türme mit je zwei Ausbauwegen, 33 Fähigkeiten
+- 36 Türme mit je zwei Ausbauwegen, 35 Fähigkeiten
 - Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
-- 1.156 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 19.074 Doppelmischungen mit zwei Zutaten
+- 1.296 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 22.680 Doppelmischungen mit zwei Zutaten
 - Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
 - 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
 - Nur zu zweit gibt es die fünfte und härteste, die Kuchendämmerung (auch mit dem Computer): 120 Runden, 1 Leben, jede fünfte Runde ist finster
@@ -93,6 +93,7 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 - Gezeichnet wird mit zwei Stiften: `Maler` (`js/art/maler.js`) malt Geschosse, Effekte, Läufer und Verkleidungen im Stil der gemalten Figuren, `Pen` (`js/art/ink.js`) die Glibber, Kulissen und Menüzeichen. Beide verstehen dieselben Befehle. Licht kommt immer von oben links; `shape` malt Schatten, Lichtfleck und Pinselhaare von selbst. `gel` macht eine Form durchscheinend wie Wackelpudding, `glanz` setzt einen Glanzfleck, `fell: 0` lässt die Haare weg.
 - `HERO` in `js/art/heroes.js` sind die Türme, `GLIB` in `js/art/glibber.js` die Gegner, Haltungen stehen in `js/art/pose.js`. Wer seinen Turm verlässt (Elster, Nashorn, Gürteltier, Schafe, Meerschweinchen), steht in `js/art/laeufer.js`. Verkleidungen für Mischungen stehen in `js/art/kostueme.js` und hängen an den Punkten in `ANCHOR` (`js/art/fusion-art.js`): nach einer Änderung am Kopf dort nachziehen.
 - `tests/art.html` zeigt alle Figuren, `?m=f` die Mischungen, `?m=g` die Glibber.
+- `tests/figur.html?k=katze` malt das Blatt einer Figur aus ihrer Zeichnung in `js/art/heroes.js`: Bild und Maße für `js/art/bilder.js` liegen danach in `window.blatt`. Katze und Ziege sind so entstanden.
 
 ### Seite in Originalgröße
 
@@ -137,13 +138,13 @@ Jeder Kalendermonat ab Januar 2027 (`ANFANG`) ist ein Pass mit 30 Stufen zu je 1
 
 Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` bei der Person) und gibt dieselben Befehle wie ein Mensch. `js/sim` weiß nichts von ihm.
 
-- Seine Stärke ist fest: immer dieselben Vorteile (`VORTEILE`), dieselben Bauregeln und eine von sechs Mannschaften (`TEAMS`), die sich aus dem Zufallswert des Spiels ergibt. Schwierigkeit, Rang und Tempo ändern daran nichts.
+- Seine Stärke ist fest: immer dieselben Vorteile (`VORTEILE`), dieselben Bauregeln und eine von sieben Mannschaften (`TEAMS`), die sich aus dem Zufallswert des Spiels ergibt. Schwierigkeit, Rang und Tempo ändern daran nichts.
 - Er merkt sich nichts Wichtiges außerhalb des Spielstands. Nach dem Laden spielt er weiter, als wäre nichts gewesen.
 - Allein gewinnt er Leicht und Mittel und kommt auf Schwer bis kurz vor Schluss. Wer an Mannschaften oder Werten dreht, prüft das mit `node tests/blech.mjs lang`.
 
 ## Vitrine
 
-36 Kuchen (zwölf davon aus dem Picknick-Pass), 13 Decken, 13 Platzeffekte, 13 Titel und ein Skin für jeden der 34 Türme, reine Optik. Nichts davon steht im Spielzustand.
+36 Kuchen (zwölf davon aus dem Picknick-Pass), 13 Decken, 13 Platzeffekte, 13 Titel und ein Skin für jeden der 36 Türme, reine Optik. Nichts davon steht im Spielzustand.
 
 - Liste, Bedingungen und Preise: `js/data/vitrine.js`. Neues nur hinten anfügen, zu zweit reisen Kuchen, Decken und Titel als Nummern. Kennungen beginnen mit `k.` (Kuchen), `s.` (Skin), `d.` (Decke), `e.` (Platzeffekt) oder `t.` (Titel). Regeln (freischalten, kaufen, wählen): `js/app/vitrine.js`, Seite im Menü: `js/ui/vitrine.js`.
 - Die Modelle stehen in `js/gfx/kuchen.js`. `backe(b, kuchen, x, y, z, n)` baut den Kuchen mit n von 8 Stücken. `teig` wird angeschnitten und zeigt sein Innenleben, `zier` verschwindet mit dem Stück, auf dem es sitzt, `fest` bleibt.
@@ -190,7 +191,7 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
 | `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus, Turmschule |
 | `js/gfx`, `js/art` | 3D-Bühne, Glibber, Geschosse, Verkleidungen und Kulissen (werden beim Start im Gerät gezeichnet) |
-| `img/figuren` | Fertig gemalte Figuren: alle 34 Türme, dazu Tüftels Geschütz und Funkels Phönix. Wie sie sitzen, steht in `js/art/bilder.js`. Fehlt ein Blatt, zeigt das Spiel die gezeichnete Figur aus `js/art/heroes.js` |
+| `img/figuren` | Fertig gemalte Figuren: alle 36 Türme, dazu Tüftels Geschütz und Funkels Phönix. Wie sie sitzen, steht in `js/art/bilder.js`. Fehlt ein Blatt, zeigt das Spiel die gezeichnete Figur aus `js/art/heroes.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
 | `js/net` | Räume, Spielersuche und Gleichlauf zu zweit, Cloud-Speicher |

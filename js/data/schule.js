@@ -144,6 +144,14 @@ export const SCHULE = {
     { n: 'Guter Magen', ...tempo(5, 'Verdaut # schneller.') }, { n: 'Tiefe Wurzeln', ...weit(4) },
     { n: 'Scharfe Zähne', d: l => `Bisse machen ${8 * l} % mehr Schaden.`, f: (s, l) => { a0(s).biss *= 1 + 0.08 * l; } },
     { n: 'Extraportion', d: () => 'Verschlingt von Anfang an Krokant. Kann sie das schon, verdaut sie ein Zehntel schneller.', f: s => { const a = a0(s); if (a.lim < 120) a.lim = 120; else a.rate /= 1.1; } }],
+  katze: [
+    { n: 'Frisch gewetzt', ...tempo(5, 'Haut # schneller zu.') }, { n: 'Hoher Aussichtsplatz', ...weit(4) },
+    { n: 'Volle Pranke', d: l => `Der neunte Hieb trifft ${10 * l} % härter.`, f: (s, l) => { a0(s).voll *= 1 + 0.1 * l; } },
+    { n: 'Schnell erholt', d: () => 'Nach jeder Runde kommt 1 Leben mehr zurück. Hiebe treffen 1 Glibber mehr.', f: s => { s.leben.r += 1; a0(s).max += 1; } }],
+  ziege: [
+    { n: 'Langer Atem', ...tempo(5, 'Meckert # öfter.') }, { n: 'Freier Blick ins Tal', ...weit(4) },
+    { n: 'Gute Verdauung', d: l => `Wird ${10 * l} % schneller dick.`, f: (s, l) => { s.bauch.f *= 1 + 0.1 * l; } },
+    { n: 'Noch ein Nachtisch', d: () => 'Eine Bauchstufe mehr. Das Meckern trifft 4 Glibber mehr.', f: s => { s.bauch.n += 1; a0(s).max += 4; } }],
 };
 
 // Oberstufe je Turm: zwei Lektionen und der Großmeister
@@ -182,6 +190,8 @@ const OBER = {
   nashorn: [{ n: 'Lockruf', ...lampe(6) }, { n: 'Hartes Horn', ...kruste(8) }, { n: 'Nicht zu bremsen', d: () => 'Jeder Rempler macht ein Zehntel mehr Schaden und wirft Glibber weiter zurück.', f: s => { a0(s).dmg *= 1.1; fx(a0(s)).kb += 16; } }],
   kroete: [{ n: 'Aufgezogen', ...lampe(6) }, { n: 'Großes Zifferblatt', d: l => `Der Zeitkreis ist ${5 * l} % größer.`, f: (s, l) => { a0(s).r *= 1 + 0.05 * l; } }, { n: 'Zeitgefühl', d: () => 'Bosse springen doppelt so weit zurück.', f: s => { fx(a0(s)).zurB *= 2; } }],
   schnappi: [{ n: 'Guter Dünger', ...lampe(6) }, { n: 'Blumenerde', ...billig(3) }, { n: 'Nachschlag', d: () => 'Verdaut große Brocken um ein Drittel schneller.', f: s => { a0(s).je *= 0.67; } }],
+  katze: [{ n: 'Abendliche Unruhe', ...lampe(6) }, { n: 'Harte Schale, scharfe Kralle', ...kruste(8) }, { n: 'Zehntes Leben', d: () => 'Minka hat zehn statt neun Leben. Jeder Hieb macht 1 Schaden mehr.', f: s => { s.leben.n += 1; a0(s).dmg += 1; } }],
+  ziege: [{ n: 'Freier Gipfel', ...lampe(6) }, { n: 'Große Klappe', ...boss(6) }, { n: 'Stimmgewaltig', d: () => 'Meckern macht 1 Schaden mehr. Jede Bauchstufe bringt noch 3 % obendrauf.', f: s => { a0(s).dmg += 1; s.bauch.k += 0.03; } }],
 };
 for (const k in SCHULE) SCHULE[k].push(...OBER[k]);
 

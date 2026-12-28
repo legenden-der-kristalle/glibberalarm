@@ -1,7 +1,7 @@
 // Der Spielkern. Läuft auf beiden Geräten identisch: gleicher Startzustand + gleiche Befehle = gleiches Ergebnis.
 // Alles Veränderliche liegt in S (reines JSON), damit Speichern, Wiederverbinden und Abgleich einfach bleiben.
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
-import { TOWERS, BUYABLE, ABILITIES } from '../data/towers.js';
+import { TOWERS, BUYABLE, ABILITIES, bauchStufe } from '../data/towers.js';
 import { applyMix, essLevel, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
 import { roundDef, langDef, langGold, waves, druck, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
@@ -31,10 +31,12 @@ export function newGame({ map, diff, seed, players, fremd }) {
     v: 1, map, diff, seed, rng: seed | 0, tick: 0, time: 0, coop: coop ? 1 : 0,
     lives, maxLives: lives, round: 1, phase: 'build', speed: 1, tb: 0, tbT: 0, paused: 0, auto: 0, free: 0, wait: 0,
     pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.66) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, r0: 0, fus: 0, built: 0, mt: 0, ar: [], abil: 0, gave: 0 })),
-    nid: 1, spn: 0, grp: [], lang: 0, sb: 1, en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0, fremd: coop && fremd ? 1 : 0, rt: 0, // rt = so lange (Ticks) wartet schon jemand auf die andere Person
+    nid: 1, spn: 0, grp: [], lang: 0, sb: 1, en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0, kl: 0, fremd: coop && fremd ? 1 : 0, rt: 0, // kl = schon geopferte Katzenleben; rt = so lange (Ticks) wartet schon jemand auf die andere Person
   };
 }
 
+/** Hiebe, während Minka ihre fünf wilden Minuten hat */
+const WILD = { dmg: 28, ty: ALL, r: 40, max: 5, voll: 9, spr: 'kralle' };
 /** Angriffe, die nasse und gefrorene Glibber besonders treffen */
 const BLITZ = { blitz: 1, strom: 1 };
 /** So viele Ticks wartet eine Runde unter Fremden höchstens, wenn nur eine Person bereit ist: 25 Sekunden, vor der ersten Runde 60 */
@@ -75,7 +77,7 @@ export class Sim {
 
   load(S) {
     this.S = S;
-    if (S.tb === undefined) S.tb = S.tbT = 0;
+    if (S.tb === undefined) S.tb = S.tbT = 0; if (S.kl === undefined) S.kl = 0;
     this.map = MAPS[S.map];
     this.D = DIFFS[S.diff];
     this.paths = mapPaths(S.map);
@@ -482,6 +484,7 @@ export class Sim {
       if (s.bonus) this.emit('gold', t.x, t.y - 20, this.verdient(t, s.bonus), t.p);
     }
     if (this.D.lives > 1 && S.lives < S.maxLives) { let u = null, h = 0; for (const t of S.tw) { const z = this.st.get(t.id).heil; if (z > h) { h = z; u = t; } } if (u) this.flicken(h, u); }
+    if (S.kl > 0) S.kl = Math.max(0, S.kl - this.katzen()[1]);
     S.tr = S.tr.filter(q => q.keep);
     S.sh = [];
     S.haste = 0;
@@ -491,6 +494,11 @@ export class Sim {
     S.phase = 'build';
     if (r >= this.D.end && !S.free) { S.phase = 'won'; this.emit('won'); }
   }
+
+  /** Katzen auf dem Feld: [Leben im Ganzen, so viele kommen je Runde zurück, Katze]. Alle teilen sich dieselben neun, sonst brächte Verkaufen und Neukaufen frische */
+  katzen() { let n = 0, r = 0, u = null; if (this.D.lives > 1) for (const t of this.S.tw) { const l = this.st.get(t.id).leben; if (!l) continue; if (l.n > n) { n = l.n; u = t; } if (l.r > r) r = l.r; } return [n, r, u]; }
+  /** Eine Katze geht für n Kuchenstücke dazwischen. Rückgabe: wie viele sie rettet */
+  rettung(n, x, y) { const S = this.S, [m, , t] = this.katzen(), g = Math.min(n, m - S.kl); if (!(g > 0)) return 0; S.kl += g; this.emit('neun', x, y, g, t.id, m - S.kl); return g; }
 
   /** Die Backmaus bringt frische Kuchenstücke, aber nie mehr, als am Anfang da waren */
   flicken(n, t) { const S = this.S; n = Math.min(S.maxLives - S.lives, n); if (this.D.lives < 2 || n <= 0) return; S.lives += n; this.emit('flick', t.x, t.y, n, t.id); }
@@ -541,8 +549,8 @@ export class Sim {
       const path = this.paths[e.p];
       if (e.d >= path.len) {
         const dmg = Math.ceil(this.total(e)); // angeschlagene Bosse haben krumme Lebenspunkte, der Kuchen nur ganze Stücke
-        S.lives -= dmg; S.leaked += dmg; e.dead = 1;
-        this.emit('leak', dmg, path.xs[path.xs.length - 1], path.ys[path.ys.length - 1]);
+        const ex = path.xs[path.xs.length - 1], ey = path.ys[path.ys.length - 1], weg = dmg - this.rettung(dmg, ex, ey); e.dead = 1;
+        if (weg > 0) { S.lives -= weg; S.leaked += weg; this.emit('leak', weg, ex, ey); }
         continue;
       }
       pathAt(path, e.d, tmp); e.x = tmp.x; e.y = tmp.y;
@@ -969,6 +977,21 @@ export class Sim {
         this.emit('shoot', t.id, a.spr, idx);
         return true;
       }
+      case 'kratz': { // Hieb mit der Pfote: t.fk zählt mit, der neunte sitzt
+        if (s.ab === 'wild' && t.fin > T) return false; const e = this.find(x, y, rng, s.camo, t.tm, a); if (!e) return false; this.aim(t, x, y, e, 9999);
+        const n = (t.fk['kratz' + idx] | 0) + 1, voll = n >= 9; t.fk['kratz' + idx] = voll ? 0 : n;
+        this.kralle(t, a, e, voll, s.camo); this.emit('shoot', t.id, a.spr, idx, voll ? 1 : 0);
+        return true;
+      }
+      case 'mecker': { // Kegel wie beim Gähnen. Mit Echo kommt jedes Meckern nach zwei Fünfteln der Pause noch einmal: t.fk = Richtung, in die es ging
+        const key = 'mecker' + idx, F = a.echo && t.fk[key]; let ux, uy;
+        if (F) { ux = F[0]; uy = F[1]; t.fk[key] = 0; t.cd[idx] -= a.rate * 0.4; } else { const e = this.find(x, y, rng, s.camo, t.tm, a); if (!e) return false; this.aim(t, x, y, e, 9999); ux = t.ax; uy = t.ay; if (a.echo) { t.fk[key] = [ux, uy]; t.cd[idx] -= a.rate * 0.6; } }
+        const l = [], st = s.bauch ? bauchStufe(s.bauch, t.pops) : 0, d = a.dmg * (s.bauch ? 1 + s.bauch.k * st : 1);
+        this.around(x, y, rng, o => { if ((o.f & CAMO) && !s.camo) return false; const dx = o.x - x, dy = o.y - y; if (dx * ux + dy * uy >= a.keg * Math.sqrt(dx * dx + dy * dy)) l.push(o); return l.length >= a.max; });
+        this.emit('mecker', x, y, rng, a.keg, t.id, F ? 1 : 0, ux, uy); for (const o of l) this.hit(o, d, a.ty, a.fx, t.id, t.p, null, a.spr);
+        if (!F) this.emit('shoot', t.id, a.spr, idx);
+        return true;
+      }
       case 'uhr': {
         const e = this.find(x, y, rng, s.camo, t.tm, a); if (!e) return false; this.aim(t, x, y, e, 9999); const l = [], ex = e.x, ey = e.y;
         this.around(ex, ey, a.r, o => { if (!(o.f & CAMO) || s.camo) l.push(o); return l.length >= a.max; });
@@ -1151,9 +1174,23 @@ export class Sim {
       if (T % 6) return; const e = this.find(W / 2, H / 2, 1300, 1, T % 12 ? 0 : 3, null); if (!e) return; const b = ENEMIES[e.t].boss; this.emit('happs', e.x, e.y, t.id, e.t, 9, b ? 0 : 1);
       if (b) this.hit(e, 120, ALL, null, t.id, t.p, null, 'happs'); else this.swallow(e, t.id, t.p); this.born.length = 0; return;
     }
+    if (s.ab === 'wild') { // jeder dritte Schritt ein Hieb, abwechselnd auf den vordersten und den stärksten
+      if (r % 3) return; const n = r / 3, e = this.find(W / 2, H / 2, 1300, 1, n % 2 ? 0 : 3, null); if (e) { this.kralle(t, WILD, e, n % 9 === 0, 1); this.born.length = 0; } return;
+    }
+    if (s.ab === 'gipfel') {
+      if (r % 24 !== 1) return; this.emit('gipfel', x, y, t.id, (r - 1) / 24); const st = s.bauch ? 1 + s.bauch.k * bauchStufe(s.bauch, t.pops) : 1;
+      for (const e of S.en.slice()) this.hit(e, 90 * st, ALL, { kb: 46 }, t.id, t.p, null, 'mecker'); this.born.length = 0; return;
+    }
     const a = s.atk[0]; if (a.k !== 'jongl' || T % 3) return;
     const an = (this.S.time % 40) * TAU / 40 * 3;
     for (let i = 0; i < 4; i++) this.juggle(t, s, a, x, y, dcos(an + i * TAU / 4), dsin(an + i * TAU / 4), Math.max(a.rng || s.range, 260));
+  }
+
+  /** Katzenpranke auf e und ein paar Glibber daneben. voll = der neunte Hieb */
+  kralle(t, a, e, voll, camo) {
+    const l = [e], x = e.x, y = e.y, R = voll && a.satz ? a.satz : a.r, n = voll && a.satz ? a.smax : a.max, d = a.dmg * (voll ? a.voll : 1); this.emit('kratz', x, y, t.id, voll ? 1 : 0, R);
+    if (n > 1) this.around(x, y, R, o => { if (o !== e && (!(o.f & CAMO) || camo)) l.push(o); return l.length >= n; });
+    for (const o of l) this.hit(o, d, a.ty, a.fx || null, t.id, t.p, null, a.spr);
   }
 
   /** Ein Maul schnappt zu: Der dickste Glibber, der hineinpasst, verschwindet ganz. Sonst gibt es einen Biss. Rückgabe: wie viel zu verdauen ist, -1 = nichts da */
@@ -1522,6 +1559,8 @@ export class Sim {
         for (let i = 0; i < 10; i++) { const pi = i % this.paths.length; this.wolke(t, s, { ...a, spr: 'gewitter', r: Math.max(a.r, 62), dmg: a.dmg + 6, bl: Math.max(a.bl, 6), bd: Math.max(a.bd, 18), life: 240 }, pi, this.paths[pi].len * (0.1 + 0.86 * (i + 0.5) / 10), t.x, t.y); }
         break;
       }
+      case 'wild': t.fin = T + 243; break;
+      case 'gipfel': t.fin = T + 50; break;
       case 'farbrausch': t.bf = T + 240; t.bm = 4; break;
       case 'verkehrt': for (const e of list) { if (ENEMIES[e.t].boss) e.st = Math.max(e.st, T + 45); else { e.ch = T + 150; e.trt = 2; e.co = t.id; e.cp = p; } } break;
       case 'mond': for (const e of list) { if (ENEMIES[e.t].boss) this.hurt(e, 4000, ALL, t.id, p); else { this.emit('pop', e.x, e.y, e.t); this.swallow(e, t.id, p); } } break;

@@ -80,6 +80,8 @@ export const federhut = (g, f, d, h) => {
   g.shape([[-41, -6], [-34, -9], [-20, -3], [0, 0], [20, -3], [35, -11], [43, -9], [40, 1], [24, 8], [0, 10], [-24, 8], [-38, 2]], { fill: f, shade: d }); g.stroke([[-39, -1], [-22, 5], [0, 7], [22, 5], [40, -3]], 1.9, h);
   g.shape(ell(-13, -2.6, 5.4, 5.4), { fill: '#ffcf45', shade: '#b8780c', w: 2.2 }); g.dot(-13, -2.6, 2, '#e2354f');
 };
+/** roter Stulpenstiefel, Sohle bei y = 0 */
+const stiefel = (g, x, y, k, r, kurz) => bei(g, x, y, r, k, () => { const h = kurz ? -11 : -19; g.shape([[-7.4, h, 1], [6.4, h, 1], [6.6, -10], [13, -6.6], [14, 0.6], [-7.6, 0.6]], { fill: '#d9303e', shade: '#7d1226', s: [-2, -2], w: 2.6, glanz: 0.6 }); g.stroke([[-7.4, 0], [14, 0]], 2.6, '#5a2416'); g.shape([[-9.4, h - 5], [8.6, h - 5], [8, h + 3], [-9, h + 3]], { fill: '#ffcf45', shade: '#b8780c', s: [-1, -2], w: 2.4 }); });
 /** Nackenschild: Fächer mit Zacken */
 export const nackenschild = (g, rx, ry, f, d, h) => { const n = 9, P = []; for (let i = 0; i <= n; i++) { const a = PI * 0.98 + i / n * PI * 1.0; if (i) { const m = a - PI / n / 2; bei(g, cos(m) * rx * 0.96, sin(m) * ry * 0.96, m + PI / 2, 1, () => g.shape([[-5, 3, 1], [0, -11, 1], [5, 3, 1]], { fill: '#fff3d4', shade: '#c9a868', w: 2.6 })); } P.push([cos(a) * rx, sin(a) * ry]); } g.shape([...P, [rx * 0.5, 8], [-rx * 0.5, 8]], { fill: f, shade: d, in: q => { for (let i = 0; i < n; i++) { const m = PI * 0.98 + (i + 0.5) / n * PI; q.shape(ell(cos(m) * rx * 0.8, sin(m) * ry * 0.8, 5, 5), { fill: h, line: 0, mal: 0 }); } } }); };
 const blume = (g, x, y, r, f, d) => { blueten(g, x, y, r, 6, f, d, x, 0); g.shape(ell(x, y, r * 0.34, r * 0.34), { fill: '#ffd34d', shade: '#c98a10', w: 1.8 }); };
@@ -318,4 +320,26 @@ export const SKIN = {
     malen: [{ auf: [[['#1b411b', '#4eb348', '#5db456'], { r: 0.1, m: 1, u: 0.42, o: 0.8 }]], k: 0.4, m: (g, b) => { const W = SKIN.schnappi.zonen[0].wo, F = W[b] || W[b[1]]; if (F) { g.c.beginPath(); flaechen(g.c, F.slice(0, 1)); g.c.clip(); } for (let i = -14; i < 34; i++) { g.stroke([[i * 7 + 18, -136], [i * 7 - 72, -30]], 1.1, '#55300f'); g.stroke([[i * 7 - 72, -136], [i * 7 + 18, -30]], 1.1, '#55300f'); } } }],
     hinten: (g, b) => an(g, { nr: [9, -82, 1, 0], br: [9, -82, 1, 0], ar: [13, -82, 1.06, 0], ns: [12, -82, 1, -0.06], bs: [12, -82, 1, -0.06], as: [16, -84, 1.08, -0.06] }, b, () => { for (const [n, k, f, d, o] of [[15, 1.05, '#ff9f1c', '#a8500a', 0.1], [15, 0.97, '#ffd12e', '#c97f0a', 0.31]]) for (let i = 0; i < n; i++) { const a = o + i / n * PI * 2; bei(g, cos(a) * 42 * k, sin(a) * 33 * k, a + PI / 2, 1, () => g.shape([[-6, 8], [-8.6, -3], [-5.4, -13], [0, -19, 1], [5.4, -13], [8.6, -3], [6, 8]], { fill: f, shade: d, w: 2.6 })); } }),
   },
+  // KZ-ANFANG
+  katze: { // Stiefelkatze: silbernes Fell, rote Stiefel, Hut mit Feder
+    f: [[['#b85f1c', '#f2963c', '#f9b978'], ['#46527a', '#93a3c9', '#d5def0'], { r: 0.075, m: 1 }], [['#2b2433', '#4b4152'], ['#1c2340', '#38436c', '#6a78a8'], { r: 0.05, m: 1 }], [['#4e3733', '#6b4b42', '#8d6a5e'], ['#1c2340', '#3a466f', '#6a78a8'], { r: 0.035, m: 1 }]],
+    zonen: [{ f: [], wo: { r: [[12, -46.6, 7.4, 7.4]], ar: [[12, -46.6, 7.4, 7.4], [-13.6, -78.6, -1.8, -72, -4.6, -67, -16, -73.6]], as: [[-2, -78, 9.6, -71.6, 7, -66.6, -4.4, -73]], br: [[12, -46.6, 7.4, 7.4], [34, -50, 62, -50, 60, 6, 38, 6, 38, -24]], bs: [[66, -44, 120, -44, 120, 16, 60, 10]] } }],
+    vorn: (g, b) => {
+      if (b[1] === 's') { stiefel(g, -29, 2, 1.12, -0.06); stiefel(g, 20.6, 2, 1.12, 0); } else { stiefel(g, -6, 2, 0.86, 0, 1); if (b[0] !== 'b') stiefel(g, 22.4, 2, 0.94, 0); stiefel(g, 12, 2, 0.94, 0); }
+      an(g, { r: [9, -101, 0.76, -0.1], ar: [9, -105, 0.76, -0.1], s: [22, -99, 0.76, -0.05], as: [22, -103, 0.76, -0.05] }, b, () => { bei(g, -14, -6, -0.95, 1, () => feder(g, 0, 0, 52, 19, 0, '#fffaf0', '#c9bfd2', '#ffe27a')); federhut(g, '#d9303e', '#7d1226', '#ffcf45'); });
+    },
+  },
+  ziege: { // Almkönigin: schwarzer Hals wie eine Walliser Ziege, goldene Hörner, Blumenkranz
+    f: [[['#6b3a25', '#a9683c', '#c98d5c'], ['#1d1930', '#463d58', '#7a6f90'], { r: 0.07, m: 1 }], [['#c8861c', '#f0b030', '#ffd980'], null, { r: 0.05, m: 1, u: 0.55 }]],
+    zonen: [{ f: [[['#8b6a4a', '#cdb48c', '#e6d6b4'], ['#a8620a', '#ffc93f', '#fff0a8'], { r: 0.06, m: 1 }]], wo: { r: [[-30, -106, -30, -152, 44, -152, 41, -112, 28, -112, 10, -108]], s: [[-40, -119, -40, -152, 34, -152, 31, -112, 16, -112, 1, -110, -6, -119]] } }],
+    vorn: (g, b) => {
+      an(g, { r: [0, 0, 1, 0], s: [5.6, 1, 1, -0.1] }, b, () => {
+        const L = b[0] === 'a' ? [[-6, -113], [5, -112], [17, -112], [29, -113.6], [41, -117]] : [[4, -106], [13, -111], [23.4, -113], [34, -111.6], [43, -106]], F = [['#ff6f91', '#b3315c'], ['#fffdf4', '#c9bcd6'], ['#ffd23f', '#d18a12'], ['#8f7be8', '#4f3aa6'], ['#ff8f4a', '#b34a18']];
+        for (const [x, y, r] of [[-1, 3, 2.7], [8, 2, 2.2], [41, 3, 0.5]]) blattl(g, L[0][0] + x, L[0][1] + y + (x > 30 ? -2 : 0), 11, r); for (const [x, y] of [[9, -4], [20, -5], [30, -4.4]]) blattl(g, L[0][0] + x, L[0][1] + y - 1, 9, -1.5 + x * 0.02);
+        L.forEach(([x, y], i) => { blueten(g, x, y, i % 2 ? 6.4 : 7.6, i % 2 ? 6 : 8, F[i][0], F[i][1], i, 0); g.shape(ell(x, y, 2.5, 2.4), { fill: i === 2 ? '#a8621c' : '#ffd23f', w: 1.7 }); });
+      });
+      if (b[0] === 'n') { const s = b[1] === 's' ? 2 : 0; for (const [x, y, f, d] of [[9, -68, '#ff6f91', '#b3315c'], [35, -68, '#8f7be8', '#4f3aa6']]) if (!s || x < 20) { blueten(g, x + s, y, 5.4, 6, f, d, 0.3, 0); g.shape(ell(x + s, y, 2, 2), { fill: '#ffd23f', w: 1.5 }); } }
+    },
+  },
+  // KZ-ENDE
 };

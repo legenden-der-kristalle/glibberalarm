@@ -25,6 +25,7 @@ export const TEAMS = [
   [['biber', 0], ['eule', 0], ['stinktier', 1], ['kaenguru', 0], ['frosch', 1], ['schnappi', 1], ['schaf', 1], ['ameise', 0], ['guertel', 0], ['dachs', 0], ['nashorn', 0], ['fuchs', 1]],
   [['igel', 0], ['stinktier', 1], ['eule', 0], ['waschbaer', 0], ['kaenguru', 0], ['schnappi', 1], ['frosch', 1], ['ameise', 0], ['krake', 1], ['dachs', 0], ['nashorn', 0], ['schaf', 1]],
   [['biber', 0], ['stinktier', 1], ['eule', 0], ['kaenguru', 0], ['lama', 0], ['schaf', 1], ['ameise', 0], ['frosch', 1], ['aal', 0], ['dachs', 0], ['garde', 0], ['nashorn', 0]],
+  [['igel', 0], ['stinktier', 1], ['eule', 0], ['katze', 0], ['schaf', 1], ['frosch', 1], ['ameise', 0], ['ziege', 0], ['waschbaer', 0], ['dachs', 0], ['schnappi', 1], ['nashorn', 0]],
 ];
 const ZUTAT = ['hoernchen', 'igel', 'baer'];
 

@@ -2,7 +2,7 @@
 // Alles hier wird ausschließlich erspielt. Es gibt nichts zu kaufen.
 import { PERKS } from '../data/perks.js';
 import { SCHULE, STUFEN, KLASSEN, klasse, stimmig, punkte, meister, grossmeister, offen, packe } from '../data/schule.js';
-import { TOWERS, BUYABLE, PAARE } from '../data/towers.js';
+import { TOWERS, BUYABLE, PAARE, bauchStufe } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS, finster } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
@@ -19,7 +19,7 @@ const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', 
 const fresh = () => ({
   v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, frei: null, kauf: {}, ku: 'picknick', de: 'rot', ef: 'klecks', ti: 'rang', sk: {}, fund: {}, pass: {}, stempel: {}, // frei bis fund: Kuchen, Skins und Funde, siehe vitrine.js; pass, stempel: Beeren und geschaffte Pässe, siehe pass.js; da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, blech: 0, blechWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, zur: 0, mis: 0, misw: 0, wochen: 0, plausch: 0, beeren: 0, koerbe: 0 },
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, blech: 0, blechWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, neun: 0, bauch: 0, zur: 0, mis: 0, misw: 0, wochen: 0, plausch: 0, beeren: 0, koerbe: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, hold: 0, ord: 'preis', blasen: 1 },
 });
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
@@ -188,6 +188,8 @@ export const ACH = [
   ['wac', 'Böses Erwachen', 'Wecke 1.000 schlafende Glibber.', 1, 1e3, p => p.st.wach, 'h:faultier'],
   ['fli', 'Notbäckerei', 'Lass deine Backmäuse 150 Kuchenstücke nachbacken.', 1, 150, p => p.st.flick, 'h:maus'],
   ['hap', 'Haps und weg', 'Lass Schnappi 1.500 Glibber verschlingen.', 1, 1500, p => p.st.happs, 'h:schnappi'],
+  ['neu', 'Neun Leben', 'Lass deine Katzen 100 Kuchenstücke retten.', 1, 100, p => p.st.neun, 'h:katze'],
+  ['dic', 'Rundum satt', 'Füttere eine Bergziege, bis ihr Bauch acht Stufen dick ist.', 2, 8, p => p.st.bauch, 'h:ziege'],
   ['zei', 'Alles auf Anfang', 'Schick 2.500 Glibber in der Zeit zurück.', 1, 2500, p => p.st.zur, 'h:kroete'],
   ['tu1', 'Erster Schultag', 'Bringe einem Turm in der Turmschule etwas bei.', 1, 1, p => lektionen(p), 'i:hut'],
   ['tu2', 'Fleißige Klasse', 'Verteile 50 Lernpunkte in der Turmschule.', 3, 50, p => lektionen(p), 'i:hut'],
@@ -236,12 +238,13 @@ export class Tally {
       case 'zurueck': st.zur++; break;
       case 'happs': if (e[6] && sim.byT.get(e[3])?.p === this.me) st.happs++; break;
       case 'flick': if (sim.byT.get(e[4])?.p === this.me) st.flick += e[3]; break;
+      case 'neun': if (sim.byT.get(e[4])?.p === this.me) st.neun += e[3]; break;
       case 'leak': this.leak += e[1]; st.leaks += e[1]; break;
       case 'gift': if (e[1] === this.me) st.gift += e[2]; break;
       case 'sell': if (e[3] === this.me) st.sold++; break;
       case 'stun': st.stuns++; break;
       case 'leave': if (e[1] !== this.me) for (const t of sim.S.tw) if (this.by[t.id] === undefined) this.by[t.id] = t.pops; break; // übernommene Türme: nur zählen, was sie ab jetzt schaffen
-      case 'roundEnd': st.rounds++; if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (DIFFS[sim.S.diff].duo && finster(e[1])) st.finster++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
+      case 'roundEnd': st.rounds++; for (const t of sim.S.tw) if (t.t === 'ziege' && t.p === this.me) st.bauch = Math.max(st.bauch, bauchStufe(sim.st.get(t.id).bauch, t.pops)); if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (DIFFS[sim.S.diff].duo && finster(e[1])) st.finster++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
     }
   }
   add(k, d) { const o = store.p.st.tpops; if (d > 0) { o[k] = (o[k] || 0) + d; if (this.mis) this.mis.schaden(k, d); } }

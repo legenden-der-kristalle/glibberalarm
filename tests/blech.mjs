@@ -12,7 +12,7 @@ let n = 0, bad = 0; const ok = (v, ...a) => { n++; if (!v && ++bad < 20) console
 const spiel = (map, diff, seed) => einsetzen(newGame({ map, diff, seed, players: [{ name: 'Alma', pk: {} }, { name: '', pk: VORTEILE }] }), 1);
 
 // 1. Mannschaften und Vorteile sind gültig
-ok(TEAMS.length === 6 && new Set(TEAMS.map(t => t.map(x => x.join('')).join())).size === 6, 'sechs verschiedene Mannschaften'); for (const t of TEAMS) { ok(t.length === 12 && new Set(t.map(x => x[0])).size === 12, 'zwölf verschiedene Türme'); for (const [k, w] of t) ok(BUYABLE.includes(k) && (w === 0 || w === 1), 'Turm', k); }
+ok(TEAMS.length === 7 && new Set(TEAMS.map(t => t.map(x => x.join('')).join())).size === 7, 'sieben verschiedene Mannschaften'); for (const t of TEAMS) { ok(t.length === 12 && new Set(t.map(x => x[0])).size === 12, 'zwölf verschiedene Türme'); for (const [k, w] of t) ok(BUYABLE.includes(k) && (w === 0 || w === 1), 'Turm', k); }
 for (const k in VORTEILE) if (k !== 'u') ok(PERKS[k] && VORTEILE[k] <= PERKS[k].cost.length, 'Vorteil', k);
 ok(blechPlatz(spiel('wiese', 'leicht', 1)) === 1 && blechPlatz(newGame({ map: 'wiese', diff: 'leicht', seed: 1, players: [{ name: 'a' }, { name: 'b' }] })) === -1, 'Platz');
 

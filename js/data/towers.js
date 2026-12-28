@@ -584,6 +584,40 @@ export const TOWERS = {
       { n: 'Wilder Garten', c: 9000, d: 'Der Saft macht 20 Schaden. Fähigkeit: 6 Sekunden lang schießen überall auf dem Weg Mäuler aus dem Boden.', f: s => { const q = a0(s).saft; q.dmg = 20; q.r = 86; q.fx.dot = 8; a0(s).biss += 10; s.ab = 'garten'; } },
     ],
   },
+  katze: {
+    name: 'Katze Minka', short: 'Katze', cost: 860, rank: 33, r: 30, kind: 'Samtpfote', kat: 'schuss', col: '#f0a24e',
+    desc: 'Tut verschlafen, ist aber blitzschnell: Jeder neunte Hieb trifft neunmal so hart. Kommt ein Glibber bis zum Kuchen, opfert sie eins ihrer neun Leben statt eines Kuchenstücks. Eins davon kommt nach jeder Runde zurück.',
+    base: () => ({ range: 140, leben: { n: 9, r: 1 }, atk: [{ k: 'kratz', rate: 21, dmg: 2, ty: SP, r: 34, max: 3, voll: 9, spr: 'kralle' }] }),
+    A: [
+      { n: 'Gewetzte Krallen', c: 380, d: '3 Schaden, erwischt bis zu 5 Glibber auf einmal.', f: s => { a0(s).dmg = 3; a0(s).max = 5; } },
+      { n: 'Flinke Pfoten', c: 680, d: 'Haut anderthalbmal so schnell zu.', f: s => { a0(s).rate = 14; } },
+      { n: 'Großer Satz', c: 2700, d: '9 Schaden durch jede Kruste. Beim neunten Hieb springt sie mitten hinein und trifft alles ringsum.', f: s => { const a = a0(s); a.dmg = 9; a.ty = ALL; a.satz = 88; a.smax = 30; } },
+      { n: 'Fünf wilde Minuten', c: 9800, d: '22 Schaden. Fähigkeit: Minka flitzt 8 Sekunden lang wie von der Tarantel gestochen über die ganze Karte.', f: s => { a0(s).dmg = 22; s.ab = 'wild'; } },
+    ],
+    B: [
+      { n: 'Katzenaugen', c: 400, d: 'Sieht im Dunkeln: mehr Reichweite, erkennt getarnte Glibber.', f: s => { s.range += 30; s.camo = 1; } },
+      { n: 'Zähes Biest', c: 580, d: 'Drei Leben kommen nach jeder Runde zurück. Gekratzte Glibber erschrecken und bleiben kurz stehen.', f: s => { s.leben.r = 3; a0(s).fx = { stun: 9 }; } },
+      { n: 'Ups!', c: 2300, d: 'Schubst dazu Blumentöpfe vom Tisch: 12 Schaden, und alle ringsum sehen Sternchen.', f: s => { s.atk.push(shot({ rate: 54, dmg: 12, ty: WU, spr: 'topf', r: 12, spd: 11, splash: 62, smax: 22, fx: { stun: 26 } })); } },
+      { n: 'Alles muss runter', c: 8600, d: 'Drei Töpfe auf einmal mit je 30 Schaden, die auch Bosse benommen machen. Nach jeder Runde sind alle neun Leben wieder da.', f: s => { const q = s.atk[1]; s.leben.r = 9; q.n = 3; q.spread = 0.42; q.dmg = 30; q.splash = 74; q.smax = 34; q.fx = { stun: 34, bossStun: 6 }; } },
+    ],
+  },
+  ziege: {
+    name: 'Bergziege Zenzi', short: 'Ziege', cost: 1180, rank: 34, r: 33, kind: 'Allesfresserin', kat: 'flaeche', col: '#c9b79a',
+    desc: 'Meckert so laut, dass alles vor ihr zerspringt. Was übrig bleibt, frisst sie auf: Je mehr sie verputzt, desto dicker und lauter wird sie, und das für das ganze Spiel. Jede ihrer fünf Bauchstufen bringt 15 % mehr Schaden.',
+    base: () => ({ range: 145, bauch: { n: 5, k: 0.15, f: 1 }, atk: [{ k: 'mecker', rate: 36, dmg: 3, ty: WU, max: 14, keg: 0.74, spr: 'mecker' }] }),
+    A: [
+      { n: 'Kräftige Lunge', c: 520, d: '5 Schaden und mehr Reichweite.', f: s => { a0(s).dmg = 5; s.range += 24; } },
+      { n: 'Großes Mundwerk', c: 980, d: 'Meckert viel breiter und trifft bis zu 30 Glibber.', f: s => { a0(s).keg = 0.36; a0(s).max = 30; } },
+      { n: 'Echo vom Berg', c: 3500, d: '10 Schaden, und jedes Meckern kommt als Echo zurück und trifft noch einmal.', f: s => { a0(s).dmg = 10; a0(s).echo = 1; } },
+      { n: 'Gipfelschrei', c: 11500, d: '24 Schaden, gegen Bosse zusätzlich 30. Fähigkeit: Drei gewaltige Echos rollen über die ganze Karte.', f: s => { const a = a0(s); a.dmg = 24; a.fx = { ...(a.fx || {}), boss: 30 }; s.ab = 'gipfel'; } },
+    ],
+    B: [
+      { n: 'Guter Appetit', c: 480, d: 'Wird doppelt so schnell dick.', f: s => { s.bauch.f = 2; } },
+      { n: 'Frisst einfach alles', c: 720, d: 'Erkennt getarnte Glibber und knabbert ihnen beim Meckern Tarnung und Krusten weg.', f: s => { s.camo = 1; a0(s).fx = { ...(a0(s).fx || {}), strip: 1, knack: 1 }; } },
+      { n: 'Vier Mägen', c: 3000, d: '3 Schaden mehr. Neun statt fünf Bauchstufen, und jede bringt 25 % mehr Schaden.', f: s => { a0(s).dmg += 3; s.bauch.n = 9; s.bauch.k = 0.25; } },
+      { n: 'Kugelrund', c: 9900, d: '7 Schaden mehr durch jede Kruste, jede Bauchstufe bringt 40 %. Kleine Glibber verputzt sie manchmal im Ganzen.', f: s => { const a = a0(s); a.dmg += 7; a.ty = ALL; s.bauch.k = 0.4; a.fx = { ...(a.fx || {}), gulp: 0.3, gulpL: 47 }; } },
+    ],
+  },
   // Von anderen Türmen erzeugt, nicht kaufbar
   mini: {
     name: 'Kleines Geschütz', short: 'Geschütz', cost: 0, r: 14, hidden: 1, kind: 'Geschütz', col: '#b9c2cc', desc: 'Von Tüftel gebaut.',
@@ -650,6 +684,12 @@ export const ABILITIES = {
   stampede: { name: 'Stampede', cd: 1500, d: 'Acht Nashörner donnern quer über die Karte, je 140 Schaden.' },
   nochmal: { name: 'Zeitschleife', cd: 2700, d: 'Alle anderen Fähigkeiten auf deiner Seite sind sofort wieder bereit, nur Waldfeste nicht. Alle Glibber springen drei Sekunden zurück.' },
   garten: { name: 'Wilder Garten', cd: 1650, d: 'Dreißig Mäuler verschlingen, was ihnen vor die Zähne kommt. Bosse beißen sie mit je 120 Schaden.' },
+  wild: { name: 'Fünf wilde Minuten', cd: 1500, d: 'Minka flitzt 8 Sekunden lang über die ganze Karte: 80 Hiebe mit je 28 Schaden, jeder neunte trifft neunmal so hart.' },
+  gipfel: { name: 'Gipfelschrei', cd: 1650, d: 'Drei Echos rollen über die ganze Karte: je 90 Schaden, und alle Glibber purzeln ein Stück zurück.' },
   mond: { name: 'Mondfinsternis', cd: 2700, d: 'Löscht kleine Glibber aus, 4000 Schaden an Bossen.' },
 };
+/** So viel muss Zenzi verputzt haben, bis ihr Bauch eine Stufe dicker wird */
+export const BAUCH = [120, 500, 1500, 4000, 10000, 22000, 45000, 85000, 150000, 250000, 400000, 620000, 950000, 1400000];
+/** Bauchstufe: b = {n: höchstens, k: mehr Schaden je Stufe, f: so viel schneller wird sie dick}, pops = alles, was der Turm bisher geschafft hat */
+export const bauchStufe = (b, pops) => { let i = 0; while (i < b.n && i < BAUCH.length && pops * b.f >= BAUCH[i]) i++; return i; };
 export const TARGET_MODES = ['erster', 'letzter', 'nächster', 'stärkster'];

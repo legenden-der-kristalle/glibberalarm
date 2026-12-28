@@ -1,7 +1,7 @@
 // Ein laufendes Spiel: Bedienung, Anzeige, Ton und Fortschritt. Der Takt kommt vom Treiber (allein, Gastgeber oder Gast).
 import { h, clear, ico, hero, heroBald, glib, kuchen, geheimBild, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
 import { Sim, TPS, AIR_MODES, warteZeit } from '../sim/sim.js';
-import { TOWERS, KATEGORIEN, sortiert, ABILITIES, TARGET_MODES } from '../data/towers.js';
+import { TOWERS, KATEGORIEN, sortiert, ABILITIES, TARGET_MODES, bauchStufe } from '../data/towers.js';
 import { essenz, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { roundDef, waves, finster, DIFFS } from '../data/rounds.js';
@@ -32,9 +32,9 @@ import { KUCHEN } from '../data/vitrine.js';
 
 const { max, min, hypot, floor } = Math, STEP_MAX = 8;
 const EMO = ['e_gut', 'e_herz', 'e_hilfe', 'e_haha', 'e_wow', 'e_warte'], EMON = ['Gut!', 'Danke!', 'Hilfe!', 'Haha', 'Wow!', 'Warte!'];
-const SHOT_SND = { dorn: 'wurf', splitter: 'wurf', riese: 'wurf', bohrer: 'wurf', honig: 'honig', nuss: 'wurf', feder: 'feder', schnee: 'schnee', magie: 'magie', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', biene: 'summ', stamm: 'stamm', mammut: 'stamm', schaf: 'maeh', dornen: 'graben', feuerstein: 'graben', nagel: 'tacker', daune: 'wurf', ball: 'schluck', spuck: 'honig', licht: 'magie', jongl: 'wurf', gnuss: 'wurf', kugel: 'wurf', schaum: 'honig', sonne: 'magie', feuerstamm: 'stamm', schwarzschaf: 'maeh', mammutschaf: 'maeh', mine: 'graben', bumerang: 'bumerang', eisenbumerang: 'bumerang', netz: 'masche', giftnetz: 'masche', nadel: 'wurf', rollkugel: 'sprungfeder', eisenkugel: 'sprungfeder', riesenkugel: 'stamm', wolke: 'quak', gewitter: 'quak', eiswolke: 'quak', farbe: 'klecks', elster: 'schack', strahl: 'spritz', seife: 'spritz', gaehn: 'gaehn', zett: 'schnarch', saegezett: 'schnarch', strom: 'knister', spucke: 'spuck', kaktus: 'spuck', muffin: 'ofen', chilimuffin: 'ofen', torte: 'ofen', nashorn: 'galopp', jungnashorn: 'galopp', uhr: 'ticken' };
-const ABIL_SND = { raubzug: 'schack', vollepulle: 'platsch', schlaflied: 'schlaflied', starkstrom: 'donner', schildwall: 'trommel', drama: 'platsch', stampede: 'herde', nochmal: 'zurueck', garten: 'graben' };
-const BOOM_SND = { honig: 'honig', schnee: 'schnee', frost: 'schnee', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', stinki: 'dunst', magie: 'magie', licht: 'magie', spuck: 'platsch', ball: 'platsch', schaum: 'platsch', ei: 'plopp', farbe: 'klecks', stampf: 'faust', spucke: 'klecks', kaktus: 'klecks', saft: 'platsch', beben: 'faust' };
+const SHOT_SND = { dorn: 'wurf', splitter: 'wurf', riese: 'wurf', bohrer: 'wurf', honig: 'honig', nuss: 'wurf', feder: 'feder', schnee: 'schnee', magie: 'magie', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', biene: 'summ', stamm: 'stamm', mammut: 'stamm', schaf: 'maeh', dornen: 'graben', feuerstein: 'graben', nagel: 'tacker', daune: 'wurf', ball: 'schluck', spuck: 'honig', licht: 'magie', jongl: 'wurf', gnuss: 'wurf', kugel: 'wurf', schaum: 'honig', sonne: 'magie', feuerstamm: 'stamm', schwarzschaf: 'maeh', mammutschaf: 'maeh', mine: 'graben', bumerang: 'bumerang', eisenbumerang: 'bumerang', netz: 'masche', giftnetz: 'masche', nadel: 'wurf', rollkugel: 'sprungfeder', eisenkugel: 'sprungfeder', riesenkugel: 'stamm', wolke: 'quak', gewitter: 'quak', eiswolke: 'quak', farbe: 'klecks', elster: 'schack', strahl: 'spritz', seife: 'spritz', gaehn: 'gaehn', zett: 'schnarch', saegezett: 'schnarch', strom: 'knister', spucke: 'spuck', kaktus: 'spuck', muffin: 'ofen', chilimuffin: 'ofen', torte: 'ofen', nashorn: 'galopp', jungnashorn: 'galopp', uhr: 'ticken', kralle: 'kratz', topf: 'wurf', mecker: 'mecker' };
+const ABIL_SND = { wild: 'miau', gipfel: 'jodel', raubzug: 'schack', vollepulle: 'platsch', schlaflied: 'schlaflied', starkstrom: 'donner', schildwall: 'trommel', drama: 'platsch', stampede: 'herde', nochmal: 'zurueck', garten: 'graben' };
+const BOOM_SND = { honig: 'honig', schnee: 'schnee', frost: 'schnee', feuerball: 'feuer', flamme: 'feuer', gas: 'dunst', stinki: 'dunst', magie: 'magie', licht: 'magie', spuck: 'platsch', ball: 'platsch', schaum: 'platsch', ei: 'plopp', farbe: 'klecks', stampf: 'faust', spucke: 'klecks', kaktus: 'klecks', saft: 'platsch', beben: 'faust', topf: 'klirr' };
 const uhr = s => `${floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /** weiche Trennstellen, damit lange Namen auf schmalen Knöpfen umbrechen */
 const trenn = n => n.replace(/^(Riesen|Mond|Trommel|Dornen|Stachel|Nuss|Über|Stink|Schaf|Honig|Damm|Beute|Kegel|Farb|Brenn|Netz|Raub|Schlaf|Stark|Schild|Zeit)(?=[a-zäöü])/, '$1\u00AD');
@@ -132,6 +132,10 @@ export class Session {
       case 'ramm': audio.play('faust', 0.6, pan(e[1])); break;
       case 'happs': audio.play('schnapp', e[6] ? 0.9 : 0.6, pan(e[1])); break;
       case 'flick': audio.play('fertig', 0.35, pan(e[1])); break;
+      case 'kratz': if (e[4]) audio.play('faust', 0.6, pan(e[1])); break;
+      case 'neun': audio.play('miau', 0.8, pan(e[1])); break;
+      case 'mecker': if (e[6]) audio.play('mecker', 0.35, pan(e[1])); break;
+      case 'gipfel': audio.play('mecker', 1.2); break;
       case 'daheim': audio.play('setzen', 0.35); break;
       case 'place': audio.play('setzen'); if (e[2] === me) { this.pend = null; if (this.tut === 1) this.tutor(2); this.busy = this.t + 1; if (e[3] && this.last !== e[1]) { this.last = e[1]; } } break;
       case 'up': audio.play('ausbau', e[2] === me ? 1 : 0.5); if (this.tut === 3 && e[2] === me) this.tutor(4); break;
@@ -373,7 +377,7 @@ export class Session {
     if (this.fus) p.append(this.fuseBody(t));
     else if (!own) p.append(h('.inh', h('p.klein', T.desc), this.kraft(t), this.schule(t)));
     else {
-      const tm = s.air === 1 ? AIR_MODES : s.air ? null : TARGET_MODES, hasT = tm && s.atk.some(a => ['shot', 'hit', 'suck', 'jongl', 'bume', 'flip', 'brenn', 'dieb', 'gaehn', 'back', 'uhr'].includes(a.k)) || s.air === 1; const pf = (d, w) => { const b = btn('blau', d > 0 ? '›' : '‹', () => this.target(d), { 'aria-label': w }); return b; };
+      const tm = s.air === 1 ? AIR_MODES : s.air ? null : TARGET_MODES, hasT = tm && s.atk.some(a => ['shot', 'hit', 'suck', 'jongl', 'bume', 'flip', 'brenn', 'dieb', 'gaehn', 'back', 'uhr', 'kratz', 'mecker'].includes(a.k)) || s.air === 1; const pf = (d, w) => { const b = btn('blau', d > 0 ? '›' : '‹', () => this.target(d), { 'aria-label': w }); return b; };
       const inh = h('.inh.wege'); if (hasT) inh.append(h('.ziel', pf(-1, 'voriges Ziel'), h('span', s.air === 1 ? tm[t.tm] : 'Ziel: ' + tm[t.tm]), pf(1, 'nächstes Ziel')));
       st.forEach((u, k) => { const U = u.l[u.i], pips = h('.stf', [0, 1, 2, 3].map(i => h('i' + (i < u.i ? '.an' : '')))); inh.append(h('button.ausb' + (k ? '.b' : '') + (u.can && u.arm ? '.arm' : ''), { disabled: !u.can, onclick: () => this.upgrade(k) }, h('.pf', ico(k ? 'berry' : 'leaf'), pips), h('b', u.can ? U.n : u.i >= 4 ? 'Voll ausgebaut' : 'Weg versperrt'), u.can ? h('.geld', ico('coin'), num(u.c)) : h('span'), h('p', u.can ? this.geldText(U.d) : u.i >= 4 ? u.l[3].n + ' ist erreicht.' : 'Nur ein Weg geht über Stufe 2 hinaus.'))); });
       if (s && s.nach) inh.append(this.kraft(t)[0]); if (t.es) inh.append(...this.zutat(t), h('p.klein.leise.zut', t.es2 ? 'Zwei Zutaten: Mehr passt nicht hinein.' : 'Eine zweite Zutat passt noch hinein.'));
@@ -383,7 +387,7 @@ export class Session {
     if (this.pan) this.pan.replaceWith(p); else this.root.append(p); this.pan = p; for (const [c, k] of [['tl', 'links'], ['tr', 'rechts'], ['to', 'oben'], ['tu', 'unten']]) this.root.classList.toggle(c, side === k); if (side !== this.seite) { this.seite = side; this.weiten(); } // Hinweise weichen der Tafel aus
     if (oldTop) { const i = p.querySelector('.inh'); if (i) i.scrollTop = oldTop; }
   }
-  popTxt(t) { const S = this.S, r = dmgOf(t, 0), a = ['Schaden: ' + short(t.pops), `Runde ${max(1, dmgRound(S))}: ${short(r)} (${share(r, S.pl.reduce((n, p) => n + dmgOf(p, 0), 0))})`]; a.forEach((v, i) => { const e = this.popEl[i]; if (e.__v !== v) { e.__v = v; e.textContent = v; } }); }
+  popTxt(t) { const S = this.S, r = dmgOf(t, 0), s = this.sim.st.get(t.id), [kn, , ku] = s && s.leben ? this.sim.katzen() : [0], a = ['Schaden: ' + short(t.pops) + (s && s.bauch ? ` · Bauch ${bauchStufe(s.bauch, t.pops)}/${s.bauch.n}` : '') + (ku ? ` · Leben ${max(0, kn - S.kl)}/${kn}` : ''), `Runde ${max(1, dmgRound(S))}: ${short(r)} (${share(r, S.pl.reduce((n, p) => n + dmgOf(p, 0), 0))})`]; a.forEach((v, i) => { const e = this.popEl[i]; if (e.__v !== v) { e.__v = v; e.textContent = v; } }); }
   upgrade(k) { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me || !this.sim.canUp(t, k)) return; if (this.mine.gold < this.sim.upCost(t, k)) return this.deny('Dafür reicht das Gold noch nicht.'); this.cmd({ k: 'up', id: t.id, path: k }); this.busy = this.t + 1; }
   target(d) { const t = this.sim.byT.get(this.sel); if (t && t.p === this.me) { this.cmd({ k: 'tgt', id: t.id, m: (t.tm + d + 4) % 4 }); this.hud = 0.04; } }
   sell() { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me) return; if (this.sellT > this.t) { this.cmd({ k: 'sell', id: t.id }); this.select(0); } else { this.sellT = this.t + 2.2; this.panel(); } }
