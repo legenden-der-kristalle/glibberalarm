@@ -1,27 +1,40 @@
-// Die Vitrine: Kuchen für die Picknickdecke und Skins für die Türme. Alles wird erspielt oder mit Goldeicheln gekauft und ist reine Optik.
-import { h, ico, btn, num, ask, dialog, hero, heroBald, kuchen } from './dom.js';
-import { store, MEDAL, hasTower, stand } from '../app/store.js';
+// Die Vitrine: Kuchen, Decken, Platzeffekte und Titel, dazu Skins für die Türme. Alles wird erspielt oder mit Goldeicheln gekauft und ist reine Optik.
+import { h, ico, btn, num, ask, dialog, hero, heroBald, kuchen, schild } from './dom.js';
+import { store, MEDAL, hasTower, stand, rankOf, titel } from '../app/store.js';
 import { audio } from '../app/audio.js';
-import { KUCHEN, KUCHENL, SKINS, SKINKLASSE, SKINPREIS } from '../data/vitrine.js';
+import { KUCHEN, SKINS, SKINKLASSE, SKINPREIS, PASSPREIS, ding } from '../data/vitrine.js';
+import { LOHN, ANFANG } from '../data/pass.js';
 import { TOWERS } from '../data/towers.js';
 import { DIFFS } from '../data/rounds.js';
-import { ALLE, TUERME, istSkin, ziel, hat, preis, kaufe, waehle, neues, liste } from '../app/vitrine.js';
+import { ALLE, TUERME, SORTEN, istSkin, istStart, kennungen, eintrag, ziel, hat, preis, kaufe, waehle, neues, liste } from '../app/vitrine.js';
+import { monat, MONATSNAMEN } from '../app/kalender.js';
 import { show, head, acorns } from './screens.js';
+import { passSeite } from './pass.js';
 
-const IDK = KUCHENL.map(k => 'k.' + k), IDS = TUERME.map(k => 's.' + k), kurz = id => id.slice(2);
+const IDK = kennungen('k'), IDS = TUERME.map(k => 's.' + k), kurz = id => id.slice(2);
 const eicheln = n => `${num(n)} ${n === 1 ? 'Goldeichel' : 'Goldeicheln'}`;
-const von = id => (istSkin(id) ? SKINS : KUCHEN)[kurz(id)], nenn = id => von(id).n;
+const von = id => (istSkin(id) ? SKINS[kurz(id)] : eintrag(id)), nenn = id => von(id).n;
+/** Wörter je Sorte: Einzahl, Mehrzahl, wenn es gewählt ist, wenn man es wählen kann, was die Tafel oben sagt */
+const WORT = {
+  k: ['Kuchen', 'Kuchen', 'Auf der Decke', 'Aufstellen', 'Auf deiner Picknickdecke', 'Zu zweit steht der Kuchen der Person auf der Decke, die den Raum eröffnet hat.'], d: ['Decke', 'Decken', 'Liegt aus', 'Ausbreiten', 'Unter deinem Kuchen', 'Zu zweit liegt die Decke der Person aus, die den Raum eröffnet hat.'],
+  e: ['Platzeffekt', 'Platzeffekte', 'Ausgewählt', 'Auswählen', 'Wenn ein Glibber platzt', 'Den Platzeffekt siehst nur du auf deinem Gerät.'], t: ['Titel', 'Titel', 'Trägst du', 'Tragen', 'Dein Titel', 'Du siehst ihn im Menü, andere sehen ihn im Raum und in der Spielersuche.'],
+};
+const ARTEN = { k: 'kuchen', d: 'decke', e: 'effekt', t: 'titel' }, stufe = a => LOHN.findIndex(l => l && l[0] === ARTEN[a]), M = id => MONATSNAMEN[eintrag(id).mo - 1], gewaehlt = id => !istSkin(id) && store.p[SORTEN[id[0]][1]] === kurz(id);
+/** gibt es das gerade im Picknick-Pass? */
+const imPass = id => !istSkin(id) && !!eintrag(id).mo && monat() >= ANFANG && ding(monat(), ARTEN[id[0]]) === id;
 /** Bild eines Fachs. Skins werden erst gemalt, wenn sie zu sehen sind */
-const bild = (id, c = '') => (istSkin(id) ? heroBald(kurz(id), 0, 0, null, c.slice(1), 1) : kuchen(kurz(id), c));
+const bild = (id, c = '') => (istSkin(id) ? heroBald(kurz(id), 0, 0, null, c.slice(1), 1) : id[0] === 'k' ? kuchen(kurz(id), c) : schild(id, c.slice(1)));
 export const fachBild = bild, fachName = nenn;
 /** Bedingung in einem Satz */
 function wofuer(id) {
   if (istSkin(id)) return hasTower(kurz(id)) ? `Klasse ${SKINKLASSE} in der Turmschule oder ${eicheln(SKINPREIS)}.` : `${TOWERS[kurz(id)].name} kommt ab Rang ${TOWERS[kurz(id)].rank} dazu. Danach gibt es den Skin mit Klasse ${SKINKLASSE} in der Turmschule oder für ${eicheln(SKINPREIS)}.`;
-  const K = KUCHEN[kurz(id)]; if (K.preis) return `Kostet ${eicheln(K.preis)}.`; if (K.med) return K.med[1] > 1 ? `Hol dir ${DIFFS[K.med[0]].medal} auf ${K.med[1]} Karten.` : `Hol dir zum ersten Mal ${DIFFS[K.med[0]].medal}.`; const z = ziel(store.p, id); return z[2] || 'Von Anfang an dabei.';
+  const K = eintrag(id), a = id[0], w = `auf Stufe ${stufe(a)} im Picknick-Pass`; if (istStart(id)) return 'Von Anfang an dabei.';
+  if (K.mo) return imPass(id) ? `Gerade ${w}.${preis(store.p, id) ? ` Oder für ${eicheln(PASSPREIS[a])}.` : ` Ab ${MONATSNAMEN[K.mo % 12]} auch für ${eicheln(PASSPREIS[a])}.`}` : preis(store.p, id) ? `Kostet ${eicheln(PASSPREIS[a])}. Im ${M(id)} gibt es das auch wieder ${w}.` : `Kommt im ${M(id)} ${w}. Danach gibt es das auch für ${eicheln(PASSPREIS[a])}.`;
+  if (K.preis) return `Kostet ${eicheln(K.preis)}.`; if (K.med) return K.med[1] > 1 ? `Hol dir ${DIFFS[K.med[0]].medal} auf ${K.med[1]} Karten.` : `Hol dir zum ersten Mal ${DIFFS[K.med[0]].medal}.`; const z = ziel(store.p, id); return z[2] || 'Von Anfang an dabei.';
 }
 
 /** freigeschaltet oder gekauft, aber noch nicht angesehen */
-const frisch = id => !store.p.seen['v.' + id] && hat(store.p, id) && id !== 'k.picknick';
+const frisch = id => !store.p.seen['v.' + id] && !istStart(id) && hat(store.p, id);
 export const vitrineNeu = () => ALLE.some(frisch);
 const gesehen = l => { let m = 0; for (const id of l) if (frisch(id)) { store.p.seen['v.' + id] = 1; m = 1; } if (m) store.save(); };
 /** Was gibt es Neues? Liefert [Bild, Überschrift, Text, erstes Mal] für eine einzige Meldung oder null. merk(Kennungen) erfährt, was es ist */
@@ -33,23 +46,28 @@ export function vitrineMeldung(merk) {
 }
 
 /** auswählen und überall sofort zeigen */
-function nimm(app, id, an = 1) { const p = store.p; if (!waehle(p, id, an)) return false; audio.play(an ? 'setzen' : 'klick', 0.8); app.view.kuchen = p.ku; app.kleider(); store.save(); return true; }
+function nimm(app, id, an = 1) { const p = store.p; if (!waehle(p, id, an)) return false; audio.play(an ? 'setzen' : 'klick', 0.8); app.kleider(); store.save(); return true; }
 function kauf(app, id) { const p = store.p; if (!kaufe(p, id)) return false; p.seen['v.' + id] = 1; audio.play('ausbau'); nimm(app, id); app.awards(); return true; }
 const balken = z => h('.fort', h('.balken', h('i', { style: `width:${Math.min(1, z[0] / z[1]) * 100}%` })), h('b', `${num(Math.min(z[0], z[1]))}/${z[1]}`));
 
-const GRUPPEN = [['star', 'Ränge', 'Steigt dein Rang, kommen neue Kuchen dazu.', K => !K.med && !K.erf && !K.preis], ['bronze', 'Medaillen', 'Für Medaillen auf verschiedenen Karten.', K => K.med], ['cup', 'Erfolge', 'Für besondere Taten.', K => K.erf], ['acorn', 'Goldeicheln', 'Zum Eintauschen. Wer kauft, hat keinen Vorteil im Spiel, nur einen schöneren Kuchen.', K => K.preis]];
+const GRUPPEN = [['korb', 'Picknick-Pass', `Jeden Monat einer, auf Stufe ${stufe('k')}. Verpasst? Danach gibt es ihn hier für ${eicheln(PASSPREIS.k)}.`, K => K.mo], ['star', 'Ränge', 'Steigt dein Rang, kommen neue Kuchen dazu.', K => !K.med && !K.erf && !K.preis && !K.mo], ['bronze', 'Medaillen', 'Für Medaillen auf verschiedenen Karten.', K => K.med], ['cup', 'Erfolge', 'Für besondere Taten.', K => K.erf], ['acorn', 'Goldeicheln', 'Zum Eintauschen. Wer kauft, hat keinen Vorteil im Spiel, nur einen schöneren Kuchen.', K => K.preis]];
 export function vitrine(app, tab = 0) {
   const p = store.p, neu = () => { const y = roll.scrollTop; vitrine(app, tab).querySelector('.roll').scrollTop = y; };
   const fach = id => {
-    const sk = istSkin(id), k = kurz(id), da = hat(p, id), an = sk ? !!(da && p.sk[k]) : p.ku === k, c = preis(p, id), z = da ? null : ziel(p, id), n = frisch(id), med = !sk && KUCHEN[k].med, ruht = sk && !hasTower(k);
-    const tu = () => { if (da && (sk || !an)) { if (nimm(app, id, sk && an ? 0 : 1)) { neu(); const b = document.querySelector(sk ? `.fach[data-k="${k}"] .fig` : '.kschau .ku'); if (b) b.classList.add('hopp'); } } else { audio.play('klick'); zeig(app, id, neu); } };
-    return h('button.card.fach' + (an ? '.an' : da ? '' : c ? '.kauf' : '.zu'), { 'data-k': k, 'aria-label': `${nenn(id)}${sk ? ' für ' + TOWERS[k].name : ''}. ${an ? (sk ? 'Angezogen, antippen zum Ausziehen.' : 'Steht auf der Decke.') : da ? 'Gehört dir.' : wofuer(id)}`, onclick: tu },
-      h('.brett', bild(id, da || c ? '' : '.schatten')), n ? ico('star', 'merk') : null, h('h3', nenn(id)), sk ? h('.klein.wer', TOWERS[k].short) : null,
-      an ? h('.stat', ico('ok'), sk ? 'Angezogen' : 'Auf der Decke') : da ? h('.stat', sk ? 'Anziehen' : 'Aufstellen') : sk ? (ruht ? h('.klein', `Ab Rang\u00a0${TOWERS[k].rank}`) : [h('.stat' + (p.acorns < c ? '.leise' : ''), ico('acorn'), num(c)), h('.klein', `oder Klasse ${SKINKLASSE}`), balken(z)])
-        : c ? h('.stat' + (p.acorns < c ? '.leise' : ''), ico('acorn'), num(c)) : [h('.klein', med ? ico(MEDAL[med[0]]) : null, med ? (med[1] > 1 ? `${DIFFS[med[0]].medal} auf ${med[1]} Karten` : `Erstes Mal ${DIFFS[med[0]].medal}`) : KUCHEN[k].rang ? `Rang ${z[1]}` : KUCHEN[k].erf[3]), z[1] > 1 ? balken(z) : null]);
+    const sk = istSkin(id), k = kurz(id), K = von(id), W = WORT[id[0]], da = hat(p, id), an = sk ? !!(da && p.sk[k]) : gewaehlt(id), c = preis(p, id), z = da ? null : ziel(p, id), n = frisch(id), med = !sk && K.med, ruht = sk && !hasTower(k), pass = !da && imPass(id);
+    const tu = () => { if (da && (sk || !an)) { if (nimm(app, id, sk && an ? 0 : 1)) { neu(); const b = document.querySelector(sk ? `.fach[data-k="${k}"] .fig` : '.kschau .ku, .kschau .fig'); if (b) b.classList.add('hopp'); } } else { audio.play('klick'); zeig(app, id, neu); } };
+    const gold = () => h('.stat' + (p.acorns < c ? '.leise' : ''), ico('acorn'), num(c)), weg = () => (sk ? (ruht ? h('.klein', `Ab Rang\u00a0${TOWERS[k].rank}`) : [gold(), h('.klein', `oder Klasse ${SKINKLASSE}`), balken(z)]) : pass ? [c ? gold() : null, h('.klein.impass', ico('korb'), 'Jetzt im Pass')] : c ? gold() : K.mo ? h('.klein', `Im ${M(id)} im\u00a0Pass`)
+      : [h('.klein', med ? ico(MEDAL[med[0]]) : null, med ? (med[1] > 1 ? `${DIFFS[med[0]].medal} auf ${med[1]} Karten` : `Erstes Mal ${DIFFS[med[0]].medal}`) : K.rang ? `Rang ${z[1]}` : K.erf[3]), z[1] > 1 ? balken(z) : null]);
+    return h('button.card.fach' + (an ? '.an' : da ? '' : c || pass ? '.kauf' : '.zu'), { 'data-k': k, 'aria-label': `${nenn(id)}${sk ? ' für ' + TOWERS[k].name : ''}. ${an ? (sk ? 'Angezogen, antippen zum Ausziehen.' : W[2] + '.') : da ? 'Gehört dir.' : wofuer(id)}`, onclick: tu },
+      h('.brett', bild(id, da || c || K.mo ? '' : '.schatten')), n ? ico('star', 'merk') : null, h('h3', nenn(id)), sk ? h('.klein.wer', TOWERS[k].short) : null, an ? h('.stat', ico('ok'), sk ? 'Angezogen' : W[2]) : da ? h('.stat', sk ? 'Anziehen' : W[3]) : weg());
   };
   const zahl = l => l.filter(id => hat(p, id)).length, gruppe = (i, t, d, l) => (l.length ? [h('.katt', ico(i), h('.grow', h('h3', t), h('.klein', d))), h('.faecher', l.map(fach))] : null);
-  const kuchenSeite = () => [h('.card.kschau', h('.decke', kuchen(p.ku)), h('.grow', h('.klein.leise', 'Auf deiner Picknickdecke'), h('h2', KUCHEN[p.ku].n), h('p', KUCHEN[p.ku].d), h('.klein.leise', `${zahl(IDK)} von ${IDK.length} Kuchen gehören dir. Zu zweit steht der Kuchen der Person auf der Decke, die den Raum eröffnet hat.`))), GRUPPEN.map(([i, t, d, f]) => gruppe(i, t, d, IDK.filter(id => f(KUCHEN[kurz(id)]))))];
+  /** oben: was gerade gewählt ist. Kuchen und Decke sieht man zusammen */
+  const schau = (a, l) => { const id = a + '.' + p[SORTEN[a][1]], V = eintrag(id), W = WORT[a]; return h('.card.kschau', a === 'k' || a === 'd' ? h('.decke', schild('d.' + p.de), kuchen(p.ku)) : h('.schildb', bild(id)), h('.grow', h('.klein.leise', W[4]), h('h2', id === 't.rang' ? titel('rang', rankOf(p.xp)) : V.n), h('p', V.d), h('.klein.leise', `${zahl(l)} von ${l.length} ${a === 'e' ? 'Platzeffekten' : W[1]} gehören dir. ${W[5]}`))); };
+  /** Decken, Platzeffekte und Titel: erst das Eigene, dann der laufende Monat, Verpasstes und was noch kommt (vom nächsten Monat an) */
+  const monatsSeite = (a, l) => { const m = +monat().slice(5), folgt = id => (eintrag(id).mo - m + 12) % 12, r = l.filter(id => !hat(p, id)).sort((x, y) => folgt(x) - folgt(y)), W = WORT[a];
+    return [schau(a, l), gruppe('ok', `Deine ${W[1]}`, 'Antippen zum Auswählen.', l.filter(id => hat(p, id))), gruppe('korb', 'Diesen Monat', `Auf Stufe ${stufe(a)} im Picknick-Pass.`, r.filter(imPass)), gruppe('acorn', 'Zum Nachholen', `Verpasst? Hier gibt es sie für je ${eicheln(PASSPREIS[a])}.`, r.filter(id => !imPass(id) && preis(p, id))), gruppe('clock', 'Kommt noch', `Jeden Monat etwas Neues, auf Stufe ${stufe(a)} im Picknick-Pass.`, r.filter(id => !imPass(id) && !preis(p, id)))]; };
+  const kuchenSeite = () => [schau('k', IDK), GRUPPEN.map(([i, t, d, f]) => gruppe(i, t, d, IDK.filter(id => f(KUCHEN[kurz(id)]))))];
   const skinSeite = () => {
     const mein = IDS.filter(id => hat(p, id)), frei = IDS.filter(id => !hat(p, id) && hasTower(kurz(id))), rest = IDS.filter(id => !hat(p, id) && !hasTower(kurz(id))), rang = (a, b) => TOWERS[kurz(a)].rank - TOWERS[kurz(b)].rank, an = mein.filter(id => p.sk[kurz(id)]).length;
     mein.sort(rang); frei.sort((a, b) => ziel(p, b)[0] - ziel(p, a)[0] || rang(a, b)); rest.sort(rang); const alle = v => { for (const id of mein) waehle(p, id, v); audio.play(v ? 'setzen' : 'klick', 0.8); app.kleider(); store.save(); neu(); };
@@ -57,14 +75,14 @@ export function vitrine(app, tab = 0) {
     return [h('.card.kschau.sschau', h('.grow', h('h2', `${mein.length} von ${IDS.length} Skins`), h('p', `Jeder Turm hat einen. Du bekommst ihn mit Klasse ${SKINKLASSE} in der Turmschule oder für ${eicheln(SKINPREIS)}.`), h('.klein.leise', 'Skins sehen nur anders aus, am Spiel ändern sie nichts. Zu zweit sieht jede Person auch die Skins der anderen.')), knopf),
       gruppe('ok', 'Deine Skins', 'Antippen zum An- und Ausziehen.', mein), gruppe('acorn', 'Zum Holen', 'Wer viel übt, bekommt sie von selbst.', frei), gruppe('lock', 'Noch im Schrank', 'Erst muss der Turm bei dir mitspielen.', rest)];
   };
-  const L = [['Kuchen', IDK], ['Skins', IDS]], tabs = L.map(([t, l], i) => { const b = btn('grau', [t, i !== tab && l.some(frisch) ? ico('star') : null], () => { audio.play('klick'); vitrine(app, i); }); b.classList.toggle('an', i === tab); return b; });
-  const roll = h('.roll', tab ? skinSeite() : kuchenSeite()), el = show(h('.scr.seite.vitrine', head('Vitrine', () => app.home(), acorns()), h('.tabs', tabs), roll)); gesehen(L[tab][1]); return el;
+  const L = [['Kuchen', IDK, kuchenSeite], ['Skins', IDS, skinSeite], ...[['Decken', 'd'], ['Effekte', 'e'], ['Titel', 't']].map(([t, a]) => [t, kennungen(a), () => monatsSeite(a, kennungen(a))])], tabs = L.map(([t, l], i) => { const b = btn('grau', [t, i !== tab && l.some(frisch) ? ico('star') : null], () => { audio.play('klick'); vitrine(app, i); }); b.classList.toggle('an', i === tab); return b; });
+  const roll = h('.roll', L[tab][2]()), el = show(h('.scr.seite.vitrine', head('Vitrine', () => app.home(), acorns()), h('.tabs.viele', tabs), roll)); gesehen(L[tab][1]); return el;
 }
 /** Einzelnes Fach groß: Beschreibung, Weg dorthin oder Kauf */
 function zeig(app, id, neu) {
-  const p = store.p, da = hat(p, id), c = preis(p, id), z = da ? null : ziel(p, id), fehlt = c - p.acorns, sk = istSkin(id), V = von(id);
-  const d = dialog(V.n, [h('.kgross', bild(id, da || c ? '' : '.schatten')), sk ? h('p.mitte.klein.leise', TOWERS[kurz(id)].name) : null, h('p.mitte', da || c ? V.d : wofuer(id)), sk && c ? h('p.mitte.klein', wofuer(id)) : null, z && z[1] > 1 && !(sk && !c) ? h('.fort', sk ? h('b', 'Klasse') : null, h('.balken', h('i', { style: `width:${Math.min(1, z[0] / z[1]) * 100}%` })), h('b', `${num(Math.min(z[0], z[1]))} von ${num(z[1])}`)) : null, c && fehlt > 0 ? h('p.mitte.klein', `Dir ${fehlt === 1 ? 'fehlt' : 'fehlen'} noch ${eicheln(fehlt)}. Es gibt sie für Medaillen, Ränge, Erfolge und Missionen.`) : null],
-    [btn('grau', 'Zurück', () => d.close()), c ? btn('gelb', ['Kaufen', ico('acorn'), num(c)], () => { d.close(); if (kauf(app, id)) neu(); }, { disabled: fehlt > 0 }) : null].filter(Boolean), { cls: 'kdlg' });
+  const p = store.p, da = hat(p, id), c = preis(p, id), z = da ? null : ziel(p, id), fehlt = c - p.acorns, sk = istSkin(id), V = von(id), pass = !da && imPass(id);
+  const d = dialog(V.n, [h('.kgross', bild(id, da || c || V.mo ? '' : '.schatten')), sk ? h('p.mitte.klein.leise', TOWERS[kurz(id)].name) : null, h('p.mitte', da || c || V.mo ? V.d : wofuer(id)), !da && (sk && c || V.mo) ? h('p.mitte.klein', wofuer(id)) : null, z && z[1] > 1 && !(sk && !c) ? h('.fort', sk ? h('b', 'Klasse') : null, h('.balken', h('i', { style: `width:${Math.min(1, z[0] / z[1]) * 100}%` })), h('b', `${num(Math.min(z[0], z[1]))} von ${num(z[1])}`)) : null, c && fehlt > 0 ? h('p.mitte.klein', `Dir ${fehlt === 1 ? 'fehlt' : 'fehlen'} noch ${eicheln(fehlt)}. Es gibt sie für Medaillen, Ränge, Erfolge und Missionen.`) : null],
+    [btn('grau', 'Zurück', () => d.close()), pass ? btn('gruen', [ico('korb'), 'Zum Pass'], () => { d.close(); passSeite(app); }) : null, c ? btn('gelb', ['Kaufen', ico('acorn'), num(c)], () => { d.close(); if (kauf(app, id)) neu(); }, { disabled: fehlt > 0 }) : null].filter(Boolean), { cls: 'kdlg' });
 }
 /** Zeile für die Lerntafel eines Turms: Skin an- und ausziehen oder holen. neu() zeichnet die Tafel neu */
 export function skinZeile(app, k, neu) {

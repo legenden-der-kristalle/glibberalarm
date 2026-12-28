@@ -3,7 +3,8 @@ import { h, clear, ico, hero, btn, dialog, topDialog, closeDialogs } from './dom
 import { show } from './screens.js';
 import { Suche } from '../net/suche.js';
 import { roomPage } from '../net/lobby.js';
-import { store, HART, hartZahl, rankTitle, hasTower } from '../app/store.js';
+import { store, HART, hartZahl, titel, hasTower } from '../app/store.js';
+import { lies } from '../app/vitrine.js';
 import { DIFFS } from '../data/rounds.js';
 import { MAPS } from '../data/maps.js';
 import { BUYABLE } from '../data/towers.js';
@@ -32,7 +33,7 @@ export function suchSeite(app) {
   const el = seite = show(h('.scr.seite.suchseite', h('.kopf', btn('grau', ico('back'), aus, { 'aria-label': 'Suche beenden' }), h('h1.grow', 'Spielersuche')), h('.roll', h('.pap.suchkarte', h('.suchl',
     h('.suchpaar', h('.sucher', hero('igel', 2, 2, null, 'fz'), h('b', name || 'Du')), ico('suche', 'lupe'), h('.sucher', wer, h('b', '???'))),
     h('p.suchuhr', 'Suche läuft ', uhr)), h('.suchr', text, h('p.wahlk', 'Am liebsten spiele ich:'), wunschWahl(app), h('.row.wrap.mitte', btn('grau', [ico('x'), 'Suche beenden'], aus), btn('gruen', [ico('play'), 'Solange allein spielen'], allein)),
-    h('p.klein.leise', 'Die andere Person sieht deinen Namen und deinen Rang, sonst nichts. Schreiben kann man sich nicht, nur Zeichen geben.'))))));
+    h('p.klein.leise', 'Die andere Person sieht deinen Namen, deinen Rang und deinen Titel, sonst nichts. Schreiben kann man sich nicht, nur Zeichen geben.'))))));
   const mal = () => {
     if (!el.isConnected) { clearInterval(tick); if (seite === el) { seite = null; wach(0); } return; } const t = Math.floor((Date.now() - s.seit) / 1000); uhr.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     text.textContent = !s.netz ? 'Der Online-Dienst antwortet gerade nicht. Wir versuchen es weiter.' : t < 40 ? 'Sobald noch jemand sucht, geht es los.' : 'Gerade sucht sonst niemand. Lass die Suche ruhig laufen und spiel solange allein, wir sagen Bescheid.';
@@ -49,7 +50,7 @@ function ruf(app) {
 /** Im Menü oder mitten im Einzelspiel: fragen, ob es losgehen soll */
 function fragen(app, s, r) {
   const p = r.p[1 - r.me], ses = app.ses, halt = ses && !ses.over && !ses.S.paused; if (halt) ses.cmd({ k: 'pause', v: 1 }); let ja = 0;
-  const zeit = h('b'), was = h('span'), d = frage = dialog('Jemand ist da!', [h('.row.mitte', hero(r.me ? 'igel' : 'eule', 2, 2, null, 'fz'), h('div', h('h3', p.n), h('.klein', `Rang ${p.r} · ${rankTitle(p.r)}`), h('.klein', was))), h('p.klein.mitte', ses && !ses.over ? 'Dein Spiel wird gesichert, du kannst es danach fortsetzen. ' : null, 'Noch ', zeit)],
+  const zeit = h('b'), was = h('span'), d = frage = dialog('Jemand ist da!', [h('.row.mitte', hero(r.me ? 'igel' : 'eule', 2, 2, null, 'fz'), h('div', h('h3', p.n), h('.klein', `Rang ${p.r} · ${titel(lies(p.m).ti, p.r)}`), h('.klein', was))), h('p.klein.mitte', ses && !ses.over ? 'Dein Spiel wird gesichert, du kannst es danach fortsetzen. ' : null, 'Noch ', zeit)],
     [btn('grau', 'Lieber nicht', () => { s.aus(); d.close(); app.toast(ico('suche'), 'Die Suche ist beendet.'); }), btn('gruen', [ico('duo'), 'Mitspielen'], () => { ja = 1; app.net = r; if (app.ses) app.quitGame(); else app.home(); roomPage(app, r); })],
     { fest: 1, zu: () => { frage = null; r.zeige = r.uhr = null; if (!ja && halt && app.ses === ses && !ses.dead && !ses.pm && ses.S.paused) ses.cmd({ k: 'pause', v: 0 }); } });
   const mal = () => { const D = DIFFS[r.mode.d]; zeit.textContent = `${Math.max(0, Math.ceil((r.frist - Date.now()) / 1000))} Sekunden`; was.textContent = D ? `${MAPS[r.set.m].name}, ${D.name}` : ''; }; r.uhr = r.zeige = mal; mal();

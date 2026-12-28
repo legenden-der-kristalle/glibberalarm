@@ -31,7 +31,7 @@ const app = window.glibberalarm = {
   // ---------- Grafik ----------
   makeView() {
     const old = this.cv, cv = h('canvas#cv'); if (old) old.replaceWith(cv); else document.body.prepend(cv); this.cv = cv; const s = store.p.set, low = s.q === 'spar' || (navigator.deviceMemory && navigator.deviceMemory < 4);
-    this.view = new View(cv, { hi: low ? 0 : 1, particles: s.q === 'spar' ? 0 : 1, sway: s.sway, shake: s.shake }); this.view.kuchen = store.p.ku; this.kleider();
+    this.view = new View(cv, { hi: low ? 0 : 1, particles: s.q === 'spar' ? 0 : 1, sway: s.sway, shake: s.shake }); this.kleider();
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = 1; }); cv.addEventListener('webglcontextrestored', () => this.rebuild()); this.resize();
   },
   /** nach verlorenem Grafikkontext alles neu aufbauen, das Spiel läuft danach weiter */
@@ -43,9 +43,10 @@ const app = window.glibberalarm = {
   },
   apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
   // ---------- Wege durch das Spiel ----------
-  home() { this.leaveSes(); closeDialogs(); this.view.kuchen = store.p.ku; this.kleider(); this.startDemo(); this.nachholen(); const neu = this.passlohn(1); this.neuesFach(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); if (!this.fassung.melden() && !feiern(this, neu)) erinnern(this); },
+  home() { this.leaveSes(); closeDialogs(); this.kleider(); this.startDemo(); this.nachholen(); const neu = this.passlohn(1); this.neuesFach(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); if (!this.fassung.melden() && !feiern(this, neu)) erinnern(this); },
   /** eigene Skins für die Vorführung hinter dem Menü; im Spiel setzt sie die Sitzung */
-  kleider() { if (this.ses) return; this.view.skins = [store.p.sk]; this.view.tvn = -1; vormalen(Object.keys(store.p.sk)); },
+  /** gewähltes Aussehen auf das Spielfeld bringen. Im Spiel macht das die Session (js/app/session.js) */
+  kleider() { if (this.ses || !this.view) return; const V = this.view, p = store.p; V.kuchen = p.ku; V.decke = p.de; V.effekt = p.ef; V.skins = [p.sk]; V.tvn = -1; vormalen(Object.keys(store.p.sk)); },
   maps() { return scr.maps(this); },
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
@@ -86,7 +87,7 @@ if (daheim) stelle(q.get('monat')); // zum Testen: ?monat=2027-03 oder ?monat=20
 app.cloud = new Cloud({
   auto: () => online() && !LOCAL && (!daheim || !!EMU), hat: () => store.hat(), aus: () => !!store.fremd,
   net: speicher, ls: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }, rewards: Object.fromEntries(ACH.map(a => [a[0], a[3]])),
-  read: () => store.parts(), write(o, k) { store.take(o, k); if (!app.ses && app.view) app.view.kuchen = store.p.ku; if (app.redraw) app.redraw(k); if (!app.ses && document.querySelector('.scr.titel')) { app.passlohn(); scr.title(app); } }, on() { if (app.redraw) app.redraw(); },
+  read: () => store.parts(), write(o, k) { store.take(o, k); app.kleider(); if (app.redraw) app.redraw(k); if (!app.ses && document.querySelector('.scr.titel')) { app.passlohn(); scr.title(app); } }, on() { if (app.redraw) app.redraw(); },
   play: () => !!(app.ses && !app.ses.link && !app.ses.over),
   /** dasselbe Spiel ist auf einem anderen Gerät schon weiter */
   async other(o) {

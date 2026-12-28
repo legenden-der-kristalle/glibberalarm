@@ -12,6 +12,7 @@ import { hashStr } from '../sim/math.js';
 import { STILL, MERK } from './merkbild.js';
 import { Build, PROPS, toonMaterial, hullMaterial, mat, TIME } from './props.js';
 import { backe } from './kuchen.js';
+import { malDecke } from '../art/monate.js';
 import { START } from '../data/vitrine.js';
 
 const MARGIN = 40, DEEP = 11, CLEAR = 54;
@@ -51,11 +52,6 @@ class Field {
 }
 
 function pagesTex() { const c = canvas(512, 32), x = c.getContext('2d'); x.fillStyle = '#f3e6c8'; x.fillRect(0, 0, 512, 32); for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#cbb48c' : '#dcc9a2'; x.fillRect(0, 2 + i * 3.4, 512, 1.1); } return c; }
-function blanketTex() {
-  const c = canvas(256, 256), x = c.getContext('2d'); x.fillStyle = '#fff3e0'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 8; i += 2) { x.fillStyle = 'rgba(214,58,74,.62)'; x.fillRect(i * 32, 0, 32, 256); x.fillRect(0, i * 32, 256, 32); }
-  x.strokeStyle = INK; x.lineWidth = 7; x.strokeRect(3, 3, 250, 250); addGrain(x, 256, 256, 0.7); return c;
-}
-
 // Kommt die Landschaft aus dem Speicher (an), zeichnet das Wasser nur dort, wo ringsum Wasser ist: Die Uferlinie bleibt so geglättet, wie sie gemerkt wurde
 const WATER_FS = `uniform sampler2D tiefe; uniform vec2 v; uniform vec2 g; uniform float an; float ab(ivec2 q, float x, float y){ return abs(texelFetch(tiefe, clamp(q + ivec2(int(x), int(y)), ivec2(0), ivec2(g)), 0).r - (gl_FragCoord.z + dFdx(gl_FragCoord.z) * x + dFdy(gl_FragCoord.z) * y)); }
 uniform vec3 a; uniform vec3 b; uniform float uT; uniform float hot; varying vec2 p; varying float vD;
@@ -142,7 +138,9 @@ export function buildWorld(key, o = {}) {
 
   // Picknickdecke und Kuchen
   const P0 = paths(key)[0], ex = P0.xs[P0.xs.length - 1] - CX, ez = P0.ys[P0.ys.length - 1] - CY;
-  const bg = new T.PlaneGeometry(92, 92, 10, 10); bg.rotateX(-Math.PI / 2); { const p = bg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 1.2 + 1.3 * Math.sin(p.getX(i) * 0.14) * Math.cos(p.getZ(i) * 0.12)); bg.computeVertexNormals(); } const bl = mesh(bg, new T.MeshLambertMaterial({ map: own(tex(blanketTex())) })); bl.position.set(ex, -DEEP + 0.6, ez); bl.rotation.y = 0.5; fix(bl, 0.5);
+  const bg = new T.PlaneGeometry(92, 92, 10, 10); bg.rotateX(-Math.PI / 2); { const p = bg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 1.2 + 1.3 * Math.sin(p.getX(i) * 0.14) * Math.cos(p.getZ(i) * 0.12)); bg.computeVertexNormals(); } const bl = mesh(bg, new T.MeshLambertMaterial()); bl.position.set(ex, -DEEP + 0.6, ez); bl.rotation.y = 0.5; fix(bl, 0.5); const blM = bl.material; let deN = '';
+  /** k = welche Decke aus der Vitrine */
+  const setDecke = (k = 'rot') => { if (k === deN) return false; deN = k; if (blM.map) blM.map.dispose(); blM.map = tex(malDecke(k)); blM.needsUpdate = true; return true; }; setDecke(o.decke);
   const ck = new T.Group(); G.add(ck); let ckN = '', ckG = null;
   /** f = Anteil, der vom Kuchen noch da ist, k = welcher Kuchen aus der Vitrine */
   const setCake = (f, k = START) => { const n = f >= 1 ? 8 : f <= 0 ? 0 : Math.max(1, Math.min(7, Math.ceil(f * 8))); if (n + k === ckN) return false; ckN = n + k; while (ck.children.length) ck.remove(ck.children[0]); if (ckG) ckG.dispose(); const b = new Build(2); backe(b, k, ex, -DEEP + 2, ez, n); ckG = b.geometry(); const a = still(new T.Mesh(ckG, tm)); a.castShadow = true; a.receiveShadow = true; ck.add(a); ck.add(still(new T.Mesh(b.outline(ckG), hm))); return true; };
@@ -156,5 +154,5 @@ export function buildWorld(key, o = {}) {
   }
 
   const height = (x, y) => { const d = F.at(F.path, x, y); if (F.at(F.water, x, y) < 0) return -DEEP * 0.5; return d >= 1 ? 0 : d <= -4 ? -DEEP : -DEEP * (1 - (d + 4) / 5); };
-  return { group: G, key, turn: TURN, th, wet, height, setCake, bild, merk(an) { for (const f of fest) f.q.material = an ? f.m1 : f.m0; }, /** Wasser über der gemerkten Wasserfläche einen Hauch nach vorn */ flut(an) { if (wasser) wasser.polygonOffset = !!an; }, end: [ex, ez], field: F, tick(t) { for (const [n, a, v] of spin) n.rotation[a] = t * v; }, dispose() { for (const d of disp) d.dispose(); if (ckG) ckG.dispose(); } };
+  return { group: G, key, turn: TURN, th, wet, height, setCake, setDecke, bild, merk(an) { for (const f of fest) f.q.material = an ? f.m1 : f.m0; }, /** Wasser über der gemerkten Wasserfläche einen Hauch nach vorn */ flut(an) { if (wasser) wasser.polygonOffset = !!an; }, end: [ex, ez], field: F, tick(t) { for (const [n, a, v] of spin) n.rotation[a] = t * v; }, dispose() { for (const d of disp) d.dispose(); blM.map.dispose(); if (ckG) ckG.dispose(); } };
 }

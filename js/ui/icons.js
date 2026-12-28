@@ -3,7 +3,8 @@ import { canvas, addGrain, ell, INK, PAPER, rand } from '../art/ink.js';
 import { cutout, piece } from '../gfx/atlas.js';
 import { star } from '../art/heroes.js';
 import { GLIB } from '../art/glibber.js';
-import { BIT, SHOT } from '../art/fx-art.js';
+import { BIT, SHOT, drop } from '../art/fx-art.js';
+import { malDecke, malEffekt, malTitel } from '../art/monate.js';
 import { GEHEIM } from '../art/geheim.js';
 import { figur } from '../art/fusion-art.js';
 import { ENEMIES } from '../data/enemies.js';
@@ -58,11 +59,8 @@ export const ICO = {
   // Picknick-Pass: Beeren und Picknickkorb
   beere: g => { g.shape([[-3, -13], [-16, -21], [-22, -12], [-9, -6]], { fill: GR, shade: GRD, s: [-2, -3], w: 2.4 }); for (const [x, y, r] of [[9, -6, 11.5], [-9, 5, 12.5], [9, 11, 11.5]]) { g.shape(ell(x, y, r, r, 0, 14), { fill: '#7a5fd0', shade: '#4a3594', s: [-3, -4], hi: '#b9a2f5', h: [4, 4], w: 2.6 }); g.shape(ell(x + 1, y - 1, 3.4, 3.2), { fill: '#3c2a7d', line: 0 }); } },
   korb: g => { g.stroke([[-17, -2], [-14, -17], [0, -23], [14, -17], [17, -2]], 7.6, INK, 1, 1); g.stroke([[-17, -2], [-14, -17], [0, -23], [14, -17], [17, -2]], 3.2, '#c98a4a', 1, 1); g.shape([[-20, -1, 1], [20, -1, 1], [16, 21, 1], [-16, 21, 1]], { fill: '#d9a05a', shade: '#a06a3e', s: [-4, -4], w: 2.8 }); for (const x of [-9, 1, 11]) g.stroke([[x, 5], [x - 1, 19]], 2, BRD, 0.4, 0.4); g.stroke([[-17, 12], [16, 12]], 2, BRD, 0.4, 0.4); g.shape([[-23, -6, 1], [23, -6, 1], [23, 2, 1], [13, 8, 1], [4, 2, 1], [-5, 8, 1], [-14, 2, 1], [-23, 5, 1]], { fill: RD, shade: RDD, s: [-2, -3], w: 2.6 }); for (const x of [-15, -1, 13]) g.shape(box(x - 2.5, -4, 5, 5), { fill: CR, line: 0 }); },
-  // Belohnungen im Pass: Übungsheft, Titelschleife, Picknickdecke, Platzeffekt
+  // Belohnung im Pass: Übungsheft
   heft: g => { g.shape([[-15, -21, 1], [16, -21, 1], [16, 21, 1], [-15, 21, 1]], { fill: '#58b6a8', shade: '#2f7d74', s: [-4, -4], w: 2.8 }); g.shape(box(-7, -14, 19, 12), { fill: CR, shade: CRD, s: [-2, -2], w: 2 }); g.stroke([[-3, -10], [8, -10]], 2, INK, 0.4, 0.4); g.stroke([[-3, -6], [5, -6]], 2, INK, 0.4, 0.4); for (const y of [-14, -5, 4, 13]) { g.stroke([[-20, y], [-11, y]], 4.4, INK, 1, 1); g.stroke([[-19, y], [-12, y]], 1.8, GY, 1, 1); } star(g, 3, 10, 7, G); },
-  schleife: g => { g.shape([[-13, 4, 1], [-17, 24, 1], [-9, 19, 1], [-4, 25, 1], [0, 8, 1]], { fill: LI, shade: LID, s: [-2, -2], w: 2.6 }); g.shape([[13, 4, 1], [17, 24, 1], [9, 19, 1], [4, 25, 1], [0, 8, 1]], { fill: LI, shade: LID, s: [-2, -2], w: 2.6 }); g.shape(Array.from({ length: 20 }, (_, i) => { const a = i / 20 * P2, r = i % 2 ? 15.5 : 19.5; return [cos(a) * r, sin(a) * r - 5, 0]; }), { fill: LI, shade: LID, s: [-4, -5], w: 2.8 }); g.shape(ell(0, -5, 11, 11, 0, 16), { fill: CR, shade: CRD, s: [-2, -3], w: 2.2 }); star(g, 0, -5, 7, G); },
-  decke: g => { g.shape([[-23, -8, 1], [6, -20, 1], [24, 4, 1], [-6, 19, 1]], { fill: CR, shade: CRD, s: [-2, -4], w: 2.8 }); for (const [a, b, c, d] of [[-16, -11, 1, 15], [-6, -15, 11, 10], [-17, 0, 12, -12], [-12, 9, 18, -4]]) g.stroke([[a, b], [c, d]], 4.4, RD, 0.9, 0.9); g.shape([[-23, -8, 1], [-9, -13.5, 1], [-14, 3, 1]], { fill: '#ff9aa2', shade: RD, s: [-1, -2], w: 2.4 }); },
-  puff: g => { for (let i = 0; i < 8; i++) { const a = i / 8 * P2 + 0.2, c = [RD, G, GR, BL][i % 4]; if (i % 2) star(g, cos(a) * 17, sin(a) * 17, 6, c); else g.shape(ell(cos(a) * 17, sin(a) * 17, 4.6, 4.6), { fill: c, w: 2.2 }); } g.shape(Array.from({ length: 14 }, (_, i) => { const a = i / 14 * P2, r = i % 2 ? 6 : 11; return [cos(a) * r, sin(a) * r, 1]; }), { fill: CR, shade: G, s: [-2, -3], w: 2.4 }); },
   camo: g => { g.shape([[-20, 8, 1], [-21, -4], [-10, -17], [10, -17], [21, -4], [20, 8, 1], [10, 12], [0, 6], [-10, 12]], { fill: '#6d8f4a', shade: '#46632f', s: [-4, -5], w: 2.8 }); for (const x of [-9, 9]) { g.shape(ell(x, -1, 6, 5), { fill: CR, w: 2 }); g.dot(x, -1, 2.4); } },
   regen: g => g.shape([[-6, -18, 1], [6, -18, 1], [6, -6, 1], [18, -6, 1], [18, 6, 1], [6, 6, 1], [6, 18, 1], [-6, 18, 1], [-6, 6, 1], [-18, 6, 1], [-18, -6, 1], [-6, -6, 1]], { fill: '#ff8fc0', shade: '#c94f8a', s: [-3, -4], w: 2.8 }),
   crust: g => { g.shape([[-18, 12, 1], [-19, -8, 1], [-6, -19, 1], [12, -17, 1], [20, -3, 1], [15, 15, 1], [-2, 20, 1]], { fill: '#e8a44a', shade: '#a9641e', s: [-5, -5], hi: '#ffd694', h: [5, 5], w: 2.8 }); g.stroke([[-8, -8], [0, 0], [-3, 10]], 2.2, '#8a4a14', 0.3, 0.3); },
@@ -112,6 +110,13 @@ export const glibURL = (i, s = 1.3) => { const E = ENEMIES[i]; return url('g' + 
 /** ein Geheimnis fürs Album, a = 1: die Antwort aufs Antippen */
 export const geheimURL = (k, a = 0) => url('G' + k + a, () => fit(g => GEHEIM[k](g, a), [88, 82, 44, 71], 1.9, 3, 0, { saum: 0.9 }));
 export const geheimDa = (k, a = 0) => cache.has('G' + k + a);
+/** Schildchen für Decken, Platzeffekte und Titel (js/art/monate.js) */
+const deckeURL = k => url('D' + k, () => malDecke(k));
+const effektURL = k => url('E' + k, () => fit(g => malEffekt(g, k, q => drop(q, '#7ed04f', '#4c9238')), [130, 130, 65, 65], 1.7, 4, 0));
+const titelURL = k => url('T' + k, () => fit(g => malTitel(g, k), [100, 110, 50, 56], 2, 4, 0));
+const SCHILD = { d: deckeURL, e: effektURL, t: titelURL };
+/** id = Kennung aus der Vitrine: d.<Decke>, e.<Platzeffekt> oder t.<Titel> */
+export const schildURL = id => SCHILD[id[0]](id.slice(2)), schildDa = id => cache.has(id[0].toUpperCase() + id.slice(2));
 export const bitURL = k => url('b' + k, () => fit(g => (BIT[k] ? BIT[k](g) : SHOT[k].d(g, 0)), [80, 80, 40, 40], 2, 3, 0));
 /** Titelschriftzug: handgesetzte Buchstaben, aus denen Glibber tropft */
 export function logo() {

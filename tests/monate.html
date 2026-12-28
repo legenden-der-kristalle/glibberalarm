@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>Decken, Platzeffekte und Titel</title><style>body{margin:8px;background:#f3e2bd;font:11px sans-serif}div{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}figure{margin:0;width:128px;text-align:center}img{width:128px}</style><body><script type="module">
+// Zum Ansehen: alle Bilder aus js/art/monate.js nebeneinander
+import { schildURL } from '../js/ui/icons.js'; import { DECKEN, EFFEKTE, TITEL } from '../js/data/vitrine.js';
+for (const [t, u] of [[DECKEN, 'd.'], [EFFEKTE, 'e.'], [TITEL, 't.']]) { const d = document.body.appendChild(document.createElement('div')); for (const k in t) { const f = d.appendChild(document.createElement('figure')); f.appendChild(new Image()).src = schildURL(u + k); f.append(t[k].n); } } window.fertig = 1;
+</script>

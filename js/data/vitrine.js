@@ -1,7 +1,7 @@
 // Kuchen-Vitrine: was es zu sammeln gibt und wofür. Alles reine Optik, nichts davon kennt die Simulation.
 // Reihenfolge nie ändern, Neues nur hinten anfügen: Zu zweit gehen Kuchen und Skins als Nummern zur anderen Person (siehe packe in js/app/vitrine.js).
 
-/** rang = ab diesem Rang; med = [Schwierigkeit, auf so vielen Karten]; erf = Erfolg mit Zähler in js/app/vitrine.js, dazu Ziel, Text und Kurzform; preis = Goldeicheln */
+/** rang = ab diesem Rang; med = [Schwierigkeit, auf so vielen Karten]; erf = Erfolg mit Zähler in js/app/vitrine.js, dazu Ziel, Text und Kurzform; preis = Goldeicheln; mo = Monat (1 bis 12), in dem es ihn im Picknick-Pass gibt, danach für PASSPREIS */
 export const KUCHEN = {
   picknick: { n: 'Picknicktorte', d: 'Rosa Guss, Kirsche obendrauf. Damit fing alles an.' },
   gugel: { n: 'Gugelhupf', d: 'Mit Puderzucker beschneit und einem Loch, durch das man schummeln kann.', rang: 3 },
@@ -27,6 +27,19 @@ export const KUCHEN = {
   lebkuch: { n: 'Lebkuchenhaus', d: 'Mit Zuckerguss auf dem Dach.', preis: 12 },
   vulkan: { n: 'Schokovulkan', d: 'Warme Schokolade läuft an den Seiten herunter.', preis: 15 },
   sahne: { n: 'Sahnewolke', d: 'So leicht, dass sie beinahe davonschwebt.', preis: 15 },
+  // Kuchen des Monats aus dem Picknick-Pass
+  schneekugel: { n: 'Schneekugeltorte', d: 'Einmal schütteln, und im Marzipanwald schneit es.', mo: 1 },
+  krapfen: { n: 'Krapfenberg', d: 'In einem davon steckt Senf. Viel Glück.', mo: 2 },
+  blumentopf: { n: 'Blumentopf\u00adkuchen', d: 'Die Erde ist aus Schokolade. Bitte nicht gießen.', mo: 3 },
+  eiernest: { n: 'Eiernest', d: 'Eines der Eier ist schon geschlüpft.', mo: 4 },
+  rhabarber: { n: 'Rhabarber\u00adkuchen', d: 'Sauer macht lustig, Baiser macht glücklich.', mo: 5 },
+  melone: { n: 'Melonentorte', d: 'Die Kerne sind aus Schokolade. Spucken ist trotzdem erlaubt.', mo: 6 },
+  sandburg: { n: 'Sandburgkuchen', d: 'Hält jeder Welle stand, aber keiner Gabel.', mo: 7 },
+  lagerfeuer: { n: 'Lagerfeuertorte', d: 'Die Marshmallows sind gleich so weit.', mo: 8 },
+  apfel: { n: 'Apfelkuchen', d: 'Nach Oma Ticks Rezept, mit einer Prise zu viel Zimt.', mo: 9 },
+  kuerbis: { n: 'Kürbistorte', d: 'Grinst auch dann noch, wenn die Gabel kommt.', mo: 10 },
+  laterne: { n: 'Laternentorte', d: 'Ich geh mit meiner Torte, und meine Torte mit mir.', mo: 11 },
+  tanne: { n: 'Tannenbaumtorte', d: 'Nadelt nicht, krümelt nur.', mo: 12 },
 };
 export const KUCHENL = Object.keys(KUCHEN), START = 'picknick';
 /** Skins: einer je Turm, Klasse 10 in der Turmschule oder Goldeicheln. Gemalt werden sie in js/art/skins.js */
@@ -67,6 +80,54 @@ export const SKINS = {
   schnappi: { n: 'Sonnenblume', d: 'Dreht sich zur Sonne und schnappt trotzdem zu.' },
 };
 export const SKINKLASSE = 10, SKINPREIS = 10;
+/** Picknickdecken, Platzeffekte und Titel: die erste Sorte gehört allen, die übrigen gibt es im Picknick-Pass (mo = Monat). Decken und Titel gehen zu zweit als Nummern zur anderen Person, also auch hier: nur hinten anfügen */
+export const DECKEN = {
+  rot: { n: 'Rot-weiß kariert', d: 'Der Klassiker. Passt zu jedem Kuchen.' },
+  flocken: { n: 'Schneeflocken', d: 'Kühlt den Kuchen von unten.', mo: 1 },
+  schlangen: { n: 'Luftschlangen', d: 'Räumt nach der Feier niemand weg.', mo: 2 },
+  krokus: { n: 'Krokuswiese', d: 'Hier hat der Frühling schon angefangen.', mo: 3 },
+  ostern: { n: 'Ostereier', d: 'Endlich ein Versteck, das jeder findet.', mo: 4 },
+  klee: { n: 'Kleeblätter', d: 'Irgendwo ist ein vierblättriges dabei.', mo: 5 },
+  melone: { n: 'Melonen\u00adscheiben', d: 'Sieht saftig aus, ist aber nur Stoff.', mo: 6 },
+  strand: { n: 'Strandtuch', d: 'Der Sand ist schon drin.', mo: 7 },
+  sterne: { n: 'Sternenhimmel', d: 'Zum Draufliegen und Hochschauen zugleich.', mo: 8 },
+  karo: { n: 'Karo mit Äpfeln', d: 'Fällt nicht weit vom Stamm.', mo: 9 },
+  spinnweb: { n: 'Spinnweben', d: 'Gehäkelt von jemandem mit acht Händen.', mo: 10 },
+  laternen: { n: 'Laternen', d: 'Leuchtet dem Kuchen heim.', mo: 11 },
+  tannen: { n: 'Tannen und Sterne', d: 'Ein ganzer Winterwald zum Zusammenfalten.', mo: 12 },
+};
+export const EFFEKTE = {
+  klecks: { n: 'Glibberspritzer', d: 'So platzt ein Glibber von Natur aus.' },
+  flocken: { n: 'Flocken', d: 'Bei jedem Platzen schneit es ein bisschen.', mo: 1 },
+  konfetti: { n: 'Konfetti', d: 'Jeder Treffer eine kleine Feier.', mo: 2 },
+  blueten: { n: 'Blütenblätter', d: 'Aus Glibber wird Frühling.', mo: 3 },
+  federn: { n: 'Federn', d: 'Wie eine Kissenschlacht, nur klebriger.', mo: 4 },
+  kaefer: { n: 'Marienkäfer', d: 'Kleine Glücksbringer krabbeln davon.', mo: 5 },
+  tropfen: { n: 'Wassertropfen', d: 'Erfrischt die ganze Wiese.', mo: 6 },
+  blasen: { n: 'Seifenblasen', d: 'Steigen auf und lassen nur Glanz zurück.', mo: 7 },
+  leuchten: { n: 'Glühwürmchen', d: 'Für einen Augenblick wird es hell.', mo: 8 },
+  laub: { n: 'Buntes Laub', d: 'Raschelt, wenn man genau hinhört.', mo: 9 },
+  geister: { n: 'Kleine Geister', d: 'Buh! Und schon sind sie weg.', mo: 10 },
+  funken: { n: 'Funken', d: 'Knistert und verglimmt.', mo: 11 },
+  sterne: { n: 'Sterne', d: 'Bei jedem darf man sich etwas wünschen.', mo: 12 },
+};
+export const TITEL = {
+  rang: { n: 'Titel nach Rang', d: 'Wächst mit deinem Rang mit.' },
+  frostnase: { n: 'Frostnase', d: 'Für alle, die auch bei Schnee picknicken.', mo: 1 },
+  pappnase: { n: 'Pappnase', d: 'Mit Stolz getragen und mit Gummiband.', mo: 2 },
+  gruenepfote: { n: 'Grüne Pfote', d: 'Bei dir wächst einfach alles.', mo: 3 },
+  goldei: { n: 'Goldenes Ei', d: 'Das hat niemand sonst gefunden.', mo: 4 },
+  gluecksp: { n: 'Glückspfote', d: 'Wo du hintrittst, wächst Klee.', mo: 5 },
+  sonnenpfote: { n: 'Sonnenpfote', d: 'Immer auf der hellen Seite der Decke.', mo: 6 },
+  wasserratte: { n: 'Wasserratte', d: 'Als Erste drin, als Letzte draußen.', mo: 7 },
+  nachteule: { n: 'Nachteule', d: 'Nur noch eine Runde. Wirklich.', mo: 8 },
+  baeckchen: { n: 'Apfelbäckchen', d: 'Frische Luft und ganz viel Apfelkuchen.', mo: 9 },
+  gespenst: { n: 'Schreckgespenst', d: 'Buh. Hat es geklappt?', mo: 10 },
+  licht: { n: 'Laternenlicht', d: 'Du leuchtest den anderen voran.', mo: 11 },
+  zimtstern: { n: 'Zimtstern', d: 'Süß, würzig und immer zu früh aufgegessen.', mo: 12 },
+};
+/** Was man im Pass verpasst hat, kostet ab dem Folgemonat so viele Goldeicheln. Nach dem ersten Buchstaben der Kennung */
+export const PASSPREIS = { k: 20, d: 10, e: 10, t: 5 };
 /**
  * Was der Picknick-Pass in welchem Monat bringt, Januar zuerst: Kuchen, Decke, Platzeffekt und Titel als Kennungen (ohne k., d., e. und t. davor).
  * Jedes Jahr kommen dieselben zwölf wieder.

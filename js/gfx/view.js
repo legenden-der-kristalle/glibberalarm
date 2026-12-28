@@ -16,6 +16,7 @@ import { weg } from '../art/bilder.js';
 import { SKIN } from '../art/skins.js';
 import { kleide } from '../art/skinlauf.js';
 import { INK } from '../art/ink.js';
+import { PUFF } from '../art/monate.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
 import { roundDef, DIFFS } from '../data/rounds.js';
@@ -144,7 +145,7 @@ export class View {
     this.tore = 0; this.torA = 1; this.tor = []; this.lage = new Float64Array(37); this.lage2 = new Float64Array(37); this.merkt = 0; this.merkP = 1; this.merkAus = 0; this.merkT = new T.Texture(); // Notweg: gemerkter Boden, siehe boden()
     this.land = new Merkbild(st); for (const b of [this.stump, this.band, this.leaf, this.berry, this.orden, this.nest]) for (const m of [b.a, b.b]) m.layers.set(BAU);
     this.fx = []; this.part = []; this.pud = []; this.beam = []; this.txt = []; this.lat = []; this.ghosts = []; this.nv = new Map(); this.maul = []; this.blz = [-9, 0, 0];
-    this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.kuchen = 'picknick'; this.skins = []; this.geh = []; this.gehAn = 0; this.gehNeu = [1, 1, 1]; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
+    this.tv = new Map(); this.ev = new Map(); this.sv = new Map(); this.now = 0; this.budget = 6; this.sel = 0; this.place = null; this.cake = 0; this.kuchen = 'picknick'; this.decke = 'rot'; this.effekt = 'klecks'; this.skins = []; this.geh = []; this.gehAn = 0; this.gehNeu = [1, 1, 1]; this.dim = 0; this.flash = null; this.par = [0, 0]; this.parT = [0, 0]; this.tick = 0; this.bob = 0;
     this.m4 = new T.Matrix4(); this.qt = new T.Quaternion(); this.eu = new T.Euler(); this.v1 = new T.Vector3(); this.v2 = new T.Vector3(); this.cols = PCOL.map(c => new T.Color(c)); this.neutral = new T.Color('#e8c48c');
     this.warm = this.warmList(); this.rev = 0; this.built = -1; this.bauT = 0; this.gross = 0; this.o1 = { x: 0, y: 0 }; this.o2 = { x: 0, y: 0 }; this.moving = [this.dec, this.glib, this.bosss, this.shots, this.heroes, this.over, this.top, this.air, this.pad, this.trap, this.logs, this.nets, this.rib, this.grd]; this.looks = new Map(); this.todo = []; this.next = 0; this.pms = 5; this.fresh = 1;
   }
@@ -207,11 +208,11 @@ export class View {
   setMap(key) {
     if (this.world && this.world.key === key && this.world.turn === TURN) return this.reset();
     if (this.world) { this.stage.scene.remove(this.world.group); this.world.dispose(); }
-    this.world = buildWorld(key, { kuchen: this.kuchen }); this.world.nr = this.wnr = (this.wnr || 0) + 1; this.tor = paths(key).map(p => { let k = 0; while (k < p.xs.length - 80 && (p.xs[k] < 4 || p.xs[k] > FW - 4 || p.ys[k] < 4 || p.ys[k] > FH - 4)) k++; return { k, xs: p.xs, ys: p.ys }; }); this.geh = orte(key); this.stage.scene.add(this.world.group); this.stage.mood(this.world.th.dark); this.amb0 = this.stage.amb.intensity; this.sun0 = this.stage.sun.intensity; this.reset();
+    this.world = buildWorld(key, { kuchen: this.kuchen, decke: this.decke }); this.world.nr = this.wnr = (this.wnr || 0) + 1; this.tor = paths(key).map(p => { let k = 0; while (k < p.xs.length - 80 && (p.xs[k] < 4 || p.xs[k] > FW - 4 || p.ys[k] < 4 || p.ys[k] > FH - 4)) k++; return { k, xs: p.xs, ys: p.ys }; }); this.geh = orte(key); this.stage.scene.add(this.world.group); this.stage.mood(this.world.th.dark); this.amb0 = this.stage.amb.intensity; this.sun0 = this.stage.sun.intensity; this.reset();
   }
   /** Hochformat: Buch gedreht aufschlagen. Das Spiel läuft dabei weiter, nur die Welt wird neu gebaut */
   turn(on) { if (!!on === !!TURN) return; const { sel, place } = this; setTurn(on); this.stage.lamp(); if (this.world) { this.setMap(this.world.key); this.sel = sel; this.place = place; } }
-  reset() { for (const a of [this.fx, this.part, this.pud, this.beam, this.txt, this.lat, this.ghosts, this.maul]) a.length = 0; this.tv.clear(); this.ev.clear(); this.sv.clear(); this.nv.clear(); this.sel = 0; this.place = null; this.cake = 0; this.dim = 0; this.stage.shake = 0; this.schreckT = this.bossK = 0; this.rev++; this.tvn = -1; this.fresh = 1; this.world.setCake(1, this.kuchen); this.dirty = 1; }
+  reset() { for (const a of [this.fx, this.part, this.pud, this.beam, this.txt, this.lat, this.ghosts, this.maul]) a.length = 0; this.tv.clear(); this.ev.clear(); this.sv.clear(); this.nv.clear(); this.sel = 0; this.place = null; this.cake = 0; this.dim = 0; this.stage.shake = 0; this.schreckT = this.bossK = 0; this.rev++; this.tvn = -1; this.fresh = 1; this.world.setCake(1, this.kuchen); this.dirty = 1; if (PUFF[this.effekt]) for (const k of PUFF[this.effekt][0]) this.warm.unshift(() => this.bitImg(k)); }
   hgt(x, y) { return this.world.height(x, y); }
 
   // ---------- Effekt-Bausteine ----------
@@ -392,8 +393,8 @@ export class View {
   popFx(x, y, i) {
     const F = this, E = ENEMIES[i], h = F.hgt(x, y) + 14, n = F.fx.length, s = 0.2 + E.r * 0.026;
     if (E.boss) return; if (n > 90 && rnd() < 0.6) return;
-    F.anim('#' + i, x, y, h, s * (0.9 + rnd() * 0.25), { fps: 22, rot: rnd() * 6 });
-    if (n < 90) { F.spray('#' + i, x, y, h, n > 45 ? 2 : 4, 100, 170, { s: 0.62, l: 0.55, dec: i }); if (rnd() < 0.5) F.decal('#' + i + '.' + (rnd() < 0.5 ? 0 : 1), x + (rnd() - 0.5) * 14, y + (rnd() - 0.5) * 10, 0.55 + rnd() * 0.3, 3 + rnd() * 2, {}); }
+    const P = PUFF[F.effekt]; F.anim('#' + i, x, y, h, s * (0.9 + rnd() * 0.25) * (P ? 0.72 : 1), { fps: 22, rot: rnd() * 6 }); // mit Platzeffekt ein kleinerer Klecks, damit man ihn sieht
+    if (n < 90) { if (P) F.spray(P[0], x, y, h, n > 45 ? min(2, P[1]) : P[1], P[2], P[3], P[4]); else F.spray('#' + i, x, y, h, n > 45 ? 2 : 4, 100, 170, { s: 0.62, l: 0.55, dec: i }); /* Platzeffekt aus der Vitrine: statt der Spritzer, nie zusätzlich */ if (rnd() < 0.5) F.decal('#' + i + '.' + (rnd() < 0.5 ? 0 : 1), x + (rnd() - 0.5) * 14, y + (rnd() - 0.5) * 10, 0.55 + rnd() * 0.3, 3 + rnd() * 2, {}); }
   }
   /** Strom fließt: Blitz die Leitung entlang, von dort Funken hinunter zu den Glibbern */
   zaunFx(sim, id, p, zu) {
@@ -462,7 +463,7 @@ export class View {
     st.shake *= Math.pow(0.0016, dt); if (st.shake < 0.3) st.shake = 0;
     for (const i of [0, 1]) { const q = F.parT[i] - F.par[i]; F.par[i] = abs(q) < 0.002 ? F.parT[i] : F.par[i] + q * min(1, dt * 3); } st.sway[0] = F.q.sway ? F.par[0] * 0.035 : 0; st.sway[1] = F.q.sway ? F.par[1] * 0.02 : 0;
     st.flug(dt); F.dim = max(0, F.dim - g); const dm = 1 - min(1, F.dim * 3) * 0.55; st.amb.intensity = F.amb0 * dm; st.sun.intensity = F.sun0 * dm;
-    if (F.world.setCake(S.maxLives > 1 ? S.lives / S.maxLives : S.lives > 0 ? 1 : 0, F.kuchen)) F.dirty = 1;
+    if (F.world.setCake(S.maxLives > 1 ? S.lives / S.maxLives : S.lives > 0 ? 1 : 0, F.kuchen)) F.dirty = 1; if (F.world.setDecke(F.decke)) F.dirty = 1;
     const wechsel = F.moving; for (const b of wechsel) b.begin();
     F.towersDraw(sim, a, g, sp); F.enemiesDraw(sim, a, g); F.glutDraw(sim, a, g, sp); F.netzeDraw(sim, a, g, sp); F.shotsDraw(sim, a, g, sp); F.trapsDraw(sim, a, g); F.fxDraw(g, sp); F.lifeDraw(); if (F.gehAn) geheimDraw(F); F.torDraw(S, g); F.placeDraw(sim);
     for (const b of wechsel) b.end(); if (!ernst || !S.en.length) F.ahead(S);

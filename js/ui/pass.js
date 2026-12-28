@@ -1,7 +1,7 @@
 // Picknick-Pass: Seite im Menü, Zeilen und Meldungen. Gerechnet wird in js/app/pass.js, gutgeschrieben in js/app/passlohn.js
-import { h, ico, btn, num, dialog, hero, pic } from './dom.js';
+import { h, ico, btn, num, dialog, hero } from './dom.js';
 import { STUFE, STUFEN, LOHN, ANFANG, RUNDE, KORB, SIEG, MISSION, JE_TAG, VORAB } from '../data/pass.js';
-import { ding, KUCHEN } from '../data/vitrine.js';
+import { ding } from '../data/vitrine.js';
 import { TOWERS } from '../data/towers.js';
 import { DIFFS } from '../data/rounds.js';
 import { store } from '../app/store.js';
@@ -12,6 +12,7 @@ import { erfahrung } from '../app/missionen.js';
 import { jetzt, monat, monatsName, beginn, bis, MONATSNAMEN } from '../app/kalender.js';
 import { audio } from '../app/audio.js';
 import { show, head, acorns } from './screens.js';
+import { fachBild, fachName } from './vitrine.js';
 
 export const beeren = n => `${num(n)} ${n === 1 ? 'Beere' : 'Beeren'}`;
 const eicheln = n => `${num(n)} ${n === 1 ? 'Goldeichel' : 'Goldeicheln'}`;
@@ -28,25 +29,22 @@ export function passzeile(hin = null) {
 }
 
 // ---------- Belohnungen in Bild und Wort ----------
-const ART = { titel: 'Titel', decke: 'Picknickdecke', effekt: 'Platzeffekt', kuchen: 'Kuchen' }, BILD = { titel: 'schleife', decke: 'decke', effekt: 'puff', kuchen: 'cake' };
-/** Name eines Dings aus der Vitrine */
-const dingName = (art, id) => (art === 'kuchen' && KUCHEN[id.slice(2)] ? KUCHEN[id.slice(2)].n : '');
-const dingBild = (art, id, c = '') => (art === 'kuchen' && KUCHEN[id.slice(2)] ? pic('k:' + id.slice(2), c) : ico(BILD[art], c));
+const ART = { titel: 'Titel', decke: 'Picknickdecke', effekt: 'Platzeffekt', kuchen: 'Kuchen' };
 /** Was gibt es auf Stufe k im Monat mo? { b: Bild, kurz, titel, text } */
 function lohnVon(mo, k) {
   const [art, n] = LOHN[k], p = store.p; if (art === 'eich') return { b: () => ico('acorn'), n: n > 1 ? n : '', kurz: eicheln(n), titel: eicheln(n), text: 'Für das Baumhaus oder die Vitrine.' };
   if (art === 'xp') { const x = num(erfahrung('d')); return { b: () => ico('star'), kurz: `+${x} Erfahrung`, titel: `+${x} Erfahrung`, text: 'So viel wie für eine Tagesmission. Mit deinem Rang wird es mehr.' }; }
   if (art === 'ueb') { const t = heftTurm(); return { b: () => ico('heft'), kurz: 'Übungsheft', titel: 'Übungsheft', text: `${n} Übung für den Turm, der bei dir am wenigsten geübt hat. Gerade wäre das ${TOWERS[t].name}.`, turm: t }; }
-  const id = ding(mo, art), name = dingName(art, id), da = hat(p, id) && !bezahlt(p, mo, k); return { b: c => dingBild(art, id, c), kurz: name || ART[art], titel: name || ART[art] + ' des Monats', art: ART[art] + ' des Monats', text: da ? `Hast du schon. Dafür gibt es +${num(erfahrung('d'))} Erfahrung.` : 'Kommt in deine Vitrine und bleibt für immer.', gross: 1 };
+  const id = ding(mo, art), name = fachName(id), da = hat(p, id) && !bezahlt(p, mo, k); return { b: () => fachBild(id), kurz: name, titel: name, art: ART[art] + ' des Monats', text: da ? `Hast du schon. Dafür gibt es +${num(erfahrung('d'))} Erfahrung.` : 'Kommt in deine Vitrine und bleibt für immer.', gross: 1 };
 }
 /** Meldung für alles, was gerade gutgeschrieben wurde: [Bild, Überschrift, Text]. l kommt aus passlohn.js */
 export function passMeldung(l) {
   const eich = l.reduce((s, r) => s + r.eich, 0), xp = l.reduce((s, r) => s + r.xp, 0), hefte = [...new Set(l.filter(r => r.turm).map(r => r.turm))], ding = l.filter(r => r.id && !r.xp), rang = l.flatMap(r => r.up), mos = [...new Set(l.map(r => r.mo))], a = l[0].k, b = l[l.length - 1].k;
-  const teile = [...ding.map(r => (dingName(r.art, r.id) ? `${ART[r.art]} „${dingName(r.art, r.id)}“` : ART[r.art] + ' des Monats')), eich ? '+' + eicheln(eich) : '', xp ? `+${num(xp)} Erfahrung` : '', hefte.length ? `Übung für ${liste(hefte.map(t => TOWERS[t].short))}` : '', rang.length ? `neuer Rang ${rang[rang.length - 1].r}` : ''].filter(Boolean), alt = mos.length === 1 && mos[0] !== monat() ? ` ${monatsName(mos[0])}` : '';
-  return [ding.length ? dingBild(ding[ding.length - 1].art, ding[ding.length - 1].id) : ico('korb'), b === STUFEN && mos.length === 1 ? `Picknick-Pass${alt} geschafft!` : `Picknick-Pass${alt}: ${mos.length > 1 ? 'neue Stufen' : l.length > 1 ? `Stufen ${a} bis ${b}` : `Stufe ${a}`}`, teile.join(', ').replace(/, ([^,]*)$/, ' und $1') + '.'];
+  const teile = [...ding.map(r => `${ART[r.art]} „${fachName(r.id)}“`), eich ? '+' + eicheln(eich) : '', xp ? `+${num(xp)} Erfahrung` : '', hefte.length ? `Übung für ${liste(hefte.map(t => TOWERS[t].short))}` : '', rang.length ? `neuer Rang ${rang[rang.length - 1].r}` : ''].filter(Boolean), alt = mos.length === 1 && mos[0] !== monat() ? ` ${monatsName(mos[0])}` : '';
+  return [ding.length ? fachBild(ding[ding.length - 1].id) : ico('korb'), b === STUFEN && mos.length === 1 ? `Picknick-Pass${alt} geschafft!` : `Picknick-Pass${alt}: ${mos.length > 1 ? 'neue Stufen' : l.length > 1 ? `Stufen ${a} bis ${b}` : `Stufe ${a}`}`, teile.join(', ').replace(/, ([^,]*)$/, ' und $1') + '.'];
 }
 /** kleine Bilder der Belohnungen für die Tafel am Spielende */
-export const lohnChips = l => l.map(r => h('.chip', r.turm ? hero(r.turm) : r.id && !r.xp ? dingBild(r.art, r.id) : ico(r.eich ? 'acorn' : 'star'), h('span', r.turm ? '+' + num(r.n) : r.id && !r.xp ? dingName(r.art, r.id) || ART[r.art] : '+' + num(r.eich || r.xp))));
+export const lohnChips = l => l.map(r => h('.chip', r.turm ? hero(r.turm) : r.id && !r.xp ? fachBild(r.id) : ico(r.eich ? 'acorn' : 'star'), h('span', r.turm ? '+' + num(r.n) : r.id && !r.xp ? fachName(r.id) : '+' + num(r.eich || r.xp))));
 
 // ---------- Neues und Feier ----------
 /** laufende Nummer für „schon gesehen“: Monat und ausgezahlte Stufe */
@@ -63,7 +61,7 @@ export const feierOffen = () => stempel(store.p).some(m => !store.p.seen['st.' +
 /** Pass geschafft: eine kleine Feier im Menü, einmal je Monat. Liefert, ob gefeiert wird */
 export function feiern(app, text = '') {
   const p = store.p, mo = stempel(p).find(m => !p.seen['st.' + m]); if (!mo) return false; for (const m of stempel(p)) p.seen['st.' + m] = 1; store.save(); audio.play('gewonnen', 0.8); const id = ding(mo, 'kuchen'), L = lohnVon(mo, STUFEN);
-  const d = dialog('Pass geschafft!', [h('.feier', Array.from({ length: 18 }, (_, i) => h('i.konf', { style: `left:${(i * 37 + 9) % 100}%;background:${['#e0525a', '#ffc83d', '#7cc04e', '#4aa3d8', '#a988dd'][i % 5]};animation-delay:${(i * 7 % 10) / 14}s` })), h('.kgross', dingBild('kuchen', id)), bildStempel(mo, '.drauf')), h('p.mitte', `Alle ${STUFEN} Stufen im ${monatsName(mo)}, das war ein Picknick! ${dingName('kuchen', id) ? `Der Kuchen „${L.titel}“ steht` : 'Der Kuchen des Monats steht'} in deiner Vitrine, und der Stempel klebt in deinem Pass.`), text ? h('p.mitte.klein', 'Eben dazugekommen: ' + text) : null], [btn('grau', 'Weiter', () => d.close()), btn('gelb', 'Zum Pass', () => { d.close(); passSeite(app); })], { cls: 'kdlg' }); return true;
+  const d = dialog('Pass geschafft!', [h('.feier', Array.from({ length: 18 }, (_, i) => h('i.konf', { style: `left:${(i * 37 + 9) % 100}%;background:${['#e0525a', '#ffc83d', '#7cc04e', '#4aa3d8', '#a988dd'][i % 5]};animation-delay:${(i * 7 % 10) / 14}s` })), h('.kgross', fachBild(id)), bildStempel(mo, '.drauf')), h('p.mitte', `Alle ${STUFEN} Stufen im ${monatsName(mo)}, das war ein Picknick! Der Kuchen „${L.titel}“ steht in deiner Vitrine, und der Stempel klebt in deinem Pass.`), text ? h('p.mitte.klein', 'Eben dazugekommen: ' + text) : null], [btn('grau', 'Weiter', () => d.close()), btn('gelb', 'Zum Pass', () => { d.close(); passSeite(app); })], { cls: 'kdlg' }); return true;
 }
 
 // ---------- So bekommst du Beeren ----------
@@ -93,7 +91,7 @@ export function passSeite(app) {
     feld.style.setProperty('--reihen', reihen);
   };
   const zeig = k => { const L = lohnVon(mo, k), d = dialog(`Stufe ${k}`, [h('.kgross.pgross', L.turm ? hero(L.turm) : L.b()), L.art ? h('p.mitte.klein.leise', L.art) : null, h('h3.mitte', L.titel), h('p.mitte', da(k) ? 'Hast du bekommen.' : L.text), da(k) || !an ? null : h('p.mitte.klein.leise', `Noch ${beeren(Math.max(1, k * STUFE - s.zaehlt))}${s.reift ? `, ${r}` : ''}.`)], [btn('grau', 'Zurück', () => d.close())], { cls: 'kdlg' }); };
-  const kopf = h('.card.pkopf', h('.pkbild', dingBild('kuchen', ding(mo, 'kuchen'))), h('.grow', h('.row.pkz', h('h2.grow', monatsName(mo, 1)), an ? h('b.frei', `Stufe ${s.st}`) : null), an ? passbalken(s) : null,
+  const kopf = h('.card.pkopf', h('.pkbild', fachBild(ding(mo, 'kuchen'))), h('.grow', h('.row.pkz', h('h2.grow', monatsName(mo, 1)), an ? h('b.frei', `Stufe ${s.st}`) : null), an ? passbalken(s) : null,
     h('.klein', !an ? h('b', `Der erste Pass startet in ${bis(beginn(ANFANG))}.`) : s.voll ? 'Geschafft! Der Kuchen gehört dir.' : [`${num(s.rest)} von ${STUFE} Beeren bis Stufe ${ziel}`, r ? h('b.preift', r) : null]), h('.klein.leise', an ? `noch ${bis(beginn(mo, 1))} · alles kostenlos` : 'Alles kostenlos. Sieh dir schon an, was es gibt.')), (() => { const b = btn('blau', [ico('beere'), h('span', 'So bekommst du Beeren')], beerenDialog); b.classList.add('mini', 'pwie'); return b; })());
   const fuss = h('.pfuss', h('.card', h('h3', 'Kein Druck'), h('.klein', `Belohnungen kommen von selbst zu dir. Was du verpasst, gibt es ab ${monatsName(`${mo.slice(0, 5)}${String(+mo.slice(5) % 12 + 1).padStart(2, '0')}`)} in der Vitrine für Goldeicheln, und jedes Jahr kommen die Monate wieder.`)), h('.card', h('h3', `Stempel ${jahr}`), h('.stempelkarte', MONATSNAMEN.map((m, i) => { const q = `${jahr}-${String(i + 1).padStart(2, '0')}`; return fertig.includes(q) ? bildStempel(q) : h('.stempel.leer', h('b', m.slice(0, 3))); }))));
   roll.append(h('.pstart', ico('korb'), 'Los geht’s!'), feld, fuss); const el = show(h('.scr.seite.passs', head('Picknick-Pass', () => app.home(), acorns()), h('.pseite', kopf, roll))); lege();

@@ -12,13 +12,12 @@ import { damage } from './schaden.js';
 import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
 import { needXP, rankOf, behalten } from './raenge.js';
 import { fixPass } from './pass.js';
-import { fixVitrine, kaufSumme, funde, kuchenZahl, skinZahl, liste } from './vitrine.js';
+import { fixVitrine, kaufSumme, funde, kuchenZahl, stammZahl, STAMM, skinZahl, liste, eintrag } from './vitrine.js';
 import { GEHEIM_ZAHL } from '../data/geheim.js';
-import { KUCHENL } from '../data/vitrine.js';
 
 const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
-  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, frei: null, kauf: {}, ku: 'picknick', sk: {}, fund: {}, pass: {}, stempel: {}, // frei bis fund: Kuchen, Skins und Funde, siehe vitrine.js; pass, stempel: Beeren und geschaffte Pässe, siehe pass.js; da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, frei: null, kauf: {}, ku: 'picknick', de: 'rot', ef: 'klecks', ti: 'rang', sk: {}, fund: {}, pass: {}, stempel: {}, // frei bis fund: Kuchen, Skins und Funde, siehe vitrine.js; pass, stempel: Beeren und geschaffte Pässe, siehe pass.js; da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
   st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, blech: 0, blechWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, zur: 0, mis: 0, misw: 0, wochen: 0, plausch: 0, beeren: 0, koerbe: 0 },
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, hold: 0, ord: 'preis', blasen: 1 },
@@ -85,6 +84,8 @@ export { needXP, rankOf };
 export const rankBar = xp => { const r = rankOf(xp), a = needXP(r), b = needXP(r + 1); return { r, have: Math.floor(xp - a), need: b - a, f: (xp - a) / (b - a) }; };
 const TITLE = [[1, 'Krümelwache'], [3, 'Flinke Pfote'], [5, 'Tortenwache'], [8, 'Glibberschreck'], [12, 'Lichtungswacht'], [16, 'Kuchengarde'], [20, 'Waldkrone'], [26, 'Glibberalbtraum'], [34, 'Waldlegende'], [45, 'Ewige Tortenwacht']];
 export const rankTitle = r => { let t = TITLE[0][1]; for (const [k, n] of TITLE) if (r >= k) t = n; return t; };
+/** angezeigter Titel: der aus der Vitrine gewählte (ti = Kennung aus der festen Liste), sonst der nach Rang */
+export const titel = (ti, r) => { const T = ti && ti !== 'rang' && eintrag('t.' + ti); return T ? T.n : rankTitle(r); };
 const TEMPO = 0.5; // Rang und Turmschule: Zuwachs je Runde. Hier drehen statt an den Grenzen, sonst verlöre jemand schon Erreichtes
 export const LANG = 1.6; // Lange Runden zu zweit dauern mehr als doppelt so lang und bringen deshalb mehr Erfahrung und Übung
 export const roundXP = (round, diff, pk, lang) => Math.round((20 + 4 * Math.min(round, 120)) * DIFFS[diff].xp * (1 + 0.1 * ((pk && pk.xp) || 0)) * (lang ? LANG : 1) * TEMPO);
@@ -201,7 +202,7 @@ export const ACH = [
   ['ge3', 'Nichts bleibt verborgen', 'Finde 72 Geheimnisse.', 4, 72, funde, 'i:geheim'],
   ['ge4', 'Album komplett', `Finde alle ${GEHEIM_ZAHL} Geheimnisse.`, 6, GEHEIM_ZAHL, funde, 'i:geheim'],
   ['ku1', 'Süßer Zahn', 'Hab 8 Kuchen in der Vitrine.', 1, 8, kuchenZahl, 'k:erdbeer'],
-  ['ku2', 'Volle Vitrine', `Hab alle ${KUCHENL.length} Kuchen.`, 4, KUCHENL.length, kuchenZahl, 'k:hochzeit'],
+  ['ku2', 'Volle Vitrine', `Hab alle ${STAMM.length} Kuchen, die es das ganze Jahr gibt.`, 4, STAMM.length, stammZahl, 'k:hochzeit'],
   ['sk1', 'Neu eingekleidet', 'Hol dir den ersten Skin.', 1, 1, skinZahl, 's:igel'],
   ['sk2', 'Modenschau', 'Hab 12 Skins im Schrank.', 2, 12, skinZahl, 's:fuchs'],
   ['sk3', 'Der ganze Wald in neuen Kleidern', `Hab alle ${BUYABLE.length} Skins.`, 5, BUYABLE.length, skinZahl, 's:hirsch'],

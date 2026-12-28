@@ -1,5 +1,5 @@
 // Kleine Helfer für die Oberfläche
-import { icoURL, heroURL, heroDa, glibURL, bitURL, geheimURL, geheimDa } from './icons.js';
+import { icoURL, heroURL, heroDa, glibURL, bitURL, geheimURL, geheimDa, schildURL, schildDa } from './icons.js';
 import { KATEGORIEN, sortiert } from '../data/towers.js';
 import { audio } from '../app/audio.js';
 import { KUCHEN, KUCHENL } from '../data/vitrine.js';
@@ -24,9 +24,12 @@ function malen() { const t = performance.now(); while (warte.length && performan
 /** ein Geheimnis: geheimBild sofort, geheimBald erst, wenn es in die Nähe des sichtbaren Bereichs kommt (108 Bilder auf einmal würden stocken) */
 export const geheimBild = (k, a = 0, c = '') => img(geheimURL(k, a), 'fig ' + c);
 const LEERBILD = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; let blicke = null; const reihe = [];
-function album() { const t = performance.now(); while (reihe.length && performance.now() - t < 6) { const i = reihe.shift(); if (i.isConnected) i.src = geheimURL(i.dataset.g); } if (reihe.length) requestAnimationFrame(album); }
-export function geheimBald(k, c = '') {
-  if (geheimDa(k) || !window.IntersectionObserver) return geheimBild(k, 0, c); const i = img(LEERBILD, 'fig ' + c); i.dataset.g = k;
+function album() { const t = performance.now(); while (reihe.length && performance.now() - t < 6) { const i = reihe.shift(); if (i.isConnected) i.src = i.malt(); } if (reihe.length) requestAnimationFrame(album); }
+export const geheimBald = (k, c = '') => bald(geheimDa(k), () => geheimURL(k, 0), 'fig ' + c);
+/** Decke, Platzeffekt oder Titel aus der Vitrine: id = d.…, e.… oder t.… */
+export const schild = (id, c = '') => bald(schildDa(id), () => schildURL(id), 'fig schild ' + id[0] + ' ' + c);
+function bald(da, malt, c) {
+  if (da || !window.IntersectionObserver) return img(malt(), c); const i = img(LEERBILD, c); i.malt = malt;
   blicke ||= new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { blicke.unobserve(e.target); reihe.push(e.target); if (reihe.length === 1) requestAnimationFrame(album); } }, { rootMargin: '260px' }); blicke.observe(i); return i;
 }
 /** getragene Skins im Menü in Ruhe vormalen, dann ist der Laden im Spiel sofort richtig angezogen */
@@ -34,7 +37,8 @@ let vorT = 0; export function vormalen(l) { clearTimeout(vorT); const weiter = (
 /** Bild eines Kuchens aus dem Blatt img/kuchen.webp, sechs nebeneinander in der Reihenfolge von KUCHEN */
 export const kuchen = (k, c = '') => { const i = Math.max(0, KUCHENL.indexOf(k)); return h('span.ku' + c, { role: 'img', 'aria-label': KUCHEN[KUCHENL[i]].n, style: `background-position:${i % 6 * 20}% ${Math.floor(i / 6) * 100 / (Math.ceil(KUCHENL.length / 6) - 1)}%` }); };
 export const glib = (i, c = '') => img(glibURL(i), 'fig ' + c);
-export const pic = (s, c = '') => { const [t, k] = s.split(':'); if (t === 'h') return hero(k, 0, 0, null, c); if (t === 'g') return glib(+k, c); if (t === 'k') return kuchen(k, c ? '.' + c : ''); if (t === 's') return hero(k, 0, 0, null, c, 1); if (t === 'b') return img(bitURL(k), 'fig ' + c); if (t === 'f') { const [x, y] = k.split('.'); return hero(x, 2, 2, y, c); } return ico(k, c); };
+/** s = Sorte:Kennung, z. B. h:igel (Turm), k:gugel (Kuchen), d:karo (Decke), i:star (Symbol) */
+export const pic = (s, c = '') => { const [t, k] = s.split(':'); if (t === 'h') return hero(k, 0, 0, null, c); if (t === 'g') return glib(+k, c); if (t === 'k') return kuchen(k, c ? '.' + c : ''); if (t === 's') return hero(k, 0, 0, null, c, 1); if (t === 'd' || t === 'e' || t === 't') return schild(t + '.' + k, c); if (t === 'b') return img(bitURL(k), 'fig ' + c); if (t === 'f') { const [x, y] = k.split('.'); return hero(x, 2, 2, y, c); } return ico(k, c); };
 /** Turmliste nach Kategorien: je eine Überschrift, darunter die Türme nach Preis, gesperrte zuletzt */
 export const nachArt = (frei, karte) => Object.entries(KATEGORIEN).map(([k, K]) => [h('.katt', ico(K.ico), h('.grow', h('h3', K.n), h('.klein', K.d))), h('.liste', sortiert(k, frei).map(karte))]);
 export const num = n => Math.floor(n).toLocaleString('de-DE');
