@@ -5,6 +5,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - 36 Türme mit je zwei Ausbauwegen, 35 Fähigkeiten
 - Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
 - 1.296 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 22.680 Doppelmischungen mit zwei Zutaten. Jede Zutat hat zwei Kräfte, eine für den grünen und eine für den roten Weg: Welche in den Kessel kommt, entscheidet ihr weiter ausgebauter Weg. So gibt es jede Mischung in zwei und jede Doppelmischung in vier Fassungen
+- Kuchen weg? Für 15 Goldeicheln geht es genau dort weiter, mit frischem Kuchen und 1.000 Gold extra. „Runde wiederholen“ bleibt kostenlos
 - Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
 - 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
 - Nur zu zweit gibt es die fünfte und härteste, die Kuchendämmerung (auch mit dem Computer): 120 Runden, 1 Leben, jede fünfte Runde ist finster
@@ -70,7 +71,7 @@ Sobald es etwas zu sichern gibt, legt das Spiel von selbst einen Eintrag unter `
 - Mehrere Geräte: Jede Sicherung trägt eine laufende Nummer. War ein anderes Gerät schneller, lehnt die Datenbank ab, das Spiel holt den neuen Stand und führt beide zusammen (`js/app/abgleich.js`). Fortschritt addiert sich, nichts zählt doppelt.
 - Zwei verschiedene Spiele auf zwei Geräten: Das ältere wandert auf einen freien Speicherplatz.
 - Ohne Internet läuft alles weiter und wird später nachgeholt.
-- Kuchen, Skins und Funde stehen als `frei`, `kauf`, `ku`, `sk` und `fund` im Fortschritt, gewählte Decke, Platzeffekt und Titel als `de`, `ef` und `ti` (`js/app/vitrine.js`). `spent` enthält Vorteile und Käufe. Kaufen zwei Geräte dasselbe, wird einmal bezahlt. Reicht es nach dem Zusammenführen nicht für alles, bleiben ältere Käufe und Vorteile, neue kommen dazu, solange es geht, Günstiges zuerst. Was nicht mehr passt, gilt als nicht gekauft, die Goldeicheln sind dann noch da.
+- Kuchen, Skins und Funde stehen als `frei`, `kauf`, `ku`, `sk` und `fund` im Fortschritt, gewählte Decke, Platzeffekt und Titel als `de`, `ef` und `ti` (`js/app/vitrine.js`). `spent` enthält Vorteile, Käufe und Goldeicheln fürs Weitermachen (`st.weg`). Kaufen zwei Geräte dasselbe, wird einmal bezahlt. Reicht es nach dem Zusammenführen nicht für alles, bleiben ältere Käufe und Vorteile, neue kommen dazu, solange es geht, Günstiges zuerst. Was nicht mehr passt, gilt als nicht gekauft, die Goldeicheln sind dann noch da.
 - Einstellungen wie Lautstärke und Grafik bleiben auf dem Gerät.
 - Möchte jemand seine Daten entfernt haben, geht das nur in der Firebase-Konsole: *Realtime Database → Daten → saves*, dort den Eintrag löschen. Vorher muss die Person die Browserdaten des Spiels auf ihren Geräten löschen, sonst wird er neu angelegt.
 - Beim Entwickeln auf `localhost` wird nichts von selbst in die echte Datenbank geschrieben.
@@ -106,6 +107,7 @@ Manche Handys übergehen `user-scalable=no` (Bedienungshilfe „Zoom erzwingen�
 - `duo` kennzeichnet, was es nur zu zweit gibt (Kuchendämmerung). `finster` bestimmt, was die Glibber dort in jeder fünften Runde zusätzlich haben. Wer allein weiterspielt, weil die andere Person geht, behält die volle Härte.
 - Albtraum und Kuchendämmerung öffnen sich je Karte (`hasHart` in `js/app/store.js`), zu zweit müssen beide dort Leicht, Mittel und Schwer geschafft haben. Wer Albtraum nach der alten Regel schon überall hatte (Gold auf allen Karten vor dem 28.12.2026), behält beides.
 - Karten können in `js/data/maps.js` ein eigenes `tempo` haben (1 = normal). Damit laufen Glibber auf leichten Karten etwas schneller und auf schweren etwas langsamer.
+- Weitermachen nach dem Verlieren: Preis, Gold und wie weit die Glibber zurückrutschen, stehen als `WEITER` in `js/data/rounds.js`, der Befehl `weiter` in `js/sim/sim.js`. Es geht beliebig oft und auf jeder Schwierigkeit. Zu zweit zahlt, wer zuerst drückt, das Gold bekommen beide. Abgebucht wird erst, wenn der Spielkern es bestätigt (`zahleWeiter` in `js/app/store.js`). `st.weg` merkt sich die verbrauchten Goldeicheln: Das Baumhaus gibt sie nicht zurück, und der Geräteabgleich bringt sie nicht wieder.
 - `node tests/balance.mjs` lässt den Automaten spielen und zeigt, wie weit er kommt.
 
 ## Missionen
@@ -184,7 +186,7 @@ Auf jeder Karte sitzen drei versteckte Dinge zum Antippen, zusammen 108. Reine Z
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, den Picknick-Pass samt Monats- und Jahreswechsel (`tests/pass.mjs`), Schadensanalyse, Speichern, Geräteabgleich, die Vitrine mit Kuchen, Decken, Platzeffekten und Titeln (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Launen und Gespräche der Türme (`tests/plausch.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, den Picknick-Pass samt Monats- und Jahreswechsel (`tests/pass.mjs`), Schadensanalyse, Speichern, Geräteabgleich, die Vitrine mit Kuchen, Decken, Platzeffekten und Titeln (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Launen und Gespräche der Türme (`tests/plausch.mjs`), Anmeldung, Schwierigkeit und Fortschritt, das Weitermachen nach dem Verlieren (`tests/weiter.mjs`), die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 

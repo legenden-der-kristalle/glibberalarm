@@ -27,9 +27,9 @@ export const liste = l => (l.length > 5 ? [...l.slice(0, 4), `${l.length - 4} we
 export const funde = p => Object.keys(p.fund || {}).length;
 const ZAEHLER = { koenig: p => (p.st && p.st.boss && p.st.boss.K) || 0, misch: p => Object.keys(p.fus || {}).filter(k => p.fus[k]).length, duo: p => (p.st && p.st.coopWins) || 0, funde };
 
-/** ausgegebene Goldeicheln: Vorteile im Baumhaus, Käufe in der Vitrine */
+/** ausgegebene Goldeicheln: Vorteile im Baumhaus, dann alles, was es nicht zurückgibt: Käufe in der Vitrine und Weitermachen nach dem Verlieren (st.weg) */
 export const vorteilSumme = perks => Object.keys(perks || {}).reduce((n, k) => n + (PERKS[k] ? PERKS[k].cost.slice(0, perks[k]).reduce((x, y) => x + y, 0) : 0), 0);
-export const kaufSumme = p => sum(p.kauf);
+export const kaufSumme = p => sum(p.kauf) + ((p.st && p.st.weg) || 0);
 
 /** Bedingung als [geschafft, nötig, Text]. Für Gekauftes und für Sachen aus dem Picknick-Pass gibt es keine */
 export function ziel(p, id) {
@@ -56,7 +56,7 @@ export function neues(p, welche = ALLE) { const erst = !p.frei, l = []; if (erst
 /** Fortschritt prüfen: Unsinn fliegt heraus. Kennungen, die diese Fassung nicht kennt, bleiben, sie können aus einer neueren stammen */
 export function fixVitrine(p) {
   const rein = (o, re) => Object.fromEntries(Object.keys(o).filter(k => re.test(k) && o[k]).map(k => [k, 1])); p.frei = OBJ(p.frei) ? rein(p.frei, ID) : null; p.fund = OBJ(p.fund) ? rein(p.fund, FUND) : {};
-  p.kauf = OBJ(p.kauf) ? Object.fromEntries(Object.keys(p.kauf).filter(k => ID.test(k) && p.kauf[k] >= 1).map(k => [k, Math.min(99, Math.floor(p.kauf[k]))])) : {}; stimme(p);
+  p.kauf = OBJ(p.kauf) ? Object.fromEntries(Object.keys(p.kauf).filter(k => ID.test(k) && p.kauf[k] >= 1).map(k => [k, Math.min(99, Math.floor(p.kauf[k]))])) : {}; if (p.st) p.st.weg = p.st.weg > 0 && Number.isFinite(p.st.weg) ? Math.floor(p.st.weg) : 0; stimme(p);
   // Eine ältere Fassung kennt die Käufe nicht und hat ihre Goldeicheln vielleicht zurückgegeben: wieder abziehen
   const k = kaufSumme(p); if (k) { const T = p.acorns + p.spent, s = Math.min(T, vorteilSumme(p.perks) + k); if (p.spent < s) { p.spent = s; p.acorns = T - s; } }
 }

@@ -185,6 +185,8 @@ const LOHN = 1.1;
 /** Die Schwierigkeit zieht erst nach dem Anfang an: Zahl der Runden seit Runde 15, höchstens 85, zu zweit deutlich steiler. Je Runde werden Glibber um eile schneller und Bosse um boss zäher */
 export const druck = (r, lang) => Math.max(0, Math.min(r, 100) - 15) * (lang ? 3 : 1);
 
+/** Weitermachen nach dem Verlieren: Preis in Goldeicheln, Gold obendrauf für alle, die mitspielen, und der Teil ihres Weges, den die Glibber auf dem Feld behalten */
+export const WEITER = { eicheln: 15, gold: 1000, weg: 0.25 };
 /** duo = gibt es nur zu zweit, noch = Goldeicheln, wenn man die Karte noch einmal schafft */
 export const DIFFS = {
   leicht: { name: 'Leicht', lives: 175, gold: 650, boss: 0.003, eile: 0.0015, cost: 0.87, speed: 0.94, end: 50, xp: 1, medal: 'Bronze', col: '#7ed957', acorns: 1, d: '50 Runden · 175 Leben · günstige Türme' },

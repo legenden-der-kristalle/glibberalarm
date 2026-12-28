@@ -20,7 +20,7 @@ import { INK } from '../art/ink.js';
 import { PUFF } from '../art/monate.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, bauchStufe } from '../data/towers.js';
-import { roundDef, DIFFS } from '../data/rounds.js';
+import { roundDef, DIFFS, WEITER } from '../data/rounds.js';
 import { TPS } from '../sim/sim.js';
 import { mixOf, mixKey } from '../data/fusion.js';
 import { punkte } from '../data/schule.js';
@@ -283,6 +283,10 @@ export class View {
       case 'roundEnd': jubel(F, sim.S, F.bossK); F.bossK = 0; break;
       case 'won': jubel(F, sim.S, 1); break;
       case 'lost': for (const v of F.tv.values()) v.mo = null; break;
+      case 'weiter': { // Weitermachen: Alle Glibber sausen auf ihrem Weg zurück, aus dem Nichts steht ein frischer Kuchen da
+        for (const q of sim.S.en) { const v = F.ev.get(q.id); if (v) v.zu = { d0: q.d / WEITER.weg, t: F.now, l: 0.9 }; }
+        const [ex, ez] = F.world.end, X = ex + CX, Y = ez + CY; F.anim('funkel', X, Y, 60, 2.4, { top: 1, fps: 14 }); F.decal('ring', X, Y, 0.3, 0.7, { gr: 2.2, u: 1, r: 0, c: [1, 0.86, 0.45] }); F.spray(['sahne', 'streusel0', 'streusel1', 'streusel2', 'sterne'], X, Y, 40, 18, 150, 260, { s: 0.8 }); break;
+      }
       case 'leak': schreck(F, sim.S, e[2], e[3]); F.cake = 1; F.shake(min(14, 3 + e[1] * 0.4)); F.spray(['kruemel', 'sahne', 'kruemel'], e[2], e[3], 26, min(16, 5 + e[1]), 130, 210, { s: 0.9 }); F.text('-' + e[1], e[2], e[3], 84, '#ff6a6a', 0.85, 1.1); break;
       case 'drop': if (e[1] === 'torte') { const d = e[5] * 0.055; F.ghosts.push({ shot: 'torte', x: e[2], y: e[3], x1: e[2], y1: e[3], h0: 560, h1: 24, t: -d, l: 0.34, s: 1.5, fall: 1 }); F.tortd = d + 0.34; break; }
         if (e[1] === 'sprung') { const v = F.tv.get(e[4]); if (v) { const p = v.sp ? [v.sp.x1, v.sp.y1] : [v.x, v.y]; v.sp = { x0: p[0], y0: p[1], x1: e[2], y1: e[3], t: F.now, l: 0.3, n: 0, h0: v.air ? v.h : undefined }; if (abs(e[2] - p[0]) > 4) v.dir = e[2] > p[0] ? 1 : -1; F.anim('staub', p[0], p[1] + 6, F.hgt(p[0], p[1]) + 6, 0.8); } F.hold = F.now + 0.3; break; }

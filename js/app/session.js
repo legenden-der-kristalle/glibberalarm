@@ -4,9 +4,9 @@ import { Sim, TPS, AIR_MODES, warteZeit } from '../sim/sim.js';
 import { TOWERS, KATEGORIEN, sortiert, ABILITIES, TARGET_MODES, bauchStufe } from '../data/towers.js';
 import { essenz, essLevel, fusionName, mixKey, mixOf, mixBits, bitsOf, kraftAus, kraftWeg } from '../data/fusion.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
-import { roundDef, waves, finster, DIFFS } from '../data/rounds.js';
+import { roundDef, waves, finster, DIFFS, WEITER } from '../data/rounds.js';
 import { MAPS, W, H } from '../data/maps.js';
-import { store, Tally, roundXP, addXP, hasTower, win, checkAch, erfolgText, uebe, hasHart, STUFE3, rankTitle, MEDAL } from './store.js';
+import { store, Tally, zahleWeiter, roundXP, addXP, hasTower, win, checkAch, erfolgText, uebe, hasHart, STUFE3, rankTitle, MEDAL } from './store.js';
 import { gelernt } from '../ui/schule.js';
 import { missionsDialog, eicheln } from '../ui/missionen.js';
 import { beeren, passMeldung } from '../ui/pass.js';
@@ -157,6 +157,10 @@ export class Session {
       case 'roundEnd': this.endRound(e[1], e[3]); this.dunkel(); break;
       case 'won': this.finish(1); break;
       case 'lost': this.finish(0); break;
+      case 'weiter': { // jemand hat bezahlt, es geht genau hier weiter
+        const ich = e[1] === me; if (ich) zahleWeiter(); this.over = 0; if (this.ed) this.ed.close(); this.gs = ''; this.keep(); this.keepAwake(1); this.music(); audio.play('gewonnen', 0.7); this.busy = this.t + 1;
+        this.mel([kuchen(this.view.kuchen), h('div', h('h3', 'Weiter geht’s!'), h('p', `${ich || !this.duo ? '' : this.name(e[1]) + ' hat Goldeicheln gegeben. '}Der Kuchen ist wieder ganz, und du hast ${num(WEITER.gold)} Gold mehr.`))], 4200); break;
+      }
       case 'pause': this.keepAwake(!e[2] && (S.phase === 'run' || S.auto)); if (!e[2] && e[1] !== me && this.pm) this.pm.close(); if (this.duo && e[1] !== me && !e[2] && !(this.link && (this.link.auto || this.link.away))) this.mel([ico(e[2] ? 'pause' : 'play'), h('p', `${this.name(e[1])} ${e[2] ? 'macht eine Pause.' : 'spielt weiter.'}`)], 2200); break;
       case 'gift': audio.play('geschenk'); this.mel([ico('gift'), h('p', e[1] === me ? `Du verschenkst ${num(e[2])} Gold.` : `${this.name(e[1])} schenkt dir ${num(e[2])} Gold!`)], 2800); break;
       case 'ping': audio.play('ruf'); break;
@@ -323,7 +327,7 @@ export class Session {
     for (const k in this.ware) { const w = this.ware[k]; if (!w.ok) continue; const c = this.price(k); if (c !== w.c) { w.c = c; w.pr.textContent = num(c); } const arm = P.gold < c; if (w.arm !== arm) { w.arm = arm; w.b.classList.toggle('arm', arm); } }
     const tb = this.duo && !this.over ? S.tb : 0; if (tb !== this.tbS) { this.tbS = tb; this.tempoFrage(tb); } if (this.tbL && (this.t > this.tbL || S.speed !== 3 || tb)) this.tbL = 0;
     const w = this.tbL || tb === this.me + 1 ? 1 : 0, sp = w ? 5 : S.speed; if (this.sp !== sp + w * 10) { this.sp = sp + w * 10; clear(E.speed).append(ico('fast' + sp)); E.speed.classList.toggle('fragt', !!w); } if (this.au !== S.auto) { this.au = S.auto; E.auto.classList.toggle('an', !!S.auto); E.auto.setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
-    if (this.over && S.phase === 'build') { this.over = 0; if (this.ed) this.ed.close(); }
+    if (this.over && (S.phase === 'build' || S.phase === 'run')) { this.over = 0; if (this.ed) this.ed.close(); }
     this.abil(); const g = S.phase + S.round + S.sb + this.abN + (this.pl ? 1 : 0) + P.ready + (this.mate ? this.mate.ready + '' + this.mate.gone : '') + S.auto + S.paused + this.rest(); if (g !== this.gs && !this.hold) { this.gs = g; this.goBtn(); this.preview(); if (this.duo) this.duoBar(); }
     if (this.duoG && this.mate) set(this.duoG, num(this.mate.gold));
     if (this.sel && !this.sim.byT.has(this.sel)) this.select(0); if (this.sel) this.panel(all); const pb = this.link && S.paused && !this.pm && !this.aw && !this.link.away && S.phase !== 'won' && S.phase !== 'lost'; if (pb && !this.pbn) { this.pbn = h('.mel#pausiert', ico('pause'), h('div', h('h3', S.paused === 2 ? 'Bereit?' : 'Pause'), h('p', S.paused === 2 ? 'Hier habt ihr aufgehört.' : `${this.name(1 - this.me)} macht kurz Pause.`)), btn('gruen', 'Weiter', () => this.cmd({ k: 'pause', v: 0 }))); this.root.append(this.pbn); } else if (!pb && this.pbn) { this.pbn.remove(); this.pbn = null; }
@@ -446,9 +450,11 @@ export class Session {
     let zaehlt = !wieder; this.endD = () => {
       if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); }, T = belohnung(this.beute, { verloren: !won });
       const body = [h('.row.endkopf', won ? h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal }) : glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross'), h('.grow', h('p', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), rw && rw.first ? h('b.frei', `Neue Medaille: ${D.medal}`) : null)), won && (wieder || (rw && rw.again)) ? h('p.mitte.klein', 'Die Belohnung für dieses Spiel hast du schon bekommen.') : null, T.el, rw && rw.first && zu ? h('p.mitte', fehlt.length ? `Auf dieser Karte ${fehlt.length > 1 ? 'fehlen' : 'fehlt'} noch ${fehlt.join(' und ')}, dann öffnet sich hier Albtraum.` : h('b.frei', ico('kristall'), 'Albtraum ist auf dieser Karte frei!')) : null, rw && rw.first && zu && !fehlt.length ? h('p.mitte.klein', 'Zu zweit wartet hier jetzt auch die Kuchendämmerung.') : null, h('.row.mitte.wrap.klein.endzahl', ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null, (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];
-      const bs = [], raum = this.link && this.link.st === 'lobby'; if (raum) body.push(h('p.mitte', `${this.name(1 - this.me)} wartet schon im Raum.`)); if (won && !raum) bs.push(btn('gruen', [ico('play'), 'Freispiel'], go(() => { if (this.weg) { this.weg = 0; this.step([{ k: 'leave', p: 1 - this.me }]); } this.cmd({ k: 'free' }); this.gs = ''; }))); else if (!this.link && D.lives > 1 && this.cp) bs.push(btn('gruen', 'Runde wiederholen', go(() => this.app.resume(JSON.parse(this.cp), this.me))));
+      const bs = [], raum = this.link && this.link.st === 'lobby', geh = k => go(() => { if (this.weg) { this.weg = 0; this.step([{ k: 'leave', p: 1 - this.me }]); } this.cmd({ k }); this.gs = ''; }); if (raum) body.push(h('p.mitte', `${this.name(1 - this.me)} wartet schon im Raum.`)); if (won && !raum) bs.push(btn('gruen', [ico('play'), 'Freispiel'], geh('free')));
+      if (!won && !raum) { const n = store.p.acorns, c = WEITER.eicheln, f = c - n, b = btn('gruen', [ico('acorn'), c, h('span', 'Weitermachen')], geh('weiter'), { disabled: f > 0, 'aria-label': `Weitermachen für ${c} Goldeicheln` }); body.splice(1, 0, h('.card.weiter', ico('acorn'), h('p.grow', h('b', 'Genau hier weitermachen? '), `Der Kuchen ist wieder ganz, die Glibber rutschen ein Stück zurück und ${this.duo ? 'ihr bekommt je' : 'du bekommst'} ${num(WEITER.gold)}\u00a0Gold. `, h('span.klein', f > 0 ? `Dir ${f === 1 ? 'fehlt' : 'fehlen'} noch ${eicheln(f)}.` : `Du hast ${eicheln(n)}.`)))); bs.push(b); }
+      if (!won && !this.link && D.lives > 1 && this.cp) bs.push(btn('blau', 'Runde wiederholen', go(() => this.app.resume(JSON.parse(this.cp), this.me))));
       if (!this.link) bs.push(btn('gelb', 'Neues Spiel', go(() => this.app.restart()))); if (this.link) bs.push(btn('gelb', 'Zurück in den Raum', go(() => this.app.toLobby()))); bs.push(btn('grau', this.link ? 'Beenden' : 'Zum Menü', go(() => (this.link ? this.app.leaveGame() : this.app.quitGame())))); this.ed = dialog(won ? 'Gewonnen!' : 'Alles weggeglibbert!', body, bs, { fest: 1, cls: 'enddlg' }); if (zaehlt) { zaehlt = 0; this.ed.addEventListener('pointerdown', T.fertig, { capture: true, once: true }); T.los(); } // nur beim ersten Mal, danach steht das Ergebnis gleich da
-    }; setTimeout(() => { if (!this.dead) this.endD(); }, wieder ? 200 : won ? 1500 : 1900); this.gs = '';
+    }; setTimeout(() => { if (!this.dead && this.over) this.endD(); }, wieder ? 200 : won ? 1500 : 1900); this.gs = '';
   }
   /** der Gastgeber ist schon zurück im Raum: Freispiel geht dann nicht mehr */
   roomBack() { if (this.over && this.endD && this.ed && this.ed.isConnected) { this.ed.close(); this.endD(); } }

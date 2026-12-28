@@ -4,7 +4,7 @@ import { PERKS } from '../data/perks.js';
 import { SCHULE, STUFEN, KLASSEN, klasse, stimmig, punkte, meister, grossmeister, offen, packe } from '../data/schule.js';
 import { TOWERS, BUYABLE, PAARE, bauchStufe } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
-import { DIFFS, finster } from '../data/rounds.js';
+import { DIFFS, WEITER, finster } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
 import { mixKey, mixOf, bitsOf } from '../data/fusion.js';
 import { TURBO } from '../sim/sim.js';
@@ -19,7 +19,7 @@ const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', 
 const fresh = () => ({
   v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, frei: null, kauf: {}, ku: 'picknick', de: 'rot', ef: 'klecks', ti: 'rang', sk: {}, fund: {}, pass: {}, stempel: {}, // frei bis fund: Kuchen, Skins und Funde, siehe vitrine.js; pass, stempel: Beeren und geschaffte Pässe, siehe pass.js; da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
-  st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, blech: 0, blechWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, neun: 0, bauch: 0, zur: 0, mis: 0, misw: 0, wochen: 0, plausch: 0, beeren: 0, koerbe: 0 },
+  st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, blech: 0, blechWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, klau: 0, wach: 0, flick: 0, happs: 0, neun: 0, bauch: 0, zur: 0, mis: 0, misw: 0, wochen: 0, plausch: 0, beeren: 0, koerbe: 0, weiter: 0, weg: 0 }, // weiter = so oft nach dem Verlieren weitergemacht, weg = Goldeicheln dafür
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, hold: 0, ord: 'preis', blasen: 1 },
 });
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
@@ -110,6 +110,8 @@ export const kartenStand = () => MAP_ORDER.map(m => ((hasMap(m) ? 1 : 0) | STUFE
 /** Medaille eintragen; liefert die Belohnung in Goldeicheln. Jedes Spiel zählt einmal, auch wenn es von einem Speicherplatz noch einmal gewonnen wird */
 export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; if (seed && p.done[seed]) return { n: 0, first: false, again: 1 }; if (seed) { p.done[seed] = Date.now(); const a = Object.keys(p.done).sort((x, y) => p.done[x] - p.done[y]); while (a.length > 80) delete p.done[a.shift()]; } p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : DIFFS[diff].noch || 0; p.acorns += n; return { n, first }; }
 export const buyPerk = k => { const p = store.p, l = p.perks[k] || 0, P = PERKS[k]; if (l >= P.max || p.acorns < P.cost[l]) return false; p.acorns -= P.cost[l]; p.spent += P.cost[l]; p.perks[k] = l + 1; store.save(); return true; };
+/** Weitermachen nach dem Verlieren bezahlen. spent zählt mit, damit der Abgleich die Goldeicheln nicht zurückbringt */
+export const zahleWeiter = () => { const p = store.p, n = Math.min(p.acorns, WEITER.eicheln); p.acorns -= n; p.spent += n; p.st.weg += n; p.st.weiter++; store.save(); return n; };
 /** Goldeicheln, die in Vorteilen stecken. Nur die gibt das Baumhaus zurück, Kuchen und Skins behält man */
 export const zurueck = () => Math.max(0, store.p.spent - kaufSumme(store.p));
 export const refund = () => { const p = store.p, n = zurueck(); p.acorns += n; p.spent -= n; p.perks = {}; store.save(); };

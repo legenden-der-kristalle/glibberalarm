@@ -35,8 +35,9 @@ export function mergeProgress(base, a, b, rewards = {}) {
   if (o) for (const k of keys(a.mb)) if (num(b.mb && b.mb[k]) && !num(o.mb && o.mb[k])) twice += EICHELN[k[0]] || 0; // dieselbe Mission auf beiden Geräten geschafft
   // Eicheln: Kaufen und Zurückgeben ändern die Summe aus Vorrat und Ausgegebenem nicht, sie lässt sich also wie ein Zähler behandeln
   const T = x => num(x.acorns) + num(x.spent), total = max(T(a), T(b), count(o ? T(o) : null, T(a), T(b)) - twice), pj = x => stable(x.perks || {});
-  const sicher = kaufSumme({ kauf: sichereKaeufe(a, b) }); let perks = o && pj(a) === pj(o) ? b.perks : o && pj(b) === pj(o) ? a.perks : best(a.perks, b.perks); if (spent(perks) + sicher > total) perks = T(a) > T(b) || (T(a) === T(b) && pj(a) >= pj(b)) ? a.perks : b.perks; // reicht nicht für beides: bei Gleichstand entscheidet die Schreibweise, damit alle Geräte dasselbe wählen
-  r.perks = { ...perks }; if (a.kauf || b.kauf) r.kauf = kaeufe(a, b, total - spent(r.perks)); r.spent = min(spent(r.perks) + kaufSumme(r), total); r.acorns = total - r.spent;
+  const wg = x => num(x && x.st && x.st.weg), weg = min(count(o ? wg(o) : null, wg(a), wg(b)), total); // Weitermachen nach dem Verlieren: Diese Goldeicheln sind weg
+  const sicher = kaufSumme({ kauf: sichereKaeufe(a, b) }) + weg; let perks = o && pj(a) === pj(o) ? b.perks : o && pj(b) === pj(o) ? a.perks : best(a.perks, b.perks); if (spent(perks) + sicher > total) perks = T(a) > T(b) || (T(a) === T(b) && pj(a) >= pj(b)) ? a.perks : b.perks; // reicht nicht für beides: bei Gleichstand entscheidet die Schreibweise, damit alle Geräte dasselbe wählen
+  r.perks = { ...perks }; if (a.kauf || b.kauf) r.kauf = kaeufe(a, b, total - spent(r.perks) - weg); const fest = spent(r.perks) + kaufSumme({ kauf: r.kauf }); r.spent = min(fest + weg, total); r.acorns = total - r.spent;
   // Turmschule: Übung zählt zusammen; Lektionen je Turm wie zuletzt geändert, sonst die weiter gelernten, soweit die Klasse reicht
   r.ueb = counts(o && o.ueb ? o.ueb : null, a.ueb, b.ueb); r.tw = {}; for (const k in dp.u) if (r.ueb[k]) r.ueb[k] = max(0, r.ueb[k] - dp.u[k]);
   const lek = l => (l ? stimmig(l, ALLES) : l);
@@ -44,6 +45,7 @@ export function mergeProgress(base, a, b, rewards = {}) {
   r.tut = max(num(a.tut), num(b.tut)); r.name = a.name || b.name || '';
   const s = o ? o.st || {} : null, x = a.st || {}, y = b.st || {}, st = r.st = {};
   for (const k of keys(x, y)) { const u = x[k], v = y[k], w = u === undefined ? v : u; if (k === 'topT') st[k] = num(u && u.n) >= num(v && v.n) ? u || v : v; else if (HIGH.includes(k)) st[k] = max(num(u), num(v)); else if (w && typeof w === 'object') st[k] = counts(s ? s[k] || {} : null, u, v); else if (typeof w === 'number') st[k] = count(s ? num(s[k]) : null, u, v); else st[k] = w; }
+  if (st.weg) st.weg = max(0, min(weg, total - fest)); // Haben zwei Geräte dieselben Goldeicheln ausgegeben, bleibt keine Schuld stehen, die später Neues auffräße
   // Missionen: derselbe Tag oder dieselbe Woche zählt zusammen, sonst gilt die neuere
   if (a.mb || b.mb) r.mb = best(a.mb, b.mb); const ma = a.mis, mb = b.mis, mo = o && o.mis; if (ma && mb) r.mis = { ...teil(mo, ma, mb, 't', 'd'), ...teil(mo, ma, mb, 'w', 's') }; else if (ma || mb) r.mis = ma || mb;
   // Anmeldung (siehe konto.js): zuletzt geänderte

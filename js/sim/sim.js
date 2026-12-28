@@ -3,7 +3,7 @@
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, BUYABLE, ABILITIES, bauchStufe } from '../data/towers.js';
 import { applyMix, essLevel, kraftAus, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
-import { roundDef, langDef, langGold, waves, druck, DIFFS } from '../data/rounds.js';
+import { roundDef, langDef, langGold, waves, druck, DIFFS, WEITER } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
 import { lerne, rabatt, entpacke, packe } from '../data/schule.js';
@@ -382,6 +382,14 @@ export class Sim {
       }
       case 'pause': S.paused = c.v ? 1 : 0; this.emit('pause', p, S.paused); break;
       case 'free': if (S.phase === 'won') { S.free = 1; S.phase = 'build'; S.pl.forEach(q => { q.ready = 0; }); } break;
+      case 'weiter': { // Verloren, aber jemand gibt Goldeicheln dafür, dass es genau hier weitergeht. Bezahlt wird in der App, sobald die Meldung kommt: Drücken beide zugleich, gilt nur der erste
+        if (S.phase !== 'lost') return;
+        S.phase = 'run'; S.lives = S.maxLives; S.speed = 1; S.tb = 0; S.haste = 0;
+        for (const q of S.pl) if (!q.gone) q.gold += WEITER.gold;
+        for (const e of S.en) { e.d *= WEITER.weg; pathAt(this.paths[e.p], e.d, tmp); e.x = e.ox = tmp.x; e.y = e.oy = tmp.y; } // sonst wäre gleich wieder Schluss, und das Gold käme zu spät
+        this.emit('weiter', p, S.lives);
+        break;
+      }
       case 'gift': {
         const o = S.pl[1 - p]; const g = Math.floor(+c.g); if (!o || o.gone || !(g > 0) || over) return;
         const amt = Math.min(g, Math.floor(P.gold)); if (amt <= 0) return;
