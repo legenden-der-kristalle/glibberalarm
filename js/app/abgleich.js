@@ -18,9 +18,9 @@ const HIGH = ['maxRound']; // Bestwerte in der Statistik, keine Zähler
 /** Missionen eines Zeitraums zusammenführen. t = Datum, l = Liste */
 function teil(o, a, b, t, l) {
   const n = t === 't' ? { n: max(num(a.n), num(b.n)) } : {}; if (a[t] !== b[t]) { const j = a[t] > b[t] ? a : b; return { [t]: j[t], [l]: j[l], ...(t === 't' ? { n: num(j.n) } : {}) }; }
-  const z = o && o[t] === a[t] ? o[l] : null, A = a[l] || [], B = b[l] || [], id = m => m.k + '.' + (m.x || '') + '.' + m.z + '.' + (m.h || 0);
+  const z = o && o[t] === a[t] ? o[l] : null, A = a[l] || [], B = b[l] || [], id = m => m.k + '.' + (m.x || '') + '.' + (m.h || 0), vorn = (m, q) => m.z < q.z || (m.z === q.z && stable({ ...m, n: 0, f: 0, l: 0 }) <= stable({ ...q, n: 0, f: 0, l: 0 })); // verschiedene Ziele für dieselbe Mission: ein Gerät hat noch die ältere Fassung, es gilt das kleinere
   return { [t]: a[t], [l]: A.map((m, i) => { const q = B[i], p = z && z[i]; if (!q) return m; if (id(m) !== id(q)) return !!m.f !== !!q.f ? (m.f ? m : q) : p && id(p) === id(m) ? q : p && id(p) === id(q) ? m : id(m) < id(q) ? m : q; // getauscht: die neue gilt
-    const r = { ...m, f: m.f || q.f ? 1 : 0 }; if (m.l) { r.l = [...new Set([...m.l, ...(q.l || [])])].sort(); r.n = min(m.z, r.l.length); } else r.n = min(m.z, count(p && id(p) === id(m) ? num(p.n) : z ? 0 : null, m.n, q.n)); return r; }), ...n };
+    const r = { ...(vorn(m, q) ? m : q), f: m.f || q.f ? 1 : 0 }; if (m.l) { r.l = [...new Set([...m.l, ...(q.l || [])])].sort(); r.n = min(r.z, r.l.length); } else r.n = min(r.z, count(p && id(p) === id(m) ? num(p.n) : z ? 0 : null, m.n, q.n)); return r; }), ...n };
 }
 
 /** Fortschritt (Rang, Eicheln, Medaillen, Statistik …). rewards: Eicheln je Erfolg, damit doppelt Geschafftes nicht doppelt zählt */

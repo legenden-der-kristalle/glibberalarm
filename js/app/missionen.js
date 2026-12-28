@@ -1,6 +1,6 @@
 // Tägliche und wöchentliche Missionen: aussuchen, zählen, belohnen.
 // Ausgesucht wird nach dem Datum, also bekommen alle mit gleichem Fortschritt dieselben. Wer eine verpasst, verliert nichts: Am nächsten Tag gibt es neue.
-import { MISSIONEN, GRUPPEN, HELFER, EICHELN, HAERTE, GRADE } from '../data/missionen.js';
+import { MISSIONEN, GRUPPEN, HELFER, EICHELN, HAERTE, GRADE, TAGPREIS } from '../data/missionen.js';
 import { TOWERS, BUYABLE } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { KLASSEN, SCHULE, klasse } from '../data/schule.js';
@@ -22,29 +22,44 @@ function folge(a, g, nr) {
   const n = GRUPPEN[a][g].length, b = Math.floor(nr / n), l = misch(a, g, b), v = misch(a, g, b - 1); if (l[0] === v[n - 1]) [l[0], l[1]] = [l[1], l[0]];
   const i = nr - b * n; return [...l.slice(i), ...l.slice(0, i)];
 }
-const tuerme = k => BUYABLE.filter(t => hasTower(t) && (k !== 'sch' || !HELFER.includes(t)));
+/** Türme, um die es gehen kann; für den Tag nur bezahlbare */
+const tuerme = (k, a) => BUYABLE.filter(t => hasTower(t) && (k !== 'sch' || !HELFER.includes(t)) && (a !== 'd' || TOWERS[t].cost <= TAGPREIS));
 /** Härtestufe nach dem Rang */
 export const haerte = () => HAERTE.filter(r => rankOf(store.p.xp) >= r).length - 1;
 /** Lässt sich die Mission mit dem bisherigen Fortschritt schaffen? */
-const geht = (a, k) => { const M = MISSIONEN[k]; return !!M[a] && rankOf(store.p.xp) >= (M.ab || 0) && (k !== 'kla' || BUYABLE.filter(t => hasTower(t) && klasse(store.p.ueb[t] || 0) < KLASSEN.length - 1).length > 2) && (k !== 'art' || tuerme(k).length > 3); };
-/** Ziel und Bedingungen auf Härtestufe h: { h, z, s?, g? } */
-function ziel(a, k, h, x) { const M = MISSIONEN[k], o = { h, z: M.f ? M.f(M[a][h], x) : M[a][h] }; if (M.s) o.s = M.s[h]; if (M.g) o.g = M.g[h]; if (k === 'art') o.z = Math.min(o.z, tuerme(k).length); return o; }
+const geht = (a, k) => { const M = MISSIONEN[k]; return !!(M[a] && M[a][haerte()]) && rankOf(store.p.xp) >= (M.ab || 0) && (k !== 'kla' || BUYABLE.filter(t => hasTower(t) && klasse(store.p.ueb[t] || 0) < KLASSEN.length - 1).length > 2) && (k !== 'art' || tuerme(k).length > 3); };
+/** Ziel und Bedingungen auf Härtestufe h: { h, z, s?, g?, r? } */
+function ziel(a, k, h, x) { const M = MISSIONEN[k], o = { h, z: M.f ? M.f(M[a][h], x) : M[a][h] }; if (M.s) o.s = M.s[h]; if (M.g) o.g = M.g[a][h]; if (M.r && a === 'd') o.r = M.r[h]; if (k === 'art') o.z = Math.min(o.z, tuerme(k).length); return o; }
 function baue(a, k, w) {
-  const M = MISSIONEN[k], m = { k, z: 0, n: 0, f: 0 }, l = M.x === 'turm' ? tuerme(k) : M.x === 'karte' ? MAP_ORDER.filter(hasMap) : null;
+  const M = MISSIONEN[k], m = { k, z: 0, n: 0, f: 0 }, l = M.x === 'turm' ? tuerme(k, a) : M.x === 'karte' ? MAP_ORDER.filter(hasMap) : null;
   if (l) m.x = l[Math.floor(w * l.length)]; if (k === 'art') m.l = []; return Object.assign(m, ziel(a, k, haerte(), m.x));
 }
+/** laufende Nummer des Tages oder der Woche */
+const nummer = (a, t) => (a === 'd' ? tagNr(t) : Math.floor((tagNr(t) + 3) / 7));
 /** die drei Missionen eines Zeitraums; t = Tag oder Montag */
 export function stelle(a, t) {
-  const nr = a === 'd' ? tagNr(t) : Math.floor((tagNr(t) + 3) / 7), da = [];
+  const nr = nummer(a, t), da = [];
   return GRUPPEN[a].map((_, g) => { const k = folge(a, g, nr).find(q => geht(a, q) && !da.includes(q)); da.push(k); return baue(a, k, wurf(a, t, g, 'x')); });
 }
-const gut = (l, a) => Array.isArray(l) && l.length === 3 && l.every(m => m && MISSIONEN[m.k] && MISSIONEN[m.k][a] && (!MISSIONEN[m.k].x || (MISSIONEN[m.k].x === 'turm' ? TOWERS[m.x] : MAPS[m.x])) && m.z > 0 && m.n >= 0 && (m.k !== 'art' || Array.isArray(m.l)));
+/** Härtestufe eines Eintrags; ohne h ist er aus der Zeit davor */
+const stufe = m => (m.h >= 0 ? m.h : haerte());
+/** Lässt sich mit diesem Eintrag noch etwas anfangen? Geschafftes bleibt stehen, auch wenn es die Mission so nicht mehr gibt */
+const gut = (m, a) => !!(m && MISSIONEN[m.k] && (m.f || (MISSIONEN[m.k][a] && MISSIONEN[m.k][a][stufe(m)])) && (!MISSIONEN[m.k].x || (MISSIONEN[m.k].x === 'turm' ? TOWERS[m.x] : MAPS[m.x])) && m.z > 0 && m.n >= 0 && (m.k !== 'art' || Array.isArray(m.l)));
+const geprueft = new WeakSet();
+/** Einträge von früher an die heutigen Regeln anpassen: Was es nicht mehr gibt, wird ersetzt, zu hohe Ziele sinken, Gezähltes und Geschafftes bleibt */
+function pruefe(a, t, l) {
+  if (!Array.isArray(l) || l.length !== 3 || !l.some(m => gut(m, a))) return stelle(a, t);
+  l.forEach((m, i) => {
+    if (m && geprueft.has(m)) return; if (!gut(m, a)) { const da = l.map(q => q && q.k), k = folge(a, i, nummer(a, t)).find(q => geht(a, q) && !da.includes(q)); m = l[i] = baue(a, k, wurf(a, t, i, 'x')); }
+    if (!m.f) { const o = ziel(a, m.k, stufe(m), m.x); Object.assign(m, o, m.h >= 0 ? { z: Math.min(m.z, o.z) } : {}); }
+    geprueft.add(m);
+  }); return l;
+}
 /** Missionen von heute und dieser Woche. Beginnt ein neuer Tag oder eine neue Woche, gibt es neue: { t, w, d: […], s: […], n } */
 export function missionen(um = jetzt()) {
   const p = store.p, t = heute(um), w = montag(um); let m = p.mis; if (!m || typeof m !== 'object') m = p.mis = { t: '', w: '', d: [], s: [], n: 0 };
-  for (const [a, l] of [['d', m.d], ['w', m.s]]) if (gut(l, a)) for (const q of l) if (!q.f && !(q.h >= 0)) Object.assign(q, ziel(a, q.k, haerte(), q.x)); // aus der Zeit vor den Härtestufen: neues Ziel, Gezähltes bleibt
-  if (m.t !== t || !gut(m.d, 'd')) { m.t = t; m.d = stelle('d', t); m.n = 0; }
-  if (m.w !== w || !gut(m.s, 'w')) { m.w = w; m.s = stelle('w', w); }
+  if (m.t !== t) { m.t = t; m.d = stelle('d', t); m.n = 0; } else m.d = pruefe('d', t, m.d);
+  if (m.w !== w) { m.w = w; m.s = stelle('w', w); } else m.s = pruefe('w', w, m.s);
   return m;
 }
 const faktor = a => (1 + 0.1 * (store.p.perks.xp || 0)) * (a === 'd' ? 2 : 10);
@@ -99,19 +114,21 @@ export class Zaehler {
       case 'bossDead': this.zu('bos'); break;
       case 'place': if (e[2] === this.me && t.has(e[1])) this.frisch.set(e[1], t.get(e[1]).t); break; // zählt erst, wenn der Turm am Ende der Runde noch steht
       case 'sell': for (const id of this.frisch.keys()) if (!t.has(id)) this.frisch.delete(id); break;
-      case 'up': if (e[2] === this.me) { this.zu('up'); const q = t.get(e[1]); if (q && (e[3] ? q.b : q.a) === 4) this.zu('max'); } break;
+      case 'up': if (e[2] === this.me) { this.zu('up'); const q = t.get(e[1]), st = q && (e[3] ? q.b : q.a); if (st === 3) this.zu('stu'); if (st === 4) this.zu('max'); } break;
       case 'fuse': if (e[2] === this.me) { this.steht(1); this.zu('mix'); if (e[9]) this.zu('dop'); } break;
       case 'abil': if (e[4] === this.me) this.zu('abi'); break;
-      case 'roundEnd': this.steht(); this.ende(); this.zu('run', this.sim.S.pl.length > 1 && !this.sim.S.pl[1 - this.me].gone ? 2 : 1); if (!this.leak) this.zu('san'); this.leak = 0; this.zu('kar', 1, this.sim.S.map); break;
+      case 'roundEnd': this.steht(); this.ende(); { const S = this.sim.S, n = S.pl.length > 1 && !S.pl[1 - this.me].gone ? 2 : 1; this.zu('run', n); if (!this.leak) this.zu('san', n); this.leak = 0; this.zu('kar', n, S.map); this.probe(S.map, m => m.r && e[1] >= m.r); } break; // zu zweit sind die Runden länger und zählen doppelt
     }
   }
   /** Neue Türme zählen, die noch stehen; weg = nur die eben in einen anderen gemischten */
   steht(weg) { for (const [id, k] of this.frisch) if (this.sim.byT.has(id) !== !!weg) { this.frisch.delete(id); this.zu('bau', 1, k); this.zu('art', 1, k); } else if (!weg) this.frisch.delete(id); }
   /** Gesammeltes verrechnen */
   ende() { const { pop, rx } = this; this.pop = this.rx = 0; this.zu('pop', pop); this.zu('rx', rx); }
-  /** Gewonnen: Welche Herausforderungen hat das Spiel erfüllt? mt, ar, fus führt der Spielkern; fehlen sie (alter Spielstand), zählt die Bedingung als nicht erfüllt */
-  sieg(map) {
+  /** Welche Herausforderungen hat das Spiel bis hierher erfüllt? mt, ar, fus führt der Spielkern; fehlen sie (alter Spielstand), zählt die Bedingung als nicht erfüllt */
+  probe(map, wann) {
     const S = this.sim.S, P = S.pl[this.me], d = GRADE.indexOf(S.diff), J = { sie: () => 1, kwi: () => 1, kle: m => P.mt > 0 && P.mt <= m.g, eig: m => P.ar && P.ar.length <= m.g, ohn: () => !P.fus, hei: () => !S.leaked };
-    for (const k in J) this.zu(k, 1, map, m => d >= (m.s || 0) && J[k](m));
+    for (const k in J) this.zu(k, 1, map, m => wann(m) && d >= (m.s || 0) && J[k](m));
   }
+  /** Gewonnen: jetzt zählen die Herausforderungen ohne Rundenziel */
+  sieg(map) { this.probe(map, m => !m.r); }
 }
