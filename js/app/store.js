@@ -6,7 +6,7 @@ import { TOWERS, BUYABLE, PAARE, bauchStufe } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS, finster } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
-import { mixKey, mixOf } from '../data/fusion.js';
+import { mixKey, mixOf, bitsOf } from '../data/fusion.js';
 import { TURBO } from '../sim/sim.js';
 import { damage } from './schaden.js';
 import { PARTS, SLOTS, stable, mergeProgress } from './abgleich.js';
@@ -230,7 +230,7 @@ export class Tally {
       case 'bossDead': { const k = ENEMIES[e[1]].key; st.boss[k] = (st.boss[k] || 0) + 1; break; }
       case 'place': if (e[2] === this.me) { const t = sim.byT.get(e[1]); if (t) st.built[t.t] = (st.built[t.t] || 0) + 1; this.by[e[1]] = 0; } break;
       case 'up': if (e[2] === this.me) { st.ups++; const t = sim.byT.get(e[1]); if (t && (e[3] ? t.b : t.a) === 4) st.max++; } break;
-      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { if (e[9]) store.p.fus2[t.t + '+' + mixKey(e[9], e[3])] = 1; else store.p.fus[t.t + '+' + e[3]] = 1; if (e[2] === this.me) { st.fuse++; if (e[9]) st.fuse2++; } if (e[6]) st.fuseP++; const mein = e[2] === this.me; if (mein !== !!e[6]) this.add(e[3], e[8] - (this.by[e[7]] || 0)); delete this.by[e[7]]; if (mein) this.by[e[1]] = (this.by[e[1]] || 0) + e[8]; } break; } // Schaden der Zutat bleibt bei ihrer Art
+      case 'fuse': { const t = sim.byT.get(e[1]); if (t) { const [F, k, n] = e[9] ? [store.p.fus2, t.t + '+' + mixKey(e[9], e[3]), bitsOf(t)] : [store.p.fus, t.t + '+' + e[3], e[10]]; F[k] |= 1 << n; /* je Mischung ein Bit für jede Fassung, siehe mixBits */ if (e[2] === this.me) { st.fuse++; if (e[9]) st.fuse2++; } if (e[6]) st.fuseP++; const mein = e[2] === this.me; if (mein !== !!e[6]) this.add(e[3], e[8] - (this.by[e[7]] || 0)); delete this.by[e[7]]; if (mein) this.by[e[1]] = (this.by[e[1]] || 0) + e[8]; } break; } // Schaden der Zutat bleibt bei ihrer Art
       case 'abil': if (e[4] === this.me) st.abil++; break;
       case 'rx': st.rx++; break;
       case 'klau': if (e[4] === this.me) st.klau += Math.floor(e[3]); break;
@@ -244,7 +244,7 @@ export class Tally {
       case 'sell': if (e[3] === this.me) st.sold++; break;
       case 'stun': st.stuns++; break;
       case 'leave': if (e[1] !== this.me) for (const t of sim.S.tw) if (this.by[t.id] === undefined) this.by[t.id] = t.pops; break; // übernommene Türme: nur zählen, was sie ab jetzt schaffen
-      case 'roundEnd': st.rounds++; for (const t of sim.S.tw) if (t.t === 'ziege' && t.p === this.me) st.bauch = Math.max(st.bauch, bauchStufe(sim.st.get(t.id).bauch, t.pops)); if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (DIFFS[sim.S.diff].duo && finster(e[1])) st.finster++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, r: e[1] }; } this.flush(); break;
+      case 'roundEnd': st.rounds++; for (const t of sim.S.tw) if (t.t === 'ziege' && t.p === this.me) st.bauch = Math.max(st.bauch, bauchStufe(sim.st.get(t.id).bauch, t.pops)); if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (DIFFS[sim.S.diff].duo && finster(e[1])) st.finster++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, v: bitsOf(o.t), r: e[1] }; } this.flush(); break;
     }
   }
   add(k, d) { const o = store.p.st.tpops; if (d > 0) { o[k] = (o[k] || 0) + d; if (this.mis) this.mis.schaden(k, d); } }

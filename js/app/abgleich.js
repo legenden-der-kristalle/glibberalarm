@@ -13,6 +13,8 @@ const num = v => (Number.isFinite(v) ? v : 0), keys = (...o) => [...new Set(o.fl
 const count = (o, a, b) => (o === null ? max(num(a), num(b)) : max(num(a), num(b), num(a) + num(b) - num(o)));
 const counts = (o, a, b) => { const r = {}; for (const k of keys(a, b)) r[k] = count(o ? o[k] || 0 : null, a && a[k], b && b[k]); return r; };
 const best = (a, b) => { const r = {}; for (const k of keys(a, b)) r[k] = max(num(a && a[k]), num(b && b[k])); return r; };
+/** Entdeckte Mischungen: ein Bit je Fassung, bekannt ist, was eines der Geräte kennt */
+const beide = (a, b) => { const r = {}; for (const k of keys(a, b)) r[k] = num(a && a[k]) | num(b && b[k]); return r; };
 const HIGH = ['maxRound', 'bauch']; // Bestwerte in der Statistik, keine Zähler
 
 /** Missionen eines Zeitraums zusammenführen. t = Datum, l = Liste */
@@ -27,7 +29,8 @@ function teil(o, a, b, t, l) {
 export function mergeProgress(base, a, b, rewards = {}) {
   const o = base || null, r = { ...b, ...a }, dp = doppelt(o, a, b); // dp: dieselbe Stufe im Picknick-Pass auf beiden Geräten ausgezahlt, siehe pass.js
   r.xp = max(num(a.xp), num(b.xp), count(o ? num(o.xp) : null, a.xp, b.xp) - dp.x); if (a.da || b.da) r.da = best(behalten(a), behalten(b)); // Türme von früher, siehe raenge.js
-  for (const k of ['medals', 'fus', 'fus2', 'seen', 'best', 'done']) r[k] = best(a[k], b[k]);
+  for (const k of ['medals', 'seen', 'best', 'done']) r[k] = best(a[k], b[k]);
+  for (const k of ['fus', 'fus2']) r[k] = beide(a[k], b[k]);
   r.ach = {}; let twice = dp.e; for (const k of keys(a.ach, b.ach)) { const x = num(a.ach && a.ach[k]), y = num(b.ach && b.ach[k]); r.ach[k] = x && y ? min(x, y) : x || y; if (o && x && y && !(o.ach && o.ach[k])) twice += rewards[k] || 0; }
   if (o) for (const k of keys(a.mb)) if (num(b.mb && b.mb[k]) && !num(o.mb && o.mb[k])) twice += EICHELN[k[0]] || 0; // dieselbe Mission auf beiden Geräten geschafft
   // Eicheln: Kaufen und Zurückgeben ändern die Summe aus Vorrat und Ausgegebenem nicht, sie lässt sich also wie ein Zähler behandeln

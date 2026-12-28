@@ -4,7 +4,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 
 - 36 Türme mit je zwei Ausbauwegen, 35 Fähigkeiten
 - Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
-- 1.296 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 22.680 Doppelmischungen mit zwei Zutaten
+- 1.296 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 22.680 Doppelmischungen mit zwei Zutaten. Jede Zutat hat zwei Kräfte, eine für den grünen und eine für den roten Weg: Welche in den Kessel kommt, entscheidet ihr weiter ausgebauter Weg. So gibt es jede Mischung in zwei und jede Doppelmischung in vier Fassungen
 - Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
 - 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
 - Nur zu zweit gibt es die fünfte und härteste, die Kuchendämmerung (auch mit dem Computer): 120 Runden, 1 Leben, jede fünfte Runde ist finster

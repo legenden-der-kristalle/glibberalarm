@@ -2,6 +2,8 @@
 // Der Spender verschwindet vom Feld, der Träger bekommt neue Angriffe oder Eigenschaften – je weiter der Spender ausgebaut war, desto stärker.
 // 36 Träger × 36 Spender = 1.296 Mischungen, auch mit der eigenen Art. Ein Träger darf zweimal gemischt werden, jede Art passt nur einmal hinein:
 // 36 Träger × 630 Paare = 22.680 Doppelmischungen. In welcher Reihenfolge die Zutaten in den Kessel kommen, ist egal.
+// Jede Zutat kennt zwei Kräfte: eine für den grünen, eine für den roten Weg. Welche in den Kessel kommt, entscheidet der weiter ausgebaute Weg des Spenders, bei Gleichstand der grüne.
+// ESS ist die erste, ZWEI die zweite Kraft. rot: 1 heißt, dass bei dieser Art die erste Kraft zum roten Weg gehört. Türme tragen in ev/ev2, welche Kraft in ihnen steckt (0 = erste, 1 = zweite).
 import { SP, KN, MA, GI, WU, ALL } from './enemies.js';
 import { bremsSumme, RESTTEMPO, RESTBOSS } from '../sim/math.js';
 
@@ -46,7 +48,7 @@ export const ESS = {
     f: (s, l) => { s.bonus = (s.bonus || 0) + L(l, 30, 90, 280, 600); for (const a of s.atk) if (a.k === 'shot' || a.k === 'ring') { a.hm = Math.max(a.hm || 0, 0.18); } s.atk.push(shot({ rate: L(l, 34, 26, 20, 15), dmg: L(l, 1, 2, 4, 7), n: l >= 3 ? 2 : 1, pc: 2 + l, ty: l >= 2 ? ALL : SP, spr: 'biene', hm: 0.25, spd: 9, r: 9, life: 420, spread: 0.6, rng: 150 })); } },
   maulwurf: { pre: 'Buddel', suf: 'wurf', t: 'Grabekrallen', d: 'Legt nebenbei spitze Steinhaufen auf den Weg.',
     f: (s, l) => { s.atk.push({ k: 'trap', rate: L(l, 70, 54, 40, 30), ch: L(l, 6, 11, 18, 28), dmg: L(l, 1, 1, 3, 5), ty: l >= 2 ? WU : SP, life: 1500, max: 40, spr: l >= 2 ? 'feuerstein' : 'dornen', rng: 130, es: 1, ...(l >= 3 ? { boom: { r: 74, dmg: L(l, 0, 0, 6, 12), max: 40, ty: WU } } : {}) }); } },
-  fuchs: { pre: 'Zauber', suf: 'fuchs', t: 'Funkelschweif', d: 'Schleudert zusätzlich Kettenblitze.',
+  fuchs: { rot: 1, pre: 'Zauber', suf: 'fuchs', t: 'Funkelschweif', d: 'Schleudert zusätzlich Kettenblitze.',
     f: (s, l) => { s.atk.push({ k: 'hit', rate: L(l, 46, 40, 34, 28), dmg: L(l, 1, 2, 5, 8), ty: MA, bounce: L(l, 4, 7, 13, 20), spr: 'blitz', rng: Math.max(150, slowRange(s)), es: 1 }); } },
   waschbaer: { pre: 'Schrauben', suf: 'waschbär', t: 'Tüftelwerkstatt', d: 'Greift schneller an und baut kleine Geschütze.',
     f: (s, l) => { s.atk.forEach(a => { a.rate = Math.max(2, a.rate * L(l, 0.9, 0.84, 0.76, 0.7)); }); s.atk.push({ k: 'mini', rate: L(l, 260, 200, 170, 140), life: 600, lv: Math.min(3, l), es: 1 }); } },
@@ -76,7 +78,7 @@ export const ESS = {
     f: (s, l) => { s.atk.push({ k: 'brenn', rate: L(l, 9, 8, 7, 6), n: 1, dmg: L(l, 1, 2, 4, 7), ty: MA, hmax: L(l, 3, 5, 7, 9), ha: L(l, 0.25, 0.3, 0.4, 0.6), rest: l >= 2 ? 0.4 : 0, spr: 'lupe', fx: { dot: l >= 3 ? 2 : 1, dotE: 30, dotT: 60, fire: 1 }, rng: Math.max(150, slowRange(s)), es: 1 }); } },
   chamaeleon: { pre: 'Bunt', suf: 'chamäleon', t: 'Doppelgänger', d: 'Ein buntes Abbild macht den Hauptangriff noch einmal, nur etwas langsamer.',
     f: (s, l) => { const a = s.atk[0], m = L(l, 2.2, 1.7, 1.25, 1); if (!a || a.k === 'mini') s.atk.push(shot({ rate: L(l, 30, 26, 20, 15), dmg: L(l, 1, 3, 7, 13), pc: 3 + l, ty: ALL, spr: 'farbe', r: 10, spd: 14, splash: 34 + 6 * l, smax: 6 + 4 * l, rng: Math.max(150, slowRange(s)) })); else s.atk.push({ ...a, rate: (a.rate + (a.eig ? 60 : 0)) * m, eig: 0, es: 1, ...(a.fx ? { fx: { ...a.fx } } : {}) }); } },
-  elster: { pre: 'Diebes', suf: 'elster', t: 'Diebische Elster', d: 'Eine Elster zieht mit ein: Sie pickt Glibber und bringt Gold nach Hause.',
+  elster: { rot: 1, pre: 'Diebes', suf: 'elster', t: 'Diebische Elster', d: 'Eine Elster zieht mit ein: Sie pickt Glibber und bringt Gold nach Hause.',
     f: (s, l) => { s.atk.push({ k: 'dieb', rate: L(l, 84, 72, 60, 48), fl: l >= 3 ? 2 : 1, dmg: L(l, 4, 8, 18, 32), up: 0, ty: WU, spd: 14, r: 13, eig: 0, kind: l >= 4 ? 1 : 0, g: L(l, 3, 4, 7, 10), cap: L(l, 10, 14, 20, 28), spr: 'elster', rng: Math.max(150, slowRange(s)), es: 1 }); } },
   elefant: { pre: 'Plansch', suf: 'elefant', t: 'Rasensprenger', d: 'Ein Wasserstrahl kreist um den Turm, schubst Glibber zurück und macht sie nass.',
     f: (s, l) => { s.atk.push({ k: 'strahl', rate: 3, n: l >= 3 ? 2 : 1, um: L(l, 100, 90, 84, 72), dmg: L(l, 1, 2, 6, 11), max: 3 + 2 * l, ty: WU, spr: 'strahl', fx: { kb: 12 + 6 * l, nass: 90 }, rng: Math.max(135, slowRange(s) * 0.9), es: 1 }); } },
@@ -86,9 +88,9 @@ export const ESS = {
     f: (s, l) => { s.leit = (s.leit || 0) + L(l, 1, 2, 2, 3); s.atk.push({ k: 'zaun', rate: 9, dmg: L(l, 2, 4, 9, 16), ty: MA, br: 12, max: 8 + 2 * l, spr: 'strom', rng: Math.max(170, slowRange(s)), es: 1, ...(l >= 3 ? { fx: { stun: 4 } } : {}) }); } },
   garde: { pre: 'Ritter', suf: 'garde', t: 'Leibgarde', d: 'Ein Meerschweinchen stellt sich auf den Weg, hält Glibber auf und pikst sie.',
     f: (s, l) => { s.atk.push({ k: 'garde', rate: 20, n: l >= 3 ? 2 : 1, halt: 2 + l, dmg: L(l, 4, 8, 20, 36), ty: WU, kr: L(l, 60, 100, 170, 260), ruh: 180, r: 28, spr: l >= 3 ? 'goldgarde' : 'garde', rng: Math.max(135, slowRange(s)), es: 1 }); } },
-  lama: { pre: 'Spuck', suf: 'lama', t: 'Beleidigte Spucke', d: 'Wer getroffen wird, ist angespuckt und nimmt eine Weile von allen Türmen mehr Schaden.',
+  lama: { rot: 1, pre: 'Spuck', suf: 'lama', t: 'Beleidigte Spucke', d: 'Wer getroffen wird, ist angespuckt und nimmt eine Weile von allen Türmen mehr Schaden.',
     f: (s, l) => { const p = L(l, 0.14, 0.23, 0.36, 0.5), fx = { wund: p, wundB: l >= 3 ? p : p / 2, wundT: 90 + 20 * l }; if (!addFx(s, fx) || s.sup) s.atk.push(shot({ rate: L(l, 40, 34, 26, 20), dmg: L(l, 1, 2, 5, 9), ty: WU, spr: l >= 3 ? 'kaktus' : 'spucke', r: 10, spd: 13, splash: 40 + 6 * l, smax: 6 + 4 * l, fx, rng: 150 })); } },
-  maus: { pre: 'Back', suf: 'maus', t: 'Backstube', d: 'Wirft nebenbei heiße Muffins, die in ruhigen Momenten aufgehen, und flickt nach jeder Runde den Kuchen.',
+  maus: { rot: 1, pre: 'Back', suf: 'maus', t: 'Backstube', d: 'Wirft nebenbei heiße Muffins, die in ruhigen Momenten aufgehen, und flickt nach jeder Runde den Kuchen.',
     f: (s, l) => { s.heil = Math.max(s.heil || 0, L(l, 1, 2, 3, 5)); s.atk.push({ k: 'back', rate: L(l, 52, 46, 38, 32), n: 1, spread: 0.34, dmg: L(l, 2, 4, 9, 17), ty: l >= 3 ? ALL : KN, spd: 12, r: 11, splash: 48 + 8 * l, smax: 12 + 8 * l, auf: 200, spr: l >= 3 ? 'chilimuffin' : 'muffin', rng: Math.max(145, slowRange(s)), es: 1, ...(l >= 3 ? { fx: { dot: l, dotE: 20, dotT: 100, fire: 1 } } : {}) }); } },
   nashorn: { pre: 'Ramm', suf: 'nashorn', t: 'Kleiner Vetter', d: 'Ab und zu rennt ein kleines Nashorn quer über die Karte und rempelt alle zurück.',
     f: (s, l) => { s.atk.push({ k: 'ramm', rate: L(l, 150, 130, 105, 80), dmg: L(l, 5, 9, 22, 42), ty: WU, r: 26 + l, spd: 13, weg: 400 + 100 * l, eig: 0, beb: l >= 4 ? 70 : 0, spr: 'jungnashorn', fx: { kb: 30 + 10 * l }, rng: Math.max(170, slowRange(s)), es: 1 }); } },
@@ -102,11 +104,96 @@ export const ESS = {
     f: (s, l) => { if (!s.bauch) s.bauch = { n: 2 + l, k: L(l, 0.12, 0.15, 0.2, 0.25), f: 1 }; s.atk.push({ k: 'mecker', rate: L(l, 48, 42, 36, 30), dmg: L(l, 2, 4, 10, 18), ty: l >= 3 ? ALL : WU, max: 8 + 6 * l, keg: 0.6, spr: 'mecker', rng: Math.max(140, slowRange(s)), es: 1, ...(l >= 2 ? { fx: { strip: 1, knack: 1 } } : {}) }); } },
 };
 
+/** Die zweite Kraft jeder Zutat. alle: 1 = verändert vorhandene Angriffe und wirkt deshalb nach denen, die neue mitbringen */
+export const ZWEI = {
+  igel: { pre: 'Bohr', t: 'Bohrstacheln', d: 'Wirft zusätzlich schwere Stacheln, die fast alles durchbohren und Bosse besonders hart treffen.',
+    f: (s, l) => { s.atk.push(shot({ rate: L(l, 44, 38, 32, 26), dmg: L(l, 2, 4, 9, 16), ty: WU, pc: L(l, 8, 12, 22, 36), spr: l >= 3 ? 'bohrer' : 'riese', r: 13, spd: 17, fx: { boss: L(l, 3, 7, 18, 34) }, rng: Math.max(165, slowRange(s)) })); } },
+  baer: { pre: 'Kleister', t: 'Honigschwall', d: 'Wirft nebenbei riesige Honigpfützen, die ganze Gruppen festkleben. Auch Bosse werden darin langsam.',
+    f: (s, l) => { s.atk.push(shot({ rate: L(l, 58, 50, 42, 34), dmg: L(l, 1, 2, 6, 11), ty: ALL, spr: 'honig', r: 13, spd: 12, splash: L(l, 60, 68, 80, 94), smax: L(l, 10, 16, 26, 40), fx: { slow: L(l, 0.55, 0.5, 0.44, 0.38), slowT: 140 + 30 * l, honey: 1, deep: 1, bossSlow: L(l, 0.88, 0.82, 0.74, 0.66) }, rng: 155 })); } },
+  stinktier: { pre: 'Mief', t: 'Stinkbomben', d: 'Wirft Stinkbomben. Der Gestank haftet lange an den Glibbern und macht sie träge.',
+    f: (s, l) => { s.atk.push(shot({ rate: L(l, 56, 48, 40, 32), dmg: L(l, 1, 2, 5, 9), ty: l >= 2 ? ALL : GI, spr: 'stinki', r: 11, spd: 12, splash: 54 + 7 * l, smax: 10 + 7 * l, fx: { dot: L(l, 1, 3, 7, 12), dotE: 15, dotT: 180, slow: 0.78, slowT: 90 }, rng: Math.max(150, slowRange(s)) })); } },
+  hoernchen: { pre: 'Knacker', t: 'Bossknacker', d: 'Schleudert ab und zu eine Riesennuss auf den dicksten Glibber in Reichweite. Bosse und Krokant trifft sie besonders hart.',
+    f: (s, l) => { s.atk.push(shot({ rate: L(l, 84, 74, 62, 50), dmg: L(l, 6, 13, 34, 62), ty: WU, spr: 'gnuss', r: 15, spd: 13, splash: 58 + 4 * l, smax: 8 + 4 * l, tm: 3, fx: { boss: L(l, 12, 30, 85, 160), krok: 1 }, rng: Math.max(180, slowRange(s)) })); } },
+  eule: { pre: 'Feder', t: 'Querschläger', d: 'Schießt Federn über die ganze Karte. Jede springt auf weitere Glibber über, auch auf getarnte.',
+    f: (s, l) => { s.camo = 1; s.atk.push({ k: 'hit', rate: L(l, 38, 32, 24, 18), dmg: L(l, 1, 2, 5, 9), ty: WU, spr: 'feder', bounce: L(l, 1, 2, 3, 4), rng: 9999, es: 1 }); } },
+  hase: { pre: 'Schneeball', t: 'Schneeballschlacht', d: 'Wirft zusätzlich große Schneebälle, die ganze Gruppen abkühlen, stark ausgebaut auch Bosse.',
+    f: (s, l) => { s.atk.push(shot({ rate: L(l, 40, 33, 26, 20), dmg: L(l, 1, 3, 7, 12), ty: WU, spr: 'schnee', r: 11, spd: 14, splash: 46 + 6 * l, smax: 8 + 6 * l, fx: { slow: 0.55, slowT: 75, ...(l >= 3 ? { bossSlow: 0.75 } : {}) }, rng: Math.max(160, slowRange(s)) })); } },
+  biber: { pre: 'Brenn', t: 'Feuerholz', d: 'Treffer setzen Glibber in Brand, und ab und zu rollt ein brennender Stamm den Weg entlang.', alle: 1,
+    f: (s, l) => { const fx = { dot: L(l, 1, 2, 4, 7), dotE: 15, dotT: 105, fire: 1 }; addFx(s, fx); s.atk.push({ k: 'log', rate: L(l, 130, 112, 92, 74), dmg: L(l, 1, 3, 7, 13), ty: WU, pc: L(l, 10, 16, 28, 44), spd: 6.5, life: 320 + 50 * l, r: 22 + 2 * l, n: 1, spr: 'feuerstamm', rng: 170, fx: { ...fx }, es: 1 }); } },
+  bienen: { pre: 'Stech', t: 'Wachbienen', d: 'Ein ganzer Schwarm zieht ein und greift an. Seine Stacheln pieksen Bosse besonders. Honiggold gibt es keins, dafür sehen Bienen auch Getarnte.',
+    f: (s, l) => { s.camo = 1; s.atk.push(shot({ rate: L(l, 34, 28, 22, 17), n: L(l, 2, 3, 4, 5), dmg: L(l, 1, 2, 4, 7), pc: 2 + l, ty: ALL, spr: 'biene', hm: 0.25, spd: 10, r: 9, life: 420, spread: 0.5, fx: { boss: L(l, 1, 2, 5, 9) }, rng: 165 })); } },
+  maulwurf: { pre: 'Keller', t: 'Vorratskeller', d: 'Gräbt rasend schnell kleine Steinhaufen, die auch zwischen den Runden liegen bleiben. So füllt sich der Weg schon, bevor es losgeht.',
+    f: (s, l) => { s.atk.push({ k: 'trap', rate: L(l, 48, 38, 30, 22), ch: L(l, 6, 10, 16, 24), dmg: L(l, 1, 2, 4, 7), ty: l >= 2 ? WU : SP, life: 3600, max: L(l, 40, 50, 60, 70), keep: 1, spr: l >= 2 ? 'feuerstein' : 'dornen', rng: 145, es: 1 }); } },
+  fuchs: { pre: 'Drachen', t: 'Drachenatem', d: 'Speit einen Feuerstrahl auf alles, was nahe kommt. Die Glibber brennen weiter.',
+    f: (s, l) => { s.atk.push(shot({ rate: L(l, 11, 9, 6, 5), dmg: L(l, 1, 1, 3, 5), pc: 2 + l, ty: MA, spr: 'flamme', r: 16, spd: 9, life: 125 + 5 * l, spread: 0, fx: { dot: L(l, 1, 2, 4, 7), dotE: 20, dotT: 60, fire: 1 }, rng: 125 + 5 * l })); } },
+  waschbaer: { pre: 'Schaum', t: 'Schaumwerfer', d: 'Greift schneller an und spritzt Putzschaum. Der wäscht Tarnung und Sprudel ab.', alle: 1,
+    f: (s, l) => { s.camo = 1; s.atk.push(shot({ rate: L(l, 28, 23, 18, 14), dmg: L(l, 1, 2, 5, 9), ty: ALL, spr: 'schaum', r: 10, spd: 18, splash: 38 + 4 * l, smax: 8 + 4 * l, fx: { strip: 1 }, rng: Math.max(150, slowRange(s)) })); s.atk.forEach(a => { a.rate = Math.max(2, a.rate * L(l, 0.94, 0.9, 0.84, 0.78)); }); } },
+  ente: { pre: 'Eier', t: 'Eierflug', d: 'Der Turm hebt ab! Er kreist über seinem Platz und lässt Eier auf alles fallen, was unter ihm vorbeiläuft.',
+    f: (s, l) => { if (!s.sup && !s.farm) { s.air = s.air || 2; s.atk.push({ k: 'bomb', rate: L(l, 30, 26, 21, 16), dmg: L(l, 2, 5, 12, 22), ty: WU, splash: 62 + 5 * l, smax: 12 + 7 * l, spr: 'ei', es: 1 }); } else s.atk.push(shot({ rate: L(l, 44, 38, 30, 24), dmg: L(l, 2, 4, 10, 18), ty: WU, spr: 'ei', r: 11, spd: 12, splash: 56 + 5 * l, smax: 10 + 6 * l, rng: 160 })); } },
+  dachs: { pre: 'Laternen', t: 'Laternenfest', d: 'Türme in der Nähe schauen weiter und erkennen Getarnte, Ausbauen wird dort billiger. Stark ausgebaut durchbohren ihre Geschosse mehr.',
+    f: (s, l) => { s.camo = 1; if (s.range < 900) s.range = Math.round(s.range * (1.06 + 0.04 * l)); s.sup = { rate: 0, range: L(l, 0.08, 0.12, 0.17, 0.22), camo: 1, off: L(l, 0.04, 0.06, 0.09, 0.12), pc: L(l, 0, 1, 2, 3), rng: L(l, 140, 150, 160, 175), ...(l >= 4 ? { all: 1 } : {}) }; } },
+  hirsch: { pre: 'Nordlicht', t: 'Nordlicht', d: 'Schickt Lichtwellen rundherum, die Glibber zurückdrängen.',
+    f: (s, l) => { s.atk.push({ k: 'nova', rate: L(l, 44, 38, 32, 26), dmg: L(l, 1, 3, 8, 14), ty: l >= 2 ? ALL : MA, max: 14 + 8 * l, spr: 'aurora', rng: 108 + 8 * l, fx: { kb: 8 + 4 * l }, es: 1 }); } },
+  hamster: { pre: 'Backen', t: 'Klebekugel', d: 'Kaut kleine Glibber zu klebrigen Kugeln und spuckt sie in die Menge. Je voller die Backen, desto wuchtiger.',
+    f: (s, l) => { s.atk.push({ k: 'suck', rate: L(l, 38, 30, 22, 16), lim: L(l, 3, 5, 14, 40), cap: L(l, 12, 20, 40, 70), mul: L(l, 0.9, 1.4, 2.6, 4.4), ty: WU, splash: 66 + 6 * l, smax: 14 + 7 * l, spd: 13, r: 14, spr: 'ball', rng: 142, fx: { slow: 0.5, slowT: 100, honey: 1, deep: 1 }, es: 1 }); } },
+  krake: { pre: 'Manegen', t: 'Großes Finale', d: 'Alle paar Sekunden fliegen Stacheln, Nüsse, Schnee, Feuer und Blitze in alle Richtungen.',
+    f: (s, l) => { s.atk.push({ k: 'jongl', rund: 1, rate: L(l, 118, 102, 84, 68), n: L(l, 6, 7, 9, 11), dmg: L(l, 1, 3, 7, 12), pc: 4 + l, els: 7, spd: 13, rng: Math.max(150, slowRange(s)), es: 1 }); } },
+  schaf: { pre: 'Herden', t: 'Ganze Herde', d: 'Schickt gleich mehrere schwarze Schafe auf einmal los. Sie hüpfen nicht so wuchtig, dafür überall.',
+    f: (s, l) => { s.atk.push({ k: 'sheep', rate: L(l, 176, 156, 130, 106), n: L(l, 2, 3, 3, 4), hops: 3 + l, dmg: L(l, 1, 2, 6, 10), ty: WU, splash: 50 + 6 * l, smax: 10 + 8 * l, spr: 'schwarzschaf', rng: 180, es: 1 }); } },
+  pilz: { pre: 'Sporen', t: 'Traumsporen', d: 'Verströmt Sporen, die Glibber vergiften und schläfrig machen. Auch Bosse werden müde.',
+    f: (s, l) => { s.atk.push({ k: 'nova', rate: L(l, 60, 50, 38, 30), dmg: L(l, 1, 2, 5, 9), ty: l >= 2 ? ALL : GI, max: 8 + 8 * l, spr: 'sporen', rng: 104 + 8 * l, fx: { dot: L(l, 1, 2, 5, 9), dotE: 30, dotT: 90, slow: 0.66, slowT: 60, bossSlow: L(l, 0.9, 0.84, 0.76, 0.7) }, es: 1 }); } },
+  kaenguru: { pre: 'Faust', t: 'Linke Gerade', d: 'Boxt Glibber in der Nähe zurück. Bosse bekommen besonders harte Schläge ab.',
+    f: (s, l) => { s.atk.push({ k: 'hit', rate: L(l, 36, 30, 24, 18), dmg: L(l, 3, 6, 15, 26), ty: WU, bounce: L(l, 1, 2, 3, 4), spr: 'faust', rng: 122, fx: { kb: 12 + 5 * l, boss: L(l, 3, 7, 18, 32) }, es: 1 }); } },
+  spinne: { pre: 'Nadel', t: 'Stricknadeln', d: 'Wirft Stricknadeln. Wer festhängt, eingefroren oder benommen ist, bekommt viel mehr ab, langsame Bosse auch.',
+    f: (s, l) => { s.atk.push(shot({ rate: L(l, 26, 22, 18, 14), n: L(l, 1, 2, 2, 3), spread: 0.16, dmg: L(l, 1, 2, 5, 8), pc: 4 + l, ty: WU, spr: 'nadel', spd: 19, r: 8, fx: { fest: L(l, 3, 6, 14, 24) }, rng: Math.max(155, slowRange(s)) })); } },
+  guertel: { pre: 'Kegel', t: 'Familienausflug', d: 'Eine ganze Schar kleiner Kugeln rollt los und springt von Glibber zu Glibber.',
+    f: (s, l) => { s.atk.push({ k: 'flip', rate: L(l, 104, 92, 78, 64), kind: L(l, 2, 3, 4, 5), fl: L(l, 5, 6, 9, 12), dmg: L(l, 2, 4, 10, 17), up: 0, ty: WU, spd: 15, r: 12, eig: 0, spr: 'rollkugel', rng: Math.max(150, slowRange(s)), es: 1 }); } },
+  frosch: { pre: 'Hagel', t: 'Eisregen', d: 'Schickt Eiswolken über den Weg. Sie bremsen alles, auch Bosse, und frieren Glibber manchmal ein.',
+    f: (s, l) => { s.atk.push({ k: 'wolke', rate: L(l, 160, 140, 120, 100), dmg: L(l, 1, 2, 4, 7), ty: ALL, r: 42 + 5 * l, max: 10 + 6 * l, takt: 15, spd: 1.1, life: 140 + 20 * l, bl: 0, bd: 0, spr: 'eiswolke', fx: { nass: 60, slow: 0.7, slowT: 45, bossSlow: 0.84, frz: 0.05 + 0.03 * l, frzT: 24 }, rng: 165, es: 1 }); } },
+  ameise: { pre: 'Funken', t: 'Ameisenstaat', d: 'Mehrere kleine Brenngläser, und jedes sucht sich ein eigenes Ziel.',
+    f: (s, l) => { s.atk.push({ k: 'brenn', rate: L(l, 10, 9, 8, 7), n: L(l, 2, 3, 4, 5), dmg: L(l, 1, 1, 3, 5), ty: MA, hmax: L(l, 1.5, 2, 2.5, 3), ha: 0.3, rest: 0.6, spr: 'lupe', fx: { dot: l >= 3 ? 2 : 1, dotE: 30, dotT: 60, fire: 1 }, rng: Math.max(150, slowRange(s)), es: 1 }); } },
+  chamaeleon: { pre: 'Spiegel', t: 'Abgeguckt', d: 'Spuckt Farbe und guckt sich dazu den Angriff vom nächsten Nachbarturm ab, stark ausgebaut von zweien. Nur den Kristallhirsch kann er nicht nachmachen.',
+    f: (s, l) => { s.abg = { n: l >= 3 ? 2 : 1, lv: L(l, 1, 2, 3, 4), v: L(l, 0.6, 0.65, 0.65, 0.75) }; s.atk.push(shot({ rate: L(l, 40, 34, 28, 22), dmg: L(l, 1, 2, 4, 7), pc: 2 + l, ty: ALL, spr: 'farbe', r: 10, spd: 14, rng: Math.max(150, slowRange(s)) })); } },
+  elster: { pre: 'Raub', t: 'Diebesbande', d: 'Elstern stürzen sich auf die Glibber und picken kräftig zu, auf Bosse am kräftigsten. Gold bringen sie keins, sie sind zu beschäftigt.',
+    f: (s, l) => { s.atk.push({ k: 'dieb', rate: L(l, 80, 70, 58, 46), fl: L(l, 1, 2, 2, 3), dmg: L(l, 5, 8, 18, 30), up: 0, ty: WU, spd: 16, r: 13, eig: 0, kind: L(l, 1, 1, 2, 3), g: 0, spr: 'elster', fx: { boss: L(l, 4, 9, 24, 44) }, rng: Math.max(150, slowRange(s)), es: 1 }); } },
+  elefant: { pre: 'Seifen', t: 'Seifenlauge', d: 'Ein Strahl Seifenwasser kreist um den Turm. Er macht alles rutschig und langsam und wäscht Tarnung und Sprudel ab.',
+    f: (s, l) => { s.camo = 1; s.atk.push({ k: 'strahl', rate: 3, n: l >= 3 ? 2 : 1, um: L(l, 92, 82, 76, 64), dmg: L(l, 1, 2, 6, 11), max: 4 + 2 * l, ty: WU, spr: 'seife', fx: { slow: 0.6, slowT: 75, bossSlow: L(l, 0.9, 0.86, 0.8, 0.74), strip: 1, nass: 60 }, rng: Math.max(135, slowRange(s) * 0.9), es: 1 }); } },
+  faultier: { pre: 'Säge', t: 'Sägewerk', d: 'Schnarcht so laut, dass Zs davonfliegen. Sie suchen sich ihr Ziel selbst und sägen durch Krusten.',
+    f: (s, l) => { s.atk.push(shot({ rate: L(l, 34, 29, 23, 18), n: L(l, 1, 2, 2, 3), spread: 0.5, dmg: L(l, 1, 2, 6, 10), pc: 2 + l, ty: l >= 2 ? ALL : WU, spr: l >= 2 ? 'saegezett' : 'zett', hm: 0.13, spd: 7, r: 11, life: 330, rng: Math.max(150, slowRange(s)) })); } },
+  aal: { pre: 'Akku', t: 'Ladestation', d: 'Spannt Stromleitungen zu Türmen in der Nähe und lädt sie auf: Sie greifen schneller an. Der Schlag darunter ist schwächer.',
+    f: (s, l) => { s.leit = (s.leit || 0) + L(l, 2, 2, 3, 4); s.lad = Math.max(s.lad || 0, L(l, 0.07, 0.1, 0.15, 0.2)); s.atk.push({ k: 'zaun', rate: 9, dmg: L(l, 1, 2, 5, 9), ty: MA, br: 12, max: 8 + 2 * l, spr: 'strom', rng: Math.max(170, slowRange(s)), es: 1 }); } },
+  garde: { pre: 'Schild', t: 'Schulterschluss', d: 'Ein Meerschweinchen mit breitem Schild hält ganze Gruppen auf und steht lange. Piksen kann es dabei nur ein bisschen.',
+    f: (s, l) => { s.atk.push({ k: 'garde', rate: 20, n: l >= 3 ? 2 : 1, halt: 4 + 2 * l, dmg: L(l, 2, 3, 7, 12), ty: WU, kr: L(l, 130, 220, 380, 580), ruh: 150, r: 28, spr: l >= 3 ? 'goldgarde' : 'garde', rng: Math.max(135, slowRange(s)), es: 1 }); } },
+  lama: { pre: 'Distel', t: 'Kaktusfrühstück', d: 'Spuckt mehrere stachelige Ladungen auf einmal. Da hilft keine Kruste.',
+    f: (s, l) => { s.atk.push(shot({ rate: L(l, 48, 42, 35, 28), n: L(l, 1, 2, 3, 4), spread: 0.3, dmg: L(l, 2, 3, 6, 10), ty: ALL, spr: 'kaktus', r: 11, spd: 13, splash: 38 + 6 * l, smax: 6 + 4 * l, rng: Math.max(150, slowRange(s)) })); } },
+  maus: { pre: 'Torten', t: 'Hochzeitstorte', d: 'Wirft selten, dann aber eine ganze Torte. In ruhigen Momenten geht sie noch weiter auf.',
+    f: (s, l) => { s.atk.push({ k: 'back', rate: L(l, 118, 104, 88, 72), n: 1, spread: 0, dmg: L(l, 5, 11, 28, 50), ty: ALL, spd: 12, r: 15, splash: 74 + 7 * l, smax: 18 + 10 * l, auf: 230, spr: 'torte', rng: Math.max(150, slowRange(s)), es: 1, fx: { boss: L(l, 5, 12, 30, 55), ...(l >= 3 ? { dot: l, dotE: 20, dotT: 100, fire: 1 } : {}) } }); } },
+  nashorn: { pre: 'Rempel', t: 'Auf die Hörner', d: 'Ein kleines Nashorn rennt oft los und schleudert Glibber weit zurück. Sie bleiben kurz benommen liegen.',
+    f: (s, l) => { s.atk.push({ k: 'ramm', rate: L(l, 136, 118, 96, 76), dmg: L(l, 3, 6, 15, 27), ty: WU, r: 26 + l, spd: 14, weg: 380 + 80 * l, eig: 0, beb: 0, spr: 'jungnashorn', fx: { kb: 60 + 14 * l, stun: 14 + 6 * l, bossStun: 2 + l }, rng: Math.max(170, slowRange(s)), es: 1 }); } },
+  kroete: { pre: 'Trödel', t: 'Zeitlupe', d: 'Rund um den Turm läuft alles langsamer, auch Bosse. Fähigkeiten von Türmen in der Nähe laden dafür schneller.',
+    f: (s, l) => { s.atk.push({ k: 'lupe', rate: 10, sl: L(l, 0.82, 0.77, 0.7, 0.62), bs: L(l, 0.93, 0.91, 0.87, 0.82), rng: L(l, 125, 135, 150, 165), es: 1 }); s.lade = Math.max(s.lade || 0, L(l, 0.15, 0.25, 0.4, 0.55)); } },
+  schnappi: { pre: 'Säure', t: 'Verdauungssaft', d: 'Ein kleines Maul schnappt aus dem Boden, und dabei spritzt ätzender Saft auf alle ringsum. Er brennt lange nach.',
+    f: (s, l) => { s.atk.push({ k: 'happs', rate: L(l, 74, 62, 48, 38), n: 1, lim: L(l, 3, 5, 11, 23), je: 0.015, biss: L(l, 3, 6, 15, 27), ty: ALL, spr: 'happs', saft: { r: 58 + 6 * l, max: 10 + 6 * l, dmg: L(l, 1, 3, 8, 14), fx: { dot: L(l, 1, 2, 5, 9), dotE: 15, dotT: 120 } }, rng: Math.max(150, slowRange(s)), es: 1 }); } },
+  katze: { pre: 'Scherben', t: 'Ups!', d: 'Schubst Blumentöpfe auf die Glibber, alle ringsum sehen Sternchen. Dazu fangen ein paar Katzenleben verlorene Kuchenstücke ab und kommen schneller zurück.',
+    f: (s, l) => { const n = L(l, 2, 3, 5, 7), q = s.leben, r = L(l, 1, 2, 3, 4); s.leben = { n: Math.max(n, q ? q.n : 0), r: Math.max(r, q ? q.r : 0) }; s.atk.push(shot({ rate: L(l, 76, 66, 55, 44), dmg: L(l, 4, 8, 21, 38), ty: WU, spr: 'topf', r: 12, spd: 11, splash: 56 + 5 * l, smax: 10 + 6 * l, fx: { stun: 14 + 4 * l, ...(l >= 3 ? { bossStun: 4 } : {}) }, rng: Math.max(150, slowRange(s)) })); } },
+  ziege: { pre: 'Vielfraß', t: 'Vier Mägen', d: 'Meckert nebenbei ein bisschen. Je mehr der Turm verputzt, desto dicker wird er, und desto härter trifft er mit allem, was er hat. Jeder Treffer knabbert Tarnung und Krusten weg.', alle: 1,
+    f: (s, l) => { s.atk.push({ k: 'mecker', rate: L(l, 54, 48, 42, 36), dmg: L(l, 1, 2, 6, 11), ty: l >= 3 ? ALL : WU, max: 6 + 5 * l, keg: 0.6, spr: 'mecker', rng: Math.max(130, slowRange(s)), es: 1 }); addFx(s, { strip: 1, knack: 1 }); s.bauch = { n: L(l, 3, 5, 7, 9), k: L(l, 0.06, 0.07, 0.08, 0.09), f: 1, alle: 1 }; } },
+};
+
 /** Zwei Türme derselben Art: keine neue Kraft, dafür mehr von der eigenen. Die Ausbaustufen beider Wege führt sim.doFuse zusammen */
 const ZWILLING = { pre: 'Doppel', t: 'Zwillingskraft', d: 'Zwei Gleiche: Der Turm greift schneller an und schaut weiter. Auf jedem Weg zählt die höhere Stufe, über Stufe 2 geht aber nur einer.',
   f: (s, l) => { const v = L(l, 1.08, 1.12, 1.18, 1.24); s.atk.forEach(a => { a.rate = Math.max(2, a.rate / v); if (a.rng && a.rng < 900) a.rng = Math.round(a.rng * (1 + 0.03 * l)); }); if (s.range < 900) s.range = Math.round(s.range * (1 + 0.03 * l)); if (s.sup) s.sup.rate += 0.03 * l; if (s.farm) s.farm.n += l; if (s.nach) s.nach.v *= v; if (s.leit) s.leit += 1; if (s.leben) s.leben.n += l; if (s.bauch) s.bauch.n += l; for (const a of s.atk) if (a.um) a.um /= v; } };
-/** Kraft der Zutat x in einem Turm der Art k */
-export const essenz = (k, x) => (k === x ? ZWILLING : ESS[x]);
+/** Ging der Spender den roten Weg, kommt statt Tempo Wucht dazu */
+const ZWILLING2 = { pre: 'Zwillings', t: 'Zwillingswucht', d: 'Zwei Gleiche: Der Turm trifft härter und schaut weiter. Auf jedem Weg zählt die höhere Stufe, über Stufe 2 geht aber nur einer.',
+  f: (s, l) => { const v = L(l, 1.1, 1.16, 1.24, 1.32), w = 1 + 0.03 * l, mal = (o, k) => { if (o && o[k]) o[k] = Math.round(o[k] * v * 100) / 100; };
+    s.atk.forEach(a => { for (const k of ['dmg', 'biss', 'bd', 'mul']) mal(a, k); for (const k of ['frag', 'boom', 'saft']) mal(a[k], 'dmg'); if (a.fx) { mal(a.fx, 'dot'); mal(a.fx, 'boss'); if (!a.dmg) mal(a.fx, 'slowT'); } if (a.halt && a.k === 'garde') a.kr = Math.round(a.kr * v); if (a.rng && a.rng < 900) a.rng = Math.round(a.rng * w); });
+    if (s.range < 900) s.range = Math.round(s.range * w); if (s.sup) { s.sup.range += 0.02 * l; s.sup.rate += 0.02 * l; } if (s.farm) s.farm.n += l; if (s.nach) s.nach.v *= v; if (s.leit) s.leit += 1; if (s.leben) s.leben.n += l; if (s.bauch) s.bauch.n += l; } };
+/** Kraft der Zutat x in einem Turm der Art k; v = 1: die zweite Kraft */
+export const essenz = (k, x, v) => (k === x ? (v ? ZWILLING2 : ZWILLING) : (v ? ZWEI : ESS)[x]);
+/** Zu welchem Weg der Zutat gehört die Kraft v? 0 = grün, 1 = rot */
+export const kraftWeg = (k, x, v) => (k === x ? v | 0 : (v | 0) ^ (ESS[x].rot | 0));
+/** Welche Kraft gibt ein Spender der Art x mit den Stufen a (grün) und b (rot) dem Träger k? Es zählt der weiter ausgebaute Weg */
+export const kraftAus = (k, x, a, b) => kraftWeg(k, x, b > a ? 1 : 0);
 const DOPPEL = { igel: 'Doppelstachel', baer: 'Bärendienst', stinktier: 'Doppelmief', hoernchen: 'Doppelnuss', eule: 'Doppelkauz', kaenguru: 'Doppelhopser', hase: 'Hasenpärchen', biber: 'Doppelbiber', hamster: 'Hamsterpärchen', bienen: 'Doppelstock', maulwurf: 'Doppelhügel', krake: 'Sechzehnarm', spinne: 'Doppelmasche', fuchs: 'Fuchs hoch zwei', waschbaer: 'Doppelschrauber', guertel: 'Doppelkugel', schaf: 'Klonschaf', ente: 'Doppeldecker', pilz: 'Glückspilz', dachs: 'Doppelschlag', frosch: 'Quakduett', ameise: 'Doppellupe', hirsch: 'Doppelgeweih', chamaeleon: 'Spiegelbild', elster: 'Elsternpaar', elefant: 'Doppelrüssel', faultier: 'Siebenschläfer', aal: 'Wechselstrom', garde: 'Doppelwache', lama: 'Lamadrama', maus: 'Mäusepaar', nashorn: 'Doppelhorn', kroete: 'Zeitgenossinnen', schnappi: 'Doppelmaul', katze: 'Katzenpaar', ziege: 'Doppelziege' };
 
 // Handverlesene Namen für besonders schöne Mischungen, alle anderen werden zusammengesetzt (Träger liefert das Ende)
@@ -210,21 +297,27 @@ export const ESS_ORDER = ['hirsch', 'fuchs', 'biber', 'maulwurf', 'krake', 'schn
 export const mixKey = (x, y) => (!x ? y || '' : !y ? x : ESS_ORDER.indexOf(x) < ESS_ORDER.indexOf(y) ? x + '+' + y : y + '+' + x);
 export const mixOf = t => (t.es2 ? mixKey(t.es, t.es2) : t.es || '');
 for (const k in SPECIAL2) { const [c, x, y] = k.split('+'), k2 = c + '+' + mixKey(x, y); if (k2 !== k) { SPECIAL2[k2] = SPECIAL2[k]; delete SPECIAL2[k]; } }
-/** Name einer Mischung: Träger und Schlüssel aus mixKey */
-export function fusionName(carrier, mix) {
-  const k = carrier + '+' + mix, sp = SPECIAL[k] || SPECIAL2[k]; if (sp) return sp;
-  const [x, y] = mix.split('+'); if (mix === carrier) return DOPPEL[carrier]; if (y && (x === carrier || y === carrier)) return 'Doppel-' + fusionName(carrier, x === carrier ? y : x);
-  if (!y) return ESS[x].pre + ESS[carrier].suf;
+/** Welche Kräfte stecken in der Mischung? Bit 0 gehört zur ersten, Bit 1 zur zweiten Art im Schlüssel aus mixKey */
+export const mixBits = (x, vx, y, vy) => (!x ? vy | 0 : !y ? vx | 0 : ESS_ORDER.indexOf(x) < ESS_ORDER.indexOf(y) ? (vx | 0) + 2 * (vy | 0) : (vy | 0) + 2 * (vx | 0));
+export const bitsOf = t => (t.es ? mixBits(t.es, t.ev, t.es2, t.ev2) : 0);
+/** Name einer Mischung: Träger, Schlüssel aus mixKey und Kräfte aus mixBits. Handverlesene Namen gehören zu den ersten Kräften */
+export function fusionName(carrier, mix, v = 0) {
+  const k = carrier + '+' + mix, sp = !v && (SPECIAL[k] || SPECIAL2[k]); if (sp) return sp;
+  const [x, y] = mix.split('+'), vx = v & 1, vy = v >> 1, pre = (q, w) => essenz('', q, w).pre;
+  if (mix === carrier) return v ? ZWILLING2.pre + ESS[carrier].suf : DOPPEL[carrier];
+  if (y && (x === carrier || y === carrier)) return ((x === carrier ? vx : vy) ? 'Zwillings-' : 'Doppel-') + fusionName(carrier, x === carrier ? y : x, x === carrier ? vy : vx);
+  if (!y) return pre(x, vx) + ESS[carrier].suf;
   // zwei Zutaten: möglichst auf einem schönen Namen aufbauen, die andere Zutat kommt davor
-  let best = null; for (const [p, q] of [[x, y], [y, x]]) { const b = SPECIAL[carrier + '+' + q]; if (b && !b.includes(' ') && (!best || b.length < best[1].length)) best = [ESS[p].pre, b]; }
-  return best ? best.join('-') : ESS[x].pre + '-' + ESS[y].pre + ESS[carrier].suf;
+  let best = null; for (const [p, vp, q, vq] of [[x, vx, y, vy], [y, vy, x, vx]]) { const b = !vq && SPECIAL[carrier + '+' + q]; if (b && !b.includes(' ') && (!best || b.length < best[1].length)) best = [pre(p, vp), b]; }
+  return best ? best.join('-') : pre(x, vx) + '-' + pre(y, vy) + ESS[carrier].suf;
 }
-/** wendet eine oder zwei Essenzen auf die Turmwerte an */
-export function applyMix(s, es, el, es2, el2, art) {
+/** Wann eine Kraft wirkt: Zweite Kräfte bringen meist einen eigenen Angriff mit und kommen vor den ersten, damit deren Zusatzwirkungen auch für ihn gelten */
+const rang = (x, v) => ESS_ORDER.indexOf(x) + (v ? (ZWEI[x].alle ? 100 : -100) : 0);
+/** wendet eine oder zwei Essenzen auf die Turmwerte an; ev, ev2 = welche Kraft */
+export function applyMix(s, es, el, es2, el2, art, ev, ev2) {
   if (!es) return;
-  if (es === art || es2 === art) { const z = es === art ? el : el2, x = es === art ? es2 : es; if (x) ESS[x].f(s, es === art ? el2 : el); return ZWILLING.f(s, z); } // Zwillingskraft wirkt zuletzt, auch auf Zugemischtes
-  if (!es2) return ESS[es].f(s, el);
-  if (ESS_ORDER.indexOf(es) < ESS_ORDER.indexOf(es2)) { ESS[es].f(s, el); ESS[es2].f(s, el2); } else { ESS[es2].f(s, el2); ESS[es].f(s, el); }
+  if (es2 && (es2 !== art && (es === art || rang(es2, ev2) < rang(es, ev)))) return applyMix(s, es2, el2, es, el, art, ev2, ev); // Zwillingskraft wirkt zuletzt, auch auf Zugemischtes
+  essenz(art, es, ev).f(s, el); if (es2) essenz(art, es2, ev2).f(s, el2);
 }
 /** Kraft der Essenz: abhängig davon, wie weit der Spender ausgebaut war (1–3), +1 wenn er vom Mitspieler kommt */
 export const essLevel = (a, b, partner) => (a + b >= 5 ? 3 : a + b >= 3 ? 2 : 1) + (partner ? 1 : 0);

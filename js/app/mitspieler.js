@@ -80,7 +80,8 @@ export class Mitspieler {
     platz.forEach((t, n) => {
       if (!t) return; const w = this.team[n][1], a = w ? t.b : t.a, b = w ? t.a : t.b, f = 1 - g.ab * n; if (a < 4) up(t, w, [g.a1, g.a2, g.a3, g.a4][a] * f); if (b < 2 && a) up(t, 1 - w, [g.b1, g.b2][b] * f);
       if (a < 3 + (g.m3 ? 0 : 1) || t.es2) return; const k = this.zut.find(q => q !== t.es && q !== t.t); if (!k) return; const u = rest.find(q => q.t === k && !q.es), v = (t.es ? g.m2 : g.m1) * f;
-      if (!u) l.push({ k: 'new', t: k, c: z.price(this.p, k), v, zu: 1 }); else if (u.a + u.b < 5) up(u, u.a < 3 ? 0 : 1, v); else l.push({ k: 'fuse', a: t.id, b: u.id, c: z.fuseCost(this.p, essLevel(u.a, u.b, 0), t), v });
+      if (!u) l.push({ k: 'new', t: k, c: z.price(this.p, k), v, zu: 1 }); else if (u.a + u.b < 5) { const w = u.id % 2; up(u, (w ? u.b : u.a) < 3 ? w : 1 - w, v); } // mal der grüne, mal der rote Weg: So probiert er beide Kräfte aus
+      else l.push({ k: 'fuse', a: t.id, b: u.id, c: z.fuseCost(this.p, essLevel(u.a, u.b, 0), t), v });
     });
     for (const t of rest) if (!this.zut.includes(t.t) && (t.a || t.b)) { const w = t.b > t.a ? 1 : 0; up(t, w, 1.3); if ((w ? t.a : t.b) < 2) up(t, 1 - w, 1.2); } // Türme, die er mit einem fremden Spielstand übernommen hat
     l.sort((a, b) => b.v - a.v || a.c - b.c); return l;

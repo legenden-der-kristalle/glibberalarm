@@ -2,7 +2,7 @@
 import { h, clear, ico, hero, heroBald, glib, kuchen, geheimBild, btn, num, short, dialog, ask, closeDialogs, topDialog } from '../ui/dom.js';
 import { Sim, TPS, AIR_MODES, warteZeit } from '../sim/sim.js';
 import { TOWERS, KATEGORIEN, sortiert, ABILITIES, TARGET_MODES, bauchStufe } from '../data/towers.js';
-import { essenz, essLevel, fusionName, mixKey, mixOf } from '../data/fusion.js';
+import { essenz, essLevel, fusionName, mixKey, mixOf, mixBits, bitsOf, kraftAus, kraftWeg } from '../data/fusion.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { roundDef, waves, finster, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H } from '../data/maps.js';
@@ -140,7 +140,7 @@ export class Session {
       case 'place': audio.play('setzen'); if (e[2] === me) { this.pend = null; if (this.tut === 1) this.tutor(2); this.busy = this.t + 1; if (e[3] && this.last !== e[1]) { this.last = e[1]; } } break;
       case 'up': audio.play('ausbau', e[2] === me ? 1 : 0.5); if (this.tut === 3 && e[2] === me) this.tutor(4); break;
       case 'sell': audio.play('muenzen'); break;
-      case 'fuse': { audio.play('kessel'); const t = this.sim.byT.get(e[1]); if (t && (e[2] === me || e[6])) { const mx = mixKey(e[9] || '', e[3]); this.mel([hero(t.t, t.a, t.b, mx, '', this.skin(t)), h('div', h('h3', fusionName(t.t, mx)), h('p', (e[9] ? 'Dazu ' : '') + essenz(t.t, e[3]).t + ': ' + essenz(t.t, e[3]).d))], 5200); } break; }
+      case 'fuse': { audio.play('kessel'); const t = this.sim.byT.get(e[1]); if (t && (e[2] === me || e[6])) { const mx = mixKey(e[9] || '', e[3]), E = essenz(t.t, e[3], e[10]); this.mel([hero(t.t, t.a, t.b, mx, '', this.skin(t)), h('div', h('h3', fusionName(t.t, mx, bitsOf(t))), h('p', (e[9] ? 'Dazu ' : ''), h('b', E.t + ': '), E.d))], 5200); } break; }
       case 'abil': audio.play(e[1] === 'nuss' ? 'zauber' : e[1] === 'ruelps' ? 'bruellen' : e[1] === 'beute' ? 'muenzen' : e[1] === 'unwetter' ? 'donner' : e[1] === 'kegeln' ? 'stamm' : ABIL_SND[e[1]] || 'zauber'); this.cut(e[1], e[5]); break;
       case 'deny': if (e[1] === me) { this.pend = null; this.deny(e[2]); } break;
       case 'gold': audio.play('muenze', 0.7); break;
@@ -359,18 +359,22 @@ export class Session {
 
   // ---------- Turmtafel ----------
   select(id) { this.sel = id; this.fus = 0; this.psig = ''; this.sellT = 0; if (this.pan) { this.pan.remove(); this.pan = null; } this.root.classList.remove('tl', 'tr', 'to', 'tu'); this.seite = ''; if (id) this.panel(); else this.weiten(); const v = id && this.view.tv.get(id); if (v) v.sq += 0.25; this.busy = this.t + 0.5; }
-  tname(t) { return t.es ? fusionName(t.t, mixOf(t)) : TOWERS[t.t].name; }
+  tname(t) { return t.es ? fusionName(t.t, mixOf(t), bitsOf(t)) : TOWERS[t.t].name; }
   /** was der Turm in der Turmschule gelernt hat, für die Turmtafel */
   schule(t) { const l = gelernt(t.t, this.sim.lern[t.p][t.t]); return l.length ? h('p.klein.zut', h('b', 'Turmschule: '), l.join(' ')) : null; }
   /** was die Zutaten bewirken, für die Turmtafel */
   kraft(t) { const s = this.sim.st.get(t.id), v = s && s.vor; return [s && s.nach ? h('p.klein.zut', h('b', 'Macht gerade nach: '), v && v.length ? v.map(k => TOWERS[k].name).join(', ') + '.' : 'niemanden. Stell andere Türme in ihre Nähe.') : null, ...this.zutat(t)]; }
-  zutat(t) { return [[t.es, t.el], [t.es2, t.el2]].filter(k => k[0]).map(([k, l]) => h('p.klein.zut', h('b', `${essenz(t.t, k).t}, Stufe ${l}: `), essenz(t.t, k).d)); }
+  zutat(t) { return [[t.es, t.el, t.ev], [t.es2, t.el2, t.ev2]].filter(k => k[0]).map(([k, l, v]) => { const E = essenz(t.t, k, v), s = this.sim.st.get(t.id), ab = k === 'chamaeleon' && s && s.abg ? s.abv || [] : null; return h('p.klein.zut', this.wegIco(t.t, k, v), h('b', `${E.t}, Stufe ${l}: `), E.d, ab ? h('b', ab.length ? ` Guckt gerade ab: ${ab.map(q => TOWERS[q].name).join(', ')}.` : ' Gerade steht niemand zum Abgucken in der Nähe.') : null); }); }
+  /** Blatt oder Beere: Aus welchem Weg der Zutat x stammt die Kraft v im Turm der Art k? */
+  wegIco(k, x, v) { const r = kraftWeg(k, x, v); return ico(r ? 'berry' : 'leaf', 'wegi'); }
+  /** Was käme heraus, wenn u jetzt in t aufgeht? */
+  misch(t, u) { const v = kraftAus(t.t, u.t, u.a, u.b); return { v, mx: mixKey(t.es, u.t), n: mixBits(t.es, t.ev, u.t, v), E: essenz(t.t, u.t, v), A: essenz(t.t, u.t, v ? 0 : 1) }; }
   /** Goldbeträge in Beschreibungen so zeigen, wie sie in diesem Spiel ausgezahlt werden: zu zweit doppelt, bei „4 statt 3 Gold“ beide Zahlen */
   geldText(d) { const m = this.sim.mal(); return m > 1 ? d.replace(/(?:(\d+) statt )?(\d+) Gold/g, (_, v, n) => (v ? num(v * m) + ' statt ' : '') + num(n * m) + ' Gold') : d; }
   panel() {
     const S = this.S, t = this.sim.byT.get(this.sel); if (!t) return; const T = TOWERS[t.t], own = t.p === this.me, s = this.sim.st.get(t.id), gold = this.mine.gold, st = [0, 1].map(p => { const l = p ? T.B : T.A, i = p ? t.b : t.a, can = this.sim.canUp(t, p), c = can ? this.sim.upCost(t, p) : 0; return { l, i, can, c, arm: gold < c }; });
-    const cands = this.fus ? S.tw.filter(u => this.sim.canFuse(t, u)).map(u => u.id + ':' + essLevel(u.a, u.b, u.p !== this.me) + (gold >= this.sim.fuseCost(this.me, essLevel(u.a, u.b, u.p !== this.me), t) ? 1 : 0)).join() : '';
-    const sig = [t.id, t.a, t.b, mixOf(t), t.tm, st[0].arm, st[1].arm, st[0].c, st[1].c, this.fus, cands, this.sellT > this.t, own, s && s.supported, S.ask ? 1 : 0, this.sim.mal(), s && s.vor].join('|');
+    const cands = this.fus ? S.tw.filter(u => this.sim.canFuse(t, u)).map(u => u.id + ':' + essLevel(u.a, u.b, u.p !== this.me) + (u.b > u.a ? 'r' : 'g') + (gold >= this.sim.fuseCost(this.me, essLevel(u.a, u.b, u.p !== this.me), t) ? 1 : 0)).join() : '';
+    const sig = [t.id, t.a, t.b, mixOf(t), t.tm, st[0].arm, st[1].arm, st[0].c, st[1].c, this.fus, cands, this.sellT > this.t, own, s && s.supported, S.ask ? 1 : 0, this.sim.mal(), s && s.vor, s && s.abv].join('|');
     if (this.popEl) this.popTxt(t); if (this.pan && (sig === this.psig || this.hold)) return; const oldTop = this.pan && this.psig.split('|')[9] === '' + this.fus ? (this.pan.querySelector('.inh') || {}).scrollTop : 0; this.psig = sig;
     const at = this.view.stage.project(t.x, t.y), side = this.port ? (at[1] > innerHeight * 0.5 ? 'oben' : 'unten') : at[0] > (innerWidth - 100) / 2 ? 'links' : 'rechts', p = h(`#panel.${side}`, { style: 'pointer-events:auto' + (this.pan ? ';animation:none' : '') }); this.popEl = [h('span'), h('span')]; this.popTxt(t);
     const kop = h('.kop', hero(t.t, t.a, t.b, mixOf(t), '', this.skin(t)), h('.grow', h('h3', this.tname(t)), h('.klein', this.popEl[0], h('br'), this.popEl[1]), S.pl.length > 1 && !own ? h('.klein.leise', 'gehört ' + this.name(t.p)) : null)), zu = btn('grau', ico('x'), () => this.select(0), { 'aria-label': 'Schließen' }); zu.classList.add('rund', 'zu'); p.append(kop, zu);
@@ -393,16 +397,16 @@ export class Session {
   sell() { const t = this.sim.byT.get(this.sel); if (!t || t.p !== this.me) return; if (this.sellT > this.t) { this.cmd({ k: 'sell', id: t.id }); this.select(0); } else { this.sellT = this.t + 2.2; this.panel(); } }
   fuseList() { const t = this.sim.byT.get(this.sel); if (!t || t.es2 || t.p !== this.me) return; this.fus = this.fus ? 0 : 1; this.panel(); }
   fuseBody(t) {
-    const S = this.S, l = S.tw.filter(u => this.sim.canFuse(t, u) && !(this.S.pl[u.p] || {}).gone), b = h('.inh'); b.append(h('p.klein', !l.length ? (t.es ? `Jede Art passt nur einmal hinein, ${TOWERS[t.es].short} ist schon drin. Und die Zutat darf selbst noch nicht gemischt sein.` : 'Zum Mischen brauchst du einen zweiten Turm, der noch nicht gemischt ist. Er darf auch von derselben Art sein.') : t.es ? `Zweite und letzte Zutat für ${this.tname(t)}. Der andere Turm verschwindet.` : `${TOWERS[t.t].short} bekommt die Kraft des anderen Turms, der dabei verschwindet. Zwei Zutaten passen hinein.`));
-    l.sort((x, y) => (x.p !== this.me) - (y.p !== this.me) || (y.a + y.b) - (x.a + x.b)); for (const u of l) { const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv, t), mx = mixKey(t.es, u.t), known = store.p[t.es ? 'fus2' : 'fus'][t.t + '+' + mx]; b.append(h('button.paar' + (this.mine.gold < c ? '.arm' : ''), { onclick: () => { audio.play('klick'); this.fuseAsk(t.id, u.id); }, onpointerenter: () => this.mark(u.id) }, heroBald(u.t, u.a, u.b, null, '', this.skin(u)), h('.grow', h('h3', { style: 'font-size:16px' }, fusionName(t.t, mx), known ? '' : ' (neu)'), h('p', `Stufe ${lv}: ${essenz(t.t, u.t).t}${fr ? `, Turm von ${this.name(u.p)}` : ''}`)), h('.geld', num(c)))); }
+    const S = this.S, l = S.tw.filter(u => this.sim.canFuse(t, u) && !(this.S.pl[u.p] || {}).gone), b = h('.inh'); b.append(h('p.klein', !l.length ? (t.es ? `Jede Art passt nur einmal hinein, ${TOWERS[t.es].short} ist schon drin. Und die Zutat darf selbst noch nicht gemischt sein.` : 'Zum Mischen brauchst du einen zweiten Turm, der noch nicht gemischt ist. Er darf auch von derselben Art sein.') : t.es ? `Zweite und letzte Zutat für ${this.tname(t)}. Der andere Turm verschwindet.` : `${TOWERS[t.t].short} bekommt die Kraft des anderen Turms, der dabei verschwindet. Zwei Zutaten passen hinein.`), l.length ? h('p.klein', 'Welche Kraft, entscheidet sein weiter ausgebauter Weg: ', ico('leaf', 'wegi'), 'oder ', ico('berry', 'wegi')) : null);
+    l.sort((x, y) => (x.p !== this.me) - (y.p !== this.me) || (y.a + y.b) - (x.a + x.b)); for (const u of l) { const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv, t), M = this.misch(t, u), known = store.p[t.es ? 'fus2' : 'fus'][t.t + '+' + M.mx] & 1 << M.n; b.append(h('button.paar' + (this.mine.gold < c ? '.arm' : ''), { onclick: () => { audio.play('klick'); this.fuseAsk(t.id, u.id); }, onpointerenter: () => this.mark(u.id) }, heroBald(u.t, u.a, u.b, null, '', this.skin(u)), h('.grow', h('h3', { style: 'font-size:16px' }, fusionName(t.t, M.mx, M.n), known ? '' : ' (neu)'), h('p', this.wegIco(t.t, u.t, M.v), `Stufe ${lv}: ${M.E.t}${fr ? `, Turm von ${this.name(u.p)}` : ''}`)), h('.geld', num(c)))); }
     b.append(h('.row', { style: 'margin-top:6px' }, (() => { const z = btn('grau', [ico('back'), 'Zurück'], () => { this.fus = 0; this.panel(); }); z.classList.add('mini'); return z; })())); return b;
   }
   /** Turm + Zutat = Mischung, als Bilder */
   formel(t, u, mx) { return h('.row.mitte.formel', hero(t.t, t.a, t.b, mixOf(t), 'fz', this.skin(t)), h('h1', '+'), hero(u.t, u.a, u.b, null, 'fz', this.skin(u)), h('h1', '='), hero(t.t, t.a, t.b, mx, 'fz', this.skin(t))); }
   mark(id) { const v = this.view.tv.get(id); if (v) { v.fl = 0.6; v.sq += 0.2; } }
   fuseAsk(a, b) {
-    const t = this.sim.byT.get(a), u = this.sim.byT.get(b); if (!t || !u) return; const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv, t), mx = mixKey(t.es, u.t); this.mark(b);
-    const d = dialog(fusionName(t.t, mx), [this.formel(t, u, mx), h('p', h('b', `${t.es ? 'Neu dazu: ' : ''}${essenz(t.t, u.t).t}, Stufe ${lv}. `), essenz(t.t, u.t).d), t.es ? h('p', h('b', `Bleibt: ${essenz(t.t, t.es).t}, Stufe ${t.el}. `), essenz(t.t, t.es).d) : null, h('p.klein', fr ? `${this.name(u.p)} bekommt den Verkaufswert des Turms. Türme aus der Hand der anderen Person wirken eine Stufe stärker.` : `${TOWERS[u.t].name} verschwindet vom Feld. Je weiter er ausgebaut ist, desto stärker die Mischung.`)], [btn('grau', 'Abbrechen', () => d.close()), btn('lila', [ico('coin'), num(c), fr ? ' Fragen' : ' Mischen'], () => { d.close(); if (this.mine.gold < c) return this.deny('Dafür reicht das Gold noch nicht.'); this.fus = 0; this.cmd(fr ? { k: 'fuseAsk', a, b } : { k: 'fuse', a, b }); this.psig = ''; }, { disabled: this.mine.gold < c })]);
+    const t = this.sim.byT.get(a), u = this.sim.byT.get(b); if (!t || !u) return; const fr = u.p !== this.me, lv = essLevel(u.a, u.b, fr), c = this.sim.fuseCost(this.me, lv, t), M = this.misch(t, u), B = t.es && essenz(t.t, t.es, t.ev); this.mark(b);
+    const d = dialog(fusionName(t.t, M.mx, M.n), [this.formel(t, u, M.mx), h('p', this.wegIco(t.t, u.t, M.v), h('b', `${t.es ? 'Neu dazu: ' : ''}${M.E.t}, Stufe ${lv}. `), M.E.d), B ? h('p', this.wegIco(t.t, t.es, t.ev), h('b', `Bleibt: ${B.t}, Stufe ${t.el}. `), B.d) : null, h('p.klein.anders', this.wegIco(t.t, u.t, M.v ? 0 : 1), h('b', `Auf dem ${u.b > u.a ? 'grünen' : 'roten'} Weg gäbe es: ${M.A.t}. `), M.A.d), h('p.klein', fr ? `${this.name(u.p)} bekommt den Verkaufswert des Turms. Türme aus der Hand der anderen Person wirken eine Stufe stärker.` : `${TOWERS[u.t].name} verschwindet vom Feld. Je weiter er ausgebaut ist, desto stärker die Mischung.`)], [btn('grau', 'Abbrechen', () => d.close()), btn('lila', [ico('coin'), num(c), fr ? ' Fragen' : ' Mischen'], () => { d.close(); if (this.mine.gold < c) return this.deny('Dafür reicht das Gold noch nicht.'); this.fus = 0; this.cmd(fr ? { k: 'fuseAsk', a, b } : { k: 'fuse', a, b }); this.psig = ''; }, { disabled: this.mine.gold < c })]);
   }
 
   // ---------- zu zweit ----------
@@ -426,8 +430,8 @@ export class Session {
     this.tbB = h('.mel.frage', ico('fast5'), h('div', h('h3', 'Blitztempo?'), h('p', `${this.name(tb - 1)} schlägt es vor.`)), h('.row', btn('grau', 'Nein', () => ans(0)), btn('gruen', 'Ja', () => ans(1)))); this.el.hin.append(this.tbB);
   }
   asked() {
-    const q = this.S.ask, a = q && this.sim.byT.get(q.a), b = q && this.sim.byT.get(q.b); if (!a || !b) return; audio.play('ruf'); this.closeAsk(); const v = this.sim.sellValue(b), ans = ok => { this.cmd({ k: 'fuseAns', ok }); this.closeAsk(); };
-    this.askD = dialog(`${this.name(q.p)} möchte mischen`, [this.formel(a, b, mixKey(a.es, b.t)), h('p', `Dein Turm „${TOWERS[b.t].name}“ geht in „${fusionName(a.t, mixKey(a.es, b.t))}“ auf. Du bekommst ${num(v)} Gold.`)], [btn('grau', 'Lieber nicht', () => ans(0)), btn('gruen', 'Einverstanden', () => ans(1))], { fest: 1 });
+    const q = this.S.ask, a = q && this.sim.byT.get(q.a), b = q && this.sim.byT.get(q.b); if (!a || !b) return; audio.play('ruf'); this.closeAsk(); const v = this.sim.sellValue(b), M = this.misch(a, b), ans = ok => { this.cmd({ k: 'fuseAns', ok }); this.closeAsk(); };
+    this.askD = dialog(`${this.name(q.p)} möchte mischen`, [this.formel(a, b, M.mx), h('p', `Dein Turm „${TOWERS[b.t].name}“ geht in „${fusionName(a.t, M.mx, M.n)}“ auf. Du bekommst ${num(v)} Gold.`), h('p.klein', this.wegIco(a.t, b.t, M.v), h('b', M.E.t + ': '), M.E.d)], [btn('grau', 'Lieber nicht', () => ans(0)), btn('gruen', 'Einverstanden', () => ans(1))], { fest: 1 });
   }
   closeAsk() { if (this.askD) { this.askD.close(); this.askD = null; } }
 

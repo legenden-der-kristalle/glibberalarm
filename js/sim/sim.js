@@ -2,7 +2,7 @@
 // Alles Veränderliche liegt in S (reines JSON), damit Speichern, Wiederverbinden und Abgleich einfach bleiben.
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, BUYABLE, ABILITIES, bauchStufe } from '../data/towers.js';
-import { applyMix, essLevel, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
+import { applyMix, essLevel, kraftAus, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
 import { roundDef, langDef, langGold, waves, druck, DIFFS } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
@@ -48,14 +48,14 @@ const DAUER = ['slowT', 'freeze', 'frzT', 'schl', 'mdT', 'wundT'];
 const pathCache = {};
 export function mapPaths(key) { return pathCache[key] || (pathCache[key] = MAPS[key].paths.map(buildPath)); }
 
-/** Werte eines Turms aus Grundwerten, Ausbaustufen, Turmschule (lk) und Essenz – ohne Unterstützung von außen. vor(s) liefert, was ein Nachahmer bei seinen Nachbarn sieht */
-export function towerStats(type, a, b, es, el, es2, el2, lk, vor) {
+/** Werte eines Turms aus Grundwerten, Ausbaustufen, Turmschule (lk) und Essenz – ohne Unterstützung von außen. vor(s) liefert, was ein Nachahmer bei seinen Nachbarn sieht. ev, ev2 = welche der beiden Kräfte die Zutaten mitbringen */
+export function towerStats(type, a, b, es, el, es2, el2, lk, vor, ev, ev2) {
   const T = TOWERS[type], s = T.base();
   for (let i = 0; i < a; i++) if (T.A[i]) T.A[i].f(s);
   for (let i = 0; i < b; i++) if (T.B[i]) T.B[i].f(s);
   if (lk) lerne(s, type, lk);
   if (vor && s.nach) vor(s);
-  applyMix(s, es, el, es2, el2, type);
+  applyMix(s, es, el, es2, el2, type, ev, ev2);
   return s;
 }
 
@@ -86,6 +86,7 @@ export class Sim {
     for (const t of S.tw) { if (t.es2 === undefined) t.es2 = t.el2 = 0; if (t.fk === undefined) { t.fk = {}; t.wg = 0; } }
     for (const e of S.en) { if (e.wb === undefined) e.wb = e.wz = e.ns = 0; if (e.sl === undefined) { e.sl = e.mu = e.gb = e.gt = 0; e.wk = 2; } }
     for (const t of S.tw) if (t.be === undefined) t.be = 0;
+    for (const t of S.tw) if (t.ev === undefined) t.ev = t.ev2 = t.bst = 0; // früher gab es je Zutat nur die erste Kraft
     for (const e of S.en) if (e.wu === undefined) e.wu = e.wp = e.zr = 0;
     for (const e of S.en) if (e.br === undefined) { e.br = e.su > S.time ? [[0, e.sf, e.su, e.dp ? 2 : e.hn > S.time ? 1 : 0]] : null; if (!e.br) e.su = 0; }
     this.st = new Map();
@@ -125,7 +126,9 @@ export class Sim {
     this.st.clear();
     this.supT = [];
     for (const t of S.tw) {
-      const s = towerStats(t.t, t.a, t.b, t.es, t.el, t.es2, t.el2, this.lern[t.p][t.t], q => this.nachahmen(t, q));
+      const s = towerStats(t.t, t.a, t.b, t.es, t.el, t.es2, t.el2, this.lern[t.p][t.t], q => this.nachahmen(t, q), t.ev, t.ev2);
+      if (s.abg) { const [atk, arten, leit] = this.abschauen(t, Math.min(s.range, 180), s.abg); for (const a of atk) { a.es = 1; s.atk.push(a); } s.abv = arten; if (leit) s.leit = Math.max(s.leit || 0, leit); }
+      if (s.bauch && s.bauch.alle) this.verdaut(t, s);
       const pk = S.pl[t.p].pk;
       if (pk.range && s.range < 900) s.range *= 1 + pk.range * 0.03;
       if (pk.beet) for (const a of s.atk) for (const q of [a, a.frag]) if (q && q.fx) for (const z of DAUER) if (q.fx[z]) q.fx[z] = Math.round(q.fx[z] * (1 + pk.beet * 0.04));
@@ -166,7 +169,7 @@ export class Sim {
   /** Türme, deren Fähigkeiten bei Oma Tick schneller laden: [Turm, Vorsprung je Tick] */
   uhrwerk() {
     const S = this.S, m = new Map();
-    for (const t of S.tw) { const s = this.st.get(t.id); if (!s.lade) continue; for (const u of S.tw) if (u !== t && this.st.get(u.id).ab) { const dx = u.x - t.x, dy = u.y - t.y; if (dx * dx + dy * dy <= s.range * s.range) m.set(u, Math.max(m.get(u) || 0, s.lade)); } }
+    for (const t of S.tw) { const s = this.st.get(t.id); if (!s.lade) continue; const R = s.range < 900 ? s.range : 200; for (const u of S.tw) if (u !== t && this.st.get(u.id).ab) { const dx = u.x - t.x, dy = u.y - t.y; if (dx * dx + dy * dy <= R * R) m.set(u, Math.max(m.get(u) || 0, s.lade)); } }
     this.flott = [...m];
   }
 
@@ -196,26 +199,32 @@ export class Sim {
     l.sort((x, y) => x[0] - y[0] || x[1].id - y[1].id); return l.slice(0, n).map(z => z[1]);
   }
 
-  /** Das Chamäleon übernimmt die Angriffe der nächsten Nachbarn, je Art einmal. Was sie gelernt oder eingemischt haben, sieht man ihnen nicht an */
-  nachahmen(t, s) {
-    const N = s.nach, l = [], arten = [];
+  /** Das Chamäleon übernimmt die Angriffe der nächsten Nachbarn, je Art einmal */
+  nachahmen(t, s) { const [atk, arten, leit] = this.abschauen(t, s.range, s.nach); if (!arten.length) return; if (leit) s.leit = Math.max(s.leit || 0, leit); s.atk = atk; s.vor = arten; }
+  /** Angriffe der N.n nächsten Nachbarn im Umkreis R bis zur Ausbaustufe N.lv, mit Tempo N.v: [Angriffe, Arten, Leitungen]. Was sie gelernt oder eingemischt haben, sieht man ihnen nicht an */
+  abschauen(t, R, N) {
+    const l = [], arten = [], atk = []; let leit = 0;
     for (const u of this.S.tw) {
       const U = TOWERS[u.t]; if (u === t || U.hidden || u.t === t.t || u.t === 'hirsch') continue;
-      const dx = u.x - t.x, dy = u.y - t.y, q = dx * dx + dy * dy; if (q <= s.range * s.range) l.push([q, u]);
+      const dx = u.x - t.x, dy = u.y - t.y, q = dx * dx + dy * dy; if (q <= R * R) l.push([q, u]);
     }
     l.sort((x, y) => x[0] - y[0] || x[1].id - y[1].id);
-    const atk = [];
     for (const [, u] of l) {
       if (arten.length >= N.n) break; if (arten.includes(u.t)) continue;
       const v = towerStats(u.t, Math.min(u.a, N.lv), Math.min(u.b, N.lv)), z = v.atk.filter(a => a.k !== 'mini' && a.k !== 'bomb'); if (!z.length) continue;
-      arten.push(u.t); if (v.leit) s.leit = Math.max(s.leit || 0, v.leit);
+      arten.push(u.t); if (v.leit) leit = Math.max(leit, v.leit);
       for (const a of z) {
-        const o = { ...a, rate: (a.rate + (a.eig ? 70 : 0)) / N.v, rng: Math.min(a.rng || v.range, s.range * 1.35) }; if (a.fx) o.fx = { ...a.fx };
-        if (a.eig) o.eig = 0; if (a.k === 'ring') { o.near = s.range; if (a.dmg && v.air) o.life = Math.min(a.life, 300); } if (N.bk) (o.fx || (o.fx = {})).bk = N.bk; if (N.pc && o.pc) o.pc += N.pc;
+        const o = { ...a, rate: (a.rate + (a.eig ? 70 : 0)) / N.v, rng: Math.min(a.rng || v.range, R * 1.35) }; if (a.fx) o.fx = { ...a.fx };
+        if (a.eig) o.eig = 0; if (a.k === 'ring') { o.near = R; if (a.dmg && v.air) o.life = Math.min(a.life, 300); } if (N.bk) (o.fx || (o.fx = {})).bk = N.bk; if (N.pc && o.pc) o.pc += N.pc;
         atk.push(o);
       }
     }
-    if (arten.length) { s.atk = atk; s.vor = arten; }
+    return [atk, arten, leit];
+  }
+  /** Vier Mägen: Jede Bauchstufe macht alle Angriffe des Turms wuchtiger. Die Stufe steht als t.bst im Spielstand, damit ein geladenes Spiel genauso weiterläuft */
+  verdaut(t, s) {
+    const n = Math.min(t.bst, s.bauch.n), v = 1 + s.bauch.k * n; if (!n) return; const mal = (o, k) => { if (o && o[k]) o[k] *= v; };
+    for (const a of s.atk) { for (const k of ['dmg', 'biss', 'bd', 'mul']) mal(a, k); for (const k of ['frag', 'boom', 'saft']) if (a[k]) { a[k] = { ...a[k] }; mal(a[k], 'dmg'); } }
   }
 
   /** Rabatt eines Dachs-Werkzeugschuppens an dieser Stelle */
@@ -225,7 +234,7 @@ export class Sim {
       const s = this.st.get(u.id);
       if (!s.sup.off || s.sup.off <= off) continue;
       const dx = u.x - x, dy = u.y - y;
-      if (dx * dx + dy * dy <= s.range * s.range) off = s.sup.off;
+      const R = s.sup.rng || s.range; if (dx * dx + dy * dy <= R * R) off = s.sup.off;
     }
     return off;
   }
@@ -396,7 +405,7 @@ export class Sim {
   }
 
   addTower(type, p, x, y, inv) {
-    const t = { id: this.S.nid++, t: type, p, x, y, a: 0, b: 0, es: 0, el: 0, es2: 0, el2: 0, cd: [], tm: 0, inv, pops: 0, r0: 0, sn: 0, ab: 0, bf: 0, bm: 1, ax: 0, ay: 1, lf: 0, bag: 0, fm: 0, exp: 0, par: 0, by: -1, fin: 0, fk: {}, wg: 0, be: 0 };
+    const t = { id: this.S.nid++, t: type, p, x, y, a: 0, b: 0, es: 0, el: 0, ev: 0, es2: 0, el2: 0, ev2: 0, cd: [], tm: 0, inv, pops: 0, r0: 0, sn: 0, ab: 0, bf: 0, bm: 1, ax: 0, ay: 1, lf: 0, bag: 0, fm: 0, exp: 0, par: 0, by: -1, fin: 0, fk: {}, wg: 0, be: 0, bst: 0 };
     this.S.tw.push(t); this.byT.set(t.id, t);
     this.recalc();
     return t;
@@ -409,16 +418,16 @@ export class Sim {
   /** Ein Turm nimmt bis zu zwei Zutaten auf. Jede Art passt nur einmal hinein, auch die eigene. Eine Zutat darf selbst nicht gemischt sein. */
   canFuse(a, b) { return a !== b && a.es !== b.t && !a.es2 && !b.es && !TOWERS[a.t].hidden && !TOWERS[b.t].hidden; }
   doFuse(a, b, lv, p, partner) {
-    const from = [b.x, b.y], vor = a.es;
+    const from = [b.x, b.y], vor = a.es, v = kraftAus(a.t, b.t, b.a, b.b);
     if (a.t === b.t) { // zwei Gleiche: je Weg zählt die höhere Stufe, aber nur einer geht über 2 hinaus, und zwar der des Turms, der bleibt
       const x = Math.max(a.a, b.a), y = Math.max(a.b, b.b), rot = a.b > a.a || (a.a === a.b && y > x), eng = x > 2 && y > 2; a.a = eng && rot ? 2 : x; a.b = eng && !rot ? 2 : y;
     }
-    if (vor) { a.es2 = b.t; a.el2 = lv; } else { a.es = b.t; a.el = lv; }
+    if (vor) { a.es2 = b.t; a.el2 = lv; a.ev2 = v; } else { a.es = b.t; a.el = lv; a.ev = v; }
     this.S.tr = this.S.tr.filter(q => !q.gd || q.o !== a.id); a.cd = []; a.fk = {}; // neue Angriffe verschieben die alten Plätze
     a.by = partner ? b.p : -1; a.pops += b.pops; a.r0 += b.r0;
     this.S.pl[p].fus++;
     this.dropTower(b);
-    this.emit('fuse', a.id, p, b.t, from[0], from[1], partner ? 1 : 0, b.id, b.pops, vor);
+    this.emit('fuse', a.id, p, b.t, from[0], from[1], partner ? 1 : 0, b.id, b.pops, vor, v);
   }
 
   // ---------- Ein Zeitschritt ----------
@@ -791,6 +800,7 @@ export class Sim {
   // ---------- Türme ----------
   towers() {
     const S = this.S, T = S.time, any = S.en.length > 0, wir = S.wir > T ? 1.8 : 1;
+    if (T % 30 === 0) { let neu = 0; for (const t of S.tw) { const s = this.st.get(t.id), n = s && s.bauch && s.bauch.alle ? bauchStufe(s.bauch, t.pops) : 0; if (n > t.bst) { t.bst = n; neu = 1; } } if (neu) this.recalc(); } // Vier Mägen: eine Stufe dicker
     const list = S.tw.slice(); if (T % 10 === 0) for (const [t, l] of this.flott) if (t.ab > T) t.ab = Math.max(T, t.ab - Math.round(l * 10));
     for (const t of list) {
       if (t.exp && T >= t.exp) { this.emit('gone', t.x, t.y); this.dropTower(t); continue; }
@@ -845,7 +855,7 @@ export class Sim {
     const S = this.S, T = S.time, rng = a.rng || s.range;
     switch (a.k) {
       case 'shot': {
-        const e = this.find(x, y, rng, s.camo, s.air === 1 ? 2 : t.tm, a); if (!e) return false;
+        const e = this.find(x, y, rng, s.camo, a.tm || (s.air === 1 ? 2 : t.tm), a); if (!e) return false; // a.tm: dieser Angriff sucht sich sein Ziel selbst aus
         this.aim(t, x, y, e, a.spd);
         for (let i = 0; i < a.n; i++) {
           const an = (i - (a.n - 1) / 2) * a.spread, c = dcos(an), q = dsin(an);
@@ -910,7 +920,7 @@ export class Sim {
         this.aim(t, x, y, e, a.spd);
         for (let i = 0; i <= (a.kind | 0); i++) {
           const an = i ? (i % 2 ? 1 : -1) * (0.5 + 0.25 * i) : 0, c = dcos(an), g = dsin(an), jung = i > 0, u = this.mk(t, s, a, x, y, (t.ax * c - t.ay * g) * a.spd, (t.ax * g + t.ay * c) * a.spd, rng);
-          u.l = 1e9; u.hm = 0; u.sx = x; u.sy = y; u.fl = jung ? Math.ceil(a.fl * 0.7) : a.fl; u.sc = 0; u.up = a.up; u.wt = jung ? 5 : 2; u.hb = 0; u.v = a.spd; u.tg = jung ? 0 : e.id; u.ix = a.eig && !jung ? idx : -1; u.ru = a.rate; if (a.g) { u.dg = a.g; u.cp = a.cap; u.be = 0; if (jung) { u.fl = a.fl; u.dmg = Math.max(1, Math.round(a.dmg * 0.7)); } continue; }
+          u.l = 1e9; u.hm = 0; u.sx = x; u.sy = y; u.fl = jung ? Math.ceil(a.fl * 0.7) : a.fl; u.sc = 0; u.up = a.up; u.wt = jung ? 5 : 2; u.hb = 0; u.v = a.spd; u.tg = jung ? 0 : e.id; u.ix = a.eig && !jung ? idx : -1; u.ru = a.rate; if (a.k === 'dieb') { u.dg = a.g; u.cp = a.cap || 0; u.be = 0; if (jung) { u.fl = a.fl; u.dmg = Math.max(1, Math.round(a.dmg * 0.7)); } continue; }
           if (jung) { u.r = a.r * 0.65; u.dmg = Math.max(1, Math.round(a.dmg * 0.6)); u.spr = a.spr === 'eisenkugel' ? 'eisenjunges' : 'rolljunges'; }
         }
         if (a.eig) t.wg = T + 600;
@@ -986,7 +996,7 @@ export class Sim {
       case 'mecker': { // Kegel wie beim Gähnen. Mit Echo kommt jedes Meckern nach zwei Fünfteln der Pause noch einmal: t.fk = Richtung, in die es ging
         const key = 'mecker' + idx, F = a.echo && t.fk[key]; let ux, uy;
         if (F) { ux = F[0]; uy = F[1]; t.fk[key] = 0; t.cd[idx] -= a.rate * 0.4; } else { const e = this.find(x, y, rng, s.camo, t.tm, a); if (!e) return false; this.aim(t, x, y, e, 9999); ux = t.ax; uy = t.ay; if (a.echo) { t.fk[key] = [ux, uy]; t.cd[idx] -= a.rate * 0.6; } }
-        const l = [], st = s.bauch ? bauchStufe(s.bauch, t.pops) : 0, d = a.dmg * (s.bauch ? 1 + s.bauch.k * st : 1);
+        const l = [], st = s.bauch && !s.bauch.alle ? bauchStufe(s.bauch, t.pops) : 0, d = a.dmg * (st ? 1 + s.bauch.k * st : 1);
         this.around(x, y, rng, o => { if ((o.f & CAMO) && !s.camo) return false; const dx = o.x - x, dy = o.y - y; if (dx * ux + dy * uy >= a.keg * Math.sqrt(dx * dx + dy * dy)) l.push(o); return l.length >= a.max; });
         this.emit('mecker', x, y, rng, a.keg, t.id, F ? 1 : 0, ux, uy); for (const o of l) this.hit(o, d, a.ty, a.fx, t.id, t.p, null, a.spr);
         if (!F) this.emit('shoot', t.id, a.spr, idx);
@@ -1126,7 +1136,7 @@ export class Sim {
         const e = this.find(x, y, rng, s.camo, t.tm, { ty: 0, dmg: 1 }); if (!e) return false;
         this.aim(t, x, y, e, a.spd);
         for (let i = 0; i < a.n; i++) {
-          const an = (i - (a.n - 1) / 2) * 0.22;
+          const an = a.rund ? (T % 53) * 0.12 + TAU * i / a.n : (i - (a.n - 1) / 2) * 0.22;
           this.juggle(t, s, a, x, y, t.ax * dcos(an) - t.ay * dsin(an), t.ax * dsin(an) + t.ay * dcos(an), rng);
         }
         this.emit('shoot', t.id, 'jongl', idx);
@@ -1351,7 +1361,7 @@ export class Sim {
     if (!e) { q.x = zx; q.y = zy; q.x0 = 1; const t = this.byT.get(q.o); if (t && q.be) this.beute(t, q); if (t && q.ix >= 0) { t.wg = 0; t.cd[q.ix] = q.ru; this.emit('daheim', t.id); } return; }
     const k = Math.max(0, l - nah) / l; q.x += dx * k; q.y += dy * k;
     const d = q.dmg + q.up * q.sc, an = (rnd(S) - 0.5) * 2, c = -dcos(an), s = -dsin(an), ux = dx / l, uy = dy / l;
-    if (q.dg) { q.be++; this.emit('pick', q.x, q.y, q.id); } else this.emit('prall', q.x, q.y, q.sc, q.spr); q.h.push(e.id); if (q.h.length > 3) q.h.shift();
+    if (q.dg !== undefined) { if (q.dg) q.be++; this.emit('pick', q.x, q.y, q.id); } else this.emit('prall', q.x, q.y, q.sc, q.spr); q.h.push(e.id); if (q.h.length > 3) q.h.shift();
     if (q.sp) this.boom(e.x, e.y, q.sp, q.sm, d, q.ty, q.fx, q.o, q.w, q.spr); else this.hit(e, d, q.ty, q.fx, q.o, q.w, null, q.spr);
     q.sc++; q.tg = 0; q.wt = 4; if (--q.fl <= 0) q.hb = 1;
     q.vx = (ux * c - uy * s) * q.v; q.vy = (ux * s + uy * c) * q.v;
