@@ -1,6 +1,8 @@
 :root { --hr: 300px; --ink: #2b1d3a; --paper: #fbf0d8; --red: #d9444a; --gold: #ffc93f; --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --shop: 128px; }
+/* Im Vollbild melden manche Handys keinen Platz für das Kameraloch. Alle sehr schmalen haben oben eins: dort rückt die Kopfzeile immer darunter */
+@media (display-mode: fullscreen) and (orientation: portrait) and (max-aspect-ratio: 1/2) { :root { --t: max(env(safe-area-inset-top, 0px), 28px); } }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #4a3346; color: var(--ink); font: 500 16px/1.32 Grandstander, "Trebuchet MS", sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; height: 100%; overflow: hidden; touch-action: pan-x pan-y; background: #4a3346; color: var(--ink); font: 500 16px/1.32 Grandstander, "Trebuchet MS", sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; }
 #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }

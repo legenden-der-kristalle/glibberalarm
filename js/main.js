@@ -7,6 +7,7 @@ import { Session, SoloDriver } from './app/session.js';
 import { Demo } from './app/demo.js';
 import { store, checkAch, erfolgText, hasMap, hasDiff, okGame, ACH, vorteile } from './app/store.js';
 import { nachholen } from './app/missionen.js';
+import { halteAnsicht } from './app/ansicht.js';
 import { Cloud, tidy } from './app/cloud.js';
 import { Konto } from './app/konto.js';
 import { speicher } from './net/speicher.js';
@@ -126,9 +127,9 @@ const wecken = () => { regung = performance.now(); if (doest) { doest = 0; audio
 app.wecken = wecken; Object.defineProperty(app, 'ruhe', { configurable: true, get: () => (performance.now() - regung) / 1000 }); for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'wheel']) addEventListener(k, wecken, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); } else { app.cloud.check(); if (app.ready && !app.ses && document.querySelector('.scr.titel') && app.passlohn()) scr.title(app); } audio.sleep(!v); doest = 0; last = regung = performance.now(); app.neu = 4; if (app.ses) app.ses.zeig = 4; });
 addEventListener('pagehide', () => { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); });
-let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => app.resize(), 60); }); addEventListener('orientationchange', () => setTimeout(() => app.resize(), 250));
+let rt = 0; const passe = (ms = 60) => { clearTimeout(rt); rt = setTimeout(() => app.resize(), ms); }; addEventListener('resize', () => passe()); addEventListener('orientationchange', () => passe(250)); addEventListener('pageshow', () => passe()); document.addEventListener('fullscreenchange', () => passe(250));
 addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true); addEventListener('beforeinstallprompt', e => { e.preventDefault(); app.ip = e; });
-document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault()); halteAnsicht(() => app.resize());
 
 async function boot() {
   const neu = 'serviceWorker' in navigator && (location.protocol === 'https:' || q.has('sw')) ? app.fassung.start() : false; // sucht schon, während Schriften und Bühne laden

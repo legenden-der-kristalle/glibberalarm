@@ -94,6 +94,10 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 - `HERO` in `js/art/heroes.js` sind die Türme, `GLIB` in `js/art/glibber.js` die Gegner, Haltungen stehen in `js/art/pose.js`. Wer seinen Turm verlässt (Elster, Nashorn, Gürteltier, Schafe, Meerschweinchen), steht in `js/art/laeufer.js`. Verkleidungen für Mischungen stehen in `js/art/kostueme.js` und hängen an den Punkten in `ANCHOR` (`js/art/fusion-art.js`): nach einer Änderung am Kopf dort nachziehen.
 - `tests/art.html` zeigt alle Figuren, `?m=f` die Mischungen, `?m=g` die Glibber.
 
+### Seite in Originalgröße
+
+Manche Handys übergehen `user-scalable=no` (Bedienungshilfe „Zoom erzwingen“, iPhone). Dann vergrößern zwei Finger neben der Karte die ganze Seite, und rechts und unten fehlt ein Streifen samt Turmpreisen. `js/app/ansicht.js` fängt die Geste ab, holt eine vergrößerte Seite zurück und rückt die Bedienung notfalls in den sichtbaren Teil. Im Vollbild bleibt auf schmalen Handys oben immer Platz für das Kameraloch (`--t` in `css/style.css`).
+
 ## Schwierigkeit und Balance
 
 - `DIFFS` in `js/data/rounds.js` legt die fünf Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zu zweit dreimal so stark. `mehr` vergrößert zu zweit den letzten Schub auf bis zu das Anderthalbfache.
