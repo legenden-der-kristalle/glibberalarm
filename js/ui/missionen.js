@@ -21,10 +21,10 @@ function karte(a, m, i, o) {
       h('.klein.leise', `+${num(L.xp)} Erfahrung${L.ub ? `, +${L.ub} Übung für ${TOWERS[m.x].short}` : ''}${laeuft(monat()) ? `, +${beeren(MISSION[a])}` : ''}`)]),
     m.f || !o ? null : h('.col.misb', M.x === 'karte' ? knopf('gelb', ico('play'), () => o.hin(m.x), `${MAPS[m.x].name} spielen`) : null, a === 'd' && tauschFrei() ? knopf('grau', ico('refresh'), () => { if (tausche(i)) { audio.play('neu', 0.6); o.neu(); } }, `„${M.n}“ tauschen`) : null));
 }
-/** beide Listen; o = { hin(karte), neu() } nur im Menü, im Spiel null */
+/** beide Listen; o = { hin(karte), neu(), pass() } nur im Menü, im Spiel null */
 export function listen(o) {
   const M = missionen(), teil = (a, t, l) => { const n = l.filter(m => m.f).length; return [h('.row.mistitel', h('h2', t), h('span.grow', rest(a)), punkte(l), h('b.frei' + (n === 3 ? '' : '.aus'), { title: `Alle drei schaffen: ${eicheln(EICHELN[a])}` }, '+' + EICHELN[a], ico('acorn'))), h('.liste.misliste', l.map((m, i) => karte(a, m, i, o)))]; };
-  return h('.missionen', laeuft(monat()) ? passzeile() : null, teil('d', 'Heute', M.d), teil('w', 'Diese Woche', M.s));
+  return h('.missionen', o || laeuft(monat()) ? passzeile(o && o.pass) : null, teil('d', 'Heute', M.d), teil('w', 'Diese Woche', M.s));
 }
 export const missionsDialog = () => { const d = dialog('Missionen', listen(null), [btn('gelb', 'Weiter', () => d.close())], { cls: 'schuldlg' }); return d; };
 export const erneuern = (box, o) => clear(box).append(listen(o));

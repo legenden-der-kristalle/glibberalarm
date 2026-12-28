@@ -20,7 +20,8 @@ import { DIFFS } from './data/rounds.js';
 import { Fassung } from './app/fassung.js';
 import { stelle } from './app/kalender.js';
 import { vitrineMeldung } from './ui/vitrine.js';
-import { beeren } from './ui/pass.js';
+import { beeren, passMeldung, feiern, feierOffen } from './ui/pass.js';
+import { auszahlen } from './app/passlohn.js';
 import { gemalte } from './art/bilder.js';
 import { VERSION } from './version.js';
 
@@ -42,7 +43,7 @@ const app = window.glibberalarm = {
   },
   apply() { const s = store.p.set, v = this.view.q; v.shake = s.shake; v.sway = s.sway; v.particles = s.q === 'spar' ? 0 : 1; audio.vol(s.sound, s.music); this.scale = 1; this.resize(); },
   // ---------- Wege durch das Spiel ----------
-  home() { this.leaveSes(); closeDialogs(); this.view.kuchen = store.p.ku; this.kleider(); this.startDemo(); this.nachholen(); this.neuesFach(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); if (!this.fassung.melden()) erinnern(this); },
+  home() { this.leaveSes(); closeDialogs(); this.view.kuchen = store.p.ku; this.kleider(); this.startDemo(); this.nachholen(); const neu = this.passlohn(1); this.neuesFach(); scr.title(this); audio.music('menue'); if (online()) this.cloud.sync({ pull: Date.now() - this.cloud.seen > 60000 }); this.fassung.nachsehen(); if (!this.fassung.melden() && !feiern(this, neu)) erinnern(this); },
   /** eigene Skins für die Vorführung hinter dem Menü; im Spiel setzt sie die Sitzung */
   kleider() { if (this.ses) return; this.view.skins = [store.p.sk]; this.view.tvn = -1; vormalen(Object.keys(store.p.sk)); },
   maps() { return scr.maps(this); },
@@ -66,6 +67,8 @@ const app = window.glibberalarm = {
   settings() { return scr.settings(this); }, book() { return scr.book(this, 'anl', { over: 1 }); },
   /** Missionen, die zusammen mit einem anderen Gerät geschafft sind */
   nachholen() { const l = nachholen(); if (!l.length) return; const e = l.reduce((a, r) => a + r.eich, 0), x = l.reduce((a, r) => a + r.xp, 0), b = l.reduce((a, r) => a + r.be, 0); this.toast(ico('mission'), `Mission geschafft: ${[x ? `+${x} Erfahrung` : '', b ? `+${beeren(b)}` : '', e ? `+${e} ${e === 1 ? 'Goldeichel' : 'Goldeicheln'}` : ''].filter(Boolean).join(', ')}`); store.save(); },
+  /** Picknick-Pass: alles Erreichte gutschreiben, auch was über Nacht gereift ist. Eine Meldung für alles zusammen. Im Spiel macht das die Sitzung. feier = 1: Steht eine Feier an, sagt sie es */
+  passlohn(feier = 0) { const l = auszahlen(); if (!l.length) return ''; const m = passMeldung(l); if (!feier || !feierOffen()) this.toast(m[0], h('span', h('b', m[1]), h('br'), m[2]), 5600); store.save(); return m[2]; },
   /** Neues in der Vitrine: eine Meldung für alles zusammen */
   neuesFach() {
     const v = vitrineMeldung(); if (!v) return this.awards();
@@ -83,7 +86,7 @@ if (daheim) stelle(q.get('monat')); // zum Testen: ?monat=2027-03 oder ?monat=20
 app.cloud = new Cloud({
   auto: () => online() && !LOCAL && (!daheim || !!EMU), hat: () => store.hat(), aus: () => !!store.fremd,
   net: speicher, ls: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) }, rewards: Object.fromEntries(ACH.map(a => [a[0], a[3]])),
-  read: () => store.parts(), write(o, k) { store.take(o, k); if (!app.ses && app.view) app.view.kuchen = store.p.ku; if (app.redraw) app.redraw(k); if (!app.ses && document.querySelector('.scr.titel')) scr.title(app); }, on() { if (app.redraw) app.redraw(); },
+  read: () => store.parts(), write(o, k) { store.take(o, k); if (!app.ses && app.view) app.view.kuchen = store.p.ku; if (app.redraw) app.redraw(k); if (!app.ses && document.querySelector('.scr.titel')) { app.passlohn(); scr.title(app); } }, on() { if (app.redraw) app.redraw(); },
   play: () => !!(app.ses && !app.ses.link && !app.ses.over),
   /** dasselbe Spiel ist auf einem anderen Gerät schon weiter */
   async other(o) {
@@ -120,7 +123,7 @@ function loop(now) {
 }
 const wecken = () => { regung = performance.now(); if (doest) { doest = 0; audio.sleep(0); } if (wart) { clearTimeout(wart); wart = 0; bitte(); } };
 app.wecken = wecken; Object.defineProperty(app, 'ruhe', { configurable: true, get: () => (performance.now() - regung) / 1000 }); for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'wheel']) addEventListener(k, wecken, { capture: true, passive: true });
-document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); } else app.cloud.check(); audio.sleep(!v); doest = 0; last = regung = performance.now(); app.neu = 4; if (app.ses) app.ses.zeig = 4; });
+document.addEventListener('visibilitychange', () => { const v = document.visibilityState === 'visible'; if (!v) { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); } else { app.cloud.check(); if (app.ready && !app.ses && document.querySelector('.scr.titel') && app.passlohn()) scr.title(app); } audio.sleep(!v); doest = 0; last = regung = performance.now(); app.neu = 4; if (app.ses) app.ses.zeig = 4; });
 addEventListener('pagehide', () => { if (app.ses) app.ses.hidden(); store.save(); app.cloud.sync({ bye: 1 }); });
 let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => app.resize(), 60); }); addEventListener('orientationchange', () => setTimeout(() => app.resize(), 250));
 addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true); addEventListener('beforeinstallprompt', e => { e.preventDefault(); app.ip = e; });

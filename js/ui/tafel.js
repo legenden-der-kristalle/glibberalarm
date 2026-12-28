@@ -11,7 +11,7 @@ import { monat } from '../app/kalender.js';
 import { audio } from '../app/audio.js';
 import { fachBild, fachName } from './vitrine.js';
 import { klassenName } from './schule.js';
-import { reift } from './pass.js';
+import { reift, lohnChips } from './pass.js';
 
 const DAUER = 1150, VERSATZ = 130, { min, max } = Math;
 /** Fortschritt in der Turmschule: [Klasse, Anteil bis zur nächsten] */
@@ -24,13 +24,13 @@ export function belohnung(B, { verloren = 0 } = {}) {
   const teile = [];
   { // Erfahrung und Rang
     const x1 = p.xp, x0 = max(0, x1 - B.xp), [b, setz] = bal(), z = h('.zahl'), n = h('b.plus'), t = h('.klein'), a = rankBar(x0).r, e = rankBar(x1).r; let r = -1;
-    lauf.push(f => { const q = rankBar(x0 + (x1 - x0) * f); setz(q.f); n.textContent = `+${num(B.xp * f)}`; if (q.r !== r) { if (r >= 0 && f > 0) hops(z); r = q.r; z.textContent = r; t.textContent = `${rankTitle(r)} · noch ${num(q.need - q.have)} bis Rang ${r + 1}`; } if (f === 1) t.textContent = `${rankTitle(r)} · noch ${num(q.need - q.have)} bis Rang ${r + 1}`; });
+    lauf.push(f => { const q = rankBar(x0 + (x1 - x0) * f); setz(q.f); n.textContent = `+${num(B.xp * f)}`; if (q.r !== r) { if (r >= 0 && f > 0) hops(z); r = q.r; z.textContent = r; t.textContent = `${rankTitle(r)} · noch ${num(q.need - q.have)} bis Rang\u00a0${r + 1}`; } if (f === 1) t.textContent = `${rankTitle(r)} · noch ${num(q.need - q.have)} bis Rang\u00a0${r + 1}`; });
     teile.push(h('.card.bz', z, h('.grow', h('h3', n, ' Erfahrung', e > a ? h('b.frei', e - a > 1 ? `${e - a} neue Ränge!` : 'Neuer Rang!') : null), b, t)));
   }
   if (laeuft(monat())) { // Beeren und Pass
     const s = stand(p), v = max(0, s.zaehlt - B.be), [b, setz] = bal('.beer'), n = h('b.plus'), t = h('.klein'), st = h('b.frei'), r = reift(s); let alt = -1;
-    lauf.push(f => { const w = v + (s.zaehlt - v) * f, k = min(STUFEN, Math.floor(w / STUFE)), rest = w - k * STUFE; setz(k >= STUFEN ? 1 : rest / STUFE); n.textContent = '+' + num(B.be * f); if (k !== alt) { if (alt >= 0 && f > 0) hops(st); alt = k; st.textContent = `${k}/${STUFEN}`; } t.textContent = k >= STUFEN ? 'Der Picknick-Pass ist geschafft!' : `noch ${num(Math.ceil(STUFE - rest))} bis Stufe ${k + 1}${r ? ` · ${r}` : ''}`; });
-    teile.push(h('.card.bz', ico('beere'), h('.grow', h('h3', n, B.be === 1 ? ' Beere' : ' Beeren'), b, t), st));
+    lauf.push(f => { const w = v + (s.zaehlt - v) * f, k = min(STUFEN, Math.floor(w / STUFE)), rest = w - k * STUFE; setz(k >= STUFEN ? 1 : rest / STUFE); n.textContent = '+' + num(B.be * f); if (k !== alt) { if (alt >= 0 && f > 0) hops(st); alt = k; st.textContent = `${k}/${STUFEN}`; } t.textContent = k >= STUFEN ? 'Der Picknick-Pass ist geschafft!' : `noch ${num(Math.ceil(STUFE - rest))} bis Stufe\u00a0${k + 1}${r ? ` · ${r}` : ''}`; });
+    teile.push(h('.card.bz', ico('beere'), h('.grow', h('h3', n, B.be === 1 ? ' Beere' : ' Beeren'), b, t, B.l.length ? h('.chips', lohnChips(B.l.slice(-6))) : null), st));
   }
   const l = B.fleissig(); if (l.length) teile.push(h('.card.bueb', h('h3', 'Fleißig geübt'), h('.bliste', l.map(([k, u]) => {
     const u1 = p.ueb[k] || 0, u0 = max(0, u1 - u), [b, setz] = bal(), n = h('b.plus'), t = h('.klein.leise'), fig = hero(k, 0, 0, null, '', p.sk[k] ? 1 : 0); let alt = -1;

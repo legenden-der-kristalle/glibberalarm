@@ -9,9 +9,9 @@ import { MAPS, W, H } from '../data/maps.js';
 import { store, Tally, roundXP, addXP, hasTower, win, checkAch, erfolgText, uebe, hasHart, STUFE3, rankTitle, MEDAL } from './store.js';
 import { gelernt } from '../ui/schule.js';
 import { missionsDialog, eicheln } from '../ui/missionen.js';
-import { beeren } from '../ui/pass.js';
+import { beeren, passMeldung } from '../ui/pass.js';
 import { Zaehler } from './missionen.js';
-import { fuerRunde, fuerSieg } from './passlohn.js';
+import { fuerRunde, fuerSieg, auszahlen } from './passlohn.js';
 import { MISSIONEN } from '../data/missionen.js';
 import { Beute } from './beute.js';
 import { belohnung } from '../ui/tafel.js';
@@ -169,7 +169,7 @@ export class Session {
   name(p) { return p === this.me && !this.duo ? 'Du' : (this.S.pl[p] && this.S.pl[p].name) || 'Dein Gegenüber'; }
   /** lang: Zahl der Schübe, 0 = kurze Runde */
   endRound(r, lang) {
-    const S = this.S, B = this.beute, d = roundXP(r, S.diff, store.p.perks, lang), up = B.messe(() => addXP(d)), be = B.messe(() => fuerRunde(r, lang)); audio.play(be.korb ? 'korb' : 'fertig', 0.8); for (const u of up) this.rankUp(u); this.klassen(B.messe(() => uebe(S, this.me, lang))); this.erfolge(); this.kuchenDa(); store.save(); B.merke(); this.music();
+    const S = this.S, B = this.beute, d = roundXP(r, S.diff, store.p.perks, lang), up = B.messe(() => addXP(d)), be = B.messe(() => fuerRunde(r, lang)); audio.play(be.korb ? 'korb' : 'fertig', 0.8); for (const u of up) this.rankUp(u); this.klassen(B.messe(() => uebe(S, this.me, lang))); this.passlohn(); this.erfolge(); this.kuchenDa(); store.save(); B.merke(); this.music();
     setTimeout(() => { if (!this.dead && this.S.phase === 'build') this.keep(); }, 60);
     if (this.bonus || be.n) { // im Picknickkorb liegt mehr: etwas größer, sonst genauso flüchtig
       const t = `Runde ${r} geschafft${this.bonus ? `: +${num(this.bonus)} Gold` : ''}`, plus = be.n ? h('b.bplus', { title: beeren(be.n) }, '+' + be.n, ico('beere')) : null; this.bonus = 0;
@@ -193,6 +193,8 @@ export class Session {
       for (const u of r.up) this.rankUp(u); this.klassen(r.kl);
     }
   }
+  /** erreichte Stufen im Picknick-Pass gutschreiben: nur eine kleine Meldung, kein Fenster */
+  passlohn() { const l = this.beute.messe(() => auszahlen()); if (!l.length) return; this.beute.stufen(l); for (const r of l) { for (const u of r.up) this.rankUp(u); this.klassen(r.kl); } audio.play('geschenk'); const m = passMeldung(l); this.mel([m[0], h('div', h('h3', m[1]), h('p', m[2]))], 3600); }
   /** neue Kuchen und Skins in der Vitrine */
   kuchenDa() { const v = vitrineMeldung(l => this.beute.neu(l)); if (!v) return; audio.play('neu'); this.mel([v[0], h('div', h('h3', v[1]), h('p', v[2]))], 4600); }
   erfolge() { for (const [t, d] of erfolgText(this.beute.messe(checkAch))) { audio.play('neu'); this.mel([ico('cup'), h('div', h('h3', t), h('p', d))], 4600); } }
@@ -432,7 +434,7 @@ export class Session {
   }
   /** Spielende; wieder = nur anzeigen (nach Neuladen oder Wiedereinstieg), nichts noch einmal gutschreiben */
   finish(won, wieder) {
-    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = this.beute.messe(() => win(S.map, S.diff, coop, S.seed)); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } this.beute.messe(() => fuerSieg(S.diff)); this.tally.mis.sieg(S.map); } } this.erfolge(); this.kuchenDa(); store.save(); this.beute.merke(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
+    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; if (won && !wieder) { rw = this.beute.messe(() => win(S.map, S.diff, coop, S.seed)); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } this.beute.messe(() => fuerSieg(S.diff)); this.tally.mis.sieg(S.map); } } this.passlohn(); this.erfolge(); this.kuchenDa(); store.save(); this.beute.merke(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
     let zaehlt = !wieder; this.endD = () => {
       if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); }, T = belohnung(this.beute, { verloren: !won });
       const body = [h('.row.endkopf', won ? h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal }) : glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross'), h('.grow', h('p', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), rw && rw.first ? h('b.frei', `Neue Medaille: ${D.medal}`) : null)), won && (wieder || (rw && rw.again)) ? h('p.mitte.klein', 'Die Belohnung für dieses Spiel hast du schon bekommen.') : null, T.el, rw && rw.first && zu ? h('p.mitte', fehlt.length ? `Auf dieser Karte ${fehlt.length > 1 ? 'fehlen' : 'fehlt'} noch ${fehlt.join(' und ')}, dann öffnet sich hier Albtraum.` : h('b.frei', ico('kristall'), 'Albtraum ist auf dieser Karte frei!')) : null, rw && rw.first && zu && !fehlt.length ? h('p.mitte.klein', 'Zu zweit wartet hier jetzt auch die Kuchendämmerung.') : null, h('.row.mitte.wrap.klein.endzahl', ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null, (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];

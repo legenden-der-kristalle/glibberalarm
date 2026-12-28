@@ -5,6 +5,7 @@ import { logoURL, geheimURL } from './icons.js';
 import { store, rankBar, rankTitle, rankOf, ACH, DORD, MEDAL, hasMap, hasTower, hasDiff, hartZahl, STUFE3, buyPerk, refund, zurueck, stand, lernt, lektionen, meisterZahl } from '../app/store.js';
 import { PERKS } from '../data/perks.js';
 import { listen, punkte as mispunkte } from './missionen.js';
+import { passKnopf, passSeite } from './pass.js';
 import { missionen } from '../app/missionen.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
@@ -38,7 +39,7 @@ export function title(app) {
   const free = kaufbar() && p.spent + p.acorns > 1, lern = lernt().length > 0;
   const open = [btn('holz', [ico('house'), 'Baumhaus'], () => perks(app, !free && lern ? 1 : 0)), btn('rot', [ico('book'), 'Waldbuch'], () => book(app)), btn('lila', [ico('cup'), 'Erfolge'], () => awards(app)), btn('gelb', [ico('vitrine'), 'Vitrine'], () => vitrine(app)), btn('blau', [ico('save'), 'Spielstände'], () => saves(app))];
   const mis = btn('gruen', [ico('mission'), 'Missionen', mispunkte(missionen().d)], () => missionsSeite(app)); mis.classList.add('mis'); open.unshift(mis);
-  if (free || lern) open[1].append(ico('star', 'merk')); if (vitrineNeu()) open[4].append(ico('star', 'merk')); if (!p.konto && b.r >= 5 && app.cloud.auto()) open[5].append(ico('star', 'merk'));
+  if (free || lern) open[1].append(ico('star', 'merk')); if (vitrineNeu()) open[4].append(ico('star', 'merk')); if (!p.konto && b.r >= 5 && app.cloud.auto()) open[5].append(ico('star', 'merk')); open.unshift(passKnopf(app));
   return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, rankTitle(b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns(), btn('grau', ico('gear'), () => settings(app), { 'aria-label': 'Einstellungen', title: 'Einstellungen', className: 'btn grau mini zahn' })),
     app.wipp = h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
     h('.row.wrap.mitte.grosse' + (sv ? '.drei' : ''), sv ? big('gruen', 'play', ['Weiter', h('span.klein', { style: 'font:700 13px Grandstander' }, `${MAPS[sv.S.map].name}, Runde\u00a0${sv.S.round}`)], () => app.resume(sv.S, sv.me || 0, sv.cp)) : null, big(sv ? 'gelb' : 'gruen', sv ? 'star' : 'play', sv ? 'Neues Spiel' : 'Spielen', () => maps(app)), big('blau', app.suche && app.suche.an ? 'suche' : 'duo', app.suche && app.suche.an ? ['Zu zweit', h('span.klein', { style: 'font:700 13px Grandstander' }, 'Suche läuft')] : 'Zu zweit', () => app.online())), h('.neben', open)));
@@ -74,7 +75,7 @@ export function diff(app, k, o = {}) {
 
 // ---------- Missionen ----------
 export function missionsSeite(app) {
-  const o = { hin: k => diff(app, k), neu: () => { const y = roll.scrollTop; missionsSeite(app).querySelector('.roll').scrollTop = y; } }, roll = h('.roll', listen(o), h('p.klein.mishilf', 'Missionen zählen im Einzelspiel und zu zweit. Um Mitternacht gibt es drei neue für den Tag, jeden Montag drei für die Woche. Wer eine auslässt, verliert nichts. Ab Rang 8 und noch einmal ab Rang 20 werden die Ziele schwerer.'));
+  const o = { hin: k => diff(app, k), neu: () => { const y = roll.scrollTop; missionsSeite(app).querySelector('.roll').scrollTop = y; }, pass: () => passSeite(app) }, roll = h('.roll', listen(o), h('p.klein.mishilf', 'Missionen zählen im Einzelspiel und zu zweit. Um Mitternacht gibt es drei neue für den Tag, jeden Montag drei für die Woche. Wer eine auslässt, verliert nichts. Ab Rang 8 und noch einmal ab Rang 20 werden die Ziele schwerer.'));
   return show(h('.scr.seite', head('Missionen', () => app.home(), acorns()), roll));
 }
 
