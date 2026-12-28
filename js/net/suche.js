@@ -15,7 +15,7 @@ export const FRIST = 90;
 
 export class Suche {
   constructor(app) {
-    Object.assign(this, { app, an: false, nr: 0, r: null, g: null, seit: 0, netz: 1, meide: new Map(), uhr: 0, leer: 0, geprueft: 0, setzt: 0 }); // r = eigener Raum, in dem ich warte; g = Raum mit jemandem darin
+    Object.assign(this, { app, an: false, nr: 0, r: null, g: null, seit: 0, netz: 1, meide: new Map(), uhr: 0, leer: 0, geprueft: 0, setzt: 0, halt: null }); // r = eigener Raum, in dem ich warte; g = Raum mit jemandem darin
     /** Oberfläche: was = 'stand' | 'gefunden' | 'weiter' (jemand ist wieder weg) | 'spaet' (selbst nicht bereit) | 'aus' */
     this.sage = () => {};
     addEventListener('storage', e => { if (e.key === FENSTER && e.newValue && this.an && !LOCAL) { this.aus(); this.sage('fenster'); } }); // zwei Fenster desselben Browsers haben dieselbe Kennung und fänden sich nie
@@ -30,7 +30,7 @@ export class Suche {
     const alt = remembered(); if (alt) { forget(); store.dropCoop(); if (alt.me === 0) this.verbinde().then(n => n.del('rooms/' + alt.code)).catch(() => {}); } this.lauf();
   }
   /** ganz aufhören */
-  aus() { if (!this.an) return; const l = [this.r, this.g]; this.an = false; this.nr++; this.r = this.g = null; for (const r of l) this.verlasse(r); this.sage('aus'); }
+  aus() { if (!this.an) return; const l = [this.r, this.g]; this.an = false; this.nr++; if (this.halt) this.halt(); this.r = this.g = null; for (const r of l) this.verlasse(r); this.sage('aus'); }
   /** Das Spiel mit der gefundenen Person beginnt */
   fertig() { this.an = false; this.nr++; this.r = this.g = null; clearInterval(this.uhr); }
   verlasse(r) { clearTimeout(this.leer); this.leer = 0; if (!r) return; r.onLobby = r.onGone = r.zeige = null; r.leave(); }
@@ -41,7 +41,7 @@ export class Suche {
   pause(ms) { return new Promise(f => { const t = setTimeout(f, ms); this.weck = () => { clearTimeout(t); f(); }; }); }
 
   async lauf() {
-    const k = ++this.nr, gilt = () => this.an && this.nr === k && !this.g; let fehl = 0; if (this.weck) this.weck();
+    const k = ++this.nr, gilt = () => this.an && this.nr === k && !this.g; let fehl = 0; if (this.weck) this.weck(); if (this.halt) this.halt();
     while (gilt()) {
       let ms; try {
         const n = await this.verbinde(); if (!gilt()) return; if (!this.r || document.visibilityState === 'visible') await this.schau(n, gilt); fehl = 0; this.netz = 1; ms = this.r ? (now() - this.seit < 12e4 ? 7000 : 18000) * (0.8 + Math.random() * 0.4) : 150 + Math.random() * 500; // Wer wartet, wird gefunden. Nachgesehen wird nur, falls sich zwei verpasst haben
@@ -69,8 +69,8 @@ export class Suche {
   // ---------- Selbst warten ----------
   async eroeffne(n, code, gilt) {
     const r = new Room(this.app, n, code, 0); r.wunsch = this.wunsch; const o = { host: n.uid, t: n.now(), v: VERSION, st: 'lobby', set: r.set, p: { 0: r.self() } };
-    Promise.resolve(n.gone(r.path, null)).catch(() => {}); // zuerst festlegen, dass der Raum mit der Verbindung verschwindet, sonst bliebe er bei einem Abriss im falschen Augenblick stehen
-    try { await timeout(n.set(r.path, o)); } catch (e) { Promise.resolve(n.ungone(r.path)).catch(() => {}); if (/permission/i.test((e.code || '') + e.message)) return; n.del(r.path).catch(() => {}); throw e; } // jemand war schneller: gleich noch einmal schauen
+    Promise.resolve(n.gone(r.path, null)).catch(() => {}); // zuerst festlegen, dass der Raum mit der Verbindung verschwindet, sonst bliebe er bei einem Abriss im falschen Augenblick stehen. wache() danach noch einmal, falls er eben noch jemand anderem gehörte und der erste Auftrag abgelehnt wurde
+    try { const auf = n.set(r.path, o); r.wache(); await timeout(auf); } catch (e) { if (/permission/i.test((e.code || '') + e.message)) { Promise.resolve(n.ungone(r.path)).catch(() => {}); return; } n.del(r.path).catch(() => {}); throw e; } // jemand war schneller: gleich noch einmal schauen
     if (!gilt()) { r.leave(); return; } this.warte(r); r.listen();
   }
   warte(r) { this.r = r; r.onLobby = () => this.besuch(r); r.onGone = () => { if (this.r !== r) return; this.r = null; if (this.an) this.lauf(); }; }
@@ -82,12 +82,13 @@ export class Suche {
   }
   // ---------- Sich dazusetzen ----------
   async setze(n, x, gilt) {
-    const r = new Room(this.app, n, x.code, 1); r.wunsch = this.wunsch; r.wirt = x.o.host; this.setzt = 1;
+    const r = new Room(this.app, n, x.code, 1); r.wunsch = this.wunsch; r.wirt = x.o.host; this.setzt = r; // wache() gleich nach dem Platznehmen: Vorher lehnt die Datenbank den Auftrag ab, später bliebe bei einem Abriss ein leerer Stuhl besetzt
     try {
-      try { await timeout(n.set(r.path + '/guest', n.uid)); } catch (e) { if (/permission/i.test((e.code || '') + e.message)) return null; n.up(r.path, { 'p/1': null, guest: null }).catch(() => {}); throw e; }
-      const da = new Promise(f => { const t = setTimeout(f, 6000, 'stumm'); r.onLobby = () => { if (r.set.d !== 'suche' && r.p[0] && r.p[1]) { clearTimeout(t); f('da'); } }; r.onGone = () => { clearTimeout(t); f('weg'); }; });
-      await r.put('p/1', r.self()); r.listen(); const wie = await da; if (wie !== 'da' || r.closed || !gilt()) { if (wie === 'stumm') this.meide.set(x.o.host, now() + 4e4); this.verlasse(r); return null; } // Wer nicht antwortet, wird kurz übergangen. Wer selbst gerade jemanden gefunden hat, ist ohnehin weg
-    } finally { this.setzt = 0; if (this.r) { const q = this.r; queueMicrotask(() => this.besuch(q)); } }
+      try { const platz = n.set(r.path + '/guest', n.uid); r.wache(); await timeout(platz); } catch (e) { if (/permission/i.test((e.code || '') + e.message)) return null; n.up(r.path, { 'p/1': null, guest: null }).catch(() => {}); throw e; }
+      const fort = () => { this.verlasse(r); return null; }; if (!gilt()) return fort(); await r.put('p/1', r.self()); if (!gilt()) return fort(); // Suche inzwischen beendet oder neu begonnen: Platz sofort wieder frei
+      const da = new Promise(f => { const t = setTimeout(f, 6000, 'stumm'), ende = wie => { clearTimeout(t); f(wie); }; this.halt = () => ende('aus'); r.onLobby = () => { if (r.set.d !== 'suche' && r.p[0] && r.p[1]) ende('da'); }; r.onGone = () => ende('weg'); });
+      r.listen(); const wie = await da; this.halt = null; if (wie !== 'da' || r.closed || !gilt()) { if (wie === 'stumm' || r.ausgeladen) this.meide.set(x.o.host, now() + 4e4); return fort(); } // Wer nicht antwortet oder mich gleich wieder auslädt, wird kurz übergangen. Wer selbst gerade jemanden gefunden hat, ist ohnehin weg
+    } finally { if (this.setzt === r) this.setzt = 0; if (this.r) { const q = this.r; queueMicrotask(() => this.besuch(q)); } }
     const alt = this.r; this.r = null; this.verlasse(alt); this.gefunden(r); return r;
   }
 

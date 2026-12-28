@@ -73,18 +73,20 @@ export class Room {
 
   /** Was die Datenbank tun soll, wenn die Verbindung abreißt: Im Spiel gilt man als abwesend und kann zurückkommen. Wer über die Suche hier ist und noch nicht spielt, gibt seinen Platz sofort frei */
   wache() {
-    const n = this.net, leise = p => Promise.resolve(p).catch(() => {}), mine = `${this.path}/p/${this.me}/on`; if (this.closed) return; if (this.fremd) leise(n.ungone(this.path));
+    const n = this.net, leise = p => Promise.resolve(p).catch(() => {}), mine = `${this.path}/p/${this.me}/on`; if (this.closed) return; if (this.fremd && (this.me || this.ses)) leise(n.ungone(this.path)); // Alte Aufträge für diesen Raum zuerst weg: Einer für den ganzen Raum verschluckt sonst spätere für den Platz darin. Der Gastgeber vor dem Spiel überschreibt ihn einfach, so gilt immer einer
     if (this.fremd && !this.ses) leise(this.me ? n.goneUp(this.path, { 'p/1': null, guest: null }) : n.gone(this.path, null)); else leise(n.gone(mine, false));
   }
   da() { if (this.up_ && !this.closed) this.net.set(`${this.path}/p/${this.me}/on`, true).catch(() => {}); }
   listen() {
-    const n = this.net, on = (p, f) => this.off.push(n.on(this.path + '/' + p, f)), o = 1 - this.me, rein = v => { if (v && this.fremd) v.n = sauber(v.n, 'Krümel'); return v; };
+    const n = this.net, on = (p, f) => this.off.push(n.on(this.path + '/' + p, f, () => this.entzogen())), o = 1 - this.me, rein = v => { if (v && this.fremd) v.n = sauber(v.n, 'Krümel'); return v; };
     const ich = v => { if (v && v.on === false && this.live) { v.on = true; this.da(); } }; // Nach einem Netzwechsel meldet die alte Verbindung einen manchmal erst spät ab, obwohl man längst wieder da ist
     this.off.push(n.link(c => { this.up_ = c; if (c && !this.closed) { this.wache(); this.da(); } }));
-    on('p/0', v => { this.p[0] = rein(v); if (!v && this.me) this.lost(); if (!this.me) ich(v); this.changed(); }); on('p/1', v => { if (v && !v.n) v = null; this.p[1] = rein(v); if (this.me) { ich(v); if (!v && this.fremd && !this.ses && this.drin) return this.lost(); if (v) this.drin = 1; } if (!v && this.me === 0 && this.ses) { this.lost(); n.del(this.path).catch(() => {}); return; } if (v && !this.me) this.gewuenscht(v); if (!v && !this.me) this.kw = 0; this.changed(); if (this.me === 0) this.maybe(); }); if (this.fremd && !this.me) on('guest', v => { this.gast = v || ''; this.changed(); }); on('set', v => { if (v) this.set = v; this.changed(); }); on('st', v => { this.st = v; if (v === null) return this.lost(); if (v === 'lobby' && this.me && this.ses && this.ses.over) this.ses.roomBack(); this.changed(); });
+    on('p/0', v => { this.p[0] = rein(v); if (!v && this.me) this.lost(); if (!this.me) ich(v); this.changed(); }); on('p/1', v => { if (v && !v.n) v = null; this.p[1] = rein(v); if (this.me) { ich(v); if (!v && this.fremd && !this.ses && (this.drin || !this.rejoin)) { this.ausgeladen = 1; return this.lost(); } if (v) this.drin = 1; } if (!v && this.me === 0 && this.ses) { this.lost(); n.del(this.path).catch(() => {}); return; } if (v && !this.me) this.gewuenscht(v); if (!v && !this.me) this.kw = 0; this.changed(); if (this.me === 0) this.maybe(); }); if (this.fremd && !this.me) on('guest', v => { this.gast = v || ''; this.changed(); }); on('set', v => { if (v) this.set = v; this.changed(); }); on('st', v => { this.st = v; if (v === null) return this.lost(); if (v === 'lobby' && this.me && this.ses && this.ses.over) this.ses.roomBack(); this.changed(); });
     if (this.me === 0) { this.off.push(n.onAdd(this.path + '/cmds', (v, k) => { n.del(`${this.path}/cmds/${k}`).catch(() => {}); if (!this.drv || !this.ses) return; try { const c = JSON.parse(v); if (c && typeof c.k === 'string') { c.p = 1; this.drv.send(c); } } catch (e) { /* kaputter Befehl */ } })); on('ack', v => this.acked(v)); } else { on('snap', v => this.snapped(v)); this.off.push(n.onAdd(this.path + '/turns', v => { try { const t = JSON.parse(v); if (this.drv && this.drv.e === t.e) this.drv.turn(t); else (this.early = this.early || []).push(t); if (this.early && this.early.length > 400) this.early.shift(); } catch (e) { /* kaputtes Paket */ } })); }
     void o;
   }
+  /** Gast vor dem Spiel: Auf meinem Platz sitzt längst jemand anderes, die Datenbank zeigt mir den Raum nicht mehr */
+  entzogen() { if (!this.fremd || !this.me || this.ses || this.rejoin || this.closed) return; this.ausgeladen = 1; this.lost(); }
   /** Kuchen und Skins von Platz i, so wie sie im Raum stehen */
   aussehen(i) { return lies(this.p[i] && this.p[i].m); }
   /** Stand einer Person auf einer Karte, siehe kartenStand() */
@@ -141,8 +143,8 @@ export class Room {
   /** Raum wurde geschlossen oder der andere ist ausdrücklich gegangen */
   lost() { if (this.closed) return; const s = this.ses; this.shut(); if (s && !s.dead) s.mateLeft(); else if (this.onGone) this.onGone(); }
   shut() { this.closed = true; this.live = false; for (const f of this.off) f(); this.off = []; forget(); store.dropCoop(); if (this.app.net === this) this.app.net = null; }
-  /** aufhören: Gastgeber schließt den Raum, Gast gibt seinen Platz frei */
-  leave() { if (this.closed) return; const n = this.net, mine = `${this.path}/p/${this.me}/on`; Promise.resolve(n.ungone(this.fremd ? this.path : mine)).catch(() => {}); this.shut(); if (this.me === 0) n.del(this.path).catch(() => {}); else if (this.fremd) n.up(this.path, { 'p/1': null, guest: null }).catch(() => {}); else n.set(`${this.path}/p/1`, null).then(() => n.del(`${this.path}/guest`)).catch(() => {}); }
+  /** aufhören: Gastgeber schließt den Raum, Gast gibt seinen Platz frei. Bei der Spielersuche bleibt stehen, was wache() hinterlegt hat: Reißt die Verbindung gerade jetzt ab, räumt die Datenbank trotzdem auf. Räume und Plätze anderer trifft das nicht, das verbieten die Regeln */
+  leave() { if (this.closed) return; const n = this.net, mine = `${this.path}/p/${this.me}/on`; if (!this.fremd) Promise.resolve(n.ungone(mine)).catch(() => {}); this.shut(); if (this.me === 0) n.del(this.path).catch(() => {}); else if (this.fremd) n.up(this.path, { 'p/1': null, guest: null }).catch(() => {}); else n.set(`${this.path}/p/1`, null).then(() => n.del(`${this.path}/guest`)).catch(() => {}); }
   /** nach dem Spiel gemeinsam zurück in den Raum */
   lobby() { this.ses = null; this.drv = null; this.away = false; this.awayT = 0; this.early = []; this.wait = 0; store.dropCoop(); if (this.fremd) { forget(); this.wache(); } if (this.me === 0) this.up({ st: 'lobby', snap: null, turns: null, cmds: null, ack: null, 'p/0': this.self() }); else this.put('p/1', this.self()); } // neue Ränge, Karten und Medaillen gelten sofort
 }
