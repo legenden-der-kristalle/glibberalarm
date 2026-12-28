@@ -128,12 +128,12 @@ export const TOWERS = {
   bienen: {
     name: 'Bienenstock', short: 'Bienenstock', cost: 1000, rank: 10, r: 30, kind: 'Wirtschaft', kat: 'hilfe', col: '#f2b632',
     desc: 'Produziert während jeder Runde Honig, der sich in Gold verwandelt. Lohnt sich, wenn er früh steht.',
-    base: () => ({ range: 120, farm: { n: 4, g: 20 }, atk: [] }),
+    base: () => ({ range: 120, farm: { n: 4, g: 15 }, atk: [] }),
     A: [
       { n: 'Mehr Waben', c: 450, d: '6 statt 4 Honiggläser pro Runde.', f: s => { s.farm.n = 6; } },
       { n: 'Blütenmeer', c: 950, d: '10 Honiggläser pro Runde.', f: s => { s.farm.n = 10; } },
-      { n: 'Honigmanufaktur', c: 3400, d: 'Edelhonig: jedes Glas bringt 55 Gold.', f: s => { s.farm.g = 55; } },
-      { n: 'Königinnenreich', c: 13000, d: 'Königshonig: 10 Gläser zu je 220 Gold.', f: s => { s.farm.g = 220; } },
+      { n: 'Honigmanufaktur', c: 3400, d: 'Edelhonig: jedes Glas bringt 38 Gold.', f: s => { s.farm.g = 38; } },
+      { n: 'Königinnenreich', c: 13000, d: 'Königshonig: 10 Gläser zu je 150 Gold.', f: s => { s.farm.g = 150; } },
     ],
     B: [
       { n: 'Wachbienen', c: 350, d: 'Bienen greifen Glibber in der Nähe an.', f: s => { s.atk.push(shot({ rate: 26, pc: 2, spr: 'biene', hm: 0.25, spd: 9, r: 9, life: 420 })); s.range = 150; } },
