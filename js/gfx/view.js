@@ -965,8 +965,8 @@ export class View {
   }
   placeDraw(sim) {
     const F = this; let p = F.place; if (!p) { F.ring2.off(); return; } if (p.t === 'aal') F.kabelVorschau(sim, p); if (TURN) { const [x, y] = toView(p.x, p.y); p = { ...p, x, y }; }
-    const h = F.hgt(p.x, p.y), im = F.heroImg(p.t, p.a || 0, p.b || 0, p.es || null, 'i' + floor(F.bob * 6.4 % idleN(p.t)), 1, F.kleid(p.von || 0, p.t)), bob = abs(sin(F.bob * 5)) * 5; F.ring2.set(p.x, p.y, h, p.r > 900 ? 40 : p.r, p.ok ? '#c8f7a0' : '#ff6a6a');
-    F.top.n < 0; F.air.put(im, p.x - CX, h + 8 + bob, p.y - CY, HS, HS, p.x > CX ? -1 : 1, 0, 0.92, 8 + bob, 1, 0.25, 0.25, p.ok ? 0 : 0.5);
+    const h = F.hgt(p.x, p.y), im = F.heroImg(p.t, p.a || 0, p.b || 0, p.es || null, 'i' + floor(F.bob * 6.4 % idleN(p.t)), 1, F.kleid(p.von || 0, p.t)), bob = abs(sin(F.bob * 5)) * 5; F.ring2.set(p.x, p.y, h, p.r > 900 ? 40 : p.r, p.ok ? '#c8f7a0' : p.bald ? '#ffe08a' : '#ff6a6a'); // gelb: Platz ist da, nur das Gold fehlt noch
+    F.top.n < 0; F.air.put(im, p.x - CX, h + 8 + bob, p.y - CY, HS, HS, p.x > CX ? -1 : 1, 0, 0.92, 8 + bob, 1, 0.25, 0.25, p.ok || p.bald ? 0 : 0.5);
   }
   /** Turm unter dem Finger: sucht am Fuß und auf Körperhöhe, danach unter den fliegenden */
   towerAt(sim, px, py, touch) { let b = 0, q = touch ? 46 : 36; for (const h of [8, 38, 66]) { const [x, y] = this.stage.pick(px, py, h); for (const t of sim.S.tw) { if (t.t === 'mini' || t.t === 'phoenix') continue; const d = hypot((t.x - x), (t.y - y) * 1.15) + h * 0.12; if (d < q) { q = d; b = t.id; } } }

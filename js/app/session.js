@@ -75,7 +75,7 @@ export class Session {
   /** das Feld zeichnen, ohne dass Zeit vergeht */
   male() { const S = this.S; this.view.draw(this.sim, this.drv.frac, 0, this.still ? -1 : S.phase === 'lost' ? 0 : S.speed); }
   frame(dt) {
-    this.t += dt; this.drv.advance(dt, this); const S = this.S; const p = this.pl; if (p && p.show) { p.ok = this.sim.canPlace(p.t, p.x, p.y) && this.mine.gold >= this.price(p.t, p.x, p.y); this.view.place = p; } else { if (this.pend && this.t > this.pend.t1) this.pend = null; this.view.place = this.pend; } // Gast: Vorschau bleibt stehen, bis der Gastgeber bestätigt
+    this.t += dt; this.drv.advance(dt, this); const S = this.S; const p = this.pl; if (p && p.show) { const frei = this.sim.canPlace(p.t, p.x, p.y), gold = this.mine.gold >= this.price(p.t, p.x, p.y); p.ok = frei && gold; p.bald = frei && !gold; this.view.place = p; } else { if (this.pend && this.t > this.pend.t1) this.pend = null; this.view.place = this.pend; } // Gast: Vorschau bleibt stehen, bis der Gastgeber bestätigt
     this.view.sel = this.sel; if (this.neuFrei && !this.view.stage.ziel) { this.neuFrei = 0; this.frei(); } const still = this.still; if (this.app.ruhe < 1 || this.view.offen) this.zeig = 4;
     if (!still || this.zeig > 0) { if (this.zeig > 0) this.zeig--; this.view.draw(this.sim, this.drv.frac, dt, still ? -1 : S.phase === 'lost' ? 0 : S.speed); }
     const pu = this.puls && this.app.ruhe < 60 && (this.t - this.puls) % 9 < 3; if (pu !== this.pu) { this.pu = pu; this.el.go.classList.toggle('puls', !!pu); } // „Los!“ klopft zweimal und ruht dann: Eine Dauerbewegung hielte das Gerät ständig wach
@@ -86,7 +86,7 @@ export class Session {
   get still() { return !!this.S.paused || (!!this.over && this.t > this.overT + 6 && !!topDialog()); }
   /** gewünschte Bilder pro Sekunde: im Bau und in der Pause spart das Spiel Strom */
   get fps() {
-    const r = this.app.ruhe; if (this.pl || this.t < this.busy) return 60; if (this.still) return r < 0.6 || this.view.offen ? 30 : 4;
+    const r = this.app.ruhe; if ((this.pl && (this.pl.show || !this.pl.arm)) || this.t < this.busy) return 60; if (this.still) return r < 0.6 || this.view.offen ? 30 : 4;
     const q = store.p.set.q; return this.S.phase === 'run' ? (q === 'spar' || (q === 'auto' && this.app.knapp) ? 30 : 60) : r > 40 || topDialog() ? 15 : r > 12 ? 20 : 30;
   }
   price(k, x, y) { return this.sim.price(this.me, k, x, y); }
@@ -268,7 +268,7 @@ export class Session {
     });
     on(cv, 'pointerup', e => {
       F.delete(e.pointerId); if (zwei) { if (F.size < 2) { zwei = null; this.nahEnde(); const [r] = F; if (r && !this.pl) d = { id: r[0], x: r[1][0], y: r[1][1], lx: r[1][0], ly: r[1][1], mv: 1 }; } return; } // der zweite Finger darf weiter schieben
-      if (!d || d.id !== e.pointerId) return; const q = d; d = null; if (this.pl) { this.drop(e.shiftKey); return; } if (q.mv) return; const [x, y] = this.view.stage.pick(e.clientX, e.clientY, 4);
+      if (!d || d.id !== e.pointerId) return; const q = d; d = null; if (this.pl) { if (this.pl.arm && !q.mv && this.view.towerAt(this.sim, e.clientX, e.clientY, e.pointerType !== 'mouse')) this.unplace(); /* nur nachgeschaut: ein Tipp auf einen Turm wählt ihn aus */ else { this.drop(e.shiftKey); return; } } if (q.mv) return; const [x, y] = this.view.stage.pick(e.clientX, e.clientY, 4);
       if (this.pingM) { this.pingM = 0; this.duoBar(); if (x > 0 && y > 0 && x < W && y < H) this.cmd({ k: 'ping', x: Math.round(x), y: Math.round(y) }); return; }
       const id = this.view.towerAt(this.sim, e.clientX, e.clientY, e.pointerType !== 'mouse'); if (!id) { const g = geheimAt(this.view, e.clientX, e.clientY, e.pointerType !== 'mouse'); if (g >= 0) { if (this.sel) this.select(0); return this.geheimnis(g); } } audio.play('klick', 0.6); this.select(id === this.sel ? 0 : id); if (e.pointerType !== 'mouse') this.nahTipp(e.clientX, e.clientY);
     });
@@ -292,22 +292,27 @@ export class Session {
   dragFrom(b, k) {
     let d = null; const out = e => { const r = this.el.shop.getBoundingClientRect(); return this.port ? e.clientY < r.top - 6 : e.clientX < r.left - 6; };
     b.addEventListener('pointerdown', e => { if (e.button > 0) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY, on: 0 }; try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } });
-    b.addEventListener('pointermove', e => { if (!d || d.id !== e.pointerId) return; if (!d.on && hypot(e.clientX - d.x, e.clientY - d.y) > 12 && (out(e) || (Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y)) !== this.port)) { if (!this.can(k)) { d = null; return; } d.on = 1; this.pick(k, 1); } if (d && d.on) { if (!this.pl) { d = null; return; } this.pl.lift = e.pointerType === 'mouse' ? 0 : 58; if (out(e)) this.ghost(e.clientX, e.clientY); else this.pl.show = 0; } });
+    b.addEventListener('pointermove', e => { if (!d || d.id !== e.pointerId) return; if (!d.on && hypot(e.clientX - d.x, e.clientY - d.y) > 12 && (out(e) || (Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y)) !== this.port)) { if (!this.can(k)) { d = null; this.pick(k); return; } d.on = 1; this.pick(k, 1); } if (d && d.on) { if (!this.pl) { d = null; return; } this.pl.lift = e.pointerType === 'mouse' ? 0 : 58; if (out(e)) this.ghost(e.clientX, e.clientY); else this.pl.show = 0; } });
     b.addEventListener('pointerup', e => { if (!d || d.id !== e.pointerId) return; const q = d; d = null; if (!q.on) { this.pl && this.pl.t === k ? this.unplace() : this.pick(k); return; } if (this.pl && this.pl.show && out(e)) { this.pl.drag = 0; this.drop(0, 1); } else this.unplace(); });
     b.addEventListener('pointercancel', () => { if (d && d.on) this.unplace(); d = null; }); b.addEventListener('keydown', e => { if (e.key === 'Enter') this.pick(k); });
   }
-  can(k) { if (this.mine.gold >= this.price(k)) return true; if (this.S.tw.some(t => t.t === 'dachs') && this.mine.gold >= this.price(k) * 0.75) return true; this.deny('Dafür reicht das Gold noch nicht.'); return false; }
+  /** Reicht das Gold, vielleicht erst mit dem Rabatt neben einem Dachs? */
+  can(k) { const g = this.mine.gold, c = this.price(k); return g >= c || (g >= c * 0.75 && this.S.tw.some(t => t.t === 'dachs')); }
+  /** So viel Gold fehlt für den gewählten Turm, an der gezeigten Stelle */
+  fehlt() { const p = this.pl; return max(0, Math.ceil((p.show ? this.price(p.t, p.x, p.y) : this.price(p.t)) - this.mine.gold)); }
+  /** Zeile in der Tafel des gewählten Turms: was noch fehlt, und dass es jetzt reicht */
+  setzGold() { const p = this.pl, e = this.setzG; if (!p || !e) return; const n = p.arm = this.fehlt(); if (e.__n === n) return; const kam = e.__n > 0; e.__n = n; e.hidden = !n && !kam && !e.textContent; e.classList.toggle('da', !n); clear(e).append(ico('coin'), n ? `Dir fehlen noch ${num(n)} Gold.` : 'Jetzt reicht dein Gold!'); }
   pick(k, drag = 0) {
-    if (this.over || !this.can(k)) return; audio.play('klick'); this.select(0); const T = TOWERS[k]; this.root.classList.add('setzt'); this.pl = { t: k, x: W / 2, y: H / 2, r: this.sim.reach(this.me, k), von: this.me, ok: false, show: 0, lift: 0, drag }; for (const j in this.ware) this.ware[j].b.classList.toggle('wahl', j === k);
-    if (this.setz) this.setz.remove(); this.setz = drag ? null : h('#setz', { style: 'pointer-events:auto' }, h('div', h('h3', T.name), h('p', T.desc)), btn('rot', ico('x'), () => this.unplace(), { 'aria-label': 'Abbrechen' })); if (this.setz) this.root.append(this.setz); this.el.vor.style.display = drag ? '' : 'none';
+    if (this.over) return; audio.play('klick'); this.select(0); const T = TOWERS[k]; this.root.classList.add('setzt'); this.pl = { t: k, x: W / 2, y: H / 2, r: this.sim.reach(this.me, k), von: this.me, ok: false, show: 0, lift: 0, drag }; for (const j in this.ware) this.ware[j].b.classList.toggle('wahl', j === k);
+    if (this.setz) this.setz.remove(); this.setz = drag ? null : h('#setz', { style: 'pointer-events:auto' }, h('div', h('h3', T.name), h('p', T.desc), this.setzG = h('p.fehlt', { hidden: true })), btn('rot', ico('x'), () => this.unplace(), { 'aria-label': 'Abbrechen' })); if (this.setz) { this.root.append(this.setz); if (this.fehlt()) this.setzGold(); } this.el.vor.style.display = drag ? '' : 'none';
   }
   ghost(px, py) { const p = this.pl; if (!p) return; const [x, y] = this.view.stage.pick(px, py - (p.lift || 0), 6), r = TOWERS[p.t].r; p.x = Math.round(min(W - r, max(r, x))); p.y = Math.round(min(H - r, max(r + 4, y))); p.show = x > -60 && x < W + 60 && y > -60 && y < H + 60 ? 1 : 0; }
   drop(multi, drag) {
     const p = this.pl; if (!p || !p.show) return; if (!this.sim.canPlace(p.t, p.x, p.y)) { this.deny('Hier ist kein Platz.'); if (drag) this.unplace(); return; }
-    if (this.mine.gold < this.price(p.t, p.x, p.y)) { this.deny('Dafür reicht das Gold nicht.'); this.unplace(); return; }
+    const n = this.fehlt(); if (n) { this.deny(`Dir fehlen noch ${num(n)} Gold.`); if (drag) this.unplace(); return; } // die Tafel bleibt offen, der Turm bleibt zur Ansicht stehen
     this.cmd({ k: 'place', t: p.t, x: p.x, y: p.y }); if (this.link && this.me) this.pend = { ...p, ok: true, t1: this.t + 2 }; if (!multi) this.unplace(); else p.show = 0;
   }
-  unplace() { this.pl = null; this.root.classList.remove('setzt'); if (this.setz) this.setz.remove(); this.setz = null; this.el.vor.style.display = ''; for (const j in this.ware) this.ware[j].b.classList.remove('wahl'); }
+  unplace() { this.pl = null; this.root.classList.remove('setzt'); if (this.setz) this.setz.remove(); this.setz = this.setzG = null; this.el.vor.style.display = ''; for (const j in this.ware) this.ware[j].b.classList.remove('wahl'); }
   deny(t) { audio.play('nein'); if (this.dn) this.dn.remove(); const m = this.dn = h('.mel.rotm', t); this.el.hin.prepend(m); clearTimeout(this.dnT); this.dnT = setTimeout(() => m.remove(), 1500); }
   mel(ch, ms = 3000, key) {
     const m = h('.mel', ch); if (key) { for (const x of this.msgs) if (x.key === key) x.m.remove(); this.msgs = this.msgs.filter(x => x.key !== key); } while (this.msgs.length > (min(innerHeight, innerWidth) < 520 ? 1 : 2)) this.msgs.shift().m.remove();
@@ -325,6 +330,7 @@ export class Session {
     const S = this.S, P = this.mine, E = this.el, set = (el, v) => { if (el.__v !== v) { el.__v = v; el.textContent = v; } };
     set(E.lives, num(S.lives)); set(E.gold, num(P.gold)); set(E.round, S.free || S.round > DIFFS[S.diff].end ? num(S.round) : `${S.round}/${DIFFS[S.diff].end}`);
     for (const k in this.ware) { const w = this.ware[k]; if (!w.ok) continue; const c = this.price(k); if (c !== w.c) { w.c = c; w.pr.textContent = num(c); } const arm = P.gold < c; if (w.arm !== arm) { w.arm = arm; w.b.classList.toggle('arm', arm); } }
+    if (this.pl && this.setzG && (this.pl.arm || this.setzG.__n !== undefined || this.fehlt())) this.setzGold();
     const tb = this.duo && !this.over ? S.tb : 0; if (tb !== this.tbS) { this.tbS = tb; this.tempoFrage(tb); } if (this.tbL && (this.t > this.tbL || S.speed !== 3 || tb)) this.tbL = 0;
     const w = this.tbL || tb === this.me + 1 ? 1 : 0, sp = w ? 5 : S.speed; if (this.sp !== sp + w * 10) { this.sp = sp + w * 10; clear(E.speed).append(ico('fast' + sp)); E.speed.classList.toggle('fragt', !!w); } if (this.au !== S.auto) { this.au = S.auto; E.auto.classList.toggle('an', !!S.auto); E.auto.setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
     if (this.over && (S.phase === 'build' || S.phase === 'run')) { this.over = 0; if (this.ed) this.ed.close(); }
