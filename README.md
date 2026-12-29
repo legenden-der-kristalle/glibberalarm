@@ -118,7 +118,7 @@ Acht Aufgaben für den Tag und acht für die Woche (ab Montag, `ANZAHL`), aus je
 - Es gibt drei Härtestufen, ab Rang 1, 8 und 20 (`HAERTE`). Eine Tagesmission entspricht auf ihrer Stufe etwa einer ganzen gewonnenen Partie, eine Wochenmission sechs bis acht.
 - Goldeicheln (`EICHELN`) gibt es nach der Hälfte (`HALB`) und noch einmal, wenn alle geschafft sind.
 - Herausforderungen (`sie`, `kle`, `eig`, `ohn`, `hei`, `han`, `gro`, `spa`, `kwi`, `nur`, `url`, `gas`) zählen nur gewonnene Spiele. Der Spielkern merkt sich dafür je Person die meisten Türme zugleich (`mt`) und alle aufgestellten Arten (`ar`).
-- „Auserwählt“ (`nur`) steht ab Rang 6 jedes Mal da (`fest`): eine Karte, eine Schwierigkeit und vier Türme, für die Woche fünf oder sechs. `riege` in `js/app/missionen.js` stellt sie so zusammen, dass einer für den Anfang (`ANFANG`) und genug für die Bosse (`ZUGPFERDE`) dabei sind. Im Laden sind sie markiert, bis man einen anderen aufstellt (`vorgabe`).
+- „Auserwählt“ (`nur`) steht ab Rang 6 jedes Mal da (`fest`): eine Karte, eine Schwierigkeit und vier Türme, für die Woche fünf oder sechs. `riege` in `js/app/missionen.js` stellt sie so zusammen, dass einer für den Anfang (`ANFANG`) und genug für die Bosse (`ZUGPFERDE`) dabei sind. Im Laden sind sie markiert, bis man einen anderen aufstellt (`vorgabe`). Wer das Spiel über den Pfeil am Auftrag startet, sieht alle anderen Türme grau und hinten einsortiert (`S.nur`, `beschraenkt`). Aufstellen lassen sie sich erst nach „Trotzdem nutzen“.
 - „Wohlverdiente Pause“ (`url`) gibt den Türmen frei, die bisher den meisten Schaden gemacht haben.
 - Werden Ziele geändert, gelten sie auch für laufende Missionen sofort (`pruefe`). Gezähltes und Geschafftes bleibt. Hat ein zweites Gerät noch die ältere Fassung, gilt beim Abgleich das größere Ziel.
 - „Aufstellung“ und „Bunte Truppe“ zählen einen Turm erst, wenn er am Ende der Runde noch steht oder eingemischt wurde.
@@ -185,6 +185,14 @@ Auf jeder Karte sitzen drei versteckte Dinge zum Antippen, zusammen 108. Reine Z
 - Erfolge und Statistik zählen Gespräche, die bis zum Ende gelaufen sind (`st.plausch`).
 - Türme mit eingemischter Ente (`s.air === 2`) fliegen in der Runde weite Schleifen und sitzen in der Bauphase in ihrem Nest: `flug` und `schwingen` in `js/gfx/view.js`. Flügel und Rotor sind zwei eigene kleine Bilder, die für alle Türme gelten und sich in jedem Bild drehen. Die Figur selbst wird dafür ohne sie gemalt (`g.frei` in `js/art/kostueme.js`), es kommen also keine Figurenbilder dazu. Die Bahn steht in `airPos` in `js/sim/sim.js`, weil von dort auch geschossen wird.
 - Alles läuft nur in Bildern, die ohnehin gezeichnet werden, und steht nicht im Spielzustand.
+
+## Ladebildschirm
+
+Steht mit Aufbau, Farben und Sprüchen komplett in `index.html`, damit er vor allem anderen da ist. Das Bild dazu ist `img/laden.webp` (Schriftzug, zwei Torten, sechs Glibber grinsend und lachend). Es bewegen sich nur `transform` und `opacity`, so hüpft es weiter, während das Spiel rechnet, und danach ist er ganz weg.
+
+- `zeig(1)` stellt die Überraschungstorte auf den Tisch: Eine neue Fassung wird geladen (`decke` in `js/app/fassung.js`). `zeig(0)` ist der normale Start.
+- `stand(v)` füllt den Balken. Beim Start zählen die geladenen Bilder, bei einer neuen Fassung die Dateien, die schon im Offline-Speicher liegen.
+- Klassennamen fangen dort mit `l-` an, damit nichts aus `css/style.css` hineinfunkt.
 
 ## Neue Fassung veröffentlichen
 

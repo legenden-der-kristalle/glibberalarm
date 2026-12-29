@@ -283,4 +283,5 @@ function setze(k, im) {
   };
 }
 /** lädt alle Blätter, bevor die erste Figur gemalt wird */
-export const gemalte = () => Promise.all([gemalteGlibber(), ...Object.keys(BLATT).map(async k => { const im = await lade(k); if (im) setze(k, im); })]);
+/** voran(v) meldet, wie weit das Laden ist: 0 bis 1 */
+export const gemalte = (voran = () => {}) => { const l = Object.keys(BLATT); let n = 0; const da = () => voran(++n / (l.length + 1)); return Promise.all([gemalteGlibber().then(da), ...l.map(async k => { const im = await lade(k); if (im) setze(k, im); da(); })]); };

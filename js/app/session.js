@@ -10,7 +10,7 @@ import { store, Tally, zahleWeiter, roundXP, addXP, hasTower, win, checkAch, erf
 import { gelernt } from '../ui/schule.js';
 import { missionsDialog, eicheln } from '../ui/missionen.js';
 import { beeren, passMeldung } from '../ui/pass.js';
-import { Zaehler, vorgabe } from './missionen.js';
+import { Zaehler, vorgabe, beschraenkt } from './missionen.js';
 import { fuerRunde, fuerSieg, auszahlen } from './passlohn.js';
 import { MISSIONEN } from '../data/missionen.js';
 import { Beute } from './beute.js';
@@ -75,7 +75,7 @@ export class Session {
   /** das Feld zeichnen, ohne dass Zeit vergeht */
   male() { const S = this.S; this.view.draw(this.sim, this.drv.frac, 0, this.still ? -1 : S.phase === 'lost' ? 0 : S.speed); }
   frame(dt) {
-    this.t += dt; this.drv.advance(dt, this); const S = this.S; const p = this.pl; if (p && p.show) { const frei = this.sim.canPlace(p.t, p.x, p.y), gold = this.mine.gold >= this.price(p.t, p.x, p.y); p.ok = frei && gold; p.bald = frei && !gold; this.view.place = p; } else { if (this.pend && this.t > this.pend.t1) this.pend = null; this.view.place = this.pend; } // Gast: Vorschau bleibt stehen, bis der Gastgeber bestätigt
+    this.t += dt; this.drv.advance(dt, this); const S = this.S; const p = this.pl; if (p && p.show) { const frei = this.sim.canPlace(p.t, p.x, p.y), gold = !this.tabu(p.t) && this.mine.gold >= this.price(p.t, p.x, p.y); p.ok = frei && gold; p.bald = frei && !gold; this.view.place = p; } else { if (this.pend && this.t > this.pend.t1) this.pend = null; this.view.place = this.pend; } // Gast: Vorschau bleibt stehen, bis der Gastgeber bestätigt
     this.view.sel = this.sel; if (this.neuFrei && !this.view.stage.ziel) { this.neuFrei = 0; this.frei(); } const still = this.still; if (this.app.ruhe < 1 || this.view.offen) this.zeig = 4;
     if (!still || this.zeig > 0) { if (this.zeig > 0) this.zeig--; this.view.draw(this.sim, this.drv.frac, dt, still ? -1 : S.phase === 'lost' ? 0 : S.speed); }
     const pu = this.puls && this.app.ruhe < 60 && (this.t - this.puls) % 9 < 3; if (pu !== this.pu) { this.pu = pu; this.el.go.classList.toggle('puls', !!pu); } // „Los!“ klopft zweimal und ruht dann: Eine Dauerbewegung hielte das Gerät ständig wach
@@ -177,6 +177,7 @@ export class Session {
   name(p) { return p === this.me && !this.duo ? 'Du' : (this.S.pl[p] && this.S.pl[p].name) || 'Dein Gegenüber'; }
   /** lang: Zahl der Schübe, 0 = kurze Runde */
   endRound(r, lang) {
+    this.markiere(); // um Mitternacht gibt es neue Aufträge
     const S = this.S, B = this.beute, d = roundXP(r, S.diff, store.p.perks, lang), up = B.messe(() => addXP(d)), be = B.messe(() => fuerRunde(r, lang)); audio.play(be.korb ? 'korb' : 'fertig', 0.8); for (const u of up) this.rankUp(u); this.klassen(B.messe(() => uebe(S, this.me, lang))); this.passlohn(); this.erfolge(); this.kuchenDa(); store.save(); B.merke(); this.music();
     setTimeout(() => { if (!this.dead && this.S.phase === 'build') this.keep(); }, 60);
     if (this.bonus || be.n) { // im Picknickkorb liegt mehr: etwas größer, sonst genauso flüchtig
@@ -223,8 +224,12 @@ export class Session {
   paintShop() {
     const E = this.el; clear(E.waren); this.ware = {}; for (const k of sortiert('', hasTower, store.p.set.ord === 'rang' ? k => TOWERS[k].rank : k => this.price(k))) { const T = TOWERS[k], ok = hasTower(k), pr = h('span'); const b = h('button.ware' + (ok ? '' : '.zu'), { title: ok ? `${T.name}: ${T.desc}` : `Ab Rang ${T.rank}`, 'aria-label': ok ? T.name : 'Gesperrt bis Rang ' + T.rank }, heroBald(k, 0, 0, null, '', this.aus[this.me].sk[k]), ok ? h('.preis', ico('coin'), pr) : h('.ab', 'Rang ' + T.rank)); this.ware[k] = { b, pr, ok, c: -1 }; if (ok) this.dragFrom(b, k); else b.onclick = () => { audio.play('nein'); this.deny(`${T.name} gibt es ab Rang ${T.rank}.`); }; E.waren.append(b); } this.hud = 0; this.katBild(); this.sollK = ''; this.markiere();
   }
-  /** Erlaubt ein offener Auftrag auf dieser Karte nur bestimmte Türme, tragen sie im Laden ein kleines Zeichen, bis man einen anderen aufstellt */
-  markiere() { const u = vorgabe(this.S, this.me) || [], n = u.join(); if (n === this.sollK) return; this.sollK = n; for (const k in this.ware) { const b = this.ware[k].b, z = b.querySelector('.soll'), an = u.includes(k); if (an && !z) b.append(h('span.soll', { title: 'Für deinen Auftrag erlaubt' }, ico('mission'))); else if (!an && z) z.remove(); } }
+  /** Erlaubt ein offener Auftrag auf dieser Karte nur bestimmte Türme, tragen sie im Laden ein kleines Zeichen, bis man einen anderen aufstellt. Wurde das Spiel über den Auftrag gestartet, sind die anderen grau und stehen hinten */
+  markiere() { const u = vorgabe(this.S, this.me) || [], grau = beschraenkt(this.S, this.me), n = u.join() + grau; if (n === this.sollK) return; this.sollK = n; this.nur = grau ? u : null; for (const k in this.ware) { const b = this.ware[k].b, z = b.querySelector('.soll'), an = u.includes(k); b.classList.toggle('tabu', this.tabu(k)); if (an && !z) b.append(h('span.soll', { title: 'Für deinen Auftrag erlaubt' }, ico('mission'))); else if (!an && z) z.remove(); } }
+  /** gehört dieser Turm nicht zum Auftrag, über den das Spiel gestartet wurde? */
+  tabu(k) { return !!this.nur && !this.nur.includes(k); }
+  /** Auftrag für dieses Spiel sein lassen: alle Türme wieder frei */
+  freigeben(k) { this.S.nur = null; this.markiere(); this.unplace(); this.pick(k); if (this.S.phase === 'build') this.keep(); }
   // ---------- Kategorien im Laden: auf großen Bildschirmen immer zu sehen, sonst klappt der Knopf mit der aktuellen sie auf ----------
   katTafel(k, b) { const K = KATEGORIEN[k]; b.dataset.k = k; clear(b).append(ico(K ? K.ico : 'alle'), h('span', K ? K.n : 'Alle')); return b; }
   /** k = '' zeigt alle Türme */
@@ -288,7 +293,7 @@ export class Session {
   key(e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (topDialog()) { if (k === 'Escape' && !topDialog().fest) topDialog().close(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (k === ' ') { e.preventDefault(); if (this.S.phase === 'build') this.start(); else this.tempo(); } else if (k === 'Escape') { if (this.pl) this.unplace(); else if (this.sel) this.select(0); else this.pauseMenu(); } else if (k === 'p') this.pauseMenu(); else if (k === 's') this.ana.toggle();
-    else if (/^[1-9]$/.test(k)) { const l = Object.keys(this.ware).filter(j => this.ware[j].ok && !this.ware[j].b.hidden)[+k - 1]; if (l) this.pick(l); } else if (k === 'k') { const l = ['', ...Object.keys(KATEGORIEN)]; audio.play('klick'); this.katWahl(l[(l.indexOf(this.kat) + 1) % l.length]); } else if (this.sel && (k === 'q' || k === 'w')) this.upgrade(k === 'w' ? 1 : 0); else if (this.sel && (k === 'Delete' || k === 'x')) this.sell(); else if (this.sel && k === 'Tab') { e.preventDefault(); this.target(1); } else if (this.sel && k === 'f') this.fuseList(); else if (k === 'a') this.useAb(0); else if (k === 'e') this.faeh(); else if (k === 'z') this.lupe();
+    else if (/^[1-9]$/.test(k)) { const l = Object.keys(this.ware).filter(j => this.ware[j].ok && !this.ware[j].b.hidden && !this.tabu(j))[+k - 1]; if (l) this.pick(l); } else if (k === 'k') { const l = ['', ...Object.keys(KATEGORIEN)]; audio.play('klick'); this.katWahl(l[(l.indexOf(this.kat) + 1) % l.length]); } else if (this.sel && (k === 'q' || k === 'w')) this.upgrade(k === 'w' ? 1 : 0); else if (this.sel && (k === 'Delete' || k === 'x')) this.sell(); else if (this.sel && k === 'Tab') { e.preventDefault(); this.target(1); } else if (this.sel && k === 'f') this.fuseList(); else if (k === 'a') this.useAb(0); else if (k === 'e') this.faeh(); else if (k === 'z') this.lupe();
   }
   /** Turm aus dem Laden: antippen und Platz wählen, oder direkt aufs Feld ziehen */
   dragFrom(b, k) {
@@ -299,19 +304,19 @@ export class Session {
     b.addEventListener('pointercancel', () => { if (d && d.on) this.unplace(); d = null; }); b.addEventListener('keydown', e => { if (e.key === 'Enter') this.pick(k); });
   }
   /** Reicht das Gold, vielleicht erst mit dem Rabatt neben einem Dachs? */
-  can(k) { const g = this.mine.gold, c = this.price(k); return g >= c || (g >= c * 0.75 && this.S.tw.some(t => t.t === 'dachs')); }
+  can(k) { if (this.tabu(k)) return false; const g = this.mine.gold, c = this.price(k); return g >= c || (g >= c * 0.75 && this.S.tw.some(t => t.t === 'dachs')); }
   /** So viel Gold fehlt für den gewählten Turm, an der gezeigten Stelle */
   fehlt() { const p = this.pl; return max(0, Math.ceil((p.show ? this.price(p.t, p.x, p.y) : this.price(p.t)) - this.mine.gold)); }
   /** Zeile in der Tafel des gewählten Turms: was noch fehlt, und dass es jetzt reicht */
-  setzGold() { const p = this.pl, e = this.setzG; if (!p || !e) return; const n = p.arm = this.fehlt(); if (e.__n === n) return; const kam = e.__n > 0; e.__n = n; e.hidden = !n && !kam && !e.textContent; e.classList.toggle('da', !n); clear(e).append(ico('coin'), n ? `Dir fehlen noch ${num(n)} Gold.` : 'Jetzt reicht dein Gold!'); }
+  setzGold() { const p = this.pl, e = this.setzG; if (!p || !e) return; if (this.tabu(p.t)) { p.arm = 1; if (e.__n === -1) return; e.__n = -1; e.hidden = false; clear(e).append(ico('mission'), 'Gehört nicht zu deinem Auftrag.', btn('grau', 'Trotzdem nutzen', () => this.freigeben(p.t), { title: 'Dann zählt dieses Spiel nicht für den Auftrag' })); return; } const n = p.arm = this.fehlt(); if (e.__n === n) return; const kam = e.__n > 0; e.__n = n; e.hidden = !n && !kam && !e.textContent; e.classList.toggle('da', !n); clear(e).append(ico('coin'), n ? `Dir fehlen noch ${num(n)} Gold.` : 'Jetzt reicht dein Gold!'); }
   pick(k, drag = 0) {
     if (this.over) return; audio.play('klick'); this.select(0); const T = TOWERS[k]; this.root.classList.add('setzt'); this.pl = { t: k, x: W / 2, y: H / 2, r: this.sim.reach(this.me, k), von: this.me, ok: false, show: 0, lift: 0, drag }; for (const j in this.ware) this.ware[j].b.classList.toggle('wahl', j === k);
-    if (this.setz) this.setz.remove(); this.setz = drag ? null : h('#setz', { style: 'pointer-events:auto' }, h('div', h('h3', T.name), h('p', T.desc), this.setzG = h('p.fehlt', { hidden: true })), btn('rot', ico('x'), () => this.unplace(), { 'aria-label': 'Abbrechen' })); if (this.setz) { this.root.append(this.setz); if (this.fehlt()) this.setzGold(); } this.el.vor.style.display = drag ? '' : 'none';
+    if (this.setz) this.setz.remove(); this.setz = drag ? null : h('#setz', { style: 'pointer-events:auto' }, h('div', h('h3', T.name), h('p', T.desc), this.setzG = h('p.fehlt', { hidden: true })), btn('rot', ico('x'), () => this.unplace(), { 'aria-label': 'Abbrechen' })); if (this.setz) { this.root.append(this.setz); if (this.fehlt() || this.tabu(k)) this.setzGold(); } this.el.vor.style.display = drag ? '' : 'none';
   }
   ghost(px, py) { const p = this.pl; if (!p) return; const [x, y] = this.view.stage.pick(px, py - (p.lift || 0), 6), r = TOWERS[p.t].r; p.x = Math.round(min(W - r, max(r, x))); p.y = Math.round(min(H - r, max(r + 4, y))); p.show = x > -60 && x < W + 60 && y > -60 && y < H + 60 ? 1 : 0; }
   drop(multi, drag) {
     const p = this.pl; if (!p || !p.show) return; if (!this.sim.canPlace(p.t, p.x, p.y)) { this.deny('Hier ist kein Platz.'); if (drag) this.unplace(); return; }
-    const n = this.fehlt(); if (n) { this.deny(`Dir fehlen noch ${num(n)} Gold.`); if (drag) this.unplace(); return; } // die Tafel bleibt offen, der Turm bleibt zur Ansicht stehen
+    if (this.tabu(p.t)) { this.deny('Gehört nicht zu deinem Auftrag.'); if (drag) this.unplace(); return; } const n = this.fehlt(); if (n) { this.deny(`Dir fehlen noch ${num(n)} Gold.`); if (drag) this.unplace(); return; } // die Tafel bleibt offen, der Turm bleibt zur Ansicht stehen
     this.cmd({ k: 'place', t: p.t, x: p.x, y: p.y }); if (this.link && this.me) this.pend = { ...p, ok: true, t1: this.t + 2 }; if (!multi) this.unplace(); else p.show = 0;
   }
   unplace() { this.pl = null; this.root.classList.remove('setzt'); if (this.setz) this.setz.remove(); this.setz = this.setzG = null; this.el.vor.style.display = ''; for (const j in this.ware) this.ware[j].b.classList.remove('wahl'); }
@@ -454,7 +459,7 @@ export class Session {
   }
   /** Spielende; wieder = nur anzeigen (nach Neuladen oder Wiedereinstieg), nichts noch einmal gutschreiben */
   finish(won, wieder) {
-    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; try { if (won && !wieder) { rw = this.beute.messe(() => win(S.map, S.diff, coop, S.seed)); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } this.beute.messe(() => fuerSieg(S.diff)); this.tally.mis.sieg(S.map); } } this.passlohn(); this.erfolge(); this.kuchenDa(); } catch (e) { console.error(e); } store.save(); this.beute.merke(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
+    const S = this.S, D = DIFFS[S.diff], st = store.p.st, zu = !hasHart(S.map); this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); if (!this.link) store.dropGame(); if (!wieder) audio.play(won ? 'gewonnen' : 'verloren'); let rw = null; const coop = S.coop; try { if (won && !wieder) { rw = this.beute.messe(() => win(S.map, S.diff, coop, S.seed)); if (!rw.again) { st.wins++; if (coop) { st.coopWins++; if (S.fremd) st.fremdWins++; if (this.blech) st.blechWins++; } this.beute.messe(() => fuerSieg(S.diff)); this.tally.mis.sieg(S.map); } } this.passlohn(); this.erfolge(); this.kuchenDa(); } catch (e) { console.error(e); } this.markiere(); store.save(); this.beute.merke(); const r = won ? S.round - 1 : S.round, all = damage(S, 1), pops = all.by, best = all.rows[0], fehlt = STUFE3.filter(d => !store.p.medals[S.map + '.' + d]).map(d => DIFFS[d].name);
     let zaehlt = !wieder; this.endD = () => {
       if (this.ed && this.ed.isConnected) return; const go = f => () => { this.ed.close(); f(); }; let T = { el: null, los() {}, fertig() {} }; try { T = belohnung(this.beute, { verloren: !won }); } catch (e) { console.error(e); } // ohne Tafel geht es trotzdem weiter: An diesem Fenster hängen Freispiel, Weitermachen und der Weg ins Menü
       const body = [h('.row.endkopf', won ? h('img.medgross', { src: ico(MEDAL[S.diff]).src, alt: D.medal }) : glib(ENEMIES.findIndex(E => E.key === 'W'), 'medgross'), h('.grow', h('p', won ? `Der Kuchen ist gerettet! ${D.name} auf ${MAPS[S.map].name} geschafft.` : `Die Glibber haben den Kuchen in Runde ${r} verputzt.`), rw && rw.first ? h('b.frei', `Neue Medaille: ${D.medal}`) : null)), won && (wieder || (rw && rw.again)) ? h('p.mitte.klein', 'Die Belohnung für dieses Spiel hast du schon bekommen.') : null, T.el, rw && rw.first && zu ? h('p.mitte', fehlt.length ? `Auf dieser Karte ${fehlt.length > 1 ? 'fehlen' : 'fehlt'} noch ${fehlt.join(' und ')}, dann öffnet sich hier Albtraum.` : h('b.frei', ico('kristall'), 'Albtraum ist auf dieser Karte frei!')) : null, rw && rw.first && zu && !fehlt.length ? h('p.mitte.klein', 'Zu zweit wartet hier jetzt auch die Kuchendämmerung.') : null, h('.row.mitte.wrap.klein.endzahl', ...S.pl.map((p, i) => h('span', `Schaden${S.pl.length > 1 ? ' von ' + (p.name || 'Person ' + (i + 1)) : ''}: ${short(pops[i])}`)), best && best.d > 0 ? h('span', `Stärkster Turm: ${this.tname(best.t)} (${share(best.d, all.sum)})`) : null, (() => { const b = btn('blau', [ico('chart'), 'Schadensanalyse'], () => damageDialog(this, 1)); b.classList.add('mini'); return b; })())];

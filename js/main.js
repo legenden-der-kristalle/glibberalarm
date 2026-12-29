@@ -6,7 +6,7 @@ import { View } from './gfx/view.js';
 import { Session, SoloDriver } from './app/session.js';
 import { Demo } from './app/demo.js';
 import { store, checkAch, erfolgText, hasMap, hasDiff, okGame, ACH, vorteile } from './app/store.js';
-import { nachholen } from './app/missionen.js';
+import { nachholen, vorgabe } from './app/missionen.js';
 import { halteAnsicht } from './app/ansicht.js';
 import { Cloud, tidy } from './app/cloud.js';
 import { Konto } from './app/konto.js';
@@ -51,14 +51,15 @@ const app = window.glibberalarm = {
   maps() { return scr.maps(this); },
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
-  begin(o) { this.last = [o.S.map, o.S.diff, o.S.pl.some(p => p.bot && !p.gone) ? 1 : 0]; this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
+  begin(o) { this.last = [o.S.map, o.S.diff, o.S.pl.some(p => p.bot && !p.gone) ? 1 : 0, o.S.nur]; this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
   /** blech = 1: zu zweit mit dem Computer */
-  start(map, diff, blech = 0) {
-    if (this.ses && this.ses.over && this.fassung.da) { this.fassung.holen({ hash: `spiel=${map}.${diff}${blech ? '.b' : ''}` }).then(neu => { if (!neu) this.los(map, diff, blech); }); return; } this.los(map, diff, blech); // „Neues Spiel“ direkt nach einem Ende: vorher eine wartende Fassung übernehmen
+  /** nur = Türme eines Auftrags, über den das Spiel gestartet wurde (1 = selbst nachsehen): Der Laden graut die anderen aus */
+  start(map, diff, blech = 0, nur = null) {
+    if (this.ses && this.ses.over && this.fassung.da) { this.fassung.holen({ hash: `spiel=${map}.${diff}${blech ? '.b' : ''}${nur ? '.n' : ''}` }).then(neu => { if (!neu) this.los(map, diff, blech, nur); }); return; } this.los(map, diff, blech, nur); // „Neues Spiel“ direkt nach einem Ende: vorher eine wartende Fassung übernehmen
   },
-  los(map, diff, blech) {
+  los(map, diff, blech, nur) {
     if (!hasDiff(diff, map, blech)) { this.home(); scr.maps(this); return scr.diff(this, map); } // „Neues Spiel“ nach einem alten Albtraum-Spiel
-    const p = store.p, S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }, ...(blech ? [{ name: '', pk: VORTEILE }] : [])] }); p.st.games++; if (blech) { p.st.coop++; p.st.blech++; einsetzen(S, 1); } this.begin({ S, tut: !p.tut && p.st.games <= 2 });
+    const p = store.p, S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }, ...(blech ? [{ name: '', pk: VORTEILE }] : [])] }); p.st.games++; if (blech) { p.st.coop++; p.st.blech++; einsetzen(S, 1); } if (nur) S.nur = nur === 1 ? vorgabe(S, 0) : nur; this.begin({ S, tut: !p.tut && p.st.games <= 2 });
   },
   resume(S, me = 0, cp = null) { this.begin({ S, me, cp }); },
   restart() { this.start(...this.last); },
@@ -133,14 +134,15 @@ addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('k
 document.addEventListener('dblclick', e => e.preventDefault()); halteAnsicht(() => app.resize());
 
 async function boot() {
+  const voran = v => { if (!app.fassung.deckt) $('laden').stand(v); }; voran(0.15); // das Programm ist da, jetzt kommen die Bilder
   const neu = 'serviceWorker' in navigator && (location.protocol === 'https:' || q.has('sw')) ? app.fassung.start() : false; // sucht schon, während Schriften und Bühne laden
-  store.load(); const s = store.p.set; audio.vol(s.sound, s.music); const F = document.fonts; await Promise.all([F.load('900 40px "Londrina Solid"', 'Aä1'), F.load('400 20px "Londrina Solid"', 'A'), F.load('600 20px Grandstander', 'Aä1'), gemalte()]).catch(() => {});
+  store.load(); const s = store.p.set; audio.vol(s.sound, s.music); const F = document.fonts; await Promise.all([F.load('900 40px "Londrina Solid"', 'Aä1'), F.load('400 20px "Londrina Solid"', 'A'), F.load('600 20px Grandstander', 'Aä1'), gemalte(v => voran(0.15 + v * 0.75))]).catch(() => {});
   if (store.hat() && navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); // Bitte an den Browser, den Spielstand nicht von selbst wegzuräumen. Firefox würde dafür ein Fenster öffnen
   frames(); try { app.makeView(); } catch (e) { $('laden').remove(); dialog('Keine 3D-Grafik', h('p', 'Dieses Gerät oder dieser Browser stellt gerade kein WebGL 2 bereit. Bitte aktualisiere den Browser oder schließe andere Programme und lade die Seite neu.'), [btn('gelb', 'Neu laden', () => location.reload())], { fest: 1 }); console.error(e); return; }
   if (await neu) return; // gleich kommt die neue Fassung
-  app.home(); const l = $('laden'); if (l) { l.classList.add('weg'); setTimeout(() => l.remove(), 400); } wecken(); bitte(); app.ready = 1;
+  app.home(); const l = $('laden'); if (l) { voran(1); l.classList.add('weg'); setTimeout(() => { if (l.classList.contains('weg')) l.remove(); }, 400); } wecken(); bitte(); app.ready = 1;
   const r = q.get('raum'); if (r) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]raum=[^&]*/, '').replace(/^&/, '?')); app.online(r.toUpperCase().slice(0, 4)); }
-  const ha = location.hash, sp = /^#spiel=(\w+)\.(\w+)(\.b)?$/.exec(ha); if (sp || ha === '#zuzweit' || ha === '#suche') history.replaceState(null, '', location.pathname + location.search); if (ha === '#zuzweit' || ha === '#suche') app.online('', null, ha === '#suche'); else if (sp && MAP_ORDER.includes(sp[1]) && hasMap(sp[1]) && DIFFS[sp[2]] && !store.loadGame()) app.start(sp[1], sp[2], sp[3] ? 1 : 0); // nach dem Laden einer neuen Fassung dort weiter
+  const ha = location.hash, sp = /^#spiel=(\w+)\.(\w+)(\.b)?(\.n)?$/.exec(ha); if (sp || ha === '#zuzweit' || ha === '#suche') history.replaceState(null, '', location.pathname + location.search); if (ha === '#zuzweit' || ha === '#suche') app.online('', null, ha === '#suche'); else if (sp && MAP_ORDER.includes(sp[1]) && hasMap(sp[1]) && DIFFS[sp[2]] && !store.loadGame()) app.start(sp[1], sp[2], sp[3] ? 1 : 0, sp[4] ? 1 : null); // nach dem Laden einer neuen Fassung dort weiter
   const st = /^#stand=([\w-]+)$/.exec(location.hash); if (st) { history.replaceState(null, '', location.pathname + location.search); if (online() && tidy(st[1]) !== app.cloud.code) joinDialog(app, tidy(st[1])); }
 }
 boot();

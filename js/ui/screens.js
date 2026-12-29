@@ -6,7 +6,8 @@ import { store, rankBar, titel, rankOf, ACH, DORD, MEDAL, hasMap, hasTower, hasD
 import { PERKS } from '../data/perks.js';
 import { listen, eicheln, stand as misstand } from './missionen.js';
 import { passKnopf, passSeite } from './pass.js';
-import { missionen } from '../app/missionen.js';
+import { missionen, reicht } from '../app/missionen.js';
+import { MISSIONEN } from '../data/missionen.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
 import { DIFFS, WEITER } from '../data/rounds.js';
 import { TOWERS, BUYABLE, KATEGORIEN, sortiert, PAARE, DREIER } from '../data/towers.js';
@@ -59,7 +60,7 @@ export function maps(app, o = {}) {
   if (karte[zuletzt]) zu(karte[zuletzt], 40); return el;
 }
 export function diff(app, k, o = {}) {
-  const M = MAPS[k], r = o.duo, go = o.go || (d => app.start(k, d, o.blech)); // duo = Raum, blech = zu zweit mit dem Computer
+  const M = MAPS[k], r = o.duo, m = o.auftrag, go = o.go || (d => app.start(k, d, o.blech, m && reicht(m, d) ? m.u : null)); // duo = Raum, blech = zu zweit mit dem Computer, auftrag = Mission mit vorgegebenen Türmen, über die man hierherkam
   const zeile = (D, t, x, zu, f) => h('button.card.row' + (zu ? '.aus.gesperrt' : ''), { style: 'text-align:left', onclick: f }, h('.zf', { style: `width:14px;align-self:stretch;border-radius:7px;border:3px solid var(--ink);background:${zu ? '#8d7a90' : D.col}` }), h('.grow', h('h3', D.name), t), x);
   /** gesperrt: zeigt je Person, welche der drei Medaillen auf dieser Karte noch fehlen */
   const gesperrt = (x, D) => {
@@ -69,15 +70,15 @@ export function diff(app, k, o = {}) {
   };
   /** Kuchendämmerung im Einzelspiel: Hinweis und Weg zum Spiel zu zweit */
   const nurDuo = (x, D, n) => zeile(D, h('.klein', 'Nur zu zweit: ' + D.d), n ? ico(MEDAL[x]) : ico('duo'), 1, async () => { audio.play('klick'); if (await ask(D.name, 'Diese Schwierigkeit gibt es nur zu zweit. Such dir jemanden zum Mitspielen, lade jemanden ein oder nimm den Computer dazu. Auf dieser Karte musst du Leicht, Mittel und Schwer geschafft haben, eine Person, die mitspielt, ebenfalls.', 'Zu zweit', 'Zurück', 'blau')) { d.close(); app.online(); } });
-  const d = dialog(M.name, [h('p.mitte', M.desc), h('.col.stufen', DORD.map(x => {
+  const d = dialog(M.name, [m ? h('.auftrag', h('p', h('b', `Auftrag „${MISSIONEN[m.k].n}“: `), 'Im Spiel sind alle anderen Türme grau.'), h('.misu', m.u.map(t => hero(t)))) : h('p.mitte', M.desc), h('.col.stufen', DORD.map(x => {
     const D = DIFFS[x], n = store.p.medals[k + '.' + x]; if (D.duo && !r && !o.blech) return nurDuo(x, D, n); if (!(r ? r.darf(k, x) : hasDiff(x, k, o.blech))) return gesperrt(x, D);
-    return zeile(D, h('.klein', D.d), n ? ico(MEDAL[x]) : h('.row', { style: 'gap:2px' }, '+' + D.acorns, ico('acorn')), 0, async () => { audio.play('klick'); if (!o.go && store.loadGame() && !(await ask('Neues Spiel beginnen?', 'Dein laufendes Spiel wird dabei ersetzt. Unter „Spielstände“ kannst du es vorher sichern.', 'Neu beginnen', 'Zurück', 'gruen'))) return; d.close(); go(x); });
+    return zeile(D, h('.klein', m && !reicht(m, x) ? 'Zu leicht für deinen Auftrag, hier sind alle Türme erlaubt.' : D.d), n ? ico(MEDAL[x]) : h('.row', { style: 'gap:2px' }, '+' + D.acorns, ico('acorn')), 0, async () => { audio.play('klick'); if (!o.go && store.loadGame() && !(await ask('Neues Spiel beginnen?', 'Dein laufendes Spiel wird dabei ersetzt. Unter „Spielstände“ kannst du es vorher sichern.', 'Neu beginnen', 'Zurück', 'gruen'))) return; d.close(); go(x); });
   }))], [btn('grau', 'Zurück', () => d.close())], { cls: 'stufdlg' }); return d;
 }
 
 // ---------- Missionen ----------
 export function missionsSeite(app) {
-  const o = { hin: k => diff(app, k), neu: () => { const y = roll.scrollTop; missionsSeite(app).querySelector('.roll').scrollTop = y; }, pass: () => passSeite(app) }, roll = h('.roll', listen(o), h('p.klein.mishilf', 'Missionen zählen im Einzelspiel und zu zweit. Um Mitternacht gibt es acht neue für den Tag, jeden Montag acht für die Woche. Goldeicheln gibt es nach vier und noch einmal, wenn alle geschafft sind. Such dir aus, was dir Spaß macht: Wer eine auslässt, verliert nichts. Ab Rang 8 und noch einmal ab Rang 20 werden die Ziele schwerer.'));
+  const o = { hin: (k, m) => diff(app, k, m.u ? { auftrag: m } : {}), neu: () => { const y = roll.scrollTop; missionsSeite(app).querySelector('.roll').scrollTop = y; }, pass: () => passSeite(app) }, roll = h('.roll', listen(o), h('p.klein.mishilf', 'Missionen zählen im Einzelspiel und zu zweit. Um Mitternacht gibt es acht neue für den Tag, jeden Montag acht für die Woche. Goldeicheln gibt es nach vier und noch einmal, wenn alle geschafft sind. Such dir aus, was dir Spaß macht: Wer eine auslässt, verliert nichts. Ab Rang 8 und noch einmal ab Rang 20 werden die Ziele schwerer.'));
   return show(h('.scr.seite', head('Missionen', () => app.home(), acorns()), roll));
 }
 
@@ -146,7 +147,7 @@ const PAGES = {
     line('i:nacht', 'Kuchendämmerung', 'Die schwerste Schwierigkeit, nur für zwei. Auch der Computer spielt sie mit. Ihr habt ein einziges Leben und müsst 120 Runden überstehen, in der letzten kommt König Wabbel dreimal. Jede fünfte Runde ist finster: Dann haben alle Glibber etwas zusätzlich, erst eine Eigenschaft, ab Runde 55 zwei, ab Runde 110 alle drei: getarnt, sprudelnd und verkrustet. Was als Nächstes kommt, seht ihr wie immer vor der Runde. Sorgt früh für Tarnblick.'),
     line('i:suche', 'Spielersuche', 'Unter „Zu zweit“ findest du jemanden, der auch gerade spielen will. Während die Suche läuft, kannst du allein spielen, wir sagen Bescheid. Beide sehen Namen und Rang der anderen Person und dürfen Karte und Schwierigkeit ändern. Seid ihr beide bereit, geht es los. Trödelt im Spiel jemand mit „Los!“, beginnt die Runde nach 25 Sekunden von selbst.'),
     line('i:acorn', 'Goldeicheln', `Gibt es für jede neue Medaille, jeden zweiten Rang, für Erfolge und für Missionen. Schaffst du Schwer, Albtraum oder die Kuchendämmerung noch einmal, kommt eine dazu. Im Baumhaus tauschst du sie gegen dauerhafte Vorteile, und wenn der Kuchen weg ist, kannst du für ${WEITER.eicheln} davon weitermachen. Im ganzen Spiel gibt es nichts zu kaufen.`),
-    line('i:mission', 'Missionen', 'Jeden Tag warten acht neue Aufgaben, jeden Montag acht größere für die Woche. Goldeicheln gibt es nach vier und noch einmal nach allen acht. Manche verlangen ein besonderes Spiel, etwa nur mit bestimmten Türmen oder ohne ein verlorenes Kuchenstück. Sind nur bestimmte Türme erlaubt, sind sie im Laden markiert, solange der Auftrag noch zu schaffen ist. Mit Rang 8 und Rang 20 werden die Ziele schwerer. Missionen bringen Erfahrung und Übung. Den Stand siehst du auch in der Pause.'),
+    line('i:mission', 'Missionen', 'Jeden Tag warten acht neue Aufgaben, jeden Montag acht größere für die Woche. Goldeicheln gibt es nach vier und noch einmal nach allen acht. Manche verlangen ein besonderes Spiel, etwa nur mit bestimmten Türmen oder ohne ein verlorenes Kuchenstück. Sind nur bestimmte Türme erlaubt, starte das Spiel gleich hier über den Pfeil: Dann sind alle anderen im Laden grau. Sonst sind die erlaubten markiert, solange der Auftrag noch zu schaffen ist. Mit Rang 8 und Rang 20 werden die Ziele schwerer. Missionen bringen Erfahrung und Übung. Den Stand siehst du auch in der Pause.'),
     line('i:hut', 'Turmschule', 'Auch im Baumhaus. Türme, die mitspielen, sammeln mit jeder geschafften Runde Übung und steigen in Klassen auf. Je Klasse darf eine Turmart etwas lernen: schneller werden, weiter treffen und einiges mehr. Nach neun Lektionen folgt die Meisterprüfung, danach öffnet sich die Oberstufe, und ganz am Ende steht der Großmeister. Beim Mischen zählt, was der Turm gelernt hat, der bleibt. Zu zweit bringen beide ihre eigenen Lektionen mit.'),
     line('i:play', 'Tasten am PC', 'Leertaste: Runde starten und Tempo. 1 bis 9: Turm wählen, in der Reihenfolge im Laden. K: nächste Kategorie. Q und W: ausbauen. F: mischen. X: verkaufen. Tab: Ziel. A: nächste Fähigkeit. E: Fähigkeiten zeigen. Z: heranzoomen und zurück. S: Schadensanalyse. Umschalt beim Setzen: gleich noch einen.'),
   ]),

@@ -12,6 +12,11 @@ const ev = new Set([...lies('sim/sim.js').matchAll(/emit\('(\w+)'/g)].map(m => m
 // 3. Symbole, Töne, Bildfolgen
 const namen = (re, t = all) => new Set([...t.matchAll(re)].map(m => m[1])), da = (was, soll, hat) => { for (const k of soll) { n++; if (!hat.has(k)) err(was + ' fehlt:', k); } };
 const ic = lies('ui/icons.js'); da('Symbol', new Set([...namen(/\bico\('(\w+)'(?! \+)/g), ...namen(/'i:(\w+)'/g)]), new Set([...ic.matchAll(/[\s,{](\w+)\s*(?::|\(g)|\bICO\.(\w+)\s*=/g)].map(m => m[1] || m[2])));
+{ // Ladebildschirm: eigene Klassennamen, jedes Bild und jede Bewegung gibt es, und beide Fälle haben Sprüche
+  const t = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), css = fs.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8'), kl = new Set([...t.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(' '))); n++; if (kl.size < 8) { bad++; console.log('FEHLER Ladebildschirm hat keine Klassen'); }
+  for (const k of kl) { n++; if ((k.length > 1 && !k.startsWith('l-')) || css.includes('.' + k + ' ')) { bad++; console.log('FEHLER Klasse im Ladebildschirm', k); } } for (const [, k] of t.matchAll(/animation: ([\w-]+)/g)) { n++; if (k !== 'none' && !t.includes('@keyframes ' + k + ' ')) { bad++; console.log('FEHLER Bewegung fehlt', k); } }
+  for (const [, k] of t.matchAll(/(?:href|src|url\()="?((?:img|css|js|fonts)\/[\w./-]+)/g)) { n++; if (!fs.existsSync(new URL('../' + k, import.meta.url))) { bad++; console.log('FEHLER Datei fehlt', k); } } for (const k of ['zeig', 'stand']) { n++; if (!t.includes(`L.${k} = `)) { bad++; console.log('FEHLER Ladebildschirm ohne', k); } }
+}
 const au = lies('app/audio.js'), sfx = namen(/^ {2}(\w+): \[/gm, au); da('Ton', new Set([...namen(/audio\.play\('(\w+)'/g), ...[...lies('app/session.js').matchAll(/_SND = \{([^}]*)\}/g)].flatMap(m => [...m[1].matchAll(/: '(\w+)'/g)].map(x => x[1]))]), sfx);
 // 4. Jedes Geschoss, das ein Turm in irgendeiner Ausbaustufe oder Mischung wirft, hat ein eigenes Bild, einen Ton und einen passenden Aufprall (mit Hörnchen gemischt platzt alles wie eine Nuss)
 globalThis.document ??= { createElement: () => ({ getContext: () => ({}), style: {} }) }; globalThis.Path2D ??= class {};

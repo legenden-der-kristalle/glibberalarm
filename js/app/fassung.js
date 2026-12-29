@@ -1,12 +1,13 @@
 // Hält das Spiel auf dem neuesten Stand: Neue Fassungen werden von selbst gesucht, geladen und übernommen, nie mitten im Spiel.
 // Gesucht wird beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ (dort brauchen beide dieselbe Fassung).
-import { h, topDialog, ico } from '../ui/dom.js';
+import { topDialog, ico } from '../ui/dom.js';
 import { store } from './store.js';
 
+const LADEN = document.getElementById('laden'); // steht mit allem, was dazugehört, in index.html
 const SW = navigator.serviceWorker, pause = (ms, v) => new Promise(f => setTimeout(f, ms, v)), SCHUTZ = 'glibber.fassung';
 
 export class Fassung {
-  constructor(app) { this.app = app; this.reg = null; this.had = false; this.alt = 0; this.geht = 0; this.zuletzt = 0; this.gesagt = 0; this.uhr = 0; } // alt: Der Offline-Speicher ist schon neu, diese Seite noch alt
+  constructor(app) { this.app = app; this.reg = null; this.had = false; this.alt = 0; this.geht = 0; this.zuletzt = 0; this.gesagt = 0; this.uhr = 0; this.deckt = 0; this.takt = 0; } // alt: Der Offline-Speicher ist schon neu, diese Seite noch alt
   /** gleich zu Beginn, während noch geladen wird. true = die Seite lädt sich gerade neu */
   async start() {
     if (!SW) return false; this.had = !!SW.controller;
@@ -42,5 +43,11 @@ export class Fassung {
     if (spielt) { if (!this.gesagt && !(a.ses && a.ses.over)) { this.gesagt = 1; a.toast(ico('gift'), 'Eine neue Fassung ist da. Sie lädt sich von selbst, sobald du im Menü bist.', 5000); } return false; }
     const f = document.activeElement, tippt = f && /INPUT|TEXTAREA/.test(f.tagName); if (!a.ready || topDialog() || tippt || document.querySelector('.namf')) { this.uhr = setTimeout(() => this.melden(), 2000); return false; } return this.los(a.suche && a.suche.an ? { hash: 'suche' } : {});
   }
-  decke(an) { let l = document.getElementById('laden'); if (!an) { if (l && l.neu) l.remove(); return; } if (!l) { l = h('#laden'); l.neu = 1; document.body.append(l); } l.classList.remove('weg'); l.replaceChildren(h('div', { style: 'text-align:center' }, h('i'), 'Neue Fassung wird geladen …')); }
+  /** Ladebildschirm mit der Überraschungstorte davor oder wieder weg */
+  decke(an) {
+    const l = LADEN; if (!l) return; clearInterval(this.takt); this.takt = 0; this.deckt = an; if (!an) { if (this.app.ready) l.remove(); else l.zeig(0); return; }
+    l.classList.remove('weg'); l.zeig(1); if (!l.isConnected) document.body.append(l); if (this.geht) { l.stand(1); return; } this.takt = setInterval(() => this.anteil().then(v => { if (this.deckt && !this.geht) l.stand(v); }), 500);
+  }
+  /** So viel der neuen Fassung liegt schon im Offline-Speicher, verglichen mit der alten: 0 bis 1 */
+  async anteil() { try { const n = await Promise.all((await caches.keys()).filter(k => k.startsWith('glibberalarm-')).map(async k => (await (await caches.open(k)).keys()).length)); return n.length > 1 ? Math.min(...n) / Math.max(...n) : 0; } catch (e) { return 0; } }
 }

@@ -20,7 +20,7 @@ function karte(a, m, i, o) {
   return h('.card.mission' + (m.f ? '.gold' : '') + (m.u ? '.riege' : ''), pic(missionsBild(m)), h('.grow', h('h3', M.n), h('.klein', M.t(m)), m.u && !m.f ? h('.misu', m.u.map(k => pic('h:' + k))) : null,
     m.f ? h('.klein.leise', 'Geschafft') : [h('.row.misz', h('.balken', { role: 'progressbar', 'aria-valuenow': Math.floor(m.n), 'aria-valuemax': m.z, 'aria-label': M.n }, h('i', { style: `width:${Math.min(1, m.n / m.z) * 100}%` })), h('b', `${num(m.n)}/${num(m.z)}`)),
       h('.klein.leise', `+${num(L.xp)} Erfahrung${L.ub ? `, +${L.ub} Übung für ${TOWERS[m.x].short}` : ''}${laeuft(monat()) ? `, +${beeren(MISSION[a])}` : ''}`)]),
-    m.f || !o ? null : h('.col.misb', M.x === 'karte' ? knopf('gelb', ico('play'), () => o.hin(m.x), `${MAPS[m.x].name} spielen`) : null, a === 'd' && tauschFrei() ? knopf('grau', ico('refresh'), () => { if (tausche(i)) { audio.play('neu', 0.6); o.neu(); } }, `„${M.n}“ tauschen`) : null));
+    m.f || !o ? null : h('.col.misb', M.x === 'karte' ? knopf('gelb', ico('play'), () => o.hin(m.x, m), `${MAPS[m.x].name} spielen`) : null, a === 'd' && tauschFrei() ? knopf('grau', ico('refresh'), () => { if (tausche(i)) { audio.play('neu', 0.6); o.neu(); } }, `„${M.n}“ tauschen`) : null));
 }
 /** beide Listen; o = { hin(karte), neu(), pass() } nur im Menü, im Spiel null */
 export function listen(o) {

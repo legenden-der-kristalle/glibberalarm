@@ -118,10 +118,15 @@ export function rest(a, d = jetzt()) {
   return t > 1 ? `noch ${t}\u00a0Tage` : t === 1 ? 'noch 1\u00a0Tag' : st > 1 ? `noch ${st}\u00a0Stunden` : st === 1 ? 'noch 1\u00a0Stunde' : m === 1 ? 'noch 1\u00a0Minute' : `noch ${m}\u00a0Minuten`;
 }
 
-/** Auf welche Türme beschränkt sich in diesem Spiel ein offener Auftrag („Auserwählt“), den man noch schaffen kann? null = auf keine. Der Laden zeigt sie dann an */
+/** Auf welche Türme beschränkt sich in diesem Spiel ein offener Auftrag („Auserwählt“), den man noch schaffen kann? null = auf keine. Der Laden zeigt sie dann an. S.nur = Türme des Auftrags, über den das Spiel gestartet wurde: Der geht vor */
 export function vorgabe(S, me) {
-  const P = S.pl[me], d = GRADE.indexOf(S.diff); if (S.free || !P.ar) return null; const M = missionen(), m = [...M.d, ...M.s].find(q => q.k === 'nur' && !q.f && q.x === S.map && d >= (q.s || 0) && P.ar.every(t => q.u.includes(t))); return m ? m.u : null;
+  const P = S.pl[me], d = GRADE.indexOf(S.diff); if (S.free || !P.ar) return null; const M = missionen(), l = [...M.d, ...M.s].filter(q => q.k === 'nur' && !q.f && q.x === S.map && d >= (q.s || 0) && P.ar.every(t => q.u.includes(t))), m = l.find(q => gleich(q.u, S.nur)) || l[0]; return m ? m.u : null;
 }
+const gleich = (a, b) => Array.isArray(a) && Array.isArray(b) && a.join() === b.join();
+/** Wurde das Spiel über diesen Auftrag gestartet und ist er noch zu schaffen? Dann sind alle anderen Türme ausgegraut */
+export const beschraenkt = (S, me) => gleich(vorgabe(S, me), S.nur);
+/** reicht diese Schwierigkeit für die Mission? */
+export const reicht = (m, diff) => GRADE.indexOf(diff) >= (m.s || 0);
 
 /** Zählt während eines Spiels mit. me = eigener Platz, neu(liste) wird gerufen, wenn etwas geschafft ist */
 export class Zaehler {
