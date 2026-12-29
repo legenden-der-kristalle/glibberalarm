@@ -1,16 +1,17 @@
 // Beeren und Stufen des Picknick-Passes im Fortschritt. Reine Rechnung auf einem Fortschritt p: kein Speicher, kein Netz, damit auch der Geräteabgleich sie benutzen kann.
 // p.pass[<Monat>] = { s, d, w, z }
 //   s = Beeren aus Spielen, ein Zähler: Zwei Geräte zählen zusammen
-//   d, w = Belege für Missionen: <Tag> oder <Montag> → welche der drei geschafft sind, je ein Bit. So zählt dieselbe Mission auf zwei Geräten nur einmal
+//   d, w = Belege für Missionen: <Tag> oder <Montag> → welche davon geschafft sind, je ein Bit. So zählt dieselbe Mission auf zwei Geräten nur einmal
 //   z = ausgezahlte Stufen: <Stufe> → was es dafür gab (siehe BELEG), damit nichts doppelt gutgeschrieben wird
 // Alte Monate bleiben stehen: Was ein Gerät offline noch im alten Monat erspielt hat, kommt beim nächsten Abgleich dazu.
 import { ANFANG, STUFEN, STUFE, MISSION, JE_TAG, VORAB, LOHN } from '../data/pass.js';
+import { ANZAHL } from '../data/missionen.js';
 import { jetzt, monat } from './kalender.js';
 
 const MO = /^\d{4}-(0[1-9]|1[0-2])$/, TAG = /^\d{4}-\d\d-\d\d$/, OBJ = v => !!v && typeof v === 'object' && !Array.isArray(v), num = v => (Number.isFinite(v) ? v : 0), { min, max, floor } = Math;
 /** Belege: e2 = 2 Goldeicheln, x252 = Erfahrung, u60.igel = Übung für einen Turm, g = etwas für die Vitrine, 1 = nicht mehr zu erkennen */
 const BELEG = /^(e\d{1,2}|x\d{1,6}|u\d{1,4}\.[a-z]{2,14}|g|1)$/;
-const bits = o => { let n = 0; for (const k in o || {}) for (let i = 0; i < 3; i++) n += o[k] >> i & 1; return n; };
+const bits = o => { let n = 0; for (const k in o || {}) for (let i = 0; i < ANZAHL; i++) n += o[k] >> i & 1; return n; }, ALLE = (1 << ANZAHL) - 1;
 
 /** gibt es in diesem Monat schon einen Pass? */
 export const laeuft = mo => mo >= ANFANG;
@@ -19,7 +20,7 @@ const seite = (p, mo) => { if (!OBJ(p.pass)) p.pass = {}; return p.pass[mo] || (
 /** Beeren aus einem Spiel gutschreiben. Liefert, wie viele es waren: vor der ersten Saison keine */
 export function pflueckt(p, n, t = jetzt()) { const mo = monat(t); if (!laeuft(mo) || !(n > 0)) return 0; seite(p, mo).s += n; return n; }
 /** Beeren für eine geschaffte Mission. a = d oder w, tag = ihr Datum, i = die wievielte. Jede zählt einmal */
-export function fuerMission(p, a, tag, i, t = jetzt()) { const mo = monat(t); if (!laeuft(mo) || !(i >= 0 && i < 3) || !TAG.test(tag)) return 0; const b = 1 << i; if (Object.values(p.pass || {}).some(q => q[a][tag] & b)) return 0; const o = seite(p, mo)[a]; o[tag] = (o[tag] || 0) | b; return MISSION[a]; }
+export function fuerMission(p, a, tag, i, t = jetzt()) { const mo = monat(t); if (!laeuft(mo) || !(i >= 0 && i < ANZAHL) || !TAG.test(tag)) return 0; const b = 1 << i; if (Object.values(p.pass || {}).some(q => q[a][tag] & b)) return 0; const o = seite(p, mo)[a]; o[tag] = (o[tag] || 0) | b; return MISSION[a]; }
 
 /** So viele Beeren aus Spielen zählen heute höchstens. Ist der Monat vorbei, reift alles nach */
 export function grenze(mo, t = jetzt()) { const h = monat(t); return h > mo ? Infinity : h < mo ? 0 : JE_TAG * (t.getDate() + VORAB); }
@@ -40,7 +41,7 @@ export const stempel = p => Object.keys(p.stempel || {}).sort();
 
 /** Fortschritt prüfen: Unsinn fliegt heraus. Ein unleserlicher Beleg gilt als bezahlt, das ist sicherer als zweimal auszuzahlen */
 export function fixPass(p) {
-  const alt = OBJ(p.pass) ? p.pass : {}, neu = {}, belegt = o => Object.fromEntries(Object.keys(OBJ(o) ? o : {}).filter(k => TAG.test(k) && (o[k] & 7)).map(k => [k, o[k] & 7]));
+  const alt = OBJ(p.pass) ? p.pass : {}, neu = {}, belegt = o => Object.fromEntries(Object.keys(OBJ(o) ? o : {}).filter(k => TAG.test(k) && (o[k] & ALLE)).map(k => [k, o[k] & ALLE]));
   for (const mo of Object.keys(alt).filter(k => MO.test(k) && laeuft(k) && OBJ(alt[k])).sort().slice(-60)) {
     const o = alt[mo], z = {}; for (const k in OBJ(o.z) ? o.z : {}) if (k >= 1 && k <= STUFEN && LOHN[+k] && String(+k) === k && o.z[k]) z[k] = BELEG.test(o.z[k]) ? String(o.z[k]) : '1';
     neu[mo] = { s: floor(min(1e6, max(0, num(+o.s)))), d: belegt(o.d), w: belegt(o.w), z };

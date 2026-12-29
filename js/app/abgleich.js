@@ -20,8 +20,8 @@ const HIGH = ['maxRound', 'bauch']; // Bestwerte in der Statistik, keine Zähler
 /** Missionen eines Zeitraums zusammenführen. t = Datum, l = Liste */
 function teil(o, a, b, t, l) {
   const n = t === 't' ? { n: max(num(a.n), num(b.n)) } : {}; if (a[t] !== b[t]) { const j = a[t] > b[t] ? a : b; return { [t]: j[t], [l]: j[l], ...(t === 't' ? { n: num(j.n) } : {}) }; }
-  const z = o && o[t] === a[t] ? o[l] : null, A = a[l] || [], B = b[l] || [], id = m => m.k + '.' + (m.x || '') + '.' + (m.h || 0), vorn = (m, q) => (!!m.f !== !!q.f ? !!m.f : m.z !== q.z ? m.z > q.z : stable({ ...m, n: 0, f: 0, l: 0 }) <= stable({ ...q, n: 0, f: 0, l: 0 })); // verschiedene Ziele für dieselbe Mission: ein Gerät hat noch die ältere Fassung. Geschafftes gilt, sonst das größere Ziel
-  return { [t]: a[t], [l]: A.map((m, i) => { const q = B[i], p = z && z[i]; if (!q) return m; if (id(m) !== id(q)) return !!m.f !== !!q.f ? (m.f ? m : q) : p && id(p) === id(m) ? q : p && id(p) === id(q) ? m : id(m) < id(q) ? m : q; // getauscht: die neue gilt
+  const z = o && o[t] === a[t] ? o[l] : null, A = a[l] || [], B = b[l] || [], id = m => m.k + '.' + (m.x || '') + '.' + (m.h || 0) + (m.u ? '.' + m.u : ''), vorn = (m, q) => (!!m.f !== !!q.f ? !!m.f : m.z !== q.z ? m.z > q.z : stable({ ...m, n: 0, f: 0, l: 0 }) <= stable({ ...q, n: 0, f: 0, l: 0 })); // verschiedene Ziele für dieselbe Mission: ein Gerät hat noch die ältere Fassung. Geschafftes gilt, sonst das größere Ziel
+  return { [t]: a[t], [l]: Array.from({ length: max(A.length, B.length) }, (_, i) => { const m = A[i], q = B[i], p = z && z[i]; if (!m || !q) return m || q; /* früher waren es nur drei */ if (id(m) !== id(q)) return !!m.f !== !!q.f ? (m.f ? m : q) : p && id(p) === id(m) ? q : p && id(p) === id(q) ? m : id(m) < id(q) ? m : q; // getauscht: die neue gilt
     const r = { ...(vorn(m, q) ? m : q), f: m.f || q.f ? 1 : 0 }; if (m.l) { r.l = [...new Set([...m.l, ...(q.l || [])])].sort(); r.n = min(r.z, r.l.length); } else r.n = min(r.z, count(p && id(p) === id(m) ? num(p.n) : z ? 0 : null, m.n, q.n)); return r; }), ...n };
 }
 
@@ -32,7 +32,7 @@ export function mergeProgress(base, a, b, rewards = {}) {
   for (const k of ['medals', 'seen', 'best', 'done']) r[k] = best(a[k], b[k]);
   for (const k of ['fus', 'fus2']) r[k] = beide(a[k], b[k]);
   r.ach = {}; let twice = dp.e; for (const k of keys(a.ach, b.ach)) { const x = num(a.ach && a.ach[k]), y = num(b.ach && b.ach[k]); r.ach[k] = x && y ? min(x, y) : x || y; if (o && x && y && !(o.ach && o.ach[k])) twice += rewards[k] || 0; }
-  if (o) for (const k of keys(a.mb)) if (num(b.mb && b.mb[k]) && !num(o.mb && o.mb[k])) twice += EICHELN[k[0]] || 0; // dieselbe Mission auf beiden Geräten geschafft
+  if (o) for (const k of keys(a.mb)) for (let i = num(o.mb && o.mb[k]), m = min(num(a.mb[k]), num(b.mb && b.mb[k]), 2); i < m; i++) twice += (EICHELN[k[0]] || [])[i] || 0; // dieselbe Belohnung für Missionen auf beiden Geräten
   // Eicheln: Kaufen und Zurückgeben ändern die Summe aus Vorrat und Ausgegebenem nicht, sie lässt sich also wie ein Zähler behandeln
   const T = x => num(x.acorns) + num(x.spent), total = max(T(a), T(b), count(o ? T(o) : null, T(a), T(b)) - twice), pj = x => stable(x.perks || {});
   const wg = x => num(x && x.st && x.st.weg), weg = min(count(o ? wg(o) : null, wg(a), wg(b)), total); // Weitermachen nach dem Verlieren: Diese Goldeicheln sind weg

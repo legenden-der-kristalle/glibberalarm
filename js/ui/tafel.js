@@ -38,10 +38,10 @@ export function belohnung(B, { verloren = 0 } = {}) {
     lauf.push(f => { const [q, w] = lern(u0 + (u1 - u0) * f); setz(w); n.textContent = '+' + num(u * f); if (q !== alt) { if (alt >= 0 && f > 0) hops(fig); alt = q; t.textContent = klassenName(q); } });
     return h('.bm', fig, h('.grow', h('.row', h('.klein.grow', TOWERS[k].short), t), b), n);
   }))));
-  const m = B.missionen(); if (m.length) teile.push(h('.card.bmis', h('h3', 'Missionen'), h('.bliste', m.map(({ m, vor, n }) => {
+  const alle = B.missionen(), m = alle.slice(0, 8), mehr = alle.length - m.length; if (m.length) teile.push(h('.card.bmis', h('h3', 'Missionen'), h('.bliste', m.map(({ m, vor, n }) => {
     const M = MISSIONEN[m.k], [b, setz] = bal(), t = h('b'); lauf.push(f => { const w = vor + (n - vor) * f; setz(w / m.z); t.textContent = f === 1 && m.f ? 'Geschafft!' : `${num(w)}/${num(m.z)}`; });
     return h('.bm' + (m.f ? '.gut' : ''), pic(missionsBild(m)), h('.grow', h('.klein', M.n + (M.x === 'karte' ? ` (${MAPS[m.x].name})` : '')), h('.row', b, t)));
-  }))));
+  })), mehr ? h('.klein', mehr === 1 ? 'und eine weitere ist vorangekommen' : `und ${mehr} weitere sind vorangekommen`) : null));
   if (B.v.length) { const v = B.v.slice(-6); teile.push(h('.card.bvit', h('h3', 'Neu in der Vitrine'), h('.bfach', v.map(id => h('.bf', fachBild(id), h('.klein', fachName(id))))), B.v.length > 6 ? h('.klein', `und ${B.v.length - 6} weitere`) : null)); }
   if (B.ei) { const n = h('b.plus'); lauf.push(f => { n.textContent = '+' + num(B.ei * f); }); teile.push(h('.card.bz.beich', ico('acorn'), h('h3.grow', n, B.ei === 1 ? ' Goldeichel' : ' Goldeicheln'))); }
   const el = h('.beute', verloren ? h('.behalt', ico('ok'), h('span', h('b', 'Alles Erspielte behältst du.'), ' Auch ein verlorenes Spiel bringt dich weiter.')) : null, teile);

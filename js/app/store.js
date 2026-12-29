@@ -52,7 +52,7 @@ export const store = {
   fremd: 0,
   save() { if (this.fremd) return; try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } this.on(); },
   /** Werte prüfen, damit ein beschädigter Spielstand nichts kaputt macht */
-  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.da = behalten(p); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; const mb = Object.keys(p.mb).filter(k => /^[dw]\d{4}-\d\d-\d\d$/.test(k) && p.mb[k] > 0).sort((a, b) => (a.slice(1) < b.slice(1) ? 1 : -1)); p.mb = Object.fromEntries(mb.slice(0, 60).map(k => [k, 1])); fixSchule(p); fixPass(p); fixVitrine(p); },
+  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.da = behalten(p); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; const mb = Object.keys(p.mb).filter(k => /^[dw]\d{4}-\d\d-\d\d$/.test(k) && p.mb[k] > 0).sort((a, b) => (a.slice(1) < b.slice(1) ? 1 : -1)); p.mb = Object.fromEntries(mb.slice(0, 60).map(k => [k, p.mb[k] >= 2 ? 2 : 1])); fixSchule(p); fixPass(p); fixVitrine(p); },
   /** von vorn anfangen, nur die Einstellungen bleiben. Vorher muss der alte Stand sicher abgelegt sein: cloud.frei() */
   reset() { const s = this.p.set; this.p = fresh(); this.p.set = s; this.fix(); try { localStorage.removeItem(ALT); } catch (e) { /* egal */ } for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
   // Gespeicherte Spiele: g = laufendes Spiel, s1 bis s5 = feste Plätze, s0 = Sicherung aus dem Abgleich
@@ -200,7 +200,7 @@ export const ACH = [
   ['tu5', 'Hohe Schule', 'Mache einen Turm in der Oberstufe zum Großmeister.', 4, 1, p => grossZahl(p), 'i:hut'],
   ['mi1', 'Fleißige Biene', 'Schaffe 10 Tagesmissionen.', 1, 10, p => p.st.mis, 'i:mission'],
   ['mi2', 'Auf dich ist Verlass', 'Schaffe 100 Tagesmissionen.', 3, 100, p => p.st.mis, 'i:mission'],
-  ['mi3', 'Rundum gelungene Wochen', 'Schaffe in 8 Wochen alle Wochenmissionen.', 5, 8, p => p.st.wochen, 'i:mission'],
+  ['mi3', 'Rundum gelungene Wochen', 'Schaffe in 8 Wochen mindestens 4 Wochenmissionen.', 5, 8, p => p.st.wochen, 'i:mission'],
   ['pa1', 'Ein ganzer Korb voll', 'Schaffe einen Picknick-Pass bis Stufe 30.', 1, 1, p => stempel(p).length, 'i:korb'],
   ['pa2', 'Stammgast am Picknicktisch', 'Schaffe drei Picknick-Pässe.', 2, 3, p => stempel(p).length, 'i:korb'],
   ['pa3', 'Einmal rund ums Jahr', 'Schaffe zwölf Picknick-Pässe.', 3, 12, p => stempel(p).length, 'i:korb'],

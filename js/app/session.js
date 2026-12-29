@@ -10,7 +10,7 @@ import { store, Tally, zahleWeiter, roundXP, addXP, hasTower, win, checkAch, erf
 import { gelernt } from '../ui/schule.js';
 import { missionsDialog, eicheln } from '../ui/missionen.js';
 import { beeren, passMeldung } from '../ui/pass.js';
-import { Zaehler } from './missionen.js';
+import { Zaehler, vorgabe } from './missionen.js';
 import { fuerRunde, fuerSieg, auszahlen } from './passlohn.js';
 import { MISSIONEN } from '../data/missionen.js';
 import { Beute } from './beute.js';
@@ -98,7 +98,7 @@ export class Session {
     store.saveGame({ S: this.S, cp: this.S.phase === 'build' ? undefined : this.cp, me: this.me, t: Date.now() });
   }
   /** neuer Spielstand vom Gastgeber: Ansicht darauf umstellen */
-  swap(sim, drv) { this.sim = sim; this.drv = drv; this.zeig = 4; this.tally.sim = this.tally.mis.sim = sim; const v = this.view; v.reset(); for (const t of sim.S.tw) v.towerView(t).born = -9; this.select(sim.byT.has(this.sel) ? this.sel : 0); this.gs = ''; this.abs = null; this.hud = 0; this.ana.reset(); this.closeAsk(); const ph = sim.S.phase; if (ph === 'build' || ph === 'run') { this.over = 0; if (this.ed) this.ed.close(); } else if (!this.over) this.finish(ph === 'won'); this.dunkel(); this.duoBar(); }
+  swap(sim, drv) { this.sim = sim; this.drv = drv; this.zeig = 4; this.tally.sim = this.tally.mis.sim = sim; const v = this.view; v.reset(); for (const t of sim.S.tw) v.towerView(t).born = -9; this.markiere(); this.select(sim.byT.has(this.sel) ? this.sel : 0); this.gs = ''; this.abs = null; this.hud = 0; this.ana.reset(); this.closeAsk(); const ph = sim.S.phase; if (ph === 'build' || ph === 'run') { this.over = 0; if (this.ed) this.ed.close(); } else if (!this.over) this.finish(ph === 'won'); this.dunkel(); this.duoBar(); }
   /** Mitspieler nicht erreichbar */
   away(on) {
     if (this.aw) { this.aw.close(); this.aw = null; } if (!on || this.dead) return; const n = this.link.mateName, self = !this.link.up_; this.aw = dialog(self ? 'Keine Verbindung' : 'Warte auf ' + n, h('p', self ? 'Deine Internetverbindung ist weg. Sobald sie wieder da ist, geht es weiter.' : `${n} ist gerade nicht erreichbar. Sobald die Verbindung steht, geht es von selbst weiter.`), [btn('gelb', 'Allein weiterspielen', () => this.alone()), btn('grau', 'Zum Menü', () => this.app.leaveGame())], { fest: 1 });
@@ -137,7 +137,7 @@ export class Session {
       case 'mecker': if (e[6]) audio.play('mecker', 0.35, pan(e[1])); break;
       case 'gipfel': audio.play('mecker', 1.2); break;
       case 'daheim': audio.play('setzen', 0.35); break;
-      case 'place': audio.play('setzen'); if (e[2] === me) { this.pend = null; if (this.tut === 1) this.tutor(2); this.busy = this.t + 1; if (e[3] && this.last !== e[1]) { this.last = e[1]; } } break;
+      case 'place': audio.play('setzen'); if (e[2] === me) { this.pend = null; this.markiere(); if (this.tut === 1) this.tutor(2); this.busy = this.t + 1; if (e[3] && this.last !== e[1]) { this.last = e[1]; } } break;
       case 'up': audio.play('ausbau', e[2] === me ? 1 : 0.5); if (this.tut === 3 && e[2] === me) this.tutor(4); break;
       case 'sell': audio.play('muenzen'); break;
       case 'fuse': { audio.play('kessel'); const t = this.sim.byT.get(e[1]); if (t && (e[2] === me || e[6])) { const mx = mixKey(e[9] || '', e[3]), E = essenz(t.t, e[3], e[10]); this.mel([hero(t.t, t.a, t.b, mx, '', this.skin(t)), h('div', h('h3', fusionName(t.t, mx, bitsOf(t))), h('p', (e[9] ? 'Dazu ' : ''), h('b', E.t + ': '), E.d))], 5200); } break; }
@@ -197,7 +197,7 @@ export class Session {
   missionen(l) {
     for (const r of l) {
       this.beute.mission(r); audio.play('neu'); const M = r.m && MISSIONEN[r.m.k];
-      this.mel([ico('mission'), h('div', h('h3', M ? `${r.a === 'd' ? 'Tagesmission' : 'Wochenmission'} geschafft` : 'Alle Missionen geschafft'), h('p', [M ? `${M.n}: +${num(r.xp)} Erfahrung${r.ub ? `, +${r.ub} Übung für ${TOWERS[r.m.x].short}` : ''}${r.be ? `, +${beeren(r.be)}` : ''}.` : '', r.eich ? ` Alle drei ${r.a === 'd' ? 'von heute' : 'dieser Woche'}: +${eicheln(r.eich)}!` : '']))], r.eich ? 5600 : 4200);
+      this.mel([ico('mission'), h('div', h('h3', M ? `${r.a === 'd' ? 'Tagesmission' : 'Wochenmission'} geschafft` : r.st === 2 ? 'Alle Missionen geschafft' : 'Halbzeit bei den Missionen'), h('p', [M ? `${M.n}: +${num(r.xp)} Erfahrung${r.ub ? `, +${r.ub} Übung für ${TOWERS[r.m.x].short}` : ''}${r.be ? `, +${beeren(r.be)}` : ''}.` : '', r.eich ? ` ${r.st === 2 ? 'Alle acht' : 'Schon vier'} ${r.a === 'd' ? 'von heute' : 'dieser Woche'}: +${eicheln(r.eich)}!` : '']))], r.eich ? 5600 : 4200);
       for (const u of r.up) this.rankUp(u); this.klassen(r.kl);
     }
   }
@@ -221,8 +221,10 @@ export class Session {
     document.getElementById('ui').append(r); this.paintShop(); this.duoBar(); this.refresh(1); if (this.tut) this.tutor(1);
   }
   paintShop() {
-    const E = this.el; clear(E.waren); this.ware = {}; for (const k of sortiert('', hasTower, store.p.set.ord === 'rang' ? k => TOWERS[k].rank : k => this.price(k))) { const T = TOWERS[k], ok = hasTower(k), pr = h('span'); const b = h('button.ware' + (ok ? '' : '.zu'), { title: ok ? `${T.name}: ${T.desc}` : `Ab Rang ${T.rank}`, 'aria-label': ok ? T.name : 'Gesperrt bis Rang ' + T.rank }, heroBald(k, 0, 0, null, '', this.aus[this.me].sk[k]), ok ? h('.preis', ico('coin'), pr) : h('.ab', 'Rang ' + T.rank)); this.ware[k] = { b, pr, ok, c: -1 }; if (ok) this.dragFrom(b, k); else b.onclick = () => { audio.play('nein'); this.deny(`${T.name} gibt es ab Rang ${T.rank}.`); }; E.waren.append(b); } this.hud = 0; this.katBild();
+    const E = this.el; clear(E.waren); this.ware = {}; for (const k of sortiert('', hasTower, store.p.set.ord === 'rang' ? k => TOWERS[k].rank : k => this.price(k))) { const T = TOWERS[k], ok = hasTower(k), pr = h('span'); const b = h('button.ware' + (ok ? '' : '.zu'), { title: ok ? `${T.name}: ${T.desc}` : `Ab Rang ${T.rank}`, 'aria-label': ok ? T.name : 'Gesperrt bis Rang ' + T.rank }, heroBald(k, 0, 0, null, '', this.aus[this.me].sk[k]), ok ? h('.preis', ico('coin'), pr) : h('.ab', 'Rang ' + T.rank)); this.ware[k] = { b, pr, ok, c: -1 }; if (ok) this.dragFrom(b, k); else b.onclick = () => { audio.play('nein'); this.deny(`${T.name} gibt es ab Rang ${T.rank}.`); }; E.waren.append(b); } this.hud = 0; this.katBild(); this.sollK = ''; this.markiere();
   }
+  /** Erlaubt ein offener Auftrag auf dieser Karte nur bestimmte Türme, tragen sie im Laden ein kleines Zeichen, bis man einen anderen aufstellt */
+  markiere() { const u = vorgabe(this.S, this.me) || [], n = u.join(); if (n === this.sollK) return; this.sollK = n; for (const k in this.ware) { const b = this.ware[k].b, z = b.querySelector('.soll'), an = u.includes(k); if (an && !z) b.append(h('span.soll', { title: 'Für deinen Auftrag erlaubt' }, ico('mission'))); else if (!an && z) z.remove(); } }
   // ---------- Kategorien im Laden: auf großen Bildschirmen immer zu sehen, sonst klappt der Knopf mit der aktuellen sie auf ----------
   katTafel(k, b) { const K = KATEGORIEN[k]; b.dataset.k = k; clear(b).append(ico(K ? K.ico : 'alle'), h('span', K ? K.n : 'Alle')); return b; }
   /** k = '' zeigt alle Türme */

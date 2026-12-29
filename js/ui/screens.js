@@ -4,7 +4,7 @@ import { h, clear, ico, hero, glib, pic, geheimBald, nachArt, btn, num, short, d
 import { logoURL, geheimURL } from './icons.js';
 import { store, rankBar, titel, rankOf, ACH, DORD, MEDAL, hasMap, hasTower, hasDiff, hartZahl, STUFE3, buyPerk, refund, zurueck, stand, lernt, lektionen, meisterZahl } from '../app/store.js';
 import { PERKS } from '../data/perks.js';
-import { listen, eicheln, punkte as mispunkte } from './missionen.js';
+import { listen, eicheln, stand as misstand } from './missionen.js';
 import { passKnopf, passSeite } from './pass.js';
 import { missionen } from '../app/missionen.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
@@ -40,7 +40,7 @@ export function title(app) {
   const p = store.p, b = rankBar(p.xp), sv = store.loadGame(), big = (a, i, t, f, x) => { const q = btn(a, [ico(i), t], f, x); q.classList.add('gross'); return q; };
   const free = kaufbar() && p.spent + p.acorns > 1, lern = lernt().length > 0;
   const open = [btn('holz', [ico('house'), 'Baumhaus'], () => perks(app, !free && lern ? 1 : 0)), btn('rot', [ico('book'), 'Waldbuch'], () => book(app)), btn('lila', [ico('cup'), 'Erfolge'], () => awards(app)), btn('gelb', [ico('vitrine'), 'Vitrine'], () => vitrine(app)), btn('blau', [ico('save'), 'Spielstände'], () => saves(app))];
-  const mis = btn('gruen', [ico('mission'), 'Missionen', mispunkte(missionen().d)], () => missionsSeite(app)); mis.classList.add('mis'); open.unshift(mis);
+  const mis = btn('gruen', [ico('mission'), 'Missionen', misstand(missionen().d)], () => missionsSeite(app)); mis.classList.add('mis'); open.unshift(mis);
   if (free || lern) open[1].append(ico('star', 'merk')); if (vitrineNeu()) open[4].append(ico('star', 'merk')); if (!p.konto && b.r >= 5 && app.cloud.auto()) open[5].append(ico('star', 'merk')); open.unshift(passKnopf(app));
   return show(h('.scr.titel', h('.oben', h('.card.rang', h('.zahl', b.r), h('.grow', h('h3', { style: 'margin:0' }, titel(store.p.ti, b.r)), h('.balken', { title: `${num(b.have)} von ${num(b.need)} Erfahrung` }, h('i', { style: `width:${b.f * 100}%` })))), h('.grow'), acorns(), btn('grau', ico('gear'), () => settings(app), { 'aria-label': 'Einstellungen', title: 'Einstellungen', className: 'btn grau mini zahn' })),
     app.wipp = h('img.logo', { src: logoURL(), alt: 'Glibberalarm' }), h('.unter', 'Rettet den Kuchen!'),
@@ -77,7 +77,7 @@ export function diff(app, k, o = {}) {
 
 // ---------- Missionen ----------
 export function missionsSeite(app) {
-  const o = { hin: k => diff(app, k), neu: () => { const y = roll.scrollTop; missionsSeite(app).querySelector('.roll').scrollTop = y; }, pass: () => passSeite(app) }, roll = h('.roll', listen(o), h('p.klein.mishilf', 'Missionen zählen im Einzelspiel und zu zweit. Um Mitternacht gibt es drei neue für den Tag, jeden Montag drei für die Woche. Wer eine auslässt, verliert nichts. Ab Rang 8 und noch einmal ab Rang 20 werden die Ziele schwerer.'));
+  const o = { hin: k => diff(app, k), neu: () => { const y = roll.scrollTop; missionsSeite(app).querySelector('.roll').scrollTop = y; }, pass: () => passSeite(app) }, roll = h('.roll', listen(o), h('p.klein.mishilf', 'Missionen zählen im Einzelspiel und zu zweit. Um Mitternacht gibt es acht neue für den Tag, jeden Montag acht für die Woche. Goldeicheln gibt es nach vier und noch einmal, wenn alle geschafft sind. Such dir aus, was dir Spaß macht: Wer eine auslässt, verliert nichts. Ab Rang 8 und noch einmal ab Rang 20 werden die Ziele schwerer.'));
   return show(h('.scr.seite', head('Missionen', () => app.home(), acorns()), roll));
 }
 
@@ -146,7 +146,7 @@ const PAGES = {
     line('i:nacht', 'Kuchendämmerung', 'Die schwerste Schwierigkeit, nur für zwei. Auch der Computer spielt sie mit. Ihr habt ein einziges Leben und müsst 120 Runden überstehen, in der letzten kommt König Wabbel dreimal. Jede fünfte Runde ist finster: Dann haben alle Glibber etwas zusätzlich, erst eine Eigenschaft, ab Runde 55 zwei, ab Runde 110 alle drei: getarnt, sprudelnd und verkrustet. Was als Nächstes kommt, seht ihr wie immer vor der Runde. Sorgt früh für Tarnblick.'),
     line('i:suche', 'Spielersuche', 'Unter „Zu zweit“ findest du jemanden, der auch gerade spielen will. Während die Suche läuft, kannst du allein spielen, wir sagen Bescheid. Beide sehen Namen und Rang der anderen Person und dürfen Karte und Schwierigkeit ändern. Seid ihr beide bereit, geht es los. Trödelt im Spiel jemand mit „Los!“, beginnt die Runde nach 25 Sekunden von selbst.'),
     line('i:acorn', 'Goldeicheln', `Gibt es für jede neue Medaille, jeden zweiten Rang, für Erfolge und für Missionen. Schaffst du Schwer, Albtraum oder die Kuchendämmerung noch einmal, kommt eine dazu. Im Baumhaus tauschst du sie gegen dauerhafte Vorteile, und wenn der Kuchen weg ist, kannst du für ${WEITER.eicheln} davon weitermachen. Im ganzen Spiel gibt es nichts zu kaufen.`),
-    line('i:mission', 'Missionen', 'Jeden Tag warten drei neue Aufgaben, jeden Montag drei größere für die Woche. Manche verlangen ein besonderes Spiel, etwa mit wenigen Türmen oder ohne ein verlorenes Kuchenstück. Mit Rang 8 und Rang 20 werden die Ziele schwerer. Missionen bringen Erfahrung und Übung. Sind alle drei geschafft, gibt es Goldeicheln dazu. Den Stand siehst du auch in der Pause.'),
+    line('i:mission', 'Missionen', 'Jeden Tag warten acht neue Aufgaben, jeden Montag acht größere für die Woche. Goldeicheln gibt es nach vier und noch einmal nach allen acht. Manche verlangen ein besonderes Spiel, etwa nur mit bestimmten Türmen oder ohne ein verlorenes Kuchenstück. Sind nur bestimmte Türme erlaubt, sind sie im Laden markiert, solange der Auftrag noch zu schaffen ist. Mit Rang 8 und Rang 20 werden die Ziele schwerer. Missionen bringen Erfahrung und Übung. Den Stand siehst du auch in der Pause.'),
     line('i:hut', 'Turmschule', 'Auch im Baumhaus. Türme, die mitspielen, sammeln mit jeder geschafften Runde Übung und steigen in Klassen auf. Je Klasse darf eine Turmart etwas lernen: schneller werden, weiter treffen und einiges mehr. Nach neun Lektionen folgt die Meisterprüfung, danach öffnet sich die Oberstufe, und ganz am Ende steht der Großmeister. Beim Mischen zählt, was der Turm gelernt hat, der bleibt. Zu zweit bringen beide ihre eigenen Lektionen mit.'),
     line('i:play', 'Tasten am PC', 'Leertaste: Runde starten und Tempo. 1 bis 9: Turm wählen, in der Reihenfolge im Laden. K: nächste Kategorie. Q und W: ausbauen. F: mischen. X: verkaufen. Tab: Ziel. A: nächste Fähigkeit. E: Fähigkeiten zeigen. Z: heranzoomen und zurück. S: Schadensanalyse. Umschalt beim Setzen: gleich noch einen.'),
   ]),

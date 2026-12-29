@@ -10,7 +10,7 @@ Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. W
 - 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
 - Nur zu zweit gibt es die fünfte und härteste, die Kuchendämmerung (auch mit dem Computer): 120 Runden, 1 Leben, jede fünfte Runde ist finster
 - 50 bis 120 Runden je nach Schwierigkeit
-- Jeden Tag drei Missionen, jede Woche drei größere, mit Erfahrung, Übung und Goldeicheln als Lohn. Wer eine auslässt, verliert nichts
+- Jeden Tag acht Missionen, jede Woche acht größere, mit Erfahrung, Übung und Goldeicheln als Lohn. Eine davon gibt Karte, Schwierigkeit und die erlaubten Türme vor. Wer eine auslässt, verliert nichts
 - Jeden Monat ein kostenloser Picknick-Pass mit 30 Stufen: Beeren aus Runden, Siegen und Missionen bringen Kuchen, Decke, Platzeffekt und Titel des Monats. Man sieht vorher, was man bekommt, und kann alles nachholen
 - Baumhaus mit 15 Vorteilen und einer Turmschule mit 17 Klassen je Turm
 - Heranzoomen mit zwei Fingern, Mausrad oder Lupe, um in dichten Gruppen den richtigen Turm zu treffen
@@ -113,14 +113,18 @@ Manche Handys übergehen `user-scalable=no` (Bedienungshilfe „Zoom erzwingen�
 
 ## Missionen
 
-Drei Aufgaben für den Tag und drei für die Woche (ab Montag). Welche es sind, ergibt sich aus dem Datum, bei gleichem Fortschritt sind es für alle dieselben. Aufgaben und Ziele stehen in `js/data/missionen.js`, Auswahl, Zählen und Belohnung in `js/app/missionen.js`.
+Acht Aufgaben für den Tag und acht für die Woche (ab Montag, `ANZAHL`), aus jeder Gruppe in `GRUPPEN` eine. Welche es sind, ergibt sich aus dem Datum, bei gleichem Fortschritt sind es für alle dieselben. Aufgaben und Ziele stehen in `js/data/missionen.js`, Auswahl, Zählen und Belohnung in `js/app/missionen.js`.
 
 - Es gibt drei Härtestufen, ab Rang 1, 8 und 20 (`HAERTE`). Eine Tagesmission entspricht auf ihrer Stufe etwa einer ganzen gewonnenen Partie, eine Wochenmission sechs bis acht.
-- Herausforderungen (`sie`, `kle`, `eig`, `ohn`, `hei`, `kwi`) zählen nur gewonnene Spiele. Der Spielkern merkt sich dafür je Person die meisten Türme zugleich (`mt`) und alle aufgestellten Arten (`ar`).
+- Goldeicheln (`EICHELN`) gibt es nach der Hälfte (`HALB`) und noch einmal, wenn alle geschafft sind.
+- Herausforderungen (`sie`, `kle`, `eig`, `ohn`, `hei`, `han`, `gro`, `spa`, `kwi`, `nur`, `url`, `gas`) zählen nur gewonnene Spiele. Der Spielkern merkt sich dafür je Person die meisten Türme zugleich (`mt`) und alle aufgestellten Arten (`ar`).
+- „Auserwählt“ (`nur`) steht ab Rang 6 jedes Mal da (`fest`): eine Karte, eine Schwierigkeit und vier Türme, für die Woche fünf oder sechs. `riege` in `js/app/missionen.js` stellt sie so zusammen, dass einer für den Anfang (`ANFANG`) und genug für die Bosse (`ZUGPFERDE`) dabei sind. Im Laden sind sie markiert, bis man einen anderen aufstellt (`vorgabe`).
+- „Wohlverdiente Pause“ (`url`) gibt den Türmen frei, die bisher den meisten Schaden gemacht haben.
 - Werden Ziele geändert, gelten sie auch für laufende Missionen sofort (`pruefe`). Gezähltes und Geschafftes bleibt. Hat ein zweites Gerät noch die ältere Fassung, gilt beim Abgleich das größere Ziel.
 - „Aufstellung“ und „Bunte Truppe“ zählen einen Turm erst, wenn er am Ende der Runde noch steht oder eingemischt wurde.
 - Der Stand liegt im Fortschritt (`mis`) und wandert mit in die Cloud. Zwei Geräte am selben Tag zählen zusammen.
-- `mb` merkt sich, für welche Tage und Wochen es schon Goldeicheln gab, damit nichts doppelt ausgezahlt wird.
+- `mb` merkt sich, für welche Tage und Wochen es schon Goldeicheln gab (1 = Hälfte, 2 = alle), damit nichts doppelt ausgezahlt wird.
+- Listen aus der Zeit mit drei Missionen werden aufgefüllt, was gezählt oder geschafft ist, bleibt.
 - Mit dem Vorteil „Schwarzes Brett“ lassen sich Tagesmissionen tauschen.
 
 ## Picknick-Pass
@@ -130,7 +134,7 @@ Jeder Kalendermonat ab Januar 2027 (`ANFANG`) ist ein Pass mit 30 Stufen zu je 1
 - `js/app/pass.js` rechnet nur auf dem Fortschritt (Stand, Fälliges, Bremse, Abgleich), `js/app/passlohn.js` schreibt gut, `js/app/beute.js` merkt sich für die Tafel am Spielende, was ein Spiel gebracht hat, `js/ui/pass.js` ist die Seite im Menü, `js/ui/tafel.js` die Tafel.
 - Beeren gibt es immer dann, wenn es auch Erfahrung für die Runde gibt (`roundXP`), für den Sieg nur einmal je Spiel und für Missionen.
 - Bremse: Von den Beeren aus Spielen zählen am Tag T höchstens 100 × (T + 2). Der Rest „reift“ und zählt an den nächsten Tagen von selbst mit. Beeren aus Missionen zählen immer.
-- Wer sehr viel spielt, ist frühestens etwa am 19. fertig, mit einer mittleren Partie und zwei Tagesmissionen am Tag etwa am 23., nur am Wochenende gegen Monatsende. `tests/pass.mjs` rechnet das nach.
+- Wer sehr viel spielt, ist frühestens etwa am 17. fertig, mit einer mittleren Partie und der Hälfte der Missionen etwa am 23., nur am Wochenende gegen Monatsende. `tests/pass.mjs` rechnet das nach.
 - Im Fortschritt liegt je Monat unter `pass`, was gesammelt (`s`, `d`, `w`) und welche Stufe schon ausgezahlt wurde (`z`). So wird auf zwei Geräten nichts doppelt gutgeschrieben, und was offline noch im alten Monat erspielt wurde, zählt nachträglich für diesen. `stempel` merkt sich die geschafften Pässe.
 - Ausgezahlt wird von selbst: im Menü, nach jeder Runde und am Spielende.
 - Verpasstes gibt es ab dem Folgemonat in der Vitrine für Goldeicheln (`PASSPREIS`). Wer etwas aus dem Pass schon hat, bekommt dafür Erfahrung.
