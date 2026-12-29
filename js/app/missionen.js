@@ -22,6 +22,8 @@ function folge(a, g, nr) {
   const n = GRUPPEN[a][g].length, b = Math.floor(nr / n), l = misch(a, g, b), v = misch(a, g, b - 1); if (l[0] === v[n - 1]) [l[0], l[1]] = [l[1], l[0]];
   const i = nr - b * n; return [...l.slice(i), ...l.slice(0, i)];
 }
+/** Bild einer Mission als Kennung für pic(): ihr Turm, ihre Karte oder ein festes Bild */
+export const missionsBild = m => { const M = MISSIONEN[m.k]; return M.x === 'turm' ? 'h:' + m.x : M.x === 'karte' ? 'm:' + m.x : M.i; };
 /** Türme, um die es gehen kann; für den Tag nur bezahlbare */
 const tuerme = (k, a) => BUYABLE.filter(t => hasTower(t) && (k !== 'sch' || !HELFER.includes(t)) && (a !== 'd' || TOWERS[t].cost <= TAGPREIS));
 /** Härtestufe nach dem Rang */

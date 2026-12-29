@@ -8,6 +8,7 @@ import { MISSIONEN } from '../data/missionen.js';
 import { MAPS } from '../data/maps.js';
 import { stand, laeuft } from '../app/pass.js';
 import { monat } from '../app/kalender.js';
+import { missionsBild } from '../app/missionen.js';
 import { audio } from '../app/audio.js';
 import { fachBild, fachName } from './vitrine.js';
 import { klassenName } from './schule.js';
@@ -39,7 +40,7 @@ export function belohnung(B, { verloren = 0 } = {}) {
   }))));
   const m = B.missionen(); if (m.length) teile.push(h('.card.bmis', h('h3', 'Missionen'), h('.bliste', m.map(({ m, vor, n }) => {
     const M = MISSIONEN[m.k], [b, setz] = bal(), t = h('b'); lauf.push(f => { const w = vor + (n - vor) * f; setz(w / m.z); t.textContent = f === 1 && m.f ? 'Geschafft!' : `${num(w)}/${num(m.z)}`; });
-    return h('.bm' + (m.f ? '.gut' : ''), M.x === 'turm' ? hero(m.x) : pic(M.i), h('.grow', h('.klein', M.n + (M.x === 'karte' ? ` (${MAPS[m.x].name})` : '')), h('.row', b, t)));
+    return h('.bm' + (m.f ? '.gut' : ''), pic(missionsBild(m)), h('.grow', h('.klein', M.n + (M.x === 'karte' ? ` (${MAPS[m.x].name})` : '')), h('.row', b, t)));
   }))));
   if (B.v.length) { const v = B.v.slice(-6); teile.push(h('.card.bvit', h('h3', 'Neu in der Vitrine'), h('.bfach', v.map(id => h('.bf', fachBild(id), h('.klein', fachName(id))))), B.v.length > 6 ? h('.klein', `und ${B.v.length - 6} weitere`) : null)); }
   if (B.ei) { const n = h('b.plus'); lauf.push(f => { n.textContent = '+' + num(B.ei * f); }); teile.push(h('.card.bz.beich', ico('acorn'), h('h3.grow', n, B.ei === 1 ? ' Goldeichel' : ' Goldeicheln'))); }

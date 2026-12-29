@@ -1,11 +1,13 @@
 // Missionen: Auswahl nach Datum, Zählen, Belohnung, Tauschen, Abgleich zweier Geräte. node tests/missionen.mjs
+import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { MISSIONEN, GRUPPEN, EICHELN, HELFER, HAERTE, GRADE, SITZUNG, TAGPREIS } from '../js/data/missionen.js';
 import { TOWERS, BUYABLE } from '../js/data/towers.js';
 import { DIFFS, roundDef, roundTotal } from '../js/data/rounds.js';
 import { ENEMIES } from '../js/data/enemies.js';
 import { MAP_ORDER } from '../js/data/maps.js';
 import { store, needXP, hasTower, hasMap, checkAch } from '../js/app/store.js';
-import { stelle, missionen, haerte, zaehle, lohn, tausche, tauschFrei, montag, heute, tagNr, rest, nachholen, Zaehler } from '../js/app/missionen.js';
+import { stelle, missionen, missionsBild, haerte, zaehle, lohn, tausche, tauschFrei, montag, heute, tagNr, rest, nachholen, Zaehler } from '../js/app/missionen.js';
 import { mergeProgress } from '../js/app/abgleich.js';
 import { Sim, newGame } from '../js/sim/sim.js';
 let n = 0, bad = 0; const ok = (v, ...a) => { n++; if (!v && ++bad < 25) console.log('FEHLER', ...a.map(x => (typeof x === 'string' ? x : JSON.stringify(x)))); };
@@ -74,6 +76,9 @@ for (const xp of [0, needXP(4), needXP(12), needXP(40)]) {
   const c = kopie(o); c.mis.d[1] = { k: 'kar', z: 15, n: 0, f: 0, x: 'teich' }; if (o.mis.d[1].k === 'kar') c.mis.d[1].k = 'bau', c.mis.d[1].x = 'igel', c.mis.d[1].z = 5; c.mis.n = 1; r = merge(o, c); ok(J(r.mis.d[1]) === J(c.mis.d[1]) && r.mis.n === 1, 'Tausch gilt', r.mis.d[1]);
   // zusammen geschafft: wird nachgeholt
   neu(needXP(12)); missionen(); const m = p.mis.d[0]; m.n = m.z; if (m.l) m.l = BUYABLE.slice(0, m.z); const l = nachholen(); ok(l.length >= 1 && m.f === 1 && p.st.mis === 1 && !nachholen().length, 'nachgeholt', l); p.mis.d.forEach(q => { q.f = 1; }); const e0 = p.acorns, f = nachholen(); ok(f.some(q => q.eich === EICHELN.d) && p.acorns >= e0 + 1 && !nachholen().length, 'Eichel nachgeholt', f); }
+// Jede Mission hat ein Bild, das pic() auch malen kann. Fehlt eins, bricht die Tafel am Spielende ab
+{ const sorten = [...(await readFile(new URL('../js/ui/dom.js', import.meta.url), 'utf8')).matchAll(/if \(([^)]*t === '[^)]*)\)/g)].flatMap(m => [...m[1].matchAll(/t === '(\w)'/g)].map(x => x[1])).concat('i'); ok(sorten.length > 7, 'Sorten in pic()', sorten);
+  for (const k in MISSIONEN) for (const x of MISSIONEN[k].x === 'turm' ? BUYABLE : MISSIONEN[k].x === 'karte' ? MAP_ORDER : ['']) { const b = missionsBild({ k, x }), [t, q] = String(b).split(':'); ok(sorten.includes(t) && q, 'Bild der Mission', k, x, b); if (t === 'm') ok(existsSync(new URL(`../img/karte-${q}.webp`, import.meta.url)), 'Kartenbild fehlt', q); if (t === 'h') ok(TOWERS[q], 'Turm fehlt', k, q); } }
 // Aufräumen alter Belege
 { neu(); for (let i = 0; i < 200; i++) p.mb['d' + heute(tag(i))] = 1; p.mb.quatsch = 1; p.mb['w2026-01-05'] = 'x'; store.fix(); const k = Object.keys(p.mb); ok(k.length === 60 && k.every(q => /^d2026-0[4-7]/.test(q)) && !p.mb.quatsch, 'Belege', k.length, k.slice(0, 3), k.at(-1)); }
 console.log(`Missionen: ${n} Prüfungen, ${bad} Fehler`); process.exit(bad ? 1 : 0);
