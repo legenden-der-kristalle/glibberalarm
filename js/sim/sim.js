@@ -72,6 +72,9 @@ export function airPos(t, st, time, out) {
 }
 export const AIR_MODES = ['Achterflug', 'Eigener Kreis', 'Große Runde', 'Hochkant'];
 
+/** Ereignisse, die nur zu sehen und zu hören sind. Alle anderen zählen irgendwo mit (Statistik, Missionen, Rundenende, Sieg) */
+const SCHAU = new Set(['shoot', 'nova', 'beam', 'boom', 'imm', 'suck', 'gulp', 'egg', 'poof', 'nass', 'hieb', 'prall', 'pick', 'knab', 'kratz', 'mini', 'gaehn', 'mecker', 'uhr', 'ramm']);
+
 export class Sim {
   constructor(S) { this.load(S); }
 
@@ -118,7 +121,8 @@ export class Sim {
     return hashStr(s);
   }
 
-  emit(...a) { if (this.ev.length < 700) this.ev.push(a); }
+  /** Ist in einem Schritt sehr viel los, fällt nur reine Schau weg. Was zählt, kommt immer an: Spät im Spiel platzen auf einen Schlag über 1000 Glibber, und danach kommt vielleicht noch „gewonnen“ */
+  emit(...a) { if (this.ev.length < 700 || !SCHAU.has(a[0])) this.ev.push(a); }
 
   // ---------- Werte ----------
   recalc() {
@@ -440,7 +444,7 @@ export class Sim {
 
   // ---------- Ein Zeitschritt ----------
   step(cmds) {
-    const S = this.S;
+    const S = this.S; if (this.ev.length > 20000) this.ev.length = 0; // hört niemand zu, nicht ewig sammeln
     S.tick++;
     if (cmds) { for (const c of cmds) this.cmd(c); this.pay(); } // Gold aus Fähigkeiten gehört noch zu diesem Schritt
     if (S.tb && S.tick > S.tbT) { const q = S.tb - 1; S.tb = 0; this.emit('turbo', q, 4); }

@@ -1,6 +1,6 @@
 // Spielkern im Kleinen: Gold aus Fähigkeiten, Gift und Feuer, schnelle Angriffe, nachgewachsene Schichten, alle Fähigkeiten, Spielstände mit Unsinn
 globalThis.localStorage = { m: new Map(), getItem(k) { return this.m.has(k) ? this.m.get(k) : null; }, setItem(k, v) { this.m.set(k, String(v)); }, removeItem(k) { this.m.delete(k); } };
-const { Sim, newGame, towerStats, TPS, COOP_SHARE, KOOP_GOLD } = await import('../js/sim/sim.js'), { TOWERS, BUYABLE, ABILITIES } = await import('../js/data/towers.js'), { ENEMIES } = await import('../js/data/enemies.js'), { MAP_ORDER } = await import('../js/data/maps.js'), { store } = await import('../js/app/store.js');
+const { Sim, newGame, towerStats, TPS, COOP_SHARE, KOOP_GOLD } = await import('../js/sim/sim.js'), { TOWERS, BUYABLE, ABILITIES } = await import('../js/data/towers.js'), { ENEMIES } = await import('../js/data/enemies.js'), { MAP_ORDER } = await import('../js/data/maps.js'), { store } = await import('../js/app/store.js'), { DIFFS } = await import('../js/data/rounds.js');
 let n = 0, bad = 0; const ok = (v, ...a) => { n++; if (!v && ++bad < 30) console.log('FEHLER', ...a); }, nah = (a, b) => Math.abs(a - b) < 1e-6;
 const EI = Object.fromEntries(ENEMIES.map((e, i) => [e.key, i])), klein = ENEMIES.findIndex(e => !e.boss && e.total > 8 && e.kids.length > 1);
 /** Runde läuft, aber es kommt nichts von selbst */
@@ -44,4 +44,12 @@ for (let g = 0; g < 10; g++) {
 
 // 6. Spielstand mit Unsinn darin verändert nichts außerhalb
 { const t = btoa('{"v":1,"st":{"pops":5},"__proto__":{"boese":1},"set":{"__proto__":{"boese":1}},"xp":"abc","perks":{"quatsch":3},"name":7}'); store.import(t); ok(({}).boese === undefined && Object.prototype.boese === undefined, 'Prototyp verändert'); ok(store.p.st.pops === 5 && store.p.xp === 0 && !store.p.perks.quatsch && store.p.name === '', 'Reparatur', store.p.xp, store.p.perks, store.p.name); ok(!store.import('Unsinn') && !store.import(''), 'Unsinn angenommen'); }
+
+// 7. Der letzte Schlag einer Runde lässt sehr viele auf einmal platzen: Jeder Platzer zählt, und Rundenende, Sieg und Niederlage kommen an. Früher war nach 700 Ereignissen Schluss, dann blieb das Spiel nach dem Sieg stehen
+for (const m of [10, 699, 700, 2500]) for (const won of [1, 0]) {
+  const z = leer(1, 'dino', DIFFS.leicht.end), S = z.S; S.grp[0].i = S.grp[0].n; for (let i = 0; i < m; i++) dazu(z, 0, 100 + i % 800).hp = 1; const war = z.towers; z.towers = function () { z.towers = war; for (const e of [...S.en]) z.hurt(e, 1e6, 255, 0, 0); if (!won) S.lives = 0; return war.call(z); }; z.step();
+  const g = k => z.ev.filter(e => e[0] === k).length; ok(S.phase === (won ? 'won' : 'lost') && g('pop') === m && g(won ? 'won' : 'lost') === 1 && g('roundEnd') === won, 'Ende geht unter', m, won, S.phase, z.ev.length, g('pop'), g('won'), g('lost')); }
+{ const z = leer(); for (let i = 0; i < 5000; i++) z.emit('boom', 1, 1, 1, ''); ok(z.ev.length === 700, 'Schau ist begrenzt', z.ev.length); for (let i = 0; i < 30000; i++) z.emit('pop', 1, 1, 0); z.step(); ok(z.ev.length < 700, 'ohne Zuhörer läuft die Liste voll', z.ev.length); }
+{ const { readFileSync } = await import('node:fs'), lies = f => readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'), schau = [...lies('sim/sim.js').match(/SCHAU = new Set\(\[([^\]]*)/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]); ok(schau.length > 10, 'Liste der Schau'); // was gezählt wird, darf nicht wegfallen
+  for (const [f, a] of [['app/store.js', 'export class Tally'], ['app/missionen.js', 'export class Zaehler'], ['app/mitspieler.js', '  hoer(e)']]) { const t = lies(f), q = t.slice(t.indexOf(a)); ok(t.includes(a), 'Zähler fehlt', f); for (const k of schau) ok(!q.includes(`case '${k}'`), 'zählt mit, ist aber nur Schau', f, k); } }
 console.log(`${n} Prüfungen, ${Object.keys(wer).length} Fähigkeiten, ${bad} Fehler`); process.exit(bad ? 1 : 0);
