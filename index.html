@@ -41,6 +41,8 @@
 #laden b { display: block; font: 900 calc(8.4 * var(--u))/1.1 "Londrina Solid", sans-serif; } #laden .l-spruch { display: block; font: 600 calc(4.4 * var(--u))/1.4 Grandstander, sans-serif; white-space: nowrap; } #laden .l-spruch.um { animation: l-um .35s; }
 #laden .l-balk { position: relative; height: calc(5.6 * var(--u)); margin: calc(9 * var(--u)) calc(3 * var(--u)) 0; } #laden .l-rohr { position: absolute; inset: 0; overflow: hidden; border: calc(.9 * var(--u)) solid #2b1d3a; border-radius: 99px; background: #6b5480; }
 #laden .l-saft { position: absolute; inset: 0; border-radius: 99px; background: linear-gradient(#b9f093 0 26%, #63cf4d 0 74%, #46a93a 0); transform: translateX(calc((var(--p) - 1) * 100%)); transition: transform .6s; } #laden .l-reiter { position: absolute; inset: 0; transform: translateX(calc(var(--p) * 100%)); transition: transform .6s; pointer-events: none; } #laden .l-reiter .l-gl { position: absolute; left: calc(var(--s) * -.62 * var(--u)); bottom: 34%; } #laden .l-reiter .l-gl::before { display: none; }
+#laden button { display: none; margin: calc(3 * var(--u)) auto 0; padding: calc(2 * var(--u)) calc(5 * var(--u)); font: 900 calc(6.4 * var(--u))/1.1 "Londrina Solid", sans-serif; color: #2b1d3a; background: linear-gradient(#ffe08a 0 40%, #ffc93f 0); border: calc(.9 * var(--u)) solid #2b1d3a; border-radius: calc(3.4 * var(--u)); box-shadow: 0 calc(1 * var(--u)) 0 rgba(43, 29, 58, .34); }
+#laden.halt *, #laden.halt::before, #laden.halt::after, #laden.halt *::before, #laden.halt *::after { animation-play-state: paused !important; } #laden.halt .l-balk { display: none; } #laden.halt button { display: block; }
 @keyframes l-dreh { to { transform: rotate(360deg); } } @keyframes l-streu { to { transform: translateY(240px); } } @keyframes l-tropf { from { transform: translateY(-22%); } } @keyframes l-wipp { from { transform: rotate(-1.6deg) scale(.985); } to { transform: rotate(1.6deg) scale(1.015); } } @keyframes l-wackel { from { transform: skewX(-2deg) scaleY(.985); } to { transform: skewX(2deg) scaleY(1.02); } }
 @keyframes l-hops { 0%, 100% { transform: scale(1.14, .84); } 12% { transform: scale(.94, 1.1); } 45% { transform: translateY(calc(var(--h, 46) * -1%)) scale(1, 1.02); } 80% { transform: scale(.95, 1.08); } 90% { transform: scale(1.14, .84); } } @keyframes l-schatten { 0%, 90%, 100% { transform: none; } 45% { transform: scale(.6); opacity: .5; } }
 @keyframes l-ernst { 0%, 21%, 76%, 100% { opacity: 1; } 22%, 75% { opacity: 0; } } @keyframes l-lacht { 0%, 21%, 76%, 100% { opacity: 0; } 22%, 75% { opacity: 1; } } @keyframes l-platt { 25% { transform: scale(1.4, .3); } 50% { transform: scale(.8, 1.3); } 72% { transform: scale(1.12, .9); } } @keyframes l-um { from { transform: translateY(40%); opacity: 0; } }
@@ -53,20 +55,22 @@
 <div id="laden" role="status" aria-label="Glibberalarm wird geladen">
 <div class="l-schleim h"></div><div class="l-schleim"></div><div class="l-marke"></div>
 <div class="l-buehne" aria-hidden="true"><div class="l-tuch"></div><span class="l-gl" style="--i:0;--s:25;--w:-1.00s;left:3%;top:32%"><i></i></span><span class="l-gl" style="--i:3;--s:25;--w:-0.60s;left:72%;top:32%"><i></i></span><div class="l-torte"></div><span class="l-gl" style="--i:1;--s:29;--w:-0.80s;left:11%;top:54%"><i></i></span><span class="l-gl" style="--i:4;--s:28;--w:-0.40s;left:61%;top:55%"><i></i></span><span class="l-gl" style="--i:2;--s:30;--w:-0.20s;left:35%;top:60%"><i></i></span></div>
-<div class="l-tafel"><b>Gleich geht’s los!</b><span class="l-spruch">Kuchen wird angeschnitten …</span><div class="l-balk" aria-hidden="true"><div class="l-rohr"><div class="l-saft"></div></div><div class="l-reiter"><span class="l-gl" style="--i:5;--s:12;--h:16"><i></i></span></div></div></div>
+<div class="l-tafel"><b>Gleich geht’s los!</b><span class="l-spruch">Kuchen wird angeschnitten …</span><div class="l-balk" aria-hidden="true"><div class="l-rohr"><div class="l-saft"></div></div><div class="l-reiter"><span class="l-gl" style="--i:5;--s:12;--h:16"><i></i></span></div></div><button type="button">Nochmal versuchen</button></div>
 </div>
 <script>
-{ // zeig(1) = neue Fassung, stand(v) = Fortschritt von 0 bis 1. main.js und js/app/fassung.js rufen beides
+{ // zeig(1) = neue Fassung, stand(v) = Fortschritt von 0 bis 1. main.js und js/app/fassung.js rufen beides. hakt() = es geht nicht weiter: Ruhe, damit der Akku nicht leerläuft, und ein Knopf
   const L = document.getElementById('laden'), $ = q => L.querySelector(q), TXT = [
     ['Gleich geht’s los!', ['Kuchen wird angeschnitten …', 'Glibber werden durchgekitzelt …', 'Streusel werden nachgezählt …', 'Pieks bürstet seine Stacheln …', 'Schleim wird frisch angerührt …', 'Kirschen werden blank poliert …', 'Das Faultier wird geweckt …', 'Picknickdecke wird ausgeschüttelt …', 'Bienen holen noch schnell Honig …', 'Sahne wird steif geschlagen …', 'Huberta sucht ihre Brille …', 'Krümel werden versteckt …']],
     ['Neue Fassung ist da!', ['Sie wird gerade ausgepackt …', 'Die Schleife klemmt ein bisschen …', 'Glibber schnuppern am Geschenk …', 'Geschenkpapier wird geglättet …', 'Konfetti wird aufgefüllt …']]];
-  let art = -1, i = 0, uhr = 0; const sag = () => { const s = $('.l-spruch'), l = TXT[art][1]; s.textContent = l[i++ % l.length]; s.classList.remove('um'); void s.offsetWidth; s.classList.add('um'); };
-  L.zeig = neu => { neu = neu ? 1 : 0; if (neu !== art) { art = neu; i = neu ? 0 : Math.floor(Math.random() * 12); L.classList.toggle('neu', !!neu); $('b').textContent = TXT[neu][0]; L.stand(0.03); sag(); } clearInterval(uhr); uhr = setInterval(() => { if (L.isConnected) sag(); else clearInterval(uhr); }, 1900); };
-  L.stand = v => L.style.setProperty('--p', Math.max(0.03, Math.min(1, v)).toFixed(3)); L.zeig(0);
+  let art = -1, i = 0, uhr = 0, p = 0, t = 0, halt = 0; const sag = () => { const s = $('.l-spruch'), l = TXT[art][1]; s.textContent = l[i++ % l.length]; s.classList.remove('um'); void s.offsetWidth; s.classList.add('um'); };
+  L.zeig = neu => { neu = neu ? 1 : 0; if (neu !== art) { art = neu; i = neu ? 0 : Math.floor(Math.random() * 12); L.classList.toggle('neu', !!neu); $('b').textContent = TXT[neu][0]; L.stand(0.03); sag(); } clearInterval(uhr); uhr = setInterval(() => { if (!L.isConnected) clearInterval(uhr); else if (!halt) { if (++t > 15) L.hakt(); else sag(); } }, 1900); };
+  L.stand = v => { v = Math.max(0.03, Math.min(1, v)).toFixed(3); if (v === p) return; p = v; t = 0; L.style.setProperty('--p', v); if (halt) { halt = 0; L.classList.remove('halt'); $('b').textContent = TXT[art][0]; sag(); } };
+  L.hakt = () => { if (halt || !L.isConnected) return; halt = 1; L.classList.add('halt'); $('b').textContent = 'Das hakt gerade'; $('.l-spruch').textContent = 'Ist das Internet weg oder langsam?'; $('.l-spruch').classList.remove('um'); /* sonst bliebe er halb eingeblendet stehen */ }; $('button').onclick = () => location.reload(); addEventListener('online', () => { if (halt && L.isConnected) location.reload(); });
+  L.zeig(0);
   L.addEventListener('pointerdown', e => { const g = e.target.closest('.l-gl'); if (g) { g.classList.remove('platt'); void g.offsetWidth; g.classList.add('platt'); } }); // antippen drückt sie platt
 }
 </script>
 <noscript>Bitte JavaScript einschalten, um Glibberalarm zu spielen.</noscript>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js" onerror="document.getElementById('laden').hakt()"></script>
 </body>
 </html>

@@ -192,6 +192,7 @@ Steht mit Aufbau, Farben und Sprüchen komplett in `index.html`, damit er vor al
 
 - `zeig(1)` stellt die Überraschungstorte auf den Tisch: Eine neue Fassung wird geladen (`decke` in `js/app/fassung.js`). `zeig(0)` ist der normale Start.
 - `stand(v)` füllt den Balken. Beim Start zählen die geladenen Bilder, bei einer neuen Fassung die Dateien, die schon im Offline-Speicher liegen.
+- `hakt()` kommt von selbst, wenn eine Programmdatei fehlt oder etwa 30 Sekunden lang nichts vorangeht: Alles hält still, damit der Akku nicht leerläuft, und es gibt einen Knopf zum Neuladen. Geht es doch weiter, verschwindet er wieder.
 - Klassennamen fangen dort mit `l-` an, damit nichts aus `css/style.css` hineinfunkt.
 
 ## Neue Fassung veröffentlichen
