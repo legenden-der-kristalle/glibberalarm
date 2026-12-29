@@ -115,10 +115,9 @@ Manche Handys übergehen `user-scalable=no` (Bedienungshilfe „Zoom erzwingen�
 
 Drei Aufgaben für den Tag und drei für die Woche (ab Montag). Welche es sind, ergibt sich aus dem Datum, bei gleichem Fortschritt sind es für alle dieselben. Aufgaben und Ziele stehen in `js/data/missionen.js`, Auswahl, Zählen und Belohnung in `js/app/missionen.js`.
 
-- Es gibt drei Härtestufen, ab Rang 1, 8 und 20 (`HAERTE`). Maß ist jemand mit wenig Zeit: Alle drei Tagesmissionen passen zusammen in ein frisch begonnenes Spiel bis Runde 15, 20 oder 25 (`SITZUNG`), das sind zehn bis fünfzehn Minuten. Für die Woche reichen vier solche Tage, wenn man sein Spiel dabei fortsetzt. `tests/missionen.mjs` prüft das gegen Glibber, Bosse und Gold, die es bis dahin gibt.
-- Herausforderungen (`sie`, `kle`, `eig`, `ohn`, `hei`, `kwi`) zählen für die Woche nur gewonnene Spiele. Am Tag genügt es, die genannte Runde zu überstehen (`r`). Der Spielkern merkt sich dafür je Person die meisten Türme zugleich (`mt`) und alle aufgestellten Arten (`ar`).
-- Zu zweit zählen Runden doppelt, weil sie länger dauern.
-- Werden Ziele geändert, sinken auch die laufenden sofort (`pruefe`). Gezähltes und Geschafftes bleibt. Hat ein zweites Gerät noch die ältere Fassung, gilt beim Abgleich das kleinere Ziel.
+- Es gibt drei Härtestufen, ab Rang 1, 8 und 20 (`HAERTE`). Eine Tagesmission entspricht auf ihrer Stufe etwa einer ganzen gewonnenen Partie, eine Wochenmission sechs bis acht.
+- Herausforderungen (`sie`, `kle`, `eig`, `ohn`, `hei`, `kwi`) zählen nur gewonnene Spiele. Der Spielkern merkt sich dafür je Person die meisten Türme zugleich (`mt`) und alle aufgestellten Arten (`ar`).
+- Werden Ziele geändert, gelten sie auch für laufende Missionen sofort (`pruefe`). Gezähltes und Geschafftes bleibt. Hat ein zweites Gerät noch die ältere Fassung, gilt beim Abgleich das größere Ziel.
 - „Aufstellung“ und „Bunte Truppe“ zählen einen Turm erst, wenn er am Ende der Runde noch steht oder eingemischt wurde.
 - Der Stand liegt im Fortschritt (`mis`) und wandert mit in die Cloud. Zwei Geräte am selben Tag zählen zusammen.
 - `mb` merkt sich, für welche Tage und Wochen es schon Goldeicheln gab, damit nichts doppelt ausgezahlt wird.
