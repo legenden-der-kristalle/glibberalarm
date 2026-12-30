@@ -194,7 +194,7 @@ export const TOWERS = {
     ],
   },
   ente: {
-    name: 'Entenstaffel Quack', short: 'Ente', cost: 900, rank: 17, r: 32, kind: 'Luftangriff', kat: 'schuss', col: '#ffd95a', water: 1, global: 1,
+    name: 'Entenstaffel Quack', short: 'Ente', cost: 1050, rank: 17, r: 32, kind: 'Luftangriff', kat: 'schuss', col: '#ffd95a', water: 1, global: 1,
     desc: 'Fliegt ihre Runden über der Karte und streut Federn in alle Richtungen. Darf auch auf Wasser landen. Ihr Nest bleibt stehen, dort findest du sie wieder.',
     base: () => ({ range: 9999, air: 1, atk: [{ k: 'ring', rate: 50, n: 8, dmg: 1, ty: SP, pc: 4, spd: 13, life: 520, r: 8, spr: 'daune' }] }),
     A: [
@@ -206,7 +206,7 @@ export const TOWERS = {
     B: [
       { n: 'Eierbomben', c: 420, d: 'Lässt Eier auf Glibber direkt unter ihr fallen.', f: s => { s.atk.push({ k: 'bomb', rate: 34, dmg: 2, ty: KN, splash: 62, smax: 24, spr: 'ei' }); } },
       { n: 'Nachtflug', c: 380, d: 'Entdeckt getarnte Glibber.', f: s => { s.camo = 1; } },
-      { n: 'Lenkfedern', c: 2300, d: 'Alle Federn fliegen von selbst zum nächsten Glibber, egal wo er auf der Karte ist, und machen 1 Schaden mehr.', f: s => { s.lenk = 1; a0(s).dmg += 1; } },
+      { n: 'Lenkfedern', c: 3400, d: 'Alle Federn fliegen von selbst zum nächsten Glibber, egal wo er auf der Karte ist, und machen 1 Schaden mehr.', f: s => { s.lenk = 1; a0(s).dmg += 1; } },
       { n: 'Rührei-Teppich', c: 8800, d: 'Eier machen 14 Schaden. Fähigkeit: 350 Schaden an allem, was auf der Karte ist.', f: s => { s.atk[1].dmg = 14; s.atk[1].rate = 16; s.atk[1].splash = 84; s.atk[1].smax = 50; s.atk[1].ty = WU; s.ab = 'teppich'; } },
     ],
   },
