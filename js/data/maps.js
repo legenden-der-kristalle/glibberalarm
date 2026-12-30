@@ -1,6 +1,7 @@
 // Spielfeld: 1280 × 720. paths = Wege (Start außerhalb oder am Glibberloch, Ende am Picknick).
 // block = Hindernisse: [Art, x, y, rx, ry?]. 'water' und 'lava' sind Flächen, alles andere steht als Modell auf dem Feld
 // (tree und rock sehen je nach Thema anders aus, die übrigen Namen stehen in js/gfx/props.js).
+// viele = Karte für Gruppen, ideal zu dritt und zu viert, bekommt in der Kartenwahl ein Zeichen. Je mehr mitspielen, desto mehr der Wege sind offen, der Reihe nach (offen() in js/sim/sim.js).
 // tempo = Tempo der Glibber auf dieser Karte (ohne Angabe 1). Damit passt die gemessene Schwierigkeit zur Einstufung.
 export const W = 1280, H = 720, PATH_R = 27;
 
@@ -236,6 +237,37 @@ export const MAPS = {
     desc: 'Hier kommen die Glibber her! Vier Rohre, vier Ströme, ein Kuchen. Die letzte Prüfung.',
     paths: [[[-50, 130], [130, 130], [270, 200], [350, 330], [440, 250], [560, 165], [720, 165], [860, 250], [900, 370], [830, 500], [680, 555], [540, 520], [500, 420], [560, 350], [660, 355]], [[-50, 590], [130, 590], [270, 500], [350, 330], [440, 250], [560, 165], [720, 165], [860, 250], [900, 370], [830, 500], [680, 555], [540, 520], [500, 420], [560, 350], [660, 355]], [[1330, 130], [1160, 130], [1050, 200], [1010, 320], [900, 370], [830, 500], [680, 555], [540, 520], [500, 420], [560, 350], [660, 355]], [[1330, 590], [1160, 590], [1050, 500], [1010, 400], [900, 370], [830, 500], [680, 555], [540, 520], [500, 420], [560, 350], [660, 355]]],
     block: [['kessel', 125, 335, 62], ['kessel', 1172, 360, 60], ['kolben', 385, 615, 48], ['roehre', 940, 610, 46], ['rechner', 935, 110, 52], ['rechner', 380, 110, 50], ['kolben', 540, 655, 36], ['roehre', 780, 335, 36], ['kolben', 1222, 230, 34], ['kolben', 1225, 490, 34], ['roehre', 60, 465, 34], ['kolben', 400, 460, 34], ['kolben', 660, 62, 36], ['roehre', 250, 668, 32], ['kolben', 60, 60, 32], ['kolben', 1220, 60, 32], ['roehre', 1075, 660, 34], ['rechner', 790, 655, 34]],
+  },
+  // ---------- Karten für Gruppen (viele): getrennte Eingänge, an denen jede Person ihre eigene Ecke bewacht. Allein und zu zweit sind weniger davon offen.
+  baustelle: {
+    name: 'Großbaustelle', level: 'Anfänger', rank: 4, tempo: 0.9, theme: 'baustelle', viele: 1,
+    desc: 'Zwei Zufahrten, zwei weite Runden, ein Kuchen in der Mitte. Feierabend ist, wenn alles hält.',
+    paths: [
+      [[-50, 105], [140, 105], [370, 100], [490, 135], [530, 215], [490, 298], [370, 325], [205, 330], [108, 405], [118, 520], [230, 597], [420, 607], [565, 565], [640, 465], [640, 360]],
+      [[1330, 615], [1140, 615], [910, 620], [790, 585], [750, 505], [790, 422], [910, 395], [1075, 390], [1172, 315], [1162, 200], [1050, 123], [860, 113], [715, 155], [640, 255], [640, 360]],
+    ],
+    block: [['kran', 985, 512, 50], ['bagger', 290, 222, 50], ['mischer', 930, 262, 50], ['buero', 350, 470, 50], ['water', 625, 66, 66, 38], ['water', 655, 654, 66, 38], ['rohre', 1225, 505, 36], ['tree', 55, 215, 36], ['tree', 1228, 60, 36], ['tree', 52, 662, 36], ['rohre', 60, 330, 30], ['tree', 1230, 400, 28]],
+  },
+  pirat: {
+    name: 'Piratenbucht', level: 'Fortgeschritten', rank: 8, tempo: 0.88, theme: 'pirat', viele: 1,
+    desc: 'Drei Strichlinien auf der Schatzkarte. Alle enden dort, wo der Kuchen liegt.',
+    paths: [
+      [[-50, 555], [110, 555], [225, 500], [240, 385], [145, 300], [105, 185], [185, 92], [320, 95], [405, 180], [405, 300], [385, 410], [430, 515], [548, 560], [640, 610]],
+      [[640, -50], [640, 30], [735, 82], [768, 155], [690, 212], [565, 215], [497, 285], [560, 352], [690, 358], [775, 415], [735, 490], [645, 505], [640, 610]],
+      [[1330, 555], [1170, 555], [1055, 500], [1040, 385], [1135, 300], [1175, 185], [1095, 92], [960, 95], [875, 180], [875, 300], [895, 410], [850, 515], [740, 565], [640, 610]],
+    ],
+    block: [['piratenschiff', 262, 232, 60], ['schaedelfels', 1018, 232, 54], ['truhe', 615, 125, 32], ['kanone', 628, 284, 28], ['water', 270, 650, 150, 40], ['water', 1010, 650, 150, 40], ['anker', 318, 520, 30], ['tree', 60, 60, 40], ['tree', 1222, 60, 40], ['tree', 50, 420, 36], ['tree', 1230, 420, 36], ['anker', 965, 520, 28], ['tree', 472, 52, 30], ['tree', 808, 52, 30]],
+  },
+  stadion: {
+    name: 'Waldstadion', level: 'Schwierig', rank: 12, tempo: 0.9, theme: 'stadion', viele: 1,
+    desc: 'Aus jeder Ecke eine Laufbahn. Zu viert bewacht jeder eine, am Anstoßpunkt trefft ihr euch.',
+    paths: [
+      [[-50, 72], [130, 72], [330, 70], [462, 108], [490, 195], [405, 252], [250, 248], [128, 285], [112, 360], [260, 360], [440, 360], [640, 360]],
+      [[-50, 648], [130, 648], [330, 650], [462, 612], [490, 525], [405, 468], [250, 472], [128, 435], [112, 360], [260, 360], [440, 360], [640, 360]],
+      [[1330, 72], [1150, 72], [950, 70], [818, 108], [790, 195], [875, 252], [1030, 248], [1152, 285], [1168, 360], [1020, 360], [840, 360], [640, 360]],
+      [[1330, 648], [1150, 648], [950, 650], [818, 612], [790, 525], [875, 468], [1030, 472], [1152, 435], [1168, 360], [1020, 360], [840, 360], [640, 360]],
+    ],
+    block: [['tribuene', 640, 108, 70], ['anzeige', 640, 640, 52], ['pokal', 640, 238, 34], ['huerde', 318, 160, 38], ['huerde', 962, 160, 38], ['fussballtor', 318, 560, 40], ['fussballtor', 962, 560, 40], ['water', 640, 500, 66, 38], ['flutlicht', 48, 172, 28], ['flutlicht', 1232, 172, 28], ['flutlicht', 48, 548, 28], ['flutlicht', 1232, 548, 28], ['tree', 42, 360, 32], ['tree', 1238, 360, 32]],
   },
 };
 export const MAP_ORDER = Object.keys(MAPS);

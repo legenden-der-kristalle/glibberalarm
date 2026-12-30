@@ -26,7 +26,7 @@ export const REISE = 20;
 const bis = m => (m.r ? `Überstehe Runde ${m.r}${auf(m)}` : `Gewinne ${spiele(m)}${auf(m)}`);
 export const MISSIONEN = {
   pop: { n: 'Großputz', i: 'g:0', d: [25000, 100000, 400000], w: [150000, 700000, 3000000], t: m => `Bringe ${N(m.z)} Glibber zum Platzen.` },
-  run: { n: 'Wachdienst', i: 'i:clock', d: [60, 90, 140], w: [350, 550, 800], t: m => `Überstehe ${m.z} Runden. Zu zweit zählt jede doppelt.` },
+  run: { n: 'Wachdienst', i: 'i:clock', d: [60, 90, 140], w: [350, 550, 800], t: m => `Überstehe ${m.z} Runden. Zusammen mit anderen zählt jede doppelt.` },
   san: { n: 'Kein Krümel', i: 'i:cake', d: [45, 70, 110], w: [250, 400, 650], t: m => `Überstehe ${m.z} Runden, ohne ein Kuchenstück zu verlieren.` },
   up: { n: 'Baustelle', i: 'i:leaf', d: [60, 100, 170], w: [350, 600, 1000], t: m => `Kaufe ${N(m.z)} Ausbauten.` },
   art: { n: 'Bunte Truppe', i: 'h:chamaeleon', d: [9, 13, 18], w: [14, 22, 30], t: m => `Stelle ${m.z} verschiedene Turmarten auf und halte sie bis zum Ende der Runde.` },
@@ -41,7 +41,7 @@ export const MISSIONEN = {
   bos: { n: 'Bossalarm', i: 'g:11', d: [12, 100, 600], w: [60, 600, 4000], t: m => `Besiege ${m.z === 1 ? 'einen Boss' : N(m.z) + ' Bosse'}.` },
   jag: { n: 'Sortenrein', x: 'sorte', d: [1, 1, 1], w: [6, 7, 7], f: (z, x, h) => z * SORTEN[x][h], t: m => `Bringe ${N(m.z)} ${ENEMIES[sorte(m.x)].name} zum Platzen.` },
   bor: { n: 'Türsteher', i: 'g:12', d: [4, 12, 25], w: 0, t: m => `Überstehe ${m.z} Runden, in denen ein Boss kommt, ohne ein Kuchenstück zu verlieren.` },
-  duo: { n: 'Teamarbeit', i: 'i:duo', d: [30, 45, 70], w: [150, 250, 350], t: m => `Überstehe ${m.z} Runden zu zweit. Auch mit dem Computer zählt es.` },
+  duo: { n: 'Teamarbeit', i: 'i:duo', d: [30, 45, 70], w: [150, 250, 350], t: m => `Überstehe ${m.z} Runden zusammen mit anderen. Auch mit dem Computer zählt es.` },
   rei: { n: 'Rundreise', i: 'i:weg', d: [2, 2, 3], w: [3, 5, 7], t: m => `Überstehe auf ${m.z} verschiedenen Karten jeweils Runde ${REISE}.` },
   // Herausforderungen: Es zählt nur ein gewonnenes Spiel
   nur: { n: 'Auserwählt', x: 'karte', d: [1, 1, 1], w: [1, 1, 1], s: [0, 1, 1], ws: [1, 1, 2], u: [4, 4, 4], wu: [5, 4, 6], ab: 6, fest: 1, t: m => `Gewinne auf der Karte ${K(m.x)} (${m.s ? 'mindestens ' + DIFFS[GRADE[m.s]].name : DIFFS[GRADE[0]].name + ' genügt'}). Aufstellen darfst du nur ${L(m.u)}.` },

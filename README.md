@@ -1,25 +1,25 @@
 # Glibberalarm – Rettet den Kuchen!
 
-Ein Turmverteidigungsspiel für eine oder zwei Personen, komplett auf Deutsch. Waldtiere verteidigen ihren Picknickkuchen gegen Glibber. Läuft im Browser auf Handy, Tablet und Computer und lässt sich als App installieren.
+Ein Turmverteidigungsspiel für eine bis vier Personen, komplett auf Deutsch. Waldtiere verteidigen ihren Picknickkuchen gegen Glibber. Läuft im Browser auf Handy, Tablet und Computer und lässt sich als App installieren.
 
 - 36 Türme mit je zwei Ausbauwegen, 35 Fähigkeiten
 - Bremsen verschiedener Türme addieren sich, bis zu 80 % (Bosse 60 %)
 - 1.296 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 22.680 Doppelmischungen mit zwei Zutaten. Jede Zutat hat zwei Kräfte, eine für den grünen und eine für den roten Weg: Welche in den Kessel kommt, entscheidet ihr weiter ausgebauter Weg. So gibt es jede Mischung in zwei und jede Doppelmischung in vier Fassungen
 - Kuchen weg? Für 15 Goldeicheln geht es genau dort weiter, mit frischem Kuchen und 15.000 Gold extra. „Runde wiederholen“ bleibt kostenlos
-- Tempo einfach bis dreifach, zu zweit dazu das Blitztempo (fünffach), wenn beide zustimmen
-- 36 Karten, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
-- Nur zu zweit gibt es die fünfte und härteste, die Kuchendämmerung (auch mit dem Computer): 120 Runden, 1 Leben, jede fünfte Runde ist finster
+- Tempo einfach bis dreifach, zusammen dazu das Blitztempo (fünffach), wenn alle zustimmen
+- 39 Karten, drei davon für Gruppen mit bis zu vier Eingängen, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
+- Nur zusammen gibt es die fünfte und härteste, die Kuchendämmerung (auch mit dem Computer): 120 Runden, 1 Leben, jede fünfte Runde ist finster
 - 50 bis 120 Runden je nach Schwierigkeit
 - Jeden Tag acht Missionen, jede Woche acht größere, mit Erfahrung, Übung und Goldeicheln als Lohn. Eine davon gibt Karte, Schwierigkeit und die erlaubten Türme vor. Wer eine auslässt, verliert nichts
 - Jeden Monat ein kostenloser Picknick-Pass mit 30 Stufen: Beeren aus Runden, Siegen und Missionen bringen Kuchen, Decke, Platzeffekt und Titel des Monats. Man sieht vorher, was man bekommt, und kann alles nachholen
 - Baumhaus mit 15 Vorteilen und einer Turmschule mit 17 Klassen je Turm
 - Heranzoomen mit zwei Fingern, Mausrad oder Lupe, um in dichten Gruppen den richtigen Turm zu treffen
 - Aufklappbare Schadensanalyse: welcher Turm macht wie viel Schaden, in der Runde und im ganzen Spiel
-- Zu zweit online über einen Raumcode mit vier Buchstaben oder über die Spielersuche, die zwei Unbekannte zusammenbringt, mit doppeltem Gold, längeren Runden in mehreren Schüben und zäheren Bossen
-- Zu zweit mit dem Computer, auch ohne Internet: Blechbert spielt immer gleich stark, sagt Ja zum Mischen und zum Blitztempo, hilft mit Gold aus und baut dort, wo man hinzeigt
+- Zu zweit, zu dritt oder zu viert online über einen Raumcode mit vier Buchstaben, zu zweit auch über die Spielersuche, die zwei Unbekannte zusammenbringt. Jede Person bringt ihr eigenes Gold mit, dafür sind die Runden länger, kommen in mehreren Schüben und die Bosse sind zäher
+- Mit einem, zwei oder drei Computern, auch ohne Internet: Blechbert, Blechlinde und Rostrud spielen immer gleich stark, sagen Ja zum Mischen und zum Blitztempo, helfen mit Gold aus und bauen dort, wo man hinzeigt
 - Rote Pfeile zeigen vor jeder Runde, aus welchen Eingängen die Glibber kommen
 - Schont den Akku: Gezeichnet wird nur, was sich bewegt und zu sehen ist; die Landschaft kommt samt Tiefe aus dem Speicher. Unter 20 % Akku läuft bei „Automatisch“ auch die Runde mit 30 statt 60 Bildern je Sekunde
-- Fünf Speicherplätze, auch für Spiele zu zweit. Der Spielstand sichert sich von selbst in der Cloud und lässt sich im Spiel nicht löschen; mit Name und Passwort spielt man auf jedem Gerät weiter
+- Fünf Speicherplätze, auch für Spiele zusammen. Der Spielstand sichert sich von selbst in der Cloud und lässt sich im Spiel nicht löschen; mit Name und Passwort spielt man auf jedem Gerät weiter
 - Keine Käufe, keine Werbung, kein Tracking. Alles wird erspielt.
 
 ## Spielen
@@ -30,7 +30,7 @@ Die Seite kommt direkt aus diesem Repository: *Settings → Pages → Deploy fro
 
 Auf dem eigenen Rechner: `npm start`, dann `http://localhost:8123` öffnen. Es gibt keinen Bauschritt und keine Abhängigkeiten.
 
-## Zu zweit spielen einrichten (Firebase, kostenloser Spark-Tarif)
+## Zusammen spielen einrichten (Firebase, kostenloser Spark-Tarif)
 
 Für dieses Spiel ist das Projekt `glibberalarm` bereits in [`js/net/config.js`](js/net/config.js) eingetragen. Wer eine eigene Kopie betreibt, legt dafür einmalig ein eigenes Firebase-Projekt an:
 
@@ -46,9 +46,20 @@ Die Werte aus Schritt 5 sind keine Geheimnisse. Den Zugriff schützen die Regeln
 
 **Achtung, wenn sich `database.rules.json` ändert:** Die Regeln kommen nicht mit dem Hochladen in die Datenbank. Schritt 4 muss dann wiederholt werden. Der Cloud-Spielstand braucht den Abschnitt `saves`, ohne ihn meldet das Spiel: „Der Cloud-Speicher ist noch nicht freigeschaltet.“
 
+## Zu dritt und zu viert
+
+Ein Raum hat vier Plätze (`js/net/room.js`), die Datenbankregeln sind dieselben wie zu zweit.
+
+- Alle reden nur mit dem Gerät, das den Raum eröffnet hat. Die zweite Person sitzt im Raum selbst, die dritte und vierte je in einem Nebenraum, dessen Code sich aus dem ersten ergibt (`platz`). Das eröffnende Gerät macht den nächsten Nebenraum erst auf, wenn der vorige Platz besetzt ist. Zu zweit fließt also genau so viel wie vorher.
+- Wer mitspielt, was offen ist und wer bereit ist, verteilt das eröffnende Gerät als Liste (`snap/l`). Man gibt trotzdem nur den einen Code weiter.
+- Im Spiel rechnet jedes Gerät selbst. Das eröffnende sammelt die Befehle und schickt sie an alle, alle 150 Schritte vergleichen die Geräte ihren Stand (`js/app/abgleich.js`).
+- Fehlt jemand, wartet das Spiel. Kommt die Person nicht wieder, geht es mit „Ohne … weiter“ ohne sie voran, ihre Türme bleiben stehen und gehen an die übrigen.
+- Mischen darf man mit jeder Person am Tisch, beim Schenken wählt man aus, an wen. Blitztempo und Weiter gelten, wenn alle zustimmen, die noch da sind.
+- `node tests/vier.mjs` spielt Räume zu dritt und zu viert samt Abrissen, Neuladen und Gleichlauf mit gerechneter Uhr durch (Datenbank dafür: `tests/bank.mjs`).
+
 ## Spielersuche
 
-*Zu zweit → Spielersuche* bringt zwei Personen zusammen, die gleichzeitig suchen (`js/net/suche.js`, Oberfläche in `js/ui/suche.js`).
+*Zusammen → Spielersuche* bringt zwei Personen zusammen, die gleichzeitig suchen (`js/net/suche.js`, Oberfläche in `js/ui/suche.js`).
 
 - Treffpunkte sind gewöhnliche Räume, deren Code mit `QX` beginnt. Wer sucht, schaut sie der Reihe nach durch und setzt sich zur ersten wartenden Person, sonst eröffnet das Gerät selbst einen und wartet. Die vorhandenen Datenbankregeln genügen dafür.
 - Die Karte wird aus denen ausgelost, die beide offen haben, die Schwierigkeit richtet sich nach den Wünschen, bei verschiedenen nach der leichteren. Danach dürfen beide noch umstellen.
@@ -103,12 +114,14 @@ Manche Handys übergehen `user-scalable=no` (Bedienungshilfe „Zoom erzwingen�
 
 ## Schwierigkeit und Balance
 
-- `DIFFS` in `js/data/rounds.js` legt die fünf Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zu zweit dreimal so stark. `mehr` vergrößert zu zweit den letzten Schub auf bis zu das Anderthalbfache. Im Freispiel macht `zaeher` Bosse mit jeder Runde nach dem Ziel zäher, ohne Obergrenze.
-- `duo` kennzeichnet, was es nur zu zweit gibt (Kuchendämmerung). `finster` bestimmt, was die Glibber dort in jeder fünften Runde zusätzlich haben. Wer allein weiterspielt, weil die andere Person geht, behält die volle Härte.
-- Albtraum und Kuchendämmerung öffnen sich je Karte (`hasHart` in `js/app/store.js`), zu zweit müssen beide dort Leicht, Mittel und Schwer geschafft haben. Wer Albtraum nach der alten Regel schon überall hatte (Gold auf allen Karten vor dem 28.12.2026), behält beides.
+- `DIFFS` in `js/data/rounds.js` legt die fünf Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zusammen dreimal so stark. `mehr` vergrößert zusammen den letzten Schub auf bis zu das Anderthalbfache. Im Freispiel macht `zaeher` Bosse mit jeder Runde nach dem Ziel zäher, ohne Obergrenze.
+- Zu dritt und zu viert kommen in jedem Schub mehr Glibber (`KOPF`), und Bosse halten mehr aus (`KOPF_BOSS`). Zu zweit stehen beide auf 1. Geht jemand, richtet sich die nächste Runde nach denen, die noch da sind.
+- `duo` kennzeichnet, was es nur zusammen gibt (Kuchendämmerung). `finster` bestimmt, was die Glibber dort in jeder fünften Runde zusätzlich haben. Wer allein weiterspielt, weil die anderen gehen, behält die volle Härte.
+- Albtraum und Kuchendämmerung öffnen sich je Karte (`hasHart` in `js/app/store.js`), zusammen müssen alle dort Leicht, Mittel und Schwer geschafft haben. Wer Albtraum nach der alten Regel schon überall hatte (Gold auf allen Karten vor dem 28.12.2026), behält beides.
 - Leben, Tempo und Inhalt jeder Glibberart stehen in `js/data/enemies.js`. Wie viel Kuchen einer frisst, ergibt sich daraus. Türme, die Glibber verschlucken, richten sich nach `PASST`: Wird eine Art dicker, passt sie trotzdem noch in dieselben Mäuler.
 - Karten können in `js/data/maps.js` ein eigenes `tempo` haben (1 = normal). Damit laufen Glibber auf leichten Karten etwas schneller und auf schweren etwas langsamer.
-- Weitermachen nach dem Verlieren: Preis, Gold und wie weit die Glibber zurückrutschen, stehen als `WEITER` in `js/data/rounds.js`, der Befehl `weiter` in `js/sim/sim.js`. Es geht beliebig oft und auf jeder Schwierigkeit. Zu zweit zahlt, wer zuerst drückt, das Gold bekommen beide. Abgebucht wird erst, wenn der Spielkern es bestätigt (`zahleWeiter` in `js/app/store.js`). `st.weg` merkt sich die verbrauchten Goldeicheln: Das Baumhaus gibt sie nicht zurück, und der Geräteabgleich bringt sie nicht wieder.
+- `viele` kennzeichnet die Karten für Gruppen (Großbaustelle, Piratenbucht, Waldstadion). Dort öffnen sich mit der Zahl der Mitspielenden mehr Eingänge, zu viert alle, vor den übrigen steht eine Schranke (`offen` in `js/sim/sim.js`). Benachbarte Wege stehen in `paths` vorn, damit man sich zu zweit gegenseitig helfen kann.
+- Weitermachen nach dem Verlieren: Preis, Gold und wie weit die Glibber zurückrutschen, stehen als `WEITER` in `js/data/rounds.js`, der Befehl `weiter` in `js/sim/sim.js`. Es geht beliebig oft und auf jeder Schwierigkeit. Zusammen zahlt, wer zuerst drückt, das Gold bekommen alle. Abgebucht wird erst, wenn der Spielkern es bestätigt (`zahleWeiter` in `js/app/store.js`). `st.weg` merkt sich die verbrauchten Goldeicheln: Das Baumhaus gibt sie nicht zurück, und der Geräteabgleich bringt sie nicht wieder.
 - `node tests/balance.mjs` lässt den Automaten spielen und zeigt, wie weit er kommt.
 
 ## Missionen
@@ -143,9 +156,10 @@ Jeder Kalendermonat ab Januar 2027 (`ANFANG`) ist ein Pass mit 30 Stufen zu je 1
 
 ## Computer-Mitspieler
 
-Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` bei der Person) und gibt dieselben Befehle wie ein Mensch. `js/sim` weiß nichts von ihm.
+Blechbert (`js/app/mitspieler.js`) sitzt als weitere Person im Spielstand (`bot` bei der Person) und gibt dieselben Befehle wie ein Mensch. `js/sim` weiß nichts von ihm. Zu dritt und zu viert kommen Blechlinde und Rostrud dazu, jede mit einer anderen Mannschaft.
 
 - Seine Stärke ist fest: immer dieselben Vorteile (`VORTEILE`), dieselben Bauregeln und eine von sieben Mannschaften (`TEAMS`), die sich aus dem Zufallswert des Spiels ergibt. Schwierigkeit, Rang und Tempo ändern daran nichts.
+- Auf den Karten für Gruppen baut er zuerst dort, wo ein Weg am schlechtesten bewacht ist (`luecke`).
 - Er merkt sich nichts Wichtiges außerhalb des Spielstands. Nach dem Laden spielt er weiter, als wäre nichts gewesen.
 - Allein gewinnt er Leicht und Mittel und kommt auf Schwer bis kurz vor Schluss. Wer an Mannschaften oder Werten dreht, prüft das mit `node tests/blech.mjs lang`.
 
@@ -153,11 +167,11 @@ Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` 
 
 36 Kuchen (zwölf davon aus dem Picknick-Pass), 13 Decken, 13 Platzeffekte, 13 Titel und ein Skin für jeden der 36 Türme, reine Optik. Nichts davon steht im Spielzustand.
 
-- Liste, Bedingungen und Preise: `js/data/vitrine.js`. Neues nur hinten anfügen, zu zweit reisen Kuchen, Decken und Titel als Nummern. Kennungen beginnen mit `k.` (Kuchen), `s.` (Skin), `d.` (Decke), `e.` (Platzeffekt) oder `t.` (Titel). Regeln (freischalten, kaufen, wählen): `js/app/vitrine.js`, Seite im Menü: `js/ui/vitrine.js`.
+- Liste, Bedingungen und Preise: `js/data/vitrine.js`. Neues nur hinten anfügen, im Raum reisen Kuchen, Decken und Titel als Nummern. Kennungen beginnen mit `k.` (Kuchen), `s.` (Skin), `d.` (Decke), `e.` (Platzeffekt) oder `t.` (Titel). Regeln (freischalten, kaufen, wählen): `js/app/vitrine.js`, Seite im Menü: `js/ui/vitrine.js`.
 - Die Modelle stehen in `js/gfx/kuchen.js`. `backe(b, kuchen, x, y, z, n)` baut den Kuchen mit n von 8 Stücken. `teig` wird angeschnitten und zeigt sein Innenleben, `zier` verschwindet mit dem Stück, auf dem es sitzt, `fest` bleibt.
 - Die Bilder in Menü und Lebensanzeige sind Aufnahmen dieser Modelle: `tests/kuchen.html` zeigt alle (`?n=5` angeschnitten), mit `?blatt` entsteht `img/kuchen.webp` (steht danach in `window.BLATT`).
 - Muster der Decken, Platzeffekte (`PUFF`) und Titelschildchen stehen in `js/art/monate.js`, ansehen: `tests/monate.html`. Ein Platzeffekt ersetzt die Glibberspritzer (`popFx` in `js/gfx/view.js`), es fliegen nie mehr Teilchen als ohne, bei sparsamer Grafik entsprechend weniger.
-- Zu zweit gelten Kuchen und Decke der Person, die den Raum eröffnet hat (`Session.aus`). Den Platzeffekt sieht nur, wer ihn gewählt hat.
+- Zusammen gelten Kuchen und Decke der Person, die den Raum eröffnet hat (`Session.aus`). Den Platzeffekt sieht nur, wer ihn gewählt hat.
 
 ### Skins
 
@@ -170,7 +184,7 @@ Blechbert (`js/app/mitspieler.js`) sitzt als zweite Person im Spielstand (`bot` 
 
 ## Geheimnisse
 
-Auf jeder Karte sitzen drei versteckte Dinge zum Antippen, zusammen 108. Reine Zier: Weder die Simulation noch das andere Gerät weiß davon, jede Person sucht für sich.
+Auf jeder Karte sitzen drei versteckte Dinge zum Antippen, zusammen 117. Reine Zier: Weder die Simulation noch das andere Gerät weiß davon, jede Person sucht für sich.
 
 - Namen, Hinweise, Platz, Bewegung, Klang und Teilchen: `js/data/geheim.js`. Der Platz hängt an einem Hindernis der Karte (`b`), darum steht dort nie ein Turm, und er stimmt quer wie hoch. Wer Hindernisse umsortiert, muss die Nummern mitziehen.
 - Bilder: `js/art/geheim.js`, je eines in Ruhe und eines als Antwort. Ansehen: `tests/geheim.html?k=wiese,garten&z=2.6`.
@@ -198,9 +212,9 @@ Steht mit Aufbau, Farben und Sprüchen komplett in `index.html`, damit er vor al
 
 ## Neue Fassung veröffentlichen
 
-Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zu zweit spielen geht nur, wenn beide dieselbe Fassung haben.
+Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zusammen“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zusammen spielen geht nur, wenn alle dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, den Picknick-Pass samt Monats- und Jahreswechsel (`tests/pass.mjs`), Schadensanalyse, Speichern, Geräteabgleich, die Vitrine mit Kuchen, Decken, Platzeffekten und Titeln (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Launen und Gespräche der Türme (`tests/plausch.mjs`), Anmeldung, Schwierigkeit und Fortschritt, das Weitermachen nach dem Verlieren (`tests/weiter.mjs`), die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Karten mit Wegen, Bauplatz und Eingängen (`tests/karten.mjs`), alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, den Picknick-Pass samt Monats- und Jahreswechsel (`tests/pass.mjs`), Schadensanalyse, Speichern, Geräteabgleich, die Vitrine mit Kuchen, Decken, Platzeffekten und Titeln (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Launen und Gespräche der Türme (`tests/plausch.mjs`), Anmeldung, Schwierigkeit und Fortschritt, das Weitermachen nach dem Verlieren (`tests/weiter.mjs`), die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), Räume und Spiele zu dritt und zu viert (`tests/vier.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 
@@ -212,10 +226,10 @@ Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hoc
 | `img/figuren` | Fertig gemalte Figuren: alle 36 Türme, dazu Tüftels Geschütz und Funkels Phönix. Wie sie sitzen, steht in `js/art/bilder.js`. Fehlt ein Blatt, zeigt das Spiel die gezeichnete Figur aus `js/art/heroes.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |
 | `js/ui` | Menüs und Symbole |
-| `js/net` | Räume, Spielersuche und Gleichlauf zu zweit, Cloud-Speicher |
+| `js/net` | Räume, Spielersuche und Gleichlauf für bis zu vier, Cloud-Speicher |
 | `tests` | Prüfungen und Ansichtsseiten für Figuren, Effekte und Töne |
 
-Zum Ausprobieren ohne Firebase: `http://localhost:8123/?lokal` in zwei Fenstern desselben Browsers öffnen.
+Zum Ausprobieren ohne Firebase: `http://localhost:8123/?lokal` in zwei bis vier Fenstern desselben Browsers öffnen.
 
 In `js/sim` und `js/data` dürfen nur `+ - * /` und `Math.sqrt` rechnen. Andere Rechenfunktionen liefern je nach Browser leicht verschiedene Werte, und dann laufen zwei Geräte auseinander.
 

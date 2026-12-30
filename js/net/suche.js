@@ -95,7 +95,7 @@ export class Suche {
   // ---------- Gefunden ----------
   /** Schwierigkeit nach den Wünschen (sind sie verschieden, die leichtere), dazu eine Karte, die beide offen haben, am liebsten eine, auf der diese Medaille noch fehlt */
   lose(r) {
-    const D = Object.keys(DIFFS), w = [r.wunschVon(0), r.wunschVon(1)].filter(x => x !== 'egal').sort((a, b) => D.indexOf(a) - D.indexOf(b)), rang = Math.min(...r.p.map(p => p.r || 1)); let d = w[0] || (rang < 6 ? 'leicht' : rang < 16 ? 'mittel' : 'schwer');
+    const D = Object.keys(DIFFS), w = [r.wunschVon(0), r.wunschVon(1)].filter(x => x !== 'egal').sort((a, b) => D.indexOf(a) - D.indexOf(b)), rang = Math.min(...r.p.filter(Boolean).map(p => p.r || 1)); let d = w[0] || (rang < 6 ? 'leicht' : rang < 16 ? 'mittel' : 'schwer');
     const beide = MAP_ORDER.filter(m => r.stand(0, m) & r.stand(1, m) & 1), auf = beide.length ? beide : [...r.maps()]; let l = auf.filter(m => r.darf(m, d)); if (!l.length) { d = 'schwer'; l = auf; }
     const j = STUFE3.indexOf(d); if (j >= 0) for (const n of [0, 1]) { const f = l.filter(m => r.geschafft(0, m)[j] + r.geschafft(1, m)[j] <= n); if (f.length) { l = f; break; } } return { m: zufall(l.length ? l : ['wiese']), d };
   }

@@ -19,7 +19,7 @@ export const KUCHEN = {
   mond: { n: 'Mondtorte', d: 'Leuchtet in der Kuchendämmerung ein kleines bisschen.', med: ['daemmer', 1] },
   krone: { n: 'Kronentorte', d: 'König Wabbel vermisst seine Krone.', erf: ['koenig', 1, 'Besiege König Wabbel.', 'König Wabbel besiegen'] },
   kessel: { n: 'Hexenkesseltorte', d: 'Blubbert noch. Schmeckt nach Waldmeister.', erf: ['misch', 25, 'Entdecke 25 verschiedene Mischungen.', '25 Mischungen'] },
-  herz: { n: 'Herztorte', d: 'Zu zweit gebacken, zu zweit verteidigt.', erf: ['duo', 5, 'Gewinnt 5 Spiele zu zweit.', '5 Siege zu zweit'] },
+  herz: { n: 'Herztorte', d: 'Zusammen gebacken, zusammen verteidigt.', erf: ['duo', 5, 'Gewinnt 5 Spiele zusammen.', '5 Siege zusammen'] },
   rate: { n: 'Überraschungstorte', d: 'Niemand weiß, was drin ist. Auch der Bäcker nicht.', erf: ['funde', 36, 'Finde 36 Geheimnisse auf den Karten.', '36 Geheimnisse'] },
   pfann: { n: 'Pfannkuchenstapel', d: 'Mit Butter und viel zu viel Sirup.', preis: 8 },
   kaese: { n: 'Käsekuchen', d: 'Cremig, mit Heidelbeeren.', preis: 8 },

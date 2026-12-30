@@ -187,6 +187,21 @@ export const GEHEIMES = {
     G('Plasma­kugel', 'Nicht anfassen! Außer heute.', 7, 40, 16, 'zitter', 'knister', 'glanz', { s: 0.76 }),
     G('Drei Reagenz­gläser', 'Rot, blau, gelb. Nur zusammen gefährlich.', 5, -46, 18, 'zitter', 'bumm', 'konf1', { s: 0.78 }),
   ],
+  baustelle: [
+    G('Maulwurf Buddel', 'Der Chef hier. Hat unter dem Kran die besten Tunnel gegraben.', 0, 42, 34, 'auf', 'quiek', 'erde', { s: 0.8 }),
+    G('Pausen­brot', 'Neben dem Büro ist gerade Mittag. Bitte einmal abbeißen.', 3, -52, 30, 'huepf', 'plopp', 'kruemel', { s: 0.76 }),
+    G('Biene mit Bauhelm', 'Sicherheit geht vor, auch beim Rohrestapeln.', 6, -4, 30, 'flug', 'summ', 'sterne', { h: 14, s: 0.74 }),
+  ],
+  pirat: [
+    G('Papagei Rumkugel', 'Hält vom hohen Fels aus Ausschau und plappert alles nach.', 1, 46, 34, 'flug', 'kraeh', 'feder2', { h: 12, s: 0.8 }),
+    G('Krabbe Klaus', 'Bewacht den Anker und zwickt nur aus Versehen.', 6, 34, 20, 'wackel', 'klapper', 'wasser', { s: 0.78 }),
+    G('Kleine Seejungfrau', 'In der rechten Bucht singt jemand. Hörst du es?', 5, -0.3, 0.1, 'sprung', 'triangel', 'note1', { s: 0.82 }),
+  ],
+  stadion: [
+    G('Schnecke mit Startnummer', 'Übt für den großen Lauf. Seit Montag. Schau bei den Hürden.', 3, 40, 26, 'huepf', 'kicher', 'konf0', { s: 0.8 }),
+    G('Goldene Medaille', 'Die hat jemand hinter dem linken Tor verloren.', 5, -44, 22, 'zitter', 'pling', 'glanz', { s: 0.76 }),
+    G('Tröte', 'Unter der Anzeigetafel wird gejubelt. Einmal kräftig pusten!', 1, 50, 18, 'kippen', 'pfiff', 'konf1', { s: 0.78 }),
+  ],
 };
 /** alle Kennungen in der Reihenfolge der Karten */
 export const GEHEIM_IDS = MAP_ORDER.flatMap(k => GEHEIMES[k].map((_, i) => k + '.' + i));

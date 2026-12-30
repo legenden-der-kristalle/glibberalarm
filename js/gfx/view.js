@@ -21,7 +21,7 @@ import { PUFF } from '../art/monate.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, bauchStufe } from '../data/towers.js';
 import { roundDef, DIFFS, WEITER } from '../data/rounds.js';
-import { TPS } from '../sim/sim.js';
+import { TPS, offen } from '../sim/sim.js';
 import { mixOf, mixKey } from '../data/fusion.js';
 import { punkte } from '../data/schule.js';
 import { TURN, FW, FH, CX, CY, setTurn, toView, toField, paths, tower, seenSim, seenEvent, air as airPos } from './blick.js';
@@ -31,7 +31,7 @@ import { orte, geheimDraw } from './geheim.js';
 
 const NIX = [0, 0], HS = 0.88, MINI = 0.62 /* das Geschütz des Waschbären ist kleiner */, HBOX = [214, 196, 104, 172], GBOX = [150, 150, 75, 90], { sin, cos, abs, min, max, PI, random: rnd, hypot, floor, atan2 } = Math, P2 = PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = t => 1 - (1 - t) * (1 - t), backOut = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
-export const PCOL = ['#e0525a', '#3f8fd2'];
+export const PCOL = ['#e0525a', '#3f8fd2', '#f2ac1c', '#8b57cc'];
 const POST = ATK_MS.slice(WIND).reduce((a, b) => a + b, 0) / 1000, PRE = (ATK_MS[0] + ATK_MS[1]) / 1000;
 // Ausgebaute Geschosse haben ein eigenes Bild und benehmen sich wie ihr Grundgeschoss (Mündung, Spur, Aufprall)
 const FAM = { riese: 'dorn', bohrer: 'dorn', gnuss: 'nuss', sonne: 'licht', feuerstamm: 'stamm', mammut: 'stamm', schwarzschaf: 'schaf', mammutschaf: 'schaf', feuerstein: 'dornen', mine: 'dornen', nadel: 'dorn', eisenbumerang: 'bumerang', eisenkugel: 'rollkugel', giftnetz: 'netz', seife: 'strahl', saegezett: 'zett', kaktus: 'spucke', chilimuffin: 'muffin', jungnashorn: 'nashorn', gewitter: 'wolke', eiswolke: 'wolke' }, fam = s => FAM[s] || s;
@@ -209,14 +209,17 @@ export class View {
   warmList() { const l = []; for (let i = 0; i < 11; i++) { l.push(() => this.glibImg(i, 'n')); for (let f = 0; f < SPLAT_N; f++) l.push(() => this.fxImg('#' + i, f)); l.push(() => this.bitImg('#' + i), () => this.decImg('#' + i + '.0'), () => this.decImg('#' + i + '.1'), () => this.glibImg(i, 'h'), () => this.glibImg(i, 'b')); } for (const k of ['hit', 'staub', 'poof', 'rauch', 'funkel', 'pling', 'muendung', 'schwung']) for (let f = 0; f < FX[k].n; f++) l.push(() => this.fxImg(k, f)); for (const k of ['nuss', 'honig', 'frost']) for (let f = 0; f < BOOM_N; f++) l.push(() => this.fxImg('*' + k, f)); for (const c of '+0123456789') l.push(() => this.charImg(c, '#ffd34d')); return l; }
 
   // ---------- Karte ----------
-  setMap(key) {
-    if (this.world && this.world.key === key && this.world.turn === TURN) return this.reset();
+  /** leute = Zahl der Mitspielenden, danach richtet sich auf Karten für Gruppen, wie viele Eingänge offen sind */
+  setMap(key, leute = 9) {
+    const auf = this.auf = offen(key, leute); this.leute = leute; if (this.world && this.world.key === key && this.world.turn === TURN && this.world.auf === auf) return this.reset();
     if (this.world) { this.stage.scene.remove(this.world.group); this.world.dispose(); }
-    this.world = buildWorld(key, { kuchen: this.kuchen, decke: this.decke }); this.world.nr = this.wnr = (this.wnr || 0) + 1; this.tor = paths(key).map(p => { let k = 0; while (k < p.xs.length - 80 && (p.xs[k] < 4 || p.xs[k] > FW - 4 || p.ys[k] < 4 || p.ys[k] > FH - 4)) k++; return { k, xs: p.xs, ys: p.ys }; }); this.geh = orte(key); this.stage.scene.add(this.world.group); this.stage.mood(this.world.th.dark); this.amb0 = this.stage.amb.intensity; this.sun0 = this.stage.sun.intensity; this.reset();
+    this.world = buildWorld(key, { kuchen: this.kuchen, decke: this.decke, auf }); this.world.nr = this.wnr = (this.wnr || 0) + 1; this.tor = this.wege(key).map(p => { let k = 0; while (k < p.xs.length - 80 && (p.xs[k] < 4 || p.xs[k] > FW - 4 || p.ys[k] < 4 || p.ys[k] > FH - 4)) k++; return { k, xs: p.xs, ys: p.ys }; }); this.geh = orte(key); this.stage.scene.add(this.world.group); this.stage.mood(this.world.th.dark); this.amb0 = this.stage.amb.intensity; this.sun0 = this.stage.sun.intensity; this.reset();
   }
   /** Hochformat: Buch gedreht aufschlagen. Das Spiel läuft dabei weiter, nur die Welt wird neu gebaut */
-  turn(on) { if (!!on === !!TURN) return; const { sel, place } = this; setTurn(on); this.stage.lamp(); if (this.world) { this.setMap(this.world.key); this.sel = sel; this.place = place; } }
+  turn(on) { if (!!on === !!TURN) return; const { sel, place } = this; setTurn(on); this.stage.lamp(); if (this.world) { this.setMap(this.world.key, this.leute); this.sel = sel; this.place = place; } }
   reset() { for (const a of [this.fx, this.part, this.pud, this.beam, this.txt, this.lat, this.ghosts, this.maul]) a.length = 0; this.tv.clear(); this.ev.clear(); this.sv.clear(); this.nv.clear(); this.sel = 0; this.place = null; this.cake = 0; this.dim = 0; this.stage.shake = 0; this.schreckT = this.bossK = 0; this.rev++; this.tvn = -1; this.fresh = 1; this.world.setCake(1, this.kuchen); this.dirty = 1; if (PUFF[this.effekt]) for (const k of PUFF[this.effekt][0]) this.warm.unshift(() => this.bitImg(k)); }
+  /** nur die offenen Wege */
+  wege(key) { const l = paths(key); return this.auf < l.length ? l.slice(0, this.auf) : l; }
   hgt(x, y) { return this.world.height(x, y); }
 
   // ---------- Effekt-Bausteine ----------
@@ -430,7 +433,7 @@ export class View {
   /** Ein Gardist trottet nach Hause */
   heimlauf(sim, v, x, y) { const t = sim.byT.get(v.o); if (t) this.ghosts.push({ lauf: v.spr, sk: this.laufKleid(sim, v.o, 'garde'), c: v.nr * 4, x, y, x1: t.x, y1: t.y + 10, t: 0, l: 0.75 }); else this.anim('poof', x, y, 20, 0.6); }
   /** läuft in Wellen über den ganzen Weg */
-  sweep(key, x, y, step, sp, fn) { paths(key).forEach(p => { for (let i = 8; i < p.xs.length - 4; i += step) { const X = p.xs[i], Y = p.ys[i]; if (X < 0 || X > CX * 2 || Y < 0 || Y > CY * 2) continue; const d = hypot(X - x, Y - y) / sp; this.later(d, () => fn(X + (rnd() - 0.5) * 14, Y + (rnd() - 0.5) * 14)); } }); }
+  sweep(key, x, y, step, sp, fn) { this.wege(key).forEach(p => { for (let i = 8; i < p.xs.length - 4; i += step) { const X = p.xs[i], Y = p.ys[i]; if (X < 0 || X > CX * 2 || Y < 0 || Y > CY * 2) continue; const d = hypot(X - x, Y - y) / sp; this.later(d, () => fn(X + (rnd() - 0.5) * 14, Y + (rnd() - 0.5) * 14)); } }); }
   abilityFx(sim, k, x, y, id) {
     const F = this, m = sim.S.map, v = F.near(x, y); if (v) { v.sq += 0.7; v.fl = 0.5; }
     F.decal('welle', x, y, 0.3, 0.7, { gr: 5, u: 1, r: 0 }); F.shake(6);
@@ -440,18 +443,18 @@ export class View {
       case 'stinkbombe': F.sweep(m, x, y, 14, 800, (X, Y) => { F.anim('dunstg', X, Y, 16, 1.1 + rnd() * 0.5, { fps: 8 }); F.decal('gift', X, Y, 0.6, 5, { u: 2, a: 0.7 }); }); break;
       case 'beute': for (let i = 0; i < 42; i++) F.later(i * 0.018, () => F.bit(i % 3 ? 'muenze' : 'muenze2', x, y, 40, { vx: (rnd() - 0.5) * 260, vy: (rnd() - 0.5) * 160, vh: 330 + rnd() * 190, s: 0.95, l: 1.5 })); break;
       case 'winter': F.sweep(m, x, y, 13, 1100, (X, Y) => { F.decal('eisfleck', X, Y, 0.7, 5.2, { u: 2 }); F.anim('frost', X, Y, 26, 1.4, { fps: 10 }); }); F.snow = F.now + 5; break;
-      case 'flut': F.shake(14); paths(m).forEach(p => { const n = p.xs.length; for (let i = n - 6; i > 6; i -= 9) F.later((n - i) / n * 0.8, () => { F.anim('*frost', p.xs[i], p.ys[i], 14, 0.62, { fps: 15 }); F.spray('wasser', p.xs[i], p.ys[i], 12, 4, 120, 230, { s: 1 }); }); }); break;
+      case 'flut': F.shake(14); F.wege(m).forEach(p => { const n = p.xs.length; for (let i = n - 6; i > 6; i -= 9) F.later((n - i) / n * 0.8, () => { F.anim('*frost', p.xs[i], p.ys[i], 14, 0.62, { fps: 15 }); F.spray('wasser', p.xs[i], p.ys[i], 12, 4, 120, 230, { s: 1 }); }); }); break;
       case 'phoenix': F.anim('*feuer', x, y, 40, 1.5, { fps: 13 }); for (let i = 0; i < 14; i++) F.anim('flammchen', x + (rnd() - 0.5) * 90, y + (rnd() - 0.5) * 60, 10 + rnd() * 80, 1.4, { d: rnd() * 0.4, fps: 10 }); break;
       case 'turbo': case 'wirbel': { const all = k === 'wirbel'; for (let i = 0; i < (all ? 5 : 2); i++) F.later(i * 0.2, () => { F.decal('welle', x, y, 0.5, 0.7, { gr: all ? 9 : 5, u: 1, r: 0 }); F.shake(5); }); // die Druckwelle läuft von Turm zu Turm
         for (const t of sim.S.tw) { const d = hypot(t.x - x, t.y - y); if (all || d < 260) F.later(d / 800, () => { F.anim('*licht', t.x, t.y, 34, 0.85); F.spray(all ? ['note1', 'note2'] : 'pfeil', t.x, t.y, 44, 9, 110, 190, { s: 1.15, g: 90, l: 1.2, vr: 1, r: 0 }); F.towerView(t).sq += 0.55; }); } break; }
-      case 'teppich': for (let i = 0; i < 46; i++) { const ps = paths(m), p = ps[i % ps.length], q = floor(rnd() * p.xs.length), X = p.xs[q], Y = p.ys[q]; F.later(i * 0.022, () => { F.ghosts.push({ shot: 'ei', x: X, y: Y, x1: X, y1: Y, h0: 460, h1: 8, t: 0, l: 0.3, s: 1.5, fall: 1 }); F.later(0.3, () => { F.anim('*ei', X, Y, 12, 0.95, {}); F.decal('honig', X, Y, 0.55, 3, { u: 2 }); }); }); } break;
+      case 'teppich': for (let i = 0; i < 46; i++) { const ps = F.wege(m), p = ps[i % ps.length], q = floor(rnd() * p.xs.length), X = p.xs[q], Y = p.ys[q]; F.later(i * 0.022, () => { F.ghosts.push({ shot: 'ei', x: X, y: Y, x1: X, y1: Y, h0: 460, h1: 8, t: 0, l: 0.3, s: 1.5, fall: 1 }); F.later(0.3, () => { F.anim('*ei', X, Y, 12, 0.95, {}); F.decal('honig', X, Y, 0.55, 3, { u: 2 }); }); }); } break;
       case 'ruelps': F.shake(18); for (let i = 0; i < 4; i++) F.decal(i % 2 ? 'ring' : 'welle', x, y, 0.4, 0.9, { gr: 9, u: 1, d: i * 0.1, r: 0, c: [0.75, 0.84, 0.36] }); for (let i = 0; i < 26; i++) { const a = rnd() * P2, q = 40 + rnd() * 200; F.anim('dunstg', x + cos(a) * q, y + sin(a) * q, 20, 1 + rnd() * 0.5, { d: q / 700, fps: 10, vx: cos(a) * 160, vy: sin(a) * 160 }); } break;
       case 'verkehrt': F.sweep(m, x, y, 16, 900, (X, Y) => F.bit('spirale', X, Y, 24, { vh: 26, g: 0, vr: -10, s: 1.6, l: 1.4 })); break;
       case 'mond': F.dim = 1.6; F.ghosts.push({ moon: 1, x: x, y: y, x1: x, y1: y, h0: 300, h1: 330, t: 0, l: 1.5, s: 1 }); F.sweep(m, x, y, 12, 700, (X, Y) => F.anim('*lila', X, Y, 18, 0.6, { d: 0.35, fps: 13 })); F.shake(10); break;
       case 'sprung': F.spray('erde', x, y, 8, 12, 160, 230, { s: 0.9 }); F.anim('staub', x, y + 8, 8, 1.6, { fps: 13 }); break;
       case 'netzwerk': F.spray('faden', x, y, 40, 26, 260, 260, { s: 1, l: 1 }); F.sweep(m, x, y, 9, 1000, (X, Y) => F.bit('faden', X, Y, 30, { vh: 70, vx: (rnd() - 0.5) * 60, s: 0.9, l: 0.9, g: 240 })); break;
       case 'kegeln': F.shake(12); F.anim('staub', x, y + 8, 8, 1.8, { fps: 12 }); F.spray(['sterne', 'erde'], x, y, 30, 18, 210, 260, { s: 0.9, l: 0.9 }); break;
-      case 'unwetter': F.dim = 1.5; F.shake(10); for (let i = 0; i < 7; i++) F.later(0.15 + i * 0.16, () => { const ps = paths(m), q = ps[i % ps.length], j = floor((0.12 + rnd() * 0.8) * q.xs.length), X = q.xs[j], Y = q.ys[j]; F.beam.push({ spr: 'blitz', pts: [[X + (rnd() - 0.5) * 120, 420, Y], [X, F.hgt(X, Y) + 4, Y]], t: 0, l: 0.22, s: rnd() * 99 }); F.anim('*stich', X, Y, 12, 0.7); F.decal('russ', X, Y, 0.5, 2, { u: 3 }); F.shake(7); }); break;
+      case 'unwetter': F.dim = 1.5; F.shake(10); for (let i = 0; i < 7; i++) F.later(0.15 + i * 0.16, () => { const ps = F.wege(m), q = ps[i % ps.length], j = floor((0.12 + rnd() * 0.8) * q.xs.length), X = q.xs[j], Y = q.ys[j]; F.beam.push({ spr: 'blitz', pts: [[X + (rnd() - 0.5) * 120, 420, Y], [X, F.hgt(X, Y) + 4, Y]], t: 0, l: 0.22, s: rnd() * 99 }); F.anim('*stich', X, Y, 12, 0.7); F.decal('russ', X, Y, 0.5, 2, { u: 3 }); F.shake(7); }); break;
       case 'brennfleck': F.dim = 0.5; F.anim('funkel', x, y, 70, 3, { top: 1, fps: 9 }); F.spray('sterne', x, y, 60, 16, 180, 240, { s: 0.8 }); break;
       case 'farbrausch': for (let i = 0; i < 8; i++) F.decal('ring', x, y, 0.2, 0.8, { gr: 3.4, u: 1, d: i * 0.09, r: 0, c: BUNT[i % 4] }); F.spray(['farbe0', 'farbe1', 'farbe2', 'farbe3'], x, y, 50, 30, 230, 300, { s: 0.9, l: 1.1 }); for (let i = 0; i < 6; i++) F.decal('farbe' + i % 4, x + (rnd() - 0.5) * 120, y + (rnd() - 0.5) * 80, 0.3 + rnd() * 0.3, 7, { d: 0.3 + rnd() * 0.3 }); break;
       case 'finale': F.spray(['sterne', 'herz', 'note1'], x, y, 60, 26, 220, 330, { s: 1, l: 1.2 }); break;
@@ -628,7 +631,7 @@ export class View {
   }
 
   enemiesDraw(sim, a, g) {
-    const F = this, S = sim.S, T = S.time, mark = F.tick, many = S.en.length > 500, ps = paths(S.map);
+    const F = this, S = sim.S, T = S.time, mark = F.tick, many = S.en.length > 500, ps = F.wege(S.map);
     for (const e of S.en) {
       if (e.dead) continue; const E = ENEMIES[e.t]; let v = F.ev.get(e.id); if (!v) { v = { hp: e.hp, t: e.t, dir: 1, turn: 1, hu: 0, sq: e.d > 60 ? 0.3 : 0, ph: rnd() * 9, seen: 0, st: 0 }; F.ev.set(e.id, v); }
       v.seen = mark; let x = lerp(e.ox, e.x, a), y = lerp(e.oy, e.y, a), ed = e.d; const zu = v.zu;
@@ -837,7 +840,7 @@ export class View {
           if (sp && rnd() < g * (4 + q * 9)) F.anim(rnd() < 0.35 + q * 0.4 ? 'flammchen' : 'rauch', w.X + (rnd() - 0.5) * 18, w.Y + 3, w.H + rnd() * 10, 0.42 + q * 0.4, { fps: 13, vh: 46 });
         }
       });
-      if (s.ab === 'brennfleck' && t.fin > S.time) { const f = (t.fin - S.time - a) / 150, o = F.decImg('brand', 1), im = F.shotImg('riesenlupe', 0), e = min(1, (1 - f) * 12, f * 14); paths(S.map).forEach(p => {
+      if (s.ab === 'brennfleck' && t.fin > S.time) { const f = (t.fin - S.time - a) / 150, o = F.decImg('brand', 1), im = F.shotImg('riesenlupe', 0), e = min(1, (1 - f) * 12, f * 14); F.wege(S.map).forEach(p => {
         const j = clamp(p.len * f / 4, 0, p.xs.length - 1.01), j0 = floor(j), x = lerp(p.xs[j0], p.xs[j0 + 1], j - j0), y = lerp(p.ys[j0], p.ys[j0 + 1], j - j0), h = F.hgt(x, y), z = (0.96 + 0.06 * sin(F.now * 26)) * e, L = [x - CX + 26, h + 176 + sin(F.now * 3) * 5, y - CY]; F.dec.put(o, x - CX, h + 1.4, y - CY, z, z, 1, F.now * 0.9, 1, 0);
         F.rib.strip([[L[0] + 60, L[1] + 330, L[2]], L], () => 34 * e, 1, 0.94, 0.62, 0.2); F.rib.strip([L, [x - CX, h + 4, y - CY]], q => lerp(38, 44, q) * e, 1, 0.8, 0.3, 0.3); F.rib.strip([L, [x - CX, h + 4, y - CY]], q => lerp(26, 24, q) * e, 1, 0.94, 0.6, 0.34); F.rib.strip([L, [x - CX, h + 4, y - CY]], q => lerp(12, 9, q) * e, 1, 1, 0.94, 0.6);
         F.top.put(im, L[0], L[1], L[2], e, e * 0.72, 1, 0.1 * sin(F.now * 2), 1, 0); if (sp && rnd() < g * 34) { const b = rnd() * P2, R = rnd() * 56; F.anim(rnd() < 0.7 ? 'flammchen' : 'rauch', x + cos(b) * R, y + sin(b) * R * 0.8, h + 8, 0.9, { fps: 11, vh: 40 }); } if (sp && rnd() < g * 7) F.decal('russ', x, y, 0.5, 2.4, { u: 3 });

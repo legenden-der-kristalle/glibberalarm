@@ -1,5 +1,5 @@
 // Hält das Spiel auf dem neuesten Stand: Neue Fassungen werden von selbst gesucht, geladen und übernommen, nie mitten im Spiel.
-// Gesucht wird beim Start, beim Zurückkehren in die App, im Menü und vor „Zu zweit“ (dort brauchen beide dieselbe Fassung).
+// Gesucht wird beim Start, beim Zurückkehren in die App, im Menü und vor „Zusammen“ (dort brauchen alle dieselbe Fassung).
 import { topDialog, ico } from '../ui/dom.js';
 import { store } from './store.js';
 

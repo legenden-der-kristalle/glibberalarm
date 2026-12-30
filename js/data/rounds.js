@@ -164,22 +164,26 @@ export function roundDef(r, D) {
 const layers = l => l.reduce((s, g) => s + g.n * ENEMIES[g.t].total, 0);
 export function roundTotal(r, D) { return layers(roundDef(r, D)); }
 
-// ---------- Zu zweit: dieselbe Runde in mehreren Schüben ----------
+// ---------- Gemeinsam: dieselbe Runde in mehreren Schüben ----------
+/** So viele können höchstens zusammen spielen */
+export const PLAETZE = 4;
+/** Zu dritt und zu viert: um wie viel mehr Glibber kommen als zu zweit und um wie viel mehr Bosse aushalten. Stelle = Zahl der Personen */
+export const KOPF = [1, 1, 1, 1.4, 1.8], KOPF_BOSS = [1, 1, 1, 1.5, 2];
 const TEILE = [[0.5, 1], [0.65, 0.8, 1], [0.6, 0.7, 0.8, 1]], BOSSE = 0.3, PAUSE = 150; // Größe der Schübe (der letzte ist die ganze Runde), Anteil der Bosse vor dem letzten Schub, Atempause in Ticks
 /** lange Runde: Liste wie bei roundDef, dazu w = Schub (ab 1). Bosse kommen fast alle und Getarnte ausschließlich im letzten Schub. Weil es zu zweit doppeltes Gold gibt, wächst dieser Schub von Runde 16 bis 40 auf bis zu 1,5-mal so viele Glibber an und kommt dichter; einzelne Bosse bleiben einzeln. Das Freispiel wächst von selbst schnell genug */
 export const mehr = (r, D) => r > (D && D.duo ? D.end : ROUNDS.length) ? 1 : 1 + 0.5 * Math.min(1, Math.max(0, r - 15) / 25);
-export function langDef(r, D) {
-  const base = roundDef(r, D), out = [], m = mehr(r, D), teile = TEILE[r > 10 ? 2 : r > 3 ? 1 : 0]; let start = 0, w = 0;
+export function langDef(r, D, n = 2) {
+  const base = roundDef(r, D), out = [], z = KOPF[n] || 1, m = mehr(r, D) * z, teile = TEILE[r > 10 ? 2 : r > 3 ? 1 : 0]; let start = 0, w = 0;
   teile.forEach((q, k) => {
     const last = k === teile.length - 1, l = [];
-    base.forEach((g, i) => { const n = last ? (g.n > 2 ? Math.round(g.n * m) : g.n) : ENEMIES[g.t].boss ? Math.floor(g.n * BOSSE) : Math.max(1, Math.round(g.n * q)); if (n) l.push({ ...g, n, gap: last ? Math.max(1, Math.round(g.gap / (m * m))) : g.gap, f: last ? g.f : g.f & ~CAMO, at: (last ? g : base[(i + k) % base.length]).at }); }); // andere Reihenfolge in jedem Schub
+    base.forEach((g, i) => { const n = last ? (g.n > 2 ? Math.round(g.n * m) : g.n) : ENEMIES[g.t].boss ? Math.floor(g.n * BOSSE * z) : Math.max(1, Math.round(g.n * q * z)); if (n) l.push({ ...g, n, gap: last ? Math.max(1, Math.round(g.gap / (m * m / z))) : z > 1 ? Math.max(1, Math.round(g.gap / z)) : g.gap, f: last ? g.f : g.f & ~CAMO, at: (last ? g : base[(i + k) % base.length]).at }); }); // andere Reihenfolge in jedem Schub
     if (!l.length) return; w++; let end = 0; const los = Math.min(...l.map(g => g.at)); for (const g of l) { g.w = w; g.at += start - los; end = Math.max(end, g.at + (g.n - 1) * g.gap); } out.push(...l); start = end + PAUSE;
   });
   return out;
 }
 export const waves = def => (def[def.length - 1].w || 1);
-/** Gold je Schicht im Vergleich zur kurzen Runde: Mehr Glibber bringen insgesamt etwas mehr, aber nicht ein Vielfaches */
-export const langGold = (r, D) => LOHN * roundTotal(r, D) / layers(langDef(r, D));
+/** Gold je Schicht im Vergleich zur kurzen Runde: Mehr Glibber bringen insgesamt etwas mehr, aber nicht ein Vielfaches. Jede Person bekommt gleich viel, egal zu wievielt man ist */
+export const langGold = (r, D, n) => LOHN * roundTotal(r, D) / layers(langDef(r, D, n));
 const LOHN = 1.1;
 
 /** Die Schwierigkeit zieht erst nach dem Anfang an: Zahl der Runden seit Runde 15, höchstens 85, zu zweit deutlich steiler. Je Runde werden Glibber um eile schneller und Bosse um boss zäher */

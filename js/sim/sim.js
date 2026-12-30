@@ -3,7 +3,7 @@
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, BUYABLE, ABILITIES, bauchStufe } from '../data/towers.js';
 import { applyMix, essLevel, kraftAus, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
-import { roundDef, langDef, langGold, waves, druck, zaeher, DIFFS, WEITER } from '../data/rounds.js';
+import { roundDef, langDef, langGold, waves, druck, zaeher, DIFFS, WEITER, KOPF_BOSS, PLAETZE } from '../data/rounds.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
 import { lerne, rabatt, entpacke, packe } from '../data/schule.js';
@@ -22,7 +22,7 @@ const okPerks = pk => { const o = {}; for (const k in PERKS) { const n = Math.mi
 
 /** fremd = über die Spielersuche entstanden: Ist nur eine Person bereit, beginnt die Runde nach einer Weile trotzdem */
 export function newGame({ map, diff, seed, players, fremd }) {
-  players = players.map(p => ({ name: String(p.name || '').slice(0, 14), pk: okPerks(p.pk) }));
+  players = players.slice(0, PLAETZE).map(p => ({ name: String(p.name || '').slice(0, 14), pk: okPerks(p.pk) }));
   const D = DIFFS[diff];
   const coop = players.length > 1;
   let lives = D.lives;
@@ -47,6 +47,8 @@ export const TURBO = 5;
 const DAUER = ['slowT', 'freeze', 'frzT', 'schl', 'mdT', 'wundT'];
 const pathCache = {};
 export function mapPaths(key) { return pathCache[key] || (pathCache[key] = MAPS[key].paths.map(buildPath)); }
+/** Karten für Gruppen (viele) öffnen mehr Eingänge, je mehr Leute mitspielen, zu viert alle. Vor den übrigen steht eine Schranke. Sonst sind immer alle offen */
+export function offen(key, n) { const l = MAPS[key].paths.length; return MAPS[key].viele ? Math.min(l, Math.floor((Math.max(1, n) * l + PLAETZE - 1) / PLAETZE)) : l; }
 
 /** Werte eines Turms aus Grundwerten, Ausbaustufen, Turmschule (lk) und Essenz – ohne Unterstützung von außen. vor(s) liefert, was ein Nachahmer bei seinen Nachbarn sieht. ev, ev2 = welche der beiden Kräfte die Zutaten mitbringen */
 export function towerStats(type, a, b, es, el, es2, el2, lk, vor, ev, ev2) {
@@ -84,7 +86,7 @@ export class Sim {
     if (S.tb === undefined) S.tb = S.tbT = 0; if (S.kl === undefined) S.kl = 0;
     this.map = MAPS[S.map];
     this.D = DIFFS[S.diff];
-    this.paths = mapPaths(S.map);
+    this.alle = mapPaths(S.map); const auf = offen(S.map, S.pl.length); this.paths = auf < this.alle.length ? this.alle.slice(0, auf) : this.alle; // alle = auch gesperrte Wege, dort steht nie ein Turm
     this.ev = [];
     for (const x of [...S.tw, ...S.pl]) if (x.r0 === undefined) x.r0 = x.pops; // Spielstände von früher
     for (const t of S.tw) { if (t.es2 === undefined) t.es2 = t.el2 = 0; if (t.fk === undefined) { t.fk = {}; t.wg = 0; } }
@@ -106,11 +108,11 @@ export class Sim {
     this.buildGrid();
   }
 
-  /** Was in dieser Runde kommt. Zu zweit sind die Runden lang und kommen in Schüben; S.lang hält das fest, solange die Runde läuft, auch wenn jemand mittendrin geht */
-  plan() { const S = this.S; this.lang = S.phase === 'run' ? !!S.lang : S.coop && this.active() > 1; this.def = this.lang ? langDef(S.round, this.D) : roundDef(S.round, this.D); this.gk = this.lang ? langGold(S.round, this.D) : 1; this.zug = druck(S.round, this.lang || this.D.duo); this.zh = zaeher(S.round, this.D); } // Kuchendämmerung wird nicht leichter, wenn jemand geht
+  /** Was in dieser Runde kommt. Gemeinsam sind die Runden lang und kommen in Schüben, zu dritt und zu viert mit mehr Glibbern. S.lang (0 = allein, sonst Personen - 1) hält das fest, solange die Runde läuft, auch wenn jemand mittendrin geht */
+  plan() { const S = this.S; this.lang = S.phase === 'run' ? S.lang | 0 : S.coop ? this.active() - 1 : 0; const n = this.lang + 1; this.zb = KOPF_BOSS[n] || 1; this.def = this.lang ? langDef(S.round, this.D, n) : roundDef(S.round, this.D); this.gk = this.lang ? langGold(S.round, this.D, n) : 1; this.zug = druck(S.round, this.lang || this.D.duo); this.zh = zaeher(S.round, this.D); } // Kuchendämmerung wird nicht leichter, wenn jemand geht
 
   /** die nächste Runde für die Vorschau; ändert nichts */
-  kommt() { const S = this.S; return S.coop && this.active() > 1 ? langDef(S.round, this.D) : roundDef(S.round, this.D); }
+  kommt() { const S = this.S, n = S.coop ? this.active() : 1; return n > 1 ? langDef(S.round, this.D, n) : roundDef(S.round, this.D); }
 
   serialize() { return JSON.stringify(this.S); }
 
@@ -266,7 +268,7 @@ export class Sim {
     const T = TOWERS[type], r = T.r;
     if (!(x >= r && x <= W - r && y >= r + 4 && y <= H - r)) return false;
     const m = PATH_R + r * 0.72, m2 = m * m;
-    for (const p of this.paths) {
+    for (const p of this.alle) {
       for (let i = 0; i < p.xs.length; i += 2) {
         const dx = p.xs[i] - x, dy = p.ys[i] - y;
         if (dx * dx + dy * dy < m2) return false;
@@ -291,7 +293,7 @@ export class Sim {
   // ---------- Befehle ----------
   active() { return this.S.pl.filter(p => !p.gone).length; }
 
-  /** Zu zweit gibt es alles Gold doppelt: fürs Platzen, nach der Runde, aus Honig, Waldfest und Beutezug. Verkaufen und Verschenken zählen einfach, sonst ließe sich Gold vermehren */
+  /** Gemeinsam gibt es alles Gold doppelt, zu dritt und zu viert genauso für jede Person: fürs Platzen, nach der Runde, aus Honig, Waldfest und Beutezug. Verkaufen und Verschenken zählen einfach, sonst ließe sich Gold vermehren */
   mal() { return this.S.coop && this.active() > 1 ? KOOP_GOLD : 1; }
   /** Gold, das ein Turm verdient */
   verdient(t, g) { g *= this.mal(); this.S.pl[t.p].gold += g; return g; }
@@ -346,16 +348,16 @@ export class Sim {
         const lv = essLevel(b.a, b.b, 1), cost = this.fuseCost(p, lv, a);
         if (!this.canFuse(a, b) || S.pl[b.p].gone) return;
         if (P.gold < cost) return this.emit('deny', p, 'Nicht genug Gold');
-        S.ask = { p, a: a.id, b: b.id, m: a.es ? 1 : 0, till: S.tick + 30 * TPS };
-        this.emit('ask', p);
+        S.ask = { p, z: b.p, a: a.id, b: b.id, m: a.es ? 1 : 0, till: S.tick + 30 * TPS }; // z = wem die Zutat gehört, nur diese Person darf antworten
+        this.emit('ask', p, b.p);
         break;
       }
       case 'fuseAns': {
-        const q = S.ask; if (!q || q.p === p) return;
+        const q = S.ask; if (!q || q.p === p || (q.z !== undefined && q.z !== p)) return;
         S.ask = null;
         const a = this.byT.get(q.a), b = this.byT.get(q.b), Q = S.pl[q.p];
-        if (!c.ok) return this.emit('askNo', p);
-        if (!a || !b || !this.canFuse(a, b) || over) return;
+        if (!c.ok) return this.emit('askNo', p, q.p);
+        if (!a || !b || b.p !== p || a.p !== q.p || !this.canFuse(a, b) || over) return;
         if ((a.es ? 1 : 0) !== (q.m | 0)) return this.emit('askEnd'); // inzwischen anders gemischt: Preis und Ergebnis wären nicht mehr die abgesprochenen
         const lv = essLevel(b.a, b.b, 1), cost = this.fuseCost(q.p, lv, a);
         if (Q.gold < cost) return this.emit('deny', q.p, 'Nicht genug Gold');
@@ -378,11 +380,11 @@ export class Sim {
       case 'ready': if (S.phase === 'build') P.ready = c.v === 0 ? 0 : 1; break;
       case 'auto': S.auto = c.v ? 1 : 0; break;
       case 'speed': { const v = c.v | 0; if (v < 1 || v > 3) return; const an = S.speed === TURBO; S.speed = v; S.tb = 0; if (an) this.emit('turbo', p, 3); break; }
-      case 'turbo': { // Blitztempo gibt es nur zu zweit und nur, wenn beide es wollen. S.tb = wer gefragt hat (Platz + 1)
+      case 'turbo': { // Blitztempo gibt es nur gemeinsam und nur, wenn alle es wollen. S.tb = wer gefragt hat (Platz + 1), S.tj = wer schon dafür ist (ein Bit je Platz)
         if (!S.coop || this.active() < 2) return;
         if (!c.v) { if (S.tb) { S.tb = 0; this.emit('turbo', p, 2); } break; }
         if (S.speed === TURBO || S.tb === p + 1) return;
-        if (S.tb) { S.tb = 0; S.speed = TURBO; this.emit('turbo', p, 1); } else { S.tb = p + 1; S.tbT = S.tick + 25 * TPS * S.speed; this.emit('turbo', p, 0); }
+        if (S.tb) { if (S.tj >> p & 1) return; S.tj |= 1 << p | 1 << S.tb - 1; if (S.pl.every((q, i) => q.gone || S.tj >> i & 1)) { S.tb = 0; S.speed = TURBO; this.emit('turbo', p, 1); } else this.emit('turbo', p, 5); } else { S.tb = p + 1; S.tj = 1 << p; S.tbT = S.tick + 25 * TPS * S.speed; this.emit('turbo', p, 0); }
         break;
       }
       case 'pause': S.paused = c.v ? 1 : 0; this.emit('pause', p, S.paused); break;
@@ -396,20 +398,19 @@ export class Sim {
         break;
       }
       case 'gift': {
-        const o = S.pl[1 - p]; const g = Math.floor(+c.g); if (!o || o.gone || !(g > 0) || over) return;
+        const z = c.z === undefined ? S.pl.findIndex((q, i) => i !== p && !q.gone) : c.z | 0, o = S.pl[z], g = Math.floor(+c.g); if (!o || z === p || o.gone || !(g > 0) || over) return; // z = wer es bekommt
         const amt = Math.min(g, Math.floor(P.gold)); if (amt <= 0) return;
         P.gold -= amt; o.gold += amt; P.gave += amt;
-        this.emit('gift', p, amt);
+        this.emit('gift', p, amt, z);
         break;
       }
       case 'ping': this.emit('ping', p, Math.max(0, Math.min(W, +c.x || 0)), Math.max(0, Math.min(H, +c.y || 0))); break;
       case 'emo': this.emit('emo', p, c.i | 0); break;
-      case 'leave': { // Mitspieler ist weg: Türme und Gold gehen an den anderen
-        const o = S.pl[1 - p]; if (!o || o.gone) return;
-        P.gone = 1; o.gold += Math.floor(P.gold); P.gold = 0; S.ask = null; S.tb = 0; if (S.speed > 3) S.speed = 3;
-        for (const t of S.tw) if (t.p === p) t.p = 1 - p;
-        for (const s of S.sh) s.w = 1 - p;
-        for (const s of S.tr) s.w = 1 - p;
+      case 'leave': { // Jemand ist weg: Türme und Gold gehen an die anderen
+        const l = S.pl.map((q, i) => i).filter(i => i !== p && !S.pl[i].gone), g = Math.floor(P.gold); if (!l.length) return;
+        P.gone = 1; P.ready = 0; P.gold = 0; l.forEach((i, k) => { S.pl[i].gold += Math.floor(g / l.length) + (k < g % l.length ? 1 : 0); }); if (S.ask && l.length > 1) this.emit('askEnd'); S.ask = null; S.tb = 0; if (S.speed > 3 && l.length < 2) S.speed = 3;
+        const wert = l.map(() => 0); for (const t of S.tw.filter(t => t.p === p).sort((x, y) => y.inv - x.inv || x.id - y.id)) { let k = 0; for (let j = 1; j < l.length; j++) if (wert[j] < wert[k]) k = j; t.p = l[k]; wert[k] += t.inv + 1; } // die wertvollsten zuerst, immer an die Person, die bisher am wenigsten bekommen hat
+        for (const s of [...S.sh, ...S.tr]) if (s.w === p) { const t = this.byT.get(s.o); s.w = t ? t.p : l[0]; }
         this.recalc();
         this.emit('leave', p);
         break;
@@ -485,7 +486,7 @@ export class Sim {
   startRound() {
     const S = this.S;
     this.plan();
-    S.phase = 'run'; S.wait = 0; S.lang = this.lang ? 1 : 0; S.sb = 1; // sb = laufender Schub
+    S.phase = 'run'; S.wait = 0; S.lang = this.lang; S.sb = 1; // sb = laufender Schub
     for (const p of S.pl) { p.ready = 0; p.r0 = p.pops; } // r0 = Schaden bis zum Rundenbeginn
     S.grp = this.def.map(g => ({ i: 0, n: g.n, nx: S.time + g.at }));
     for (const t of S.tw) { t.fm = 0; t.be = 0; t.r0 = t.pops; }
@@ -539,7 +540,7 @@ export class Sim {
     }
   }
 
-  maxHp(t, f) { const E = ENEMIES[t], n = E.boss ? Math.round(E.hp * (1 + this.D.boss * this.zug) * this.zh) : E.hp; return n > 1 && (f & CRUST) ? n * 2 : n; }
+  maxHp(t, f) { const E = ENEMIES[t], n = E.boss ? Math.round(E.hp * (1 + this.D.boss * this.zug) * this.zh * this.zb) : E.hp; return n > 1 && (f & CRUST) ? n * 2 : n; }
 
   addEnemy(t, p, d, f) {
     const E = ENEMIES[t], S = this.S;
@@ -1097,7 +1098,7 @@ export class Sim {
           const an = rnd(S) * TAU, d = 42 + rnd(S) * 46, mx = Math.round(t.x + dcos(an) * d), my = Math.round(t.y + dsin(an) * d);
           if (mx < 16 || my < 20 || mx > W - 16 || my > H - 16) continue;
           let ok = true;
-          for (const p of this.paths) for (let i = 0; i < p.xs.length && ok; i += 3) { const dx = p.xs[i] - mx, dy = p.ys[i] - my; if (dx * dx + dy * dy < 1500) ok = false; }
+          for (const p of this.alle) for (let i = 0; i < p.xs.length && ok; i += 3) { const dx = p.xs[i] - mx, dy = p.ys[i] - my; if (dx * dx + dy * dy < 1500) ok = false; }
           if (!ok) continue;
           const m = this.addTower('mini', t.p, mx, my, 0);
           m.a = a.lv; m.exp = T + a.life; m.par = t.id; m.tm = t.tm;

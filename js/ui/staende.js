@@ -2,8 +2,8 @@
 import { h, clear, ico, btn, num, dialog, ask, topDialog } from './dom.js';
 import { show, mapPic } from './screens.js';
 import { store, okGame, isDuo, mitBlech, rankOf, rankTitle } from '../app/store.js';
-import { einsetzen, VORTEILE, BLECH } from '../app/mitspieler.js';
-import { SLOTS, sameGame, parse } from '../app/abgleich.js';
+import { einsetzen, VORTEILE, BLECH, BLECHE } from '../app/mitspieler.js';
+import { SLOTS, sameGame, parse, plaetze } from '../app/abgleich.js';
 import { LEN, tidy, valid, pretty } from '../app/cloud.js';
 import { passtName, passtWort, glatt, NAME, PASS } from '../app/konto.js';
 import { MAPS } from '../data/maps.js';
@@ -15,21 +15,22 @@ import { audio } from '../app/audio.js';
 
 const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), copy = o => JSON.parse(JSON.stringify(o));
 export function when(t) { if (!t) return ''; const d = new Date(t), n = new Date(), x = Math.round((day(n) - day(d)) / 864e5); return `${x <= 0 ? 'heute' : x === 1 ? 'gestern' : d.toLocaleDateString('de-DE', d.getFullYear() === n.getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' })}, ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`; }
-const label = o => `${MAPS[o.S.map].name}, Runde\u00a0${o.S.round}`, place = k => (k === 's0' ? 'Sicherung' : 'Platz ' + k[1]), names = S => S.pl.map(p => p.name).filter(Boolean).join(' und ');
+const label = o => `${MAPS[o.S.map].name}, Runde\u00a0${o.S.round}`, place = k => (k === 's0' ? 'Sicherung' : 'Platz ' + k[1]), und = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0] || ''), names = S => und(S.pl.filter(p => !p.gone).map(p => p.name).filter(Boolean)), WIE = [0, 'allein', 'zu zweit', 'zu dritt', 'zu viert'];
 const mini = (a, t, f, x) => { const b = btn(a, t, f, x); b.classList.add('mini'); return b; };
 
 /** ein gespeichertes Spiel als Karte */
 function card(o, top, knobs, note) {
   const S = o.S, n = S.tw.filter(t => !TOWERS[t.t].hidden).length;
-  return h('.card.stand', mapPic(S.map, 'mini'), h('.grow', h('.klein.leise', [top, when(o.t)].filter(Boolean).join(' · ')), h('h3', label(o)), h('.klein', `${DIFFS[S.diff].name} · ${n} ${n === 1 ? 'Turm' : 'Türme'}`), isDuo(o) ? h('.klein.zz', ico('duo'), names(S) || 'Zu zweit') : mitBlech(o) ? h('.klein.zz', ico('blech'), 'mit ' + S.pl.find(p => p.bot).name) : null, note ? h('.klein.leise', note) : null), h('.knopfe', knobs));
+  return h('.card.stand', mapPic(S.map, 'mini'), h('.grow', h('.klein.leise', [top, when(o.t)].filter(Boolean).join(' · ')), h('h3', label(o)), h('.klein', `${DIFFS[S.diff].name} · ${n} ${n === 1 ? 'Turm' : 'Türme'}`), isDuo(o) ? h('.klein.zz', ico('duo'), names(S) || 'Zusammen') : mitBlech(o) ? h('.klein.zz', ico('blech'), 'mit ' + und(S.pl.filter(p => p.bot && !p.gone).map(p => p.name))) : null, note ? h('.klein.leise', note) : null), h('.knopfe', knobs));
 }
 const empty = (top, text, knobs) => h('.card.stand.aus', h('.leer', ico('save')), h('.grow', h('h3', top), h('.klein', text)), h('.knopfe', knobs));
 
 // ---------- Laden ----------
-/** Spiel zu zweit ohne die andere Person fortsetzen: Türme und Gold gehen an dich */
-function solo(o) { const S = copy(o.S), me = o.me || 0; if (isDuo(o)) { S.paused = 0; new Sim(S).step([{ k: 'leave', p: 1 - me }, { k: 'ready', v: 0, p: me }]); } return { S, me, cp: isDuo(o) ? null : o.cp || null }; }
-/** Spiel zu zweit mit dem Computer fortsetzen: Er übernimmt die Türme und das Gold der anderen Person */
-function blechern(o) { const S = copy(o.S), me = o.me || 0, p = 1 - me; S.pl[p].pk = { ...VORTEILE }; einsetzen(S, p); Object.assign(S, { paused: 0, ask: null, tb: 0, fremd: 0, rt: 0, speed: Math.min(3, S.speed || 1) }); S.pl[me].ready = 0; return { S, me }; }
+/** gemeinsames Spiel ohne die anderen fortsetzen: Türme und Gold gehen an dich */
+const andere = (S, me) => S.pl.map((_, i) => i).filter(i => i !== me && !S.pl[i].gone);
+function solo(o) { const S = copy(o.S), me = o.me || 0; if (isDuo(o)) { S.paused = 0; new Sim(S).step([...andere(S, me).map(p => ({ k: 'leave', p })), { k: 'ready', v: 0, p: me }]); } return { S, me, cp: isDuo(o) ? null : o.cp || null }; }
+/** gemeinsames Spiel mit dem Computer fortsetzen: Er und seine Geschwister übernehmen die Türme und das Gold der anderen */
+function blechern(o) { const S = copy(o.S), me = o.me || 0; for (const p of andere(S, me)) { S.pl[p].pk = { ...VORTEILE }; einsetzen(S, p); } Object.assign(S, { paused: 0, ask: null, tb: 0, tj: 0, fremd: 0, rt: 0, speed: Math.min(3, S.speed || 1) }); S.pl[me].ready = 0; return { S, me }; }
 const start = (app, o) => { const q = solo(o); app.resume(q.S, q.me, q.cp); };
 /** laufendes Spiel würde ersetzt: vorher fragen und auf Wunsch sichern */
 function clearWay(o, go) {
@@ -38,17 +39,17 @@ function clearWay(o, go) {
 }
 function load(app, k) {
   const o = store.game(k); if (!o) return; if (!isDuo(o)) return clearWay(o, () => start(app, o));
-  const d = dialog(label(o), [h('p', `Dieses Spiel habt ihr zu zweit gespielt${names(o.S) ? ': ' + names(o.S) : ''}. Du kannst dafür einen Raum eröffnen oder ohne die andere Person weiterspielen: Allein gehören alle Türme dir, mit dem Computer übernimmt ${BLECH} den zweiten Platz.`)], [btn('grau', 'Abbrechen', () => d.close()), btn('gelb', [ico('solo'), 'Allein'], () => { d.close(); clearWay(o, () => start(app, o)); }), btn('blau', [ico('blech'), 'Computer'], () => { d.close(); clearWay(o, () => { const q = blechern(o); app.resume(q.S, q.me); }); }), btn('gruen', [ico('duo'), 'Zu zweit'], () => { d.close(); app.online('', o); })]);
+  const n = plaetze(o.S), d = dialog(label(o), [h('p', `Dieses Spiel habt ihr ${WIE[n]} gespielt${names(o.S) ? ': ' + names(o.S) : ''}. Du kannst dafür einen Raum eröffnen oder ohne ${n > 2 ? 'die anderen' : 'die andere Person'} weiterspielen: Allein gehören alle Türme dir, mit dem Computer ${n > 2 ? `übernehmen ${und(BLECHE.slice(0, n - 1))} die übrigen Plätze` : `übernimmt ${BLECH} den zweiten Platz`}.`)], [btn('grau', 'Abbrechen', () => d.close()), btn('gelb', [ico('solo'), 'Allein'], () => { d.close(); clearWay(o, () => start(app, o)); }), btn('blau', [ico('blech'), 'Computer'], () => { d.close(); clearWay(o, () => { const q = blechern(o); app.resume(q.S, q.me); }); }), btn('gruen', [ico('duo'), 'Zusammen'], () => { d.close(); app.online('', o); })]);
 }
 const full = () => { const d = dialog('Kein Platz mehr', h('p', 'Der Browser hat keinen Speicher mehr frei. Lösche einen Speicherplatz oder schließe andere Programme und versuche es noch einmal.'), [btn('gelb', 'Verstanden', () => d.close())]); };
 
-/** Spiele zu zweit, die der Gastgeber im Raum fortsetzen kann */
+/** gemeinsame Spiele, die der Gastgeber im Raum fortsetzen kann */
 export const duoSaves = () => [...SLOTS, 's0'].map(k => [k, store.game(k)]).filter(([, o]) => o && isDuo(o));
 export function pickDuo(f) { const d = dialog('Welches Spiel?', h('.liste.staende', duoSaves().map(([k, o]) => card(o, place(k), mini('gruen', 'Nehmen', () => { d.close(); f(o); })))), [btn('grau', 'Zurück', () => d.close())]); }
 
 // ---------- Im Spiel sichern ----------
 export function saveDialog(ses) {
-  const box = h('.liste.staende'), d = dialog('Speicherplätze', [h('p.klein', ses.link ? 'Hier liegt euer Spiel sicher. Später könnt ihr es über „Zu zweit“ oder „Spielstände“ gemeinsam fortsetzen.' : 'Das laufende Spiel sichert sich von selbst. Auf einem Speicherplatz bleibt genau dieser Stand liegen, auch wenn du weiterspielst.'), box], [btn('gelb', 'Fertig', () => d.close())]);
+  const box = h('.liste.staende'), d = dialog('Speicherplätze', [h('p.klein', ses.link ? 'Hier liegt euer Spiel sicher. Später könnt ihr es über „Zusammen“ oder „Spielstände“ gemeinsam fortsetzen.' : 'Das laufende Spiel sichert sich von selbst. Auf einem Speicherplatz bleibt genau dieser Stand liegen, auch wenn du weiterspielst.'), box], [btn('gelb', 'Fertig', () => d.close())]);
   const draw = () => { clear(box).append(...SLOTS.map(k => { const o = store.game(k), put = async () => { const n = ses.snapshot(); if (o && !sameGame(o, n) && !(await ask('Platz überschreiben?', `Auf ${place(k)} liegt: ${label(o)}.`, 'Überschreiben'))) return; if (!store.put(k, n)) return full(); audio.play('setzen'); draw(); ses.mel([ico('save'), h('p', `Gespeichert auf ${place(k)}.`)], 3000); }; return o ? card(o, place(k), mini('gelb', 'Überschreiben', put)) : empty(place(k), 'Noch frei', mini('gruen', 'Speichern', put)); })); }; draw(); return d;
 }
 

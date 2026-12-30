@@ -4,7 +4,7 @@ import { PERKS } from '../data/perks.js';
 import { SCHULE, STUFEN, KLASSEN, klasse, stimmig, punkte, meister, grossmeister, offen, packe } from '../data/schule.js';
 import { TOWERS, BUYABLE, PAARE, bauchStufe } from '../data/towers.js';
 import { MAPS, MAP_ORDER } from '../data/maps.js';
-import { DIFFS, WEITER, finster } from '../data/rounds.js';
+import { DIFFS, WEITER, PLAETZE, finster } from '../data/rounds.js';
 import { ENEMIES } from '../data/enemies.js';
 import { mixKey, mixOf, bitsOf } from '../data/fusion.js';
 import { TURBO } from '../sim/sim.js';
@@ -25,9 +25,9 @@ const fresh = () => ({
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
 
 /** Taugt ein gespeichertes Spiel? Ein beschädigter Stand oder einer aus einer neueren Fassung wird nicht geladen */
-export const okGame = o => { const S = o && o.S; return !!(S && S.v === 1 && MAPS[S.map] && DIFFS[S.diff] && Number.isFinite(S.round) && Number.isFinite(S.lives) && Array.isArray(S.pl) && S.pl.length > 0 && S.pl.length < 3 && S.pl[o.me || 0] && Array.isArray(S.tw) && S.tw.every(t => t && TOWERS[t.t]) && Array.isArray(S.en) && S.en.every(e => e && ENEMIES[e.t]) && Array.isArray(S.sh) && Array.isArray(S.tr) && Array.isArray(S.grp)); };
-/** Spiel mit einer anderen Person, bei dem beide noch dabei sind. Mit dem Computer spielt man allein an einem Gerät, das zählt hier nicht */
-export const isDuo = o => o.S.pl.length > 1 && !o.S.pl.some(p => p.gone || p.bot);
+export const okGame = o => { const S = o && o.S; return !!(S && S.v === 1 && MAPS[S.map] && DIFFS[S.diff] && Number.isFinite(S.round) && Number.isFinite(S.lives) && Array.isArray(S.pl) && S.pl.length > 0 && S.pl.length <= PLAETZE && S.pl[o.me || 0] && Array.isArray(S.tw) && S.tw.every(t => t && TOWERS[t.t]) && Array.isArray(S.en) && S.en.every(e => e && ENEMIES[e.t]) && Array.isArray(S.sh) && Array.isArray(S.tr) && Array.isArray(S.grp)); };
+/** Spiel, in dem noch mindestens zwei Personen dabei sind. Mit dem Computer spielt man allein an einem Gerät, das zählt hier nicht */
+export const isDuo = o => o.S.pl.filter(p => !p.gone && !p.bot).length > 1;
 export const mitBlech = o => o.S.pl.some(p => p.bot && !p.gone);
 const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 
@@ -155,7 +155,7 @@ export const ACH = [
   ['si', 'Silbersammlung', 'Silber auf allen Karten.', 4, MAP_ORDER.length, p => medals(p, 'mittel'), 'i:silber'],
   ['go', 'Goldsammlung', 'Gold auf allen Karten.', 7, MAP_ORDER.length, p => medals(p, 'schwer'), 'i:gold'],
   ['kr', 'Kristallklar', 'Eine Kristallmedaille: Albtraum geschafft.', 5, 1, p => medals(p, 'albtraum'), 'i:kristall'],
-  ['kd1', 'Nachtwache', 'Übersteht zu zweit 25 finstere Runden in der Kuchendämmerung.', 1, 25, p => p.st.finster, 'i:nacht'],
+  ['kd1', 'Nachtwache', 'Übersteht zusammen 25 finstere Runden in der Kuchendämmerung.', 1, 25, p => p.st.finster, 'i:nacht'],
   ['kd2', 'Dem Dunkel getrotzt', 'Ein Mondstein: Kuchendämmerung geschafft.', 3, 1, p => medals(p, 'daemmer'), 'i:mondstein'],
   ['kd3', 'Mondsüchtig', 'Mondsteine auf 5 Karten.', 5, 5, p => medals(p, 'daemmer'), 'i:mondstein'],
   ['fu1', 'Erste Mischung', 'Verschmelze zwei Türme.', 1, 1, p => p.st.fuse, 'i:fuse'],
@@ -166,7 +166,7 @@ export const ACH = [
   ['fd2', 'Wildes Dreierlei', 'Entdecke 20 verschiedene Doppelmischungen.', 3, 20, p => cnt(p.fus2), 'f:baer.fuchs+eule'],
   ['fd3', 'Darf es noch etwas mehr sein?', 'Entdecke 100 verschiedene Doppelmischungen.', 8, 100, p => cnt(p.fus2), 'f:pilz.krake+igel'],
   ['zwi', 'Doppelt hält besser', 'Mische zwei Türme derselben Art.', 1, 1, p => Object.keys(p.fus).filter(k => k.split('+')[0] === k.split('+')[1]).length, 'f:igel.igel'],
-  ['fup', 'Geteilte Zutaten', 'Verschmelze mit einem Turm der anderen Person.', 2, 1, p => p.st.fuseP, 'i:duo'],
+  ['fup', 'Geteilte Zutaten', 'Verschmelze mit einem Turm einer anderen Person.', 2, 1, p => p.st.fuseP, 'i:duo'],
   ['bau', 'Fleißig gebaut', 'Stelle 250 Türme auf.', 1, 250, p => sum(p.st.built), 'h:biber'],
   ['all', 'Waldversammlung', 'Stelle jeden Turm mindestens einmal auf.', 2, BUYABLE.length, p => cnt(p.st.built), 'h:eule'],
   ['max', 'Ausgereizt', 'Baue 20 Türme bis zur höchsten Stufe aus.', 2, 20, p => p.st.max, 'h:fuchs'],
@@ -177,13 +177,13 @@ export const ACH = [
   ['dra', 'Drache gezähmt', 'Besiege den Glibberdrachen.', 2, 1, p => p.st.boss.D || 0, 'g:15'],
   ['kon', 'Schachmatt', 'Besiege König Wabbel.', 4, 1, p => p.st.boss.K || 0, 'g:16'],
   ['sau', 'Kein Krümel verloren', 'Überstehe 50 Runden ohne Verlust.', 1, 50, p => p.st.clean, 'i:ok'],
-  ['duo', 'Zu zweit ist schöner', 'Spiele ein Spiel zu zweit.', 1, 1, p => p.st.coop, 'i:duo'],
-  ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zu zweit.', 3, 5, p => p.st.coopWins, 'i:e_herz'],
+  ['duo', 'Zusammen ist schöner', 'Spiele ein Spiel zusammen mit jemandem.', 1, 1, p => p.st.coop, 'i:duo'],
+  ['duw', 'Eingespieltes Team', 'Gewinnt 5 Spiele zusammen.', 3, 5, p => p.st.coopWins, 'i:e_herz'],
   ['ble', 'Blechfreundschaft', 'Gewinne 3 Spiele zusammen mit dem Computer.', 2, 3, p => p.st.blechWins, 'i:blech'],
   ['fr1', 'Neue Bekanntschaft', 'Spiele ein Spiel mit jemandem aus der Spielersuche.', 1, 1, p => p.st.fremd, 'i:suche'],
   ['fr2', 'Aus Fremden werden Freunde', 'Gewinnt 5 Spiele, die über die Spielersuche entstanden sind.', 2, 5, p => p.st.fremdWins, 'i:suche'],
-  ['sch', 'Langer Atem', 'Übersteht zu zweit 200 Schübe.', 3, 200, p => p.st.schub, 'i:clock'],
-  ['bli', 'Im Zeitraffer', 'Schafft zu zweit 20 Runden im Blitztempo.', 2, 20, p => p.st.blitz, 'i:fast5'],
+  ['sch', 'Langer Atem', 'Übersteht zusammen 200 Schübe.', 3, 200, p => p.st.schub, 'i:clock'],
+  ['bli', 'Im Zeitraffer', 'Schafft zusammen 20 Runden im Blitztempo.', 2, 20, p => p.st.blitz, 'i:fast5'],
   ['ges', 'Großzügig', 'Verschenke 5.000 Gold.', 1, 5e3, p => p.st.gift, 'i:gift'],
   ['rea', 'Chemielehre', 'Löse 200 Reaktionen aus.', 2, 200, p => p.st.rx, 'b:tropfen'],
   ['klu', 'Diebische Freude', 'Lass deine Elstern Gold im Wert von 3.000 stibitzen.', 1, 3e3, p => p.st.klau, 'h:elster'],

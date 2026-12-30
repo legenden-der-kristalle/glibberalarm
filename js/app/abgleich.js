@@ -85,8 +85,12 @@ export function mergeParts(base, a, b, { rewards, play } = {}) {
   return { out, other };
 }
 
-/** gespeichertes Spiel für den Raum vorbereiten: Wer den Raum eröffnet, sitzt auf Platz 1. Mitten in einer Runde geht es erst weiter, wenn jemand die Pause beendet */
-export function duoStart(o, a, b) {
-  const S = JSON.parse(JSON.stringify(o.S)); if (o.me === 1) { S.pl.reverse(); for (const t of S.tw) t.p = 1 - t.p; for (const l of [S.sh, S.tr]) for (const x of l) if (x.w === 0 || x.w === 1) x.w = 1 - x.w; for (const e of S.en) for (const k of ['pd', 'fd']) if (e[k]) e[k][5] = 1 - e[k][5]; }
-  S.pl[0].name = String(a || '').slice(0, 14); S.pl[1].name = String(b || '').slice(0, 14); for (const p of S.pl) p.ready = 0; S.ask = null; S.tb = 0; S.fremd = 0; S.rt = 0; S.speed = Math.min(3, S.speed || 1); S.paused = S.phase === 'run' ? 2 : 0; return S;
+/** So viele Personen spielen in diesem Spielstand noch mit */
+export const plaetze = S => S.pl.filter(p => !p.gone).length;
+/** gespeichertes Spiel für den Raum vorbereiten: Wer den Raum eröffnet, bekommt den eigenen Platz und sitzt vorn. Die anderen bekommen den Platz mit ihrem Namen von damals, sonst der Reihe nach, was frei ist. Plätze ohne Person bleiben hinten stehen. Mitten in einer Runde geht es erst weiter, wenn jemand die Pause beendet */
+export function duoStart(o, ...namen) {
+  const S = JSON.parse(JSON.stringify(o.S)), me = o.me || 0, frei = S.pl.map((_, i) => i).filter(i => i !== me && !S.pl[i].gone), n = namen.map(x => String(x || '').slice(0, 14)), w = [me]; for (let i = 1; i < n.length; i++) { const j = frei.findIndex(q => n[i] && S.pl[q].name === n[i]); if (j >= 0) w[i] = frei.splice(j, 1)[0]; } for (let i = 1; i < n.length; i++) if (w[i] === undefined && frei.length) w[i] = frei.shift();
+  const alt = w.filter(i => i !== undefined); S.pl.forEach((_, i) => { if (!alt.includes(i) && !S.pl[i].gone) alt.push(i); }); S.pl.forEach((_, i) => { if (!alt.includes(i)) alt.push(i); });
+  if (alt.some((x, i) => x !== i)) { const neu = i => (alt.indexOf(i) < 0 ? i : alt.indexOf(i)); S.pl = alt.map(i => S.pl[i]); for (const t of S.tw) t.p = neu(t.p); for (const l of [S.sh, S.tr]) for (const x of l) if (Number.isInteger(x.w)) x.w = neu(x.w); for (const e of S.en) for (const k of ['pd', 'fd']) if (e[k]) e[k][5] = neu(e[k][5]); }
+  n.forEach((x, i) => { if (S.pl[i]) S.pl[i].name = x; }); for (const p of S.pl) p.ready = 0; S.ask = null; S.tb = 0; S.tj = 0; S.fremd = 0; S.rt = 0; S.speed = Math.min(3, S.speed || 1); S.paused = S.phase === 'run' ? 2 : 0; return S;
 }

@@ -1,4 +1,4 @@
-// Geheimnisse: 108 Einträge, Bild, Klang, Bewegung und Teilchen vorhanden, Lage quer und hoch, Funde und Erfolge im Fortschritt
+// Geheimnisse: 117 Einträge, Bild, Klang, Bewegung und Teilchen vorhanden, Lage quer und hoch, Funde und Erfolge im Fortschritt
 globalThis.localStorage = { m: new Map(), getItem(k) { return this.m.has(k) ? this.m.get(k) : null; }, setItem(k, v) { this.m.set(k, String(v)); }, removeItem(k) { this.m.delete(k); } };
 globalThis.location = { search: '', origin: '', pathname: '/' }; globalThis.sessionStorage = globalThis.localStorage;
 import { readFileSync, readdirSync } from 'node:fs';
@@ -14,11 +14,11 @@ const { orte, BEWEGUNGEN } = await import('../js/gfx/geheim.js'), { store, ACH, 
 let n = 0, bad = 0; const ok = (v, ...a) => { n++; if (!v && ++bad < 25) console.log('FEHLER', ...a); }, cl = x => JSON.parse(JSON.stringify(x));
 
 // 1. Tafel: jede Karte drei, alles da, was sie nennen
-ok(GEHEIM_ZAHL === 108 && MAP_ORDER.length === 36 && Object.keys(GEHEIMES).length === 36, 'Zahl', GEHEIM_ZAHL); const namen = new Set();
+ok(GEHEIM_ZAHL === 117 && MAP_ORDER.length === 39 && Object.keys(GEHEIMES).length === 39, 'Zahl', GEHEIM_ZAHL); const namen = new Set();
 for (const k of MAP_ORDER) { ok(GEHEIMES[k] && GEHEIMES[k].length === 3, 'drei je Karte', k); GEHEIMES[k].forEach((o, i) => {
   const id = `${k}.${i}`; ok(GEHEIM[id], 'Bild fehlt', id); ok(SFX_KEYS.includes(o.w), 'Klang fehlt', id, o.w); ok(BEWEGUNGEN.includes(o.m), 'Bewegung fehlt', id, o.m); ok(BIT[o.t], 'Teilchen fehlt', id, o.t); ok(MAPS[k].block[o.b], 'Hindernis fehlt', id, o.b);
   ok(o.n.length < 28 && o.d.length > 15 && o.d.length < 80 && /[.!?]$/.test(o.d), 'Text', id, o.n.length, o.d.length); ok(!namen.has(o.n), 'Name doppelt', o.n); namen.add(o.n); ok(o.s >= 0.65 && o.s <= 0.95, 'Größe', id, o.s); ok(geheim(id) === o, 'Kennung', id); }); }
-ok(Object.keys(GEHEIM).length === 108 && Object.keys(GEHEIM).every(k => GEHEIM_IDS.includes(k)), 'überzählige Bilder');
+ok(Object.keys(GEHEIM).length === 117 && Object.keys(GEHEIM).every(k => GEHEIM_IDS.includes(k)), 'überzählige Bilder');
 
 // 2. Lage, quer und hoch: im Feld, nicht auf dem Weg, nicht am Kuchen, nicht zu dicht beieinander
 for (const t of [0, 1]) { B.setTurn(t); for (const k of MAP_ORDER) { const l = orte(k), P = B.paths(k); l.forEach((g, i) => {
@@ -27,7 +27,7 @@ for (const t of [0, 1]) { B.setTurn(t); for (const k of MAP_ORDER) { const l = o
 
 // 3. Funde: zählen, abgleichen, Erfolge nur einmal
 { store.reset(); const p = store.p; ok(funde(p) === 0 && gefunden(p.fund, 'wiese') === 0 && gefunden(undefined, 'wiese') === 0, 'leer'); const gib = m => { for (const id of GEHEIM_IDS.slice(0, m)) p.fund[id] = 1; }, da = () => ACH.filter(a => /^ge\d$/.test(a[0]) && p.ach[a[0]]).length;
-  const e0 = p.acorns; for (const [m, z] of [[9, 0], [10, 1], [35, 1], [36, 2], [71, 2], [72, 3], [107, 3], [108, 4]]) { gib(m); checkAch(); checkAch(); ok(da() === z, 'Erfolge bei', m, da()); ok(hat(p, 'k.rate') === m >= 36, 'Überraschungstorte bei', m); }
+  const e0 = p.acorns; for (const [m, z] of [[9, 0], [10, 1], [35, 1], [36, 2], [71, 2], [72, 3], [116, 3], [117, 4]]) { gib(m); checkAch(); checkAch(); ok(da() === z, 'Erfolge bei', m, da()); ok(hat(p, 'k.rate') === m >= 36, 'Überraschungstorte bei', m); }
   ok(p.acorns - e0 === ACH.filter(a => /^ge\d$/.test(a[0])).reduce((s, a) => s + a[3], 0), 'Goldeicheln', p.acorns - e0); ok(gefunden(p.fund, 'labor') === 3, 'alle drei');
   store.reset(); const a = cl(store.p), b = cl(store.p), o = cl(store.p); GEHEIM_IDS.slice(0, 8).forEach(i => { a.fund[i] = 1; }); GEHEIM_IDS.slice(5, 12).forEach(i => { b.fund[i] = 1; }); const r = mergeProgress(o, a, b), q = mergeProgress(o, b, a); ok(funde(r) === 12 && funde(q) === 12, 'zwei Geräte', funde(r), funde(q)); }
 

@@ -144,7 +144,7 @@ export class Zaehler {
       case 'up': if (e[2] === this.me) { this.zu('up'); const q = t.get(e[1]); if (q && (e[3] ? q.b : q.a) === 4) { this.zu('max'); this.zu('aus', 1, q.t); } } break;
       case 'fuse': if (e[2] === this.me) { this.steht(1); this.zu('mix'); if (e[9]) this.zu('dop'); } break;
       case 'abil': if (e[4] === this.me) this.zu('abi'); break;
-      case 'roundEnd': { const S = this.sim.S, zwei = S.pl.length > 1 && !S.pl[1 - this.me].gone; this.steht(); this.ende(); this.zu('run', zwei ? 2 : 1); if (zwei) this.zu('duo'); if (!this.leak) { this.zu('san'); if (this.boss) this.zu('bor'); } this.leak = this.boss = 0; this.zu('kar', 1, S.map); if (e[1] >= REISE) this.zu('rei', 1, S.map); break; }
+      case 'roundEnd': { const S = this.sim.S, zwei = S.pl.some((p, i) => i !== this.me && !p.gone); this.steht(); this.ende(); this.zu('run', zwei ? 2 : 1); if (zwei) this.zu('duo'); if (!this.leak) { this.zu('san'); if (this.boss) this.zu('bor'); } this.leak = this.boss = 0; this.zu('kar', 1, S.map); if (e[1] >= REISE) this.zu('rei', 1, S.map); break; }
     }
   }
   /** Neue Türme zählen, die noch stehen; weg = nur die eben in einen anderen gemischten */

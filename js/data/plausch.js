@@ -125,5 +125,5 @@ export const ZWILLING = [
   ['Na, Zwilling?', 'Selber Zwilling.'],
   ['Wer von uns ist eigentlich das Original?', 'Ich. Und du?', 'Ich auch.'],
   ['Du siehst heute gut aus.', 'Du aber auch!'],
-  ['Zu zweit ist alles halb so schwer.', 'Und doppelt so schön.'],
+  ['Zusammen ist alles halb so schwer.', 'Und doppelt so schön.'],
 ];
