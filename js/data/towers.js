@@ -206,7 +206,7 @@ export const TOWERS = {
     B: [
       { n: 'Eierbomben', c: 420, d: 'Lässt Eier auf Glibber direkt unter ihr fallen.', f: s => { s.atk.push({ k: 'bomb', rate: 34, dmg: 2, ty: KN, splash: 62, smax: 24, spr: 'ei' }); } },
       { n: 'Nachtflug', c: 380, d: 'Entdeckt getarnte Glibber.', f: s => { s.camo = 1; } },
-      { n: 'Lenkfedern', c: 2300, d: 'Federn suchen sich ihr Ziel von selbst und fliegen viel weiter.', f: s => { a0(s).hm = 0.2; a0(s).life = 800; a0(s).dmg += 1; } },
+      { n: 'Lenkfedern', c: 2300, d: 'Alle Federn fliegen von selbst zum nächsten Glibber, egal wo er auf der Karte ist, und machen 1 Schaden mehr.', f: s => { s.lenk = 1; a0(s).dmg += 1; } },
       { n: 'Rührei-Teppich', c: 8800, d: 'Eier machen 14 Schaden. Fähigkeit: 350 Schaden an allem, was auf der Karte ist.', f: s => { s.atk[1].dmg = 14; s.atk[1].rate = 16; s.atk[1].splash = 84; s.atk[1].smax = 50; s.atk[1].ty = WU; s.ab = 'teppich'; } },
     ],
   },

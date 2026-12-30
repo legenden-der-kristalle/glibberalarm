@@ -56,6 +56,7 @@ export function towerStats(type, a, b, es, el, es2, el2, lk, vor, ev, ev2) {
   if (lk) lerne(s, type, lk);
   if (vor && s.nach) vor(s);
   applyMix(s, es, el, es2, el2, type, ev, ev2);
+  if (s.lenk) for (const a of s.atk) if (a.k === 'ring') { a.hm = Math.max(a.hm || 0, 0.2); a.zu = 1; a.life = Math.max(1800, Math.round(a.life * 3.5)); } // Lenkfedern: Was rundherum losfliegt, findet immer zum Ziel, auch Eingemischtes
   return s;
 }
 
@@ -834,7 +835,7 @@ export class Sim {
   }
 
   mk(t, s, a, x, y, vx, vy, rng) {
-    const q = { x, y, ox: x, oy: y, vx, vy, l: a.life || rng * 1.45, r: a.r, dmg: a.dmg, ty: a.ty, pc: a.pc || 1, spr: a.spr, sp: a.splash || 0, sm: a.smax || 0, hm: a.hm || 0, tg: 0, fx: a.fx || null, fr: a.frag || null, o: t.id, w: t.p, c: s.camo ? 1 : 0, h: [], id: this.S.nid++ };
+    const q = { x, y, ox: x, oy: y, vx, vy, l: a.life || rng * 1.45, r: a.r, dmg: a.dmg, ty: a.ty, pc: a.pc || 1, spr: a.spr, sp: a.splash || 0, sm: a.smax || 0, hm: a.hm || 0, tg: 0, fx: a.fx || null, fr: a.frag || null, o: t.id, w: t.p, c: s.camo ? 1 : 0, h: [], id: this.S.nid++ }; if (a.zu) q.zu = 1;
     this.S.sh.push(q);
     return q;
   }
@@ -1320,7 +1321,7 @@ export class Sim {
           if (--q.pc <= 0) { q.x0 = 1; q.x = cx; q.y = cy; break; }
         }
       }
-      if (q.l <= 0 || q.x < -60 || q.x > W + 60 || q.y < -60 || q.y > H + 60) q.x0 = 1;
+      const rand = q.zu ? 240 : 60; if (q.l <= 0 || q.x < -rand || q.x > W + rand || q.y < -rand || q.y > H + rand) q.x0 = 1; // was sein Ziel sucht, darf am Rand wenden
       if (q.x0) dead = true;
     }
     if (dead) S.sh = S.sh.filter(q => !q.x0);
@@ -1390,21 +1391,37 @@ export class Sim {
     }
   }
 
+  /** der nächste Glibber im Umkreis R, den das Geschoss q noch nicht getroffen hat. zaeh = auch einer, dem es nichts tut */
+  naechster(q, R, zaeh) {
+    let e = null, bq = 1e12;
+    this.around(q.x, q.y, R, o => {
+      const E = ENEMIES[o.t]; if (((o.f & CAMO) && !q.c) || q.h.includes(o.id) || ((E.imm & q.ty) && !zaeh)) return false;
+      if (q.zu && (o.x < -E.r || o.x > W + E.r || o.y < -E.r || o.y > H + E.r)) return false; // erst, wenn er im Bild ist
+      const dx = o.x - q.x, dy = o.y - q.y, d = dx * dx + dy * dy;
+      if (d < bq) { bq = d; e = o; }
+      return false;
+    });
+    return e;
+  }
+
+  /** Geschosse mit Zielsuche: q.hm = wie stark sie lenken. q.zu = sie suchen auf der ganzen Karte und kommen sicher an (Lenkfedern der Ente) */
   steer(q) {
     let e = this.byE.get(q.tg);
     if (!e || e.dead || q.h.includes(e.id)) {
-      e = null; let bq = 1e12;
-      this.around(q.x, q.y, 190, o => {
-        if (((o.f & CAMO) && !q.c) || q.h.includes(o.id) || (ENEMIES[o.t].imm & q.ty)) return false;
-        const dx = o.x - q.x, dy = o.y - q.y, d = dx * dx + dy * dy;
-        if (d < bq) { bq = d; e = o; }
-        return false;
-      });
+      e = this.naechster(q, 190);
+      if (!e && q.zu && !(q.wa > this.S.time)) { e = this.naechster(q, 1700) || this.naechster(q, 1700, 1); if (!e) q.wa = this.S.time + 6; } // weit schauen kostet Rechenzeit: Ist keiner da, genügt es fünfmal je Sekunde
       q.tg = e ? e.id : 0;
     }
-    if (!e) return;
-    const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), dx = e.x - q.x, dy = e.y - q.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
-    let nx = q.vx / v + dx / l * q.hm * 2, ny = q.vy / v + dy / l * q.hm * 2;
+    if (!e) {
+      if (q.zu && !q.h.length) { // noch keinen getroffen und niemand da: über der Karte kreisen, bis der nächste kommt. Wer schon alle getroffen hat, fliegt davon
+        const x = q.vx, y = q.vy, v = Math.sqrt(x * x + y * y), innen = q.x > 110 && q.x < W - 110 && q.y > 110 && q.y < H - 110, u = innen || x * (H / 2 - q.y) > y * (W / 2 - q.x) ? 0.13 : -0.13, nx = x - y * u, ny = y + x * u, m = v / (Math.sqrt(nx * nx + ny * ny) || 1);
+        q.vx = nx * m; q.vy = ny * m; q.l += v;
+      }
+      return;
+    }
+    const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), dx = e.x - q.x, dy = e.y - q.y, l = Math.sqrt(dx * dx + dy * dy) || 1, k = q.zu && l < 90 ? 1.2 : q.hm * 2; // nah dran scharf einlenken, sonst kreisen sie um ihr Ziel
+    let nx = q.vx / v + dx / l * k, ny = q.vy / v + dy / l * k;
+    if (q.zu && (q.vx * dx + q.vy * dy) < -0.9 * v * l) { const u = q.id % 2 ? 0.4 : -0.4; nx -= q.vy / v * u; ny += q.vx / v * u; } // Ziel genau im Rücken: zu einer Seite wenden
     const m = Math.sqrt(nx * nx + ny * ny) || 1;
     q.vx = nx / m * v; q.vy = ny / m * v;
   }
