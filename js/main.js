@@ -60,7 +60,7 @@ const app = window.glibberalarm = {
     if (this.ses && this.ses.over && this.fassung.da) { this.fassung.holen({ hash: `spiel=${map}.${diff}${blech ? '.b' + blech : ''}${nur ? '.n' : ''}` }).then(neu => { if (!neu) this.los(map, diff, blech, nur); }); return; } this.los(map, diff, blech, nur); // „Neues Spiel“ direkt nach einem Ende: vorher eine wartende Fassung übernehmen
   },
   async los(map, diff, blech, nur) {
-    await this.neuHier();
+    if (this.vor) return; this.vor = 1; try { await this.neuHier(); } finally { this.vor = 0; } // vor: Ein zweiter Tipp während des Vorspanns startet kein zweites Spiel
     if (!hasDiff(diff, map, blech)) { this.home(); scr.maps(this); return scr.diff(this, map); } // „Neues Spiel“ nach einem alten Albtraum-Spiel
     const p = store.p, S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }, ...Array.from({ length: blech }, () => ({ name: '', pk: VORTEILE }))] }); p.st.games++; if (blech) { p.st.coop++; p.st.blech++; for (let i = 1; i <= blech; i++) einsetzen(S, i); } if (nur) S.nur = nur === 1 ? vorgabe(S, 0) : nur; this.begin({ S, tut: !p.tut && p.st.games <= 2 });
   },

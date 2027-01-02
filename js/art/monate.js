@@ -3,7 +3,6 @@ import { ell, INK, Pen, canvas, addGrain } from './ink.js';
 import { star } from './heroes.js';
 import { BIT } from './fx-art.js';
 const { cos, sin, PI } = Math, P2 = PI * 2, dreh = (g, x, y, r, k, fn) => { const c = g.c; c.save(); c.translate(x, y); c.rotate(r); c.scale(k, k); fn(g); c.restore(); };
-const tropf = (rx, ry) => [[0, -ry, 1], [rx, -ry * 0.1], [rx * 0.8, ry * 0.72], [0, ry], [-rx * 0.8, ry * 0.72], [-rx, -ry * 0.1]];
 
 /** kleine Zeichnungen, etwa 40 groß, Mitte bei (0,0) */
 const M = {

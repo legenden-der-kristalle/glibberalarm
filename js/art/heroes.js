@@ -1478,7 +1478,7 @@ function krallenpfote(g, x, y, r, w, k, f, dk, kr = '#f4f6fb') {
 // Katze Minka: dreifarbig wie eine echte Glückskatze
 HERO.katze = (g, a, b, act) => {
   const f = '#fdf5e8', dk = '#cbb9c4', ora = '#f2963c', od = '#b85f1c', sw = '#4b4152', sd = '#2b2433', rosa = '#f6a3b0', wild = a >= 3 && a >= b, nacht = b >= 3 && !wild, S = act ? 1 : 0, kr = wild ? '#ffd34d' : '#f4f6fb', KL = wild ? 11 : 7.4;
-  const band = wild ? '#3a3346' : nacht ? '#2f8f9e' : '#e0424e', bd = wild ? '#1d1826' : nacht ? '#1b5a6c' : '#961f3a', c = g.c;
+  const band = wild ? '#3a3346' : nacht ? '#2f8f9e' : '#e0424e', c = g.c;
   const T = (x, y, r, fn) => { c.save(); c.translate(x, y); if (r) c.rotate(r); fn(); c.restore(); };
   g.o('body', 0, 0);
   // Schwanz: Ringel in Orange und Schwarz, beim Angriff gesträubt
@@ -1517,7 +1517,7 @@ HERO.katze = (g, a, b, act) => {
     g.eye(3, -82, 9.4, { look: [0.32, 0.06], p: nacht ? 0.82 : 0.74, iris, ...(S ? { boese: 1, haut: haut[0] } : wild ? { lid: 0.3, tilt: 0.16, lidCol: ora } : { lid: 0.27, tilt: -0.05, lidCol: ora }) }); g.eye(28.6, -84, 7.8, { look: [0.26, 0.06], p: nacht ? 0.82 : 0.74, iris, lw: 0.6, ...(S ? {} : wild ? { lid: 0.3, tilt: -0.16, lidCol: sw } : { lid: 0.27, tilt: 0.05, lidCol: sw }) });
     if (S) { g.shape([[38, -97, 1], [30, -91], [20.6, -86.4], [21.6, -82.6], [31, -86.4], [39.4, -91.6]], { fill: INK, line: 0 }); }
     // Schnauze, Nase, Mäulchen
-    if (S) { g.shape([[9, -70], [18, -73], [26, -72.4], [35, -71], [35, -58], [27, -48], [16, -48.6], [9, -59]], { fill: '#7a1f35', shade: '#4d0f24', s: [0, 5], w: 2.7, in: q => { q.shape(ell(22.4, -50.6, 9, 6.6), { fill: '#ef7f8d', line: 0 }); } }); for (const [x, k] of [[13.6, 1], [28.6, 1]]) g.shape([[x, -71.4, 1], [x + 5, -71.8, 1], [x + 2.6, -62.6, 1]], { fill: '#fffdf4', w: 1.7 }); g.shape([[9, -68], [12, -76], [22, -78], [33, -76], [36, -69], [29, -68], [22.4, -71.4], [16, -67.4]], { fill: '#fffdf8', shade: '#dccdd3', s: [-1, -2], w: 2.4 }); }
+    if (S) { g.shape([[9, -70], [18, -73], [26, -72.4], [35, -71], [35, -58], [27, -48], [16, -48.6], [9, -59]], { fill: '#7a1f35', shade: '#4d0f24', s: [0, 5], w: 2.7, in: q => { q.shape(ell(22.4, -50.6, 9, 6.6), { fill: '#ef7f8d', line: 0 }); } }); for (const x of [13.6, 28.6]) g.shape([[x, -71.4, 1], [x + 5, -71.8, 1], [x + 2.6, -62.6, 1]], { fill: '#fffdf4', w: 1.7 }); g.shape([[9, -68], [12, -76], [22, -78], [33, -76], [36, -69], [29, -68], [22.4, -71.4], [16, -67.4]], { fill: '#fffdf8', shade: '#dccdd3', s: [-1, -2], w: 2.4 }); }
     else { g.shape([[8, -66], [12, -73], [22, -75], [32, -73], [36, -66], [31, -60], [22.6, -61], [14, -59.6]], { fill: '#fffdf8', shade: '#dccdd3', s: [-1, -3], line: 0 }); g.stroke([[10.6, -65], [14, -61], [19.6, -62], [22.4, -68]], 2.4, INK, 0.5, 1); g.stroke([[22.4, -68], [26, -62], [31, -62.4], [33.6, -67]], 2.4, INK, 1, 0.5); if (wild) g.shape([[14, -62.4, 1], [18, -62.6, 1], [16, -57.4, 1]], { fill: '#fffdf4', w: 1.5 }); }
     g.shape([[17.6, -77.4], [22.6, -78.6], [27.4, -77.6], [26, -73.6], [22.6, -71.6], [19, -73.4]], { fill: '#f0708a', shade: '#b03a5a', s: [-1, -1.6], w: 2.2 }); g.dot(20.8, -76.4, 1.1, '#fff');
     for (const [p, q] of [[[9, -69], [-9, -73]], [[8.6, -66], [-9, -65.4]], [[34.6, -70], [52, -76]], [[34.8, -67], [53, -68.6]]]) g.stroke([p, q], 1.7, INK, 0.9, 0.3);

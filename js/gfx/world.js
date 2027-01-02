@@ -1,6 +1,6 @@
 // Baut eine Karte als aufgeklapptes Bilderbuch: Buch auf dem Tisch, ausgeschnittener Weg, Pappschichten, Kulissen.
 import * as T from '../../vendor/three.js';
-import { canvas, addGrain, rand, INK, PAPER } from '../art/ink.js';
+import { canvas, rand, INK, PAPER } from '../art/ink.js';
 import { MAPS, PATH_R } from '../data/maps.js';
 import { TURN, FW, FH, CX, CY, paths, blocks } from './blick.js';
 import { THEMES } from './themen.js';

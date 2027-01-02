@@ -151,10 +151,11 @@ export class Zaehler {
   steht(weg) { for (const [id, k] of this.frisch) if (this.sim.byT.has(id) !== !!weg) { this.frisch.delete(id); this.zu('bau', 1, k); this.zu('art', 1, k); } else if (!weg) this.frisch.delete(id); }
   /** Gesammeltes verrechnen */
   ende() { const { pop, rx, sorten } = this; this.pop = this.rx = 0; this.sorten = {}; this.zu('pop', pop); this.zu('rx', rx); for (const i in sorten) this.zu('jag', sorten[i], ENEMIES[i].key); }
-  /** Gewonnen: Welche Herausforderungen hat das Spiel erfüllt? mt, ar, fus, abil führt der Spielkern; fehlen sie (alter Spielstand), zählt die Bedingung als nicht erfüllt */
+  /** Gewonnen: Welche Herausforderungen hat das Spiel erfüllt? mt, ar, fus, abil führt der Spielkern; fehlen sie (alter Spielstand), zählt die Bedingung als nicht erfüllt.
+   *  Eine Stufe der Geschichte zählt überall dort, wo der Auftrag weder eine Schwierigkeit noch eine Karte verlangt */
   sieg(map) {
-    const S = this.sim.S, P = S.pl[this.me], d = GRADE.indexOf(S.diff), da = new Set(S.tw.filter(t => t.p === this.me).flatMap(t => [t.t, t.es, t.es2])), J = { sie: () => 1, kwi: () => 1, kle: m => P.mt > 0 && P.mt <= m.g, eig: m => P.ar && P.ar.length <= m.g, ohn: () => !P.fus, hei: () => !S.leaked,
+    const S = this.sim.S, P = S.pl[this.me], d = S.kap ? 0 : GRADE.indexOf(S.diff), da = new Set(S.tw.filter(t => t.p === this.me).flatMap(t => [t.t, t.es, t.es2])), J = { sie: () => 1, kwi: () => 1, kle: m => P.mt > 0 && P.mt <= m.g, eig: m => P.ar && P.ar.length <= m.g, ohn: () => !P.fus, hei: () => !S.leaked,
       nur: m => P.ar && P.ar.length > 0 && P.ar.every(t => m.u.includes(t)), url: m => P.ar && !P.ar.some(t => m.u.includes(t)), gas: m => m.u.every(t => da.has(t)), gro: m => P.mt >= m.g, spa: m => P.gold >= m.g, han: () => P.abil === 0 };
-    for (const k in J) this.zu(k, 1, map, m => d >= (m.s || 0) && J[k](m));
+    for (const k in J) this.zu(k, 1, map, m => d >= (m.s || 0) && !(S.kap && MISSIONEN[k].x === 'karte') && J[k](m));
   }
 }

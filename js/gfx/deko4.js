@@ -2,8 +2,8 @@
 // Aufruf wie in props.js: (Bau, x, Höhe, z, Größe, Farben). Große Modelle passen in den Kreis mit Halbmesser s.
 import * as T from '../../vendor/three.js';
 import { PROPS, mat, cyl, cone, ball, blob } from './props.js';
-import { box, pick, prism, ring, window4, face, star3 } from './deko.js';
-import { DARK, K, qu, sa, rolle, ku, rohr, dreh, augen, BUNT } from './deko2.js';
+import { box, pick, prism, ring, window4, star3 } from './deko.js';
+import { DARK, K, qu, sa, ku, rohr, dreh, augen, BUNT } from './deko2.js';
 
 const { PI, sin, cos } = Math, P2 = PI * 2, LEISE = { hull: 0.6 };
 /** Teil in gekippter Lage: Ursprung (x, y, z), Drehung, dann Lage im eigenen Raum */

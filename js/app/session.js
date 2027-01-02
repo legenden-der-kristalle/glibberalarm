@@ -489,7 +489,7 @@ export class Session {
   stufeAus(won, wieder) {
     const S = this.S, st = store.p.st, j = teil(S.kap)[1], B = this.beute; this.over = 1; this.overT = this.t; this.unplace(); this.select(0); this.keepAwake(0); store.dropGame(); let rw = null;
     if (!wieder) audio.play(won ? 'gewonnen' : 'verloren');
-    try { if (won && !wieder) { const neu = !this.kennt(); rw = B.messe(() => winStufe(S)); if (!rw.again) { st.wins++; B.messe(() => fuerStufe(neu, j === BOSS1 || j === BOSS2)); } } this.passlohn(); this.erfolge(); this.kuchenDa(); } catch (e) { console.error(e); } store.save(); B.merke();
+    try { if (won && !wieder) { const neu = !this.kennt(); rw = B.messe(() => winStufe(S)); if (!rw.again) { st.wins++; B.messe(() => fuerStufe(neu, j === BOSS1 || j === BOSS2)); this.tally.mis.sieg(S.map); } } this.passlohn(); this.erfolge(); this.kuchenDa(); } catch (e) { console.error(e); } store.save(); B.merke();
     let zaehlt = !wieder; this.endD = () => { if (this.ed && this.ed.isConnected) return; this.ed = stufenEnde(this, { won, wieder, rw, zaehlt }); zaehlt = false; }; setTimeout(() => { if (!this.dead && this.over) this.endD(); }, wieder ? 200 : won ? 1500 : 1900); this.gs = '';
   }
   /** der Gastgeber ist schon zurück im Raum: Freispiel geht dann nicht mehr */

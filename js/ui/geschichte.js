@@ -69,7 +69,7 @@ export function geschichte(app, k = 0, auf = '') {
   const el = show(h('.scr.seite.passs.gesch', head('Geschichte', () => app.home(), h('.pill', { title: `${alleSterne(ge)} von ${STUFENL.length * 3} Sternen` }, ico('star'), alleSterne(ge)), acorns()), rezept, h('.pseite', kopf, roll))); el.style.setProperty('--gbild', `url(${new URL(`img/karte-${K.m}.webp`, document.baseURI).href})`); lege();
   { const q = ziel && feld.querySelector('.jetzt'); if (q && ziel.j > 3) { const a = q.getBoundingClientRect(), R = roll.getBoundingClientRect(); roll.scrollTop += a.top - R.top - (R.height - a.height) / 2; } }
   if (alt) removeEventListener('resize', alt); alt = () => { if (!el.isConnected) { removeEventListener('resize', alt); alt = null; return; } lege(); }; addEventListener('resize', alt);
-  (async () => { if (!store.p.ge.v['0']) await vorspann('Weiter'); if (fertig && !store.p.ge.v[k + 'n']) await szeneVon(k, 'n'); if (!store.p.ge.v[k + 'v']) await szeneVon(k, 'v'); if (auf && el.isConnected) stufe(app, auf); })(); return el;
+  (async () => { const da = () => el.isConnected; if (!store.p.ge.v['0']) await vorspann('Weiter'); if (da() && fertig && !store.p.ge.v[k + 'n']) await szeneVon(k, 'n'); if (da() && !store.p.ge.v[k + 'v']) await szeneVon(k, 'v'); if (da() && auf) stufe(app, auf); })(); return el; // da: Wer die Seite inzwischen verlassen hat, soll nicht von der nächsten Szene eingeholt werden
 }
 /** der stärkste Glibber einer Stufe, für das Bild auf dem Weg */
 const bossVon = id => { let m = 11; for (const l of angaben(id).runden) for (const g of l) if (g.t > m && g.t <= 16) m = g.t; return m; };

@@ -16,9 +16,8 @@ const stern = (g, x, y, r, f, o = {}) => { const p = [], n = o.n || 5; for (let 
 // ---------- Farbreihen in den Blättern, von dunkel nach hell ----------
 const HUTGRUEN = ['#26341c', '#55702a', '#7f9f3a', '#b9cf62'], GRAU = ['#5a5560', '#a8a4ae', '#fbfafb'], WEISS = ['#8f8cc4', '#b7b6e3', '#f7f4f8', '#ffffff'], HOLZ = ['#542919', '#854108', '#b06322', '#d08a48'];
 const BRAUN = ['#532128', '#8f4834', '#b8623d', '#e3a073'], FUCHS = ['#7b1a14', '#e15123', '#f46828', '#f9a560'], CREME = ['#b98a5c', '#fddbab', '#fff3dc'], TIEF = ['#251731', '#3f2f4b', '#54415d', '#7d6d80'], GOLD = ['#8a4a08', '#f0a018', '#fdc22c', '#ffe88a'];
-const PETROL = ['#06303a', '#2a7f77', '#4fae9f'], WEIN = ['#3d0c18', '#8c1f2c', '#bb4350'], NACHTBLAU = ['#0f2158', '#30459d', '#5f79d6'], TUERKIS = ['#1b454d', '#2e7581', '#46abb2', '#93d8da'], FLIEDER = ['#43327c', '#7c60c6', '#907acc', '#bcaeea'], EIS = ['#1f5f9c', '#4fa9e6', '#a6dffa', '#e6f9ff'], LEDER = ['#4a2414', '#964b1f', '#c8742e', '#eaa45c'], LILA = ['#3c2478', '#6f4abc', '#9b78e0'];
+const PETROL = ['#06303a', '#2a7f77', '#4fae9f'], WEIN = ['#3d0c18', '#8c1f2c', '#bb4350'], NACHTBLAU = ['#0f2158', '#30459d', '#5f79d6'], TUERKIS = ['#1b454d', '#2e7581', '#46abb2', '#93d8da'], FLIEDER = ['#43327c', '#7c60c6', '#907acc', '#bcaeea'], EIS = ['#1f5f9c', '#4fa9e6', '#a6dffa', '#e6f9ff'], LILA = ['#3c2478', '#6f4abc', '#9b78e0'];
 const ROSA = [['#a8384a', '#ee7a80', '#fcb0b4'], null, { r: 0.07, u: 0.5 }]; // Ohren, Zunge, Wangen bleiben
-const HONIG = [['#7a3208', '#c36213', '#f39b18', '#facc39'], null, { r: 0.045, m: 2 }];
 
 // ---------- Zubehör ----------
 const blueten = (g, x, y, r, n, f, d, dr, spitz) => { for (let i = 0; i < n; i++) bei(g, x, y, dr + i / n * PI * 2, 1, () => g.shape([[0, 0], [-r * 0.32, -r * 0.5], [-r * 0.24, -r * 0.86], [0, -r * (spitz ? 1.12 : 1), spitz], [r * 0.24, -r * 0.86], [r * 0.32, -r * 0.5]], { fill: f, shade: d, w: 2.4 })); };
