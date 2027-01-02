@@ -157,6 +157,8 @@ export class Session {
       case 'roar': audio.play('bruellen'); break;
       case 'bossDead': audio.play('bossweg'); break;
       case 'stun': audio.play('platsch', 1.1, pan(e[2])); break;
+      case 'sauber': audio.play('platsch', 0.6, pan(e[2])); audio.play('pling', 0.7, pan(e[2])); break;
+      case 'rutsch': audio.play('klecks', 0.8, pan(e[2])); break;
       case 'drop': if (e[1] === 'sprung') audio.play('sprungfeder', 0.9, pan(e[2])); break;
       case 'round': this.rt = this.t; this.dunkel(); if (this.finster(e[1])) { audio.play('gong', 0.8); this.wave('Finstere Runde ' + e[1], this.finster(e[1])); } else this.wave('Runde ' + e[1], e[2] > 1 ? `in ${e[2]} Schüben` : S.free ? 'Freispiel' : 'von ' + DIFFS[S.diff].end); audio.play('start'); this.music(); this.fresh(e[1]); if (this.tut === 2) this.tutor(0, 1); this.keepAwake(1); break;
       case 'wave': this.wave('Schub ' + e[1], e[1] === e[2] ? 'Der letzte und größte!' : 'von ' + e[2]); audio.play('start', 0.7); break;

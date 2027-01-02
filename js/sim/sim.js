@@ -13,6 +13,7 @@ import { rnd, dsin, dcos, TAU, hashStr, bremsSumme, RESTTEMPO, RESTBOSS } from '
 export const TPS = 30;
 export const COOP_SHARE = 0.52, KOOP_GOLD = 2; // Anteil je Person am Gold fürs Platzen; zu zweit zählt dann alles verdiente Gold doppelt
 const ABSTAND = 6; // so viel Luft bleibt zwischen zwei Standflächen: Türme stehen einzeln erkennbar da, und es passen nicht beliebig viele auf eine Karte
+const SEIFE = 8 * TPS; // so lange klebt an einem Turm nichts, den ein Strahl mit Seifenlauge gewaschen hat (t.se)
 const GC = 80, GW = 17, GH = 10; // Suchgitter
 const tmp = { x: 0, y: 0 };
 const round5 = v => Math.max(0, Math.round(v / 5) * 5);
@@ -419,7 +420,7 @@ export class Sim {
   }
 
   addTower(type, p, x, y, inv) {
-    const t = { id: this.S.nid++, t: type, p, x, y, a: 0, b: 0, es: 0, el: 0, ev: 0, es2: 0, el2: 0, ev2: 0, cd: [], tm: 0, inv, pops: 0, r0: 0, sn: 0, ab: 0, bf: 0, bm: 1, ax: 0, ay: 1, lf: 0, bag: 0, fm: 0, exp: 0, par: 0, by: -1, fin: 0, fk: {}, wg: 0, be: 0, bst: 0 };
+    const t = { id: this.S.nid++, t: type, p, x, y, a: 0, b: 0, es: 0, el: 0, ev: 0, es2: 0, el2: 0, ev2: 0, cd: [], tm: 0, inv, pops: 0, r0: 0, sn: 0, se: 0, ab: 0, bf: 0, bm: 1, ax: 0, ay: 1, lf: 0, bag: 0, fm: 0, exp: 0, par: 0, by: -1, fin: 0, fk: {}, wg: 0, be: 0, bst: 0 };
     this.S.tw.push(t); this.byT.set(t.id, t);
     this.recalc();
     return t;
@@ -593,11 +594,11 @@ export class Sim {
     if (e.d < 60 || --e.ca > 0) return;
     const near = (R, n) => {
       const c = [];
-      for (const t of S.tw) { const dx = t.x - e.x, dy = t.y - e.y, q = dx * dx + dy * dy; if (q < R * R && t.sn <= S.time && t.t !== 'phoenix') c.push([q, t]); }
+      for (const t of S.tw) { const dx = t.x - e.x, dy = t.y - e.y, q = dx * dx + dy * dy; if (q < R * R && t.sn <= S.time && t.t !== 'phoenix' && t.t !== 'elefant') c.push([q, t]); } // am Elefanten bleibt nichts kleben, er sitzt im Wasser
       c.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
       return c.slice(0, n).map(z => z[1]);
     };
-    const hit = (list, ticks) => { for (const t of list) { t.sn = S.time + ticks; this.emit('stun', t.id, e.x, e.y, ticks); } };
+    const hit = (list, ticks) => { for (const t of list) { if (t.se > S.time) { this.emit('rutsch', t.id, e.x, e.y); continue; } t.sn = S.time + ticks; this.emit('stun', t.id, e.x, e.y, ticks); } };
     if (E.key === 'T') { e.ca = 210; hit(near(270, 1), 80); }
     else if (E.key === 'D') { e.ca = 300; hit(near(330, 3), 90); S.haste = S.time + 75; this.emit('roar', e.x, e.y); }
     else {
@@ -606,6 +607,9 @@ export class Sim {
       for (let i = 0; i < 6; i++) this.addEnemy(EI.o, e.p, e.d + 30 + i * 14, CAMO);
     }
   }
+
+  /** Verklebte Türme im Umkreis, auch die der anderen: Wasserstrahlen waschen sie sauber */
+  verklebt(x, y, R) { const T = this.S.time, l = []; for (const u of this.S.tw) if (u.sn > T) { const dx = u.x - x, dy = u.y - y; if (dx * dx + dy * dy <= R * R) l.push(u); } return l; }
 
   buildGrid() {
     const g = this.grid;
@@ -942,11 +946,12 @@ export class Sim {
         return true;
       }
       case 'strahl': { // Wasserstrahl, der sich im Kreis dreht: t.fk = [Winkel, zuletzt]. Jede Umdrehung trifft jeden einmal
-        const voll = s.ab === 'vollepulle' && t.fin > T, R = voll ? 1500 : rng; if (!this.find(x, y, R, s.camo, 0, a)) return false;
+        const voll = s.ab === 'vollepulle' && t.fin > T, R = voll ? 1500 : rng, kleb = this.verklebt(x, y, R); if (!kleb.length && !this.find(x, y, R, s.camo, 0, a)) return false; // für einen verklebten Turm dreht er sich auch, wenn kein Glibber nah ist
         const F = t.fk['strahl' + idx] || (t.fk['strahl' + idx] = [0, 0]), n = voll ? Math.max(3, a.n) : a.n, w = TAU * 3 / a.um * (voll ? 1.6 : 1), l = [];
         for (let i = 0; i < n; i++) {
           const b = F[0] + TAU * i / n, ax = dcos(b), ay = dsin(b), bx = dcos(b + w), by = dsin(b + w); let k = 0;
           this.around(x, y, R, e => { const dx = e.x - x, dy = e.y - y; if (ax * dy - ay * dx >= 0 && bx * dy - by * dx < 0 && ax * dx + ay * dy > 0 && (!(e.f & CAMO) || s.camo)) { l.push(e); k++; } return k >= a.max; });
+          for (const u of kleb) { const dx = u.x - x, dy = u.y - y; if (u.sn > T && ax * dy - ay * dx >= 0 && bx * dy - by * dx < 0 && ax * dx + ay * dy > 0) { u.sn = T; if (a.spr === 'seife') u.se = T + SEIFE; this.emit('sauber', u.id, u.x, u.y, a.spr, t.p); } }
         }
         F[0] += w; if (F[0] > TAU) F[0] -= TAU; if (T - F[1] > 20 || T % 36 < a.rate) this.emit('shoot', t.id, a.spr, idx); F[1] = T;
         for (const e of l) { this.emit('nass', e.x, e.y, a.spr); this.hit(e, a.dmg, a.ty, a.fx, t.id, t.p, null, a.spr); }

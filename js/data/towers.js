@@ -433,7 +433,7 @@ export const TOWERS = {
   },
   elefant: {
     name: 'Elefant Planscher', short: 'Elefant', cost: 920, rank: 15, r: 34, kind: 'Rasensprenger', kat: 'bremse', col: '#8ea6c8',
-    desc: 'Dreht sich im Planschbecken und spritzt im Kreis. Der Strahl schubst alle Glibber zurück und macht sie nass: Blitze treffen sie dann doppelt.',
+    desc: 'Dreht sich im Planschbecken und spritzt im Kreis: schubst Glibber zurück, macht sie nass (Blitze treffen dann doppelt) und wäscht verklebte Türme sauber.',
     base: () => ({ range: 145, atk: [{ k: 'strahl', rate: 3, n: 1, um: 96, dmg: 2, max: 5, ty: WU, spr: 'strahl', fx: { kb: 20, nass: 90 } }] }),
     A: [
       { n: 'Mehr Druck', c: 460, d: '3 Schaden und schubst weiter zurück.', f: s => { a0(s).dmg = 3; a0(s).fx.kb = 28; } },
@@ -444,7 +444,7 @@ export const TOWERS = {
     B: [
       { n: 'Flotte Pirouette', c: 380, d: 'Dreht sich anderthalbmal so schnell.', f: s => { a0(s).um = 64; } },
       { n: 'Langer Rüssel', c: 520, d: 'Spritzt viel weiter und erwischt auch getarnte Glibber.', f: s => { s.range += 34; s.camo = 1; } },
-      { n: 'Seifenlauge', c: 2200, d: '4 Schaden mehr. Seife macht langsamer und wäscht Tarnung und Sprudel ab.', f: s => { const a = a0(s); a.dmg += 4; a.spr = 'seife'; Object.assign(a.fx, { slow: 0.6, slowT: 75, bossSlow: 0.8, strip: 1 }); } },
+      { n: 'Seifenlauge', c: 2200, d: '4 Schaden mehr. Bremst, wäscht Tarnung und Sprudel ab und hält gewaschene Türme 8 Sekunden sauber.', f: s => { const a = a0(s); a.dmg += 4; a.spr = 'seife'; Object.assign(a.fx, { slow: 0.6, slowT: 75, bossSlow: 0.8, strip: 1 }); } },
       { n: 'Volle Pulle', c: 8200, d: '8 Schaden mehr und noch schneller. Fähigkeit: 7 Sekunden lang reichen die Strahlen über die ganze Karte.', f: s => { const a = a0(s); a.dmg += 8; a.um = 46; s.ab = 'vollepulle'; } },
     ],
   },
@@ -675,7 +675,7 @@ export const ABILITIES = {
   brennfleck: { name: 'Brennfleck', cd: 1650, d: 'Ein riesiger Brennfleck wandert über den ganzen Weg.' },
   farbrausch: { name: 'Farbrausch', cd: 1500, d: 'Mimi greift 8 Sekunden viermal so schnell an.' },
   raubzug: { name: 'Raubzug', cd: 1500, d: 'Zwölf Elstern stürzen sich auf die Glibber: je 120 Schaden und 30 Gold.' },
-  vollepulle: { name: 'Volle Pulle', cd: 1500, d: 'Die Wasserstrahlen reichen 7 Sekunden lang über die ganze Karte.' },
+  vollepulle: { name: 'Volle Pulle', cd: 1500, d: 'Die Wasserstrahlen reichen 7 Sekunden lang über die ganze Karte und waschen jeden Turm.' },
   schlaflied: { name: 'Schlaflied', cd: 1650, d: 'Alle Glibber schlafen 6 Sekunden. Beim Wecken nehmen sie mindestens dreifachen Schaden.' },
   starkstrom: { name: 'Starkstrom', cd: 1500, d: 'Volti spannt 8 Sekunden lang Leitungen zu allen Türmen auf der Karte.' },
   schildwall: { name: 'Schildwall', cd: 1800, d: 'Vor dem Picknick hält 8 Sekunden lang eine Mauer alle kleinen Glibber auf. Bosse werden langsamer.' },

@@ -20,7 +20,7 @@ export const ENEMIES = [
   { key: 'W', name: 'Wackelpeter', r: 42, hp: 120, speed: 53, kids: [5, 6, 5, 6], imm: 0, boss: 1, col: '#4fdc18', dark: '#127a14', desc: 'Der erste Boss. Groß, wabbelig, nicht sehr schlau.' },
   { key: 'P', name: 'Puddingbrocken', r: 50, hp: 370, speed: 49, kids: [10, 10, 10], imm: 0, boss: 1, col: '#9a4f1e', dark: '#4f2009', desc: 'Schokopudding mit Haut. Darunter lauern drei Krokant-Glibber.' },
   { key: 'G', name: 'Sahnegeist', r: 40, hp: 370, speed: 104, kids: [10, 10, 10], imm: KN, boss: 1, col: '#f4f1fb', dark: '#979adf', desc: 'Getarnt, schnell und immun gegen Knall. Braucht Tarnblick!' },
-  { key: 'T', name: 'Tortengolem', r: 62, hp: 2400, speed: 28, kids: [12, 12, 12], imm: 0, boss: 2, col: '#fde3cd', dark: '#e0567f', desc: 'Wirft Sahne auf Türme und verklebt sie für kurze Zeit.' },
+  { key: 'T', name: 'Tortengolem', r: 62, hp: 2400, speed: 28, kids: [12, 12, 12], imm: 0, boss: 2, col: '#fde3cd', dark: '#e0567f', desc: 'Wirft Sahne auf Türme und verklebt sie für kurze Zeit. Elefanten waschen sie sauber.' },
   { key: 'D', name: 'Glibberdrache', r: 74, hp: 12500, speed: 21, kids: [14, 14, 14], imm: 0, boss: 2, col: '#9a52f2', dark: '#4f1d92', desc: 'Sein Gebrüll verklebt gleich mehrere Türme und treibt alle Glibber an.' },
   { key: 'K', name: 'König Wabbel', r: 88, hp: 70000, speed: 16, kids: [15, 15, 13, 13, 13], imm: 0, boss: 2, col: '#fbc416', dark: '#c56a06', desc: 'Der Herrscher aller Glibber. Ruft Verstärkung und heilt sich, wenn man ihm Zeit lässt.' },
 ];
