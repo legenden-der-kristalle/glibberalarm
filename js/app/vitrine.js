@@ -9,6 +9,7 @@ import { MAP_ORDER } from '../data/maps.js';
 import { TOWERS } from '../data/towers.js';
 import { rankOf } from './raenge.js';
 import { jetzt, monat } from './kalender.js';
+import { kapFertig, KAPITEL } from '../data/geschichte.js';
 
 const ID = /^[ksetd]\.[a-z]{2,14}$/, FUND = /^[a-z]{2,16}\.[0-2]$/, OBJ = v => !!v && typeof v === 'object' && !Array.isArray(v), sum = o => Object.values(o || {}).reduce((a, n) => a + (Number.isFinite(n) ? n : 0), 0);
 export const TUERME = Object.keys(SCHULE); // Reihenfolge für unterwegs, wird nur hinten länger
@@ -34,13 +35,13 @@ export const kaufSumme = p => sum(p.kauf) + ((p.st && p.st.weg) || 0);
 /** Bedingung als [geschafft, nötig, Text]. Für Gekauftes und für Sachen aus dem Picknick-Pass gibt es keine */
 export function ziel(p, id) {
   const k = id.slice(2); if (istSkin(id)) return [klasse((p.ueb && p.ueb[k]) || 0), SKINKLASSE, `Klasse ${SKINKLASSE} in der Turmschule`];
-  const K = eintrag(id); if (!K || K.preis || K.mo) return null; if (K.rang) return [rankOf(p.xp || 0), K.rang, `Erreiche Rang ${K.rang}.`]; if (K.med) return [MAP_ORDER.filter(m => p.medals && p.medals[m + '.' + K.med[0]]).length, K.med[1], '']; if (K.erf) return [ZAEHLER[K.erf[0]](p), K.erf[1], K.erf[2]]; return [1, 1, ''];
+  const K = eintrag(id); if (!K || K.preis || K.mo) return null; if (K.kap) return [kapFertig(p.ge, K.kap) ? 1 : 0, 1, `Liegt am Ende von Kapitel ${K.kap} der Geschichte: ${KAPITEL[K.kap - 1].n}.`]; if (K.rang) return [rankOf(p.xp || 0), K.rang, `Erreiche Rang ${K.rang}.`]; if (K.med) return [MAP_ORDER.filter(m => p.medals && p.medals[m + '.' + K.med[0]]).length, K.med[1], '']; if (K.erf) return [ZAEHLER[K.erf[0]](p), K.erf[1], K.erf[2]]; return [1, 1, ''];
 }
 const verdient = (p, id) => { const z = ziel(p, id); return !!z && z[0] >= z[1]; };
 /** gehört es einem? Einmal Freigeschaltetes bleibt */
 export const hat = (p, id) => !!((p.frei && p.frei[id]) || (p.kauf && p.kauf[id])) || verdient(p, id);
-/** Wie viele Kuchen (die Picknicktorte zählt mit) und Skins gehören einem? STAMM = Kuchen, die es immer gibt, ohne die zwölf aus dem Picknick-Pass */
-export const STAMM = KUCHENL.filter(k => !KUCHEN[k].mo), stammZahl = p => STAMM.filter(k => hat(p, 'k.' + k)).length;
+/** Wie viele Kuchen (die Picknicktorte zählt mit) und Skins gehören einem? STAMM = Kuchen, die es immer gibt, ohne die zwölf aus dem Picknick-Pass und die Fundstücke der Geschichte */
+export const STAMM = KUCHENL.filter(k => !KUCHEN[k].mo && !KUCHEN[k].kap), stammZahl = p => STAMM.filter(k => hat(p, 'k.' + k)).length;
 export const kuchenZahl = p => KUCHENL.filter(k => hat(p, 'k.' + k)).length, skinZahl = p => TUERME.filter(k => hat(p, 's.' + k)).length;
 /** wie viele Decken (d), Platzeffekte (e) oder Titel (t) gehören einem? Das Übliche zählt mit */
 export const sortenZahl = (p, a) => kennungen(a).filter(id => hat(p, id)).length;

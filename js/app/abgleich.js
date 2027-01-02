@@ -4,6 +4,7 @@ import { EICHELN } from '../data/missionen.js';
 import { behalten } from './raenge.js';
 import { doppelt, legePass } from './pass.js';
 import { vorteilSumme as spent, kaufSumme, sichereKaeufe, kaeufe, legeZusammen } from './vitrine.js';
+import { vereine, wert } from '../data/geschichte.js';
 import { SCHULE, STUFEN, ALLES, klasse, stimmig, punkte } from '../data/schule.js';
 
 /** JSON mit fester Reihenfolge der Schlüssel, damit sich gleiche Stände auch als Text gleichen */
@@ -33,6 +34,8 @@ export function mergeProgress(base, a, b, rewards = {}) {
   for (const k of ['fus', 'fus2']) r[k] = beide(a[k], b[k]);
   r.ach = {}; let twice = dp.e; for (const k of keys(a.ach, b.ach)) { const x = num(a.ach && a.ach[k]), y = num(b.ach && b.ach[k]); r.ach[k] = x && y ? min(x, y) : x || y; if (o && x && y && !(o.ach && o.ach[k])) twice += rewards[k] || 0; }
   if (o) for (const k of keys(a.mb)) for (let i = num(o.mb && o.mb[k]), m = min(num(a.mb[k]), num(b.mb && b.mb[k]), 2); i < m; i++) twice += (EICHELN[k[0]] || [])[i] || 0; // dieselbe Belohnung für Missionen auf beiden Geräten
+  // Geschichte: Was eines der Geräte geschafft hat, gilt. Dieselben Sterne auf beiden sind einmal zu viel bezahlt; zusammen können sie auch eine Truhe füllen, die noch keines hatte
+  if (a.ge || b.ge) { r.ge = vereine(a.ge, b.ge); if (o) twice += wert(a.ge) + wert(b.ge) - wert(o.ge) - wert(r.ge); }
   // Eicheln: Kaufen und Zurückgeben ändern die Summe aus Vorrat und Ausgegebenem nicht, sie lässt sich also wie ein Zähler behandeln
   const T = x => num(x.acorns) + num(x.spent), total = max(T(a), T(b), count(o ? T(o) : null, T(a), T(b)) - twice), pj = x => stable(x.perks || {});
   const wg = x => num(x && x.st && x.st.weg), weg = min(count(o ? wg(o) : null, wg(a), wg(b)), total); // Weitermachen nach dem Verlieren: Diese Goldeicheln sind weg
@@ -58,7 +61,7 @@ export const parse = t => { try { return t ? JSON.parse(t) : null; } catch (e) {
 /** Erfahrung kann nie sinken. Ist ein Fortschritt kleiner als ein früherer, wurde er beschädigt oder überschrieben: dann das Beste aus beiden, sonst '' */
 export function heile(jetzt, frueher, ...mehr) { const v = parse(frueher); if (!v) return ''; const x = parse(jetzt); if (x && num(x.xp) >= num(v.xp)) return ''; return stable([x || {}, ...mehr.map(q => parse(q) || {})].reduce((a, b) => mergeProgress(null, a, b), v)); }
 /** gehören zwei Spielstände zum selben Spiel? */
-export const sameGame = (x, y) => !!(x && y && x.S && y.S && x.S.seed === y.S.seed && x.S.map === y.S.map && x.S.diff === y.S.diff && x.S.pl.length === y.S.pl.length);
+export const sameGame = (x, y) => !!(x && y && x.S && y.S && x.S.seed === y.S.seed && x.S.map === y.S.map && x.S.diff === y.S.diff && x.S.kap === y.S.kap && !x.S.kr === !y.S.kr && x.S.pl.length === y.S.pl.length);
 export const SLOTS = ['s1', 's2', 's3', 's4', 's5'], PARTS = ['p', 'g', 's0', ...SLOTS]; // Fortschritt, laufendes Spiel, Sicherung, feste Plätze
 /**
  * Alle Teile abgleichen. Jeder Teil ist ein Text, '' = leer. play: Das laufende Spiel ist gerade offen und darf nicht ausgetauscht werden.

@@ -8,6 +8,7 @@ import { LEN, tidy, valid, pretty } from '../app/cloud.js';
 import { passtName, passtWort, glatt, NAME, PASS } from '../app/konto.js';
 import { MAPS } from '../data/maps.js';
 import { DIFFS } from '../data/rounds.js';
+import { eintrag } from '../data/geschichte.js';
 import { TOWERS } from '../data/towers.js';
 import { Sim } from '../sim/sim.js';
 import { online } from '../net/transport.js';
@@ -15,13 +16,13 @@ import { audio } from '../app/audio.js';
 
 const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), copy = o => JSON.parse(JSON.stringify(o));
 export function when(t) { if (!t) return ''; const d = new Date(t), n = new Date(), x = Math.round((day(n) - day(d)) / 864e5); return `${x <= 0 ? 'heute' : x === 1 ? 'gestern' : d.toLocaleDateString('de-DE', d.getFullYear() === n.getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' })}, ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`; }
-const label = o => `${MAPS[o.S.map].name}, Runde\u00a0${o.S.round}`, place = k => (k === 's0' ? 'Sicherung' : 'Platz ' + k[1]), und = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0] || ''), names = S => und(S.pl.filter(p => !p.gone).map(p => p.name).filter(Boolean)), WIE = [0, 'allein', 'zu zweit', 'zu dritt', 'zu viert'];
+export const label = o => o.S.kap ? `${o.S.kap} ${eintrag(o.S.kap).n}, Runde\u00a0${o.S.round}` : `${MAPS[o.S.map].name}, Runde\u00a0${o.S.round}`, place = k => (k === 's0' ? 'Sicherung' : 'Platz ' + k[1]), und = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0] || ''), names = S => und(S.pl.filter(p => !p.gone).map(p => p.name).filter(Boolean)), WIE = [0, 'allein', 'zu zweit', 'zu dritt', 'zu viert'];
 const mini = (a, t, f, x) => { const b = btn(a, t, f, x); b.classList.add('mini'); return b; };
 
 /** ein gespeichertes Spiel als Karte */
 function card(o, top, knobs, note) {
   const S = o.S, n = S.tw.filter(t => !TOWERS[t.t].hidden).length;
-  return h('.card.stand', mapPic(S.map, 'mini'), h('.grow', h('.klein.leise', [top, when(o.t)].filter(Boolean).join(' · ')), h('h3', label(o)), h('.klein', `${DIFFS[S.diff].name} · ${n} ${n === 1 ? 'Turm' : 'Türme'}`), isDuo(o) ? h('.klein.zz', ico('duo'), names(S) || 'Zusammen') : mitBlech(o) ? h('.klein.zz', ico('blech'), 'mit ' + und(S.pl.filter(p => p.bot && !p.gone).map(p => p.name))) : null, note ? h('.klein.leise', note) : null), h('.knopfe', knobs));
+  return h('.card.stand', mapPic(S.map, 'mini'), h('.grow', h('.klein.leise', [top, when(o.t)].filter(Boolean).join(' · ')), h('h3', label(o)), h('.klein', `${S.kap ? (S.kr ? 'Meisterlauf' : 'Geschichte') : DIFFS[S.diff].name} · ${n} ${n === 1 ? 'Turm' : 'Türme'}`), isDuo(o) ? h('.klein.zz', ico('duo'), names(S) || 'Zusammen') : mitBlech(o) ? h('.klein.zz', ico('blech'), 'mit ' + und(S.pl.filter(p => p.bot && !p.gone).map(p => p.name))) : null, note ? h('.klein.leise', note) : null), h('.knopfe', knobs));
 }
 const empty = (top, text, knobs) => h('.card.stand.aus', h('.leer', ico('save')), h('.grow', h('h3', top), h('.klein', text)), h('.knopfe', knobs));
 

@@ -20,7 +20,8 @@ import { INK } from '../art/ink.js';
 import { PUFF } from '../art/monate.js';
 import { ENEMIES, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, bauchStufe } from '../data/towers.js';
-import { roundDef, DIFFS, WEITER } from '../data/rounds.js';
+import { roundDef, WEITER } from '../data/rounds.js';
+import { grad } from '../data/geschichte.js';
 import { TPS, offen } from '../sim/sim.js';
 import { mixOf, mixKey } from '../data/fusion.js';
 import { punkte } from '../data/schule.js';
@@ -186,7 +187,7 @@ export class View {
   }
   /** fehlende Figurenbilder in ruhigen Momenten vormalen, damit der erste Schuss der Runde nicht ruckelt */
   ahead(S) {
-    if (S.phase === 'build' && this.next !== S.round) { this.next = S.round; for (const g of roundDef(S.round, DIFFS[S.diff])) if (ENEMIES[g.t].boss) for (const f of 'nhb') this.warm.unshift(() => this.glibImg(g.t, f)); } // große Bosse sind teuer zu malen
+    if (S.phase === 'build' && this.next !== S.round) { this.next = S.round; for (const g of roundDef(S.round, grad(S))) if (ENEMIES[g.t].boss) for (const f of 'nhb') this.warm.unshift(() => this.glibImg(g.t, f)); } // große Bosse sind teuer zu malen
     const l = this.todo; while (l.length && this.budget > 0) { const [k, f] = l.shift(); if (this.looks.get(k.key) !== k) continue; const e = this.lookImg(k, f); if (e) e.keep = 1; }
   }
   glibImg(i, f) { const E = ENEMIES[i], B = E.boss; return this.paint(B ? this.boss : this.fxa, 'g' + E.key + f, () => piece(g => { g.pose = f === 'b' ? { blink: 1 } : f === 'h' ? { mood: -1 } : null; GLIB[E.key](g); }, B ? [240, 230, 120, 140] : GBOX, B ? 2.6 : 1.05, B ? 512 : 160, B ? 512 : 160, i + 2, B ? 2 : 2.8, STIFT), f === 'n'); }

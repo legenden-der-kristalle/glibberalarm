@@ -202,6 +202,56 @@ export const GEHEIMES = {
     G('Goldene Medaille', 'Die hat jemand hinter dem linken Tor verloren.', 5, -44, 22, 'zitter', 'pling', 'glanz', { s: 0.76 }),
     G('Tröte', 'Unter der Anzeigetafel wird gejubelt. Einmal kräftig pusten!', 1, 50, 18, 'kippen', 'pfiff', 'konf1', { s: 0.78 }),
   ],
+  muehle: [
+    G('Müller­maus Mehlinda', 'Zählt die Säcke unter der großen Mühle. Einer fehlt immer.', 0, 62, 42, 'huepf', 'piep', 'sahne'),
+    G('Vogel­scheuche Strohbert', 'Hat Angst vor Vögeln und hofft, dass es keiner merkt.', 5, 44, 24, 'winken', 'kraeh', 'span'),
+    G('Feldhase Löffel', 'Aus dem rechten Strohballen gucken zwei Ohren.', 4, -46, 26, 'auf', 'schluck', 'kruemel', { s: 0.78 }),
+  ],
+  alm: [
+    G('Hütehund Bella', 'Passt auf die Kühe auf. Und auf die Wurst an der Hütte.', 0, -70, 34, 'huepf', 'wuff', 'herz'),
+    G('Alphorn', 'Neben der oberen Hütte. Man hört es drei Täler weit.', 4, 52, 20, 'gross', 'hupe', 'note0', { s: 0.8 }),
+    G('Steinbock Gipfelfritz', 'Steht auf dem Felsen ganz rechts und sieht alles.', 6, 2, 2, 'huepf', 'klopf', 'span', { h: 26, s: 0.8 }),
+  ],
+  nuss: [
+    G('Nuss­schalen­boot', 'Ein kleines Schiff auf dem kleinsten Teich im Wald.', 4, 0.2, 0.3, 'wackel', 'spritz', 'wasser', { s: 0.76 }),
+    G('Siebenschläfer Sieben', 'Schläft neben der rechten Riesennuss. Bitte nicht wecken.', 2, -34, 26, 'auf', 'schnarch', 'herbst0', { s: 0.8 }),
+    G('Verges­sene Nuss', 'Unten rechts steht ein Schild. Wer hat hier gegraben?', 8, -38, 24, 'zitter', 'graben', 'erde', { s: 0.8 }),
+  ],
+  leucht: [
+    G('Seehund Robbi', 'Im linken Wasser übt einer Kunststücke.', 1, 0.5, 0.42, 'sprung', 'gurr', 'wasser'),
+    G('Möwe Kreischa', 'Wartet auf dem Stein, dass jemand Pommes fallen lässt.', 6, 2, 2, 'flug', 'zwitscher', 'feder2', { h: 28 }),
+    G('Laterne des Wärters', 'Steht am Fuß des Turms, falls das große Licht ausgeht.', 0, -60, 34, 'zitter', 'pling', 'funke', { s: 0.78 }),
+  ],
+  kakao: [
+    G('Kolibri Flirri', 'Schwirrt um den Kakaobaum unten rechts.', 7, -46, 22, 'flug', 'summ', 'bluete', { h: 8, s: 0.8 }),
+    G('Tasse mit Schnurr­bart', 'Da hat jemand zu hastig getrunken. Schau links unten.', 3, 46, 22, 'kippen', 'schluck', 'dampf', { s: 0.8 }),
+    G('Goldene Kakao­bohne', 'Die erste von allen. Sie liegt beim Felsen links unten.', 6, 42, 22, 'dreh', 'muenzen', 'glanz', { s: 0.8 }),
+  ],
+  konditor: [
+    G('Spritz­beutel Sahni', 'Macht Tupfen, wo er geht und steht.', 4, -46, 26, 'druck', 'klecks', 'sahne', { s: 0.8 }),
+    G('Ameise Emsi', 'Trägt ein Stück Torte, das viel größer ist als sie.', 1, 58, 30, 'lauf', 'kicher', 'kruemel', { s: 0.8 }),
+    G('Schnee­besen Quirli', 'Beim rechten Tortenhaus wird noch gerührt.', 3, 50, 28, 'dreh', 'klapper', 'sahne', { s: 0.82 }),
+  ],
+  eissee: [
+    G('Schlitt­schuhe', 'Zwei rote Stiefel warten unter einer Tanne in der Mitte.', 10, 42, 16, 'rutschen', 'triangel', 'flocke', { s: 0.82 }),
+    G('Fisch im Eiswürfel', 'Neben dem Iglu. Ihm ist gar nicht kalt, sagt er.', 0, 76, 40, 'zitter', 'pling', 'flocke', { s: 0.78 }),
+    G('Eisbärchen Flöckchen', 'Winkt von ganz links unten. Der Schal ist selbst gestrickt.', 13, 42, 10, 'winken', 'quiek', 'herz', { s: 0.82 }),
+  ],
+  buch: [
+    G('Bücherwurm Balduin', 'Hat sich durch alle Bände gelesen. Und gefressen.', 6, 66, 24, 'auf', 'kicher', 'span'),
+    G('Leise-Schild', 'Psst! Steht beim rechten Regal und wird oft übersehen.', 1, -52, 44, 'wackel', 'hatschi', 'note1', { s: 0.82 }),
+    G('Tinten­fass Klecksel', 'Neben dem rechten Bücherturm wird noch geschrieben.', 3, 46, 26, 'druck', 'klecks', 'farbe2', { s: 0.82 }),
+  ],
+  wabe: [
+    G('Leucht­käfer Lumi', 'Das kleine Licht rechts unten ist kein Stern.', 11, -52, 20, 'flug', 'zauber', 'spore', { h: 6, s: 0.82 }),
+    G('Mondhase Silber', 'Rührt den Honig, damit er nicht einschläft. Der Honig.', 7, 54, 30, 'huepf', 'magie', 'sterne', { s: 0.82 }),
+    G('Fernrohr', 'Links unten kann man den Mond zählen. Es ist einer.', 6, 58, 28, 'gross', 'stamm', 'sterne', { s: 0.82 }),
+  ],
+  mondteich: [
+    G('Kaulquappe Blubbine', 'Möchte später einmal Königin werden. Oder Frosch.', 0, 0.62, 0.36, 'sprung', 'blubb', 'wasser', { s: 0.82 }),
+    G('Wabbels Papierkrone', 'Die alte. Die neue trägt er, sie ist genauso schief.', 11, -38, 24, 'dreh', 'gong', 'glanz', { s: 0.8 }),
+    G('Die Karte mit Goldrand', 'Liegt neben dem Stuhl und wird jeden Abend gelesen.', 3, 42, 26, 'auf', 'geschenk', 'herz', { s: 0.82 }),
+  ],
 };
 /** alle Kennungen in der Reihenfolge der Karten */
 export const GEHEIM_IDS = MAP_ORDER.flatMap(k => GEHEIMES[k].map((_, i) => k + '.' + i));

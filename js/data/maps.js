@@ -269,5 +269,66 @@ export const MAPS = {
     ],
     block: [['tribuene', 640, 108, 70], ['anzeige', 640, 640, 52], ['pokal', 640, 238, 34], ['huerde', 318, 160, 38], ['huerde', 962, 160, 38], ['fussballtor', 318, 560, 40], ['fussballtor', 962, 560, 40], ['water', 640, 500, 66, 38], ['flutlicht', 48, 172, 28], ['flutlicht', 1232, 172, 28], ['flutlicht', 48, 548, 28], ['flutlicht', 1232, 548, 28], ['tree', 42, 360, 32], ['tree', 1238, 360, 32]],
   },
+  // Karten aus der Geschichte: Sie kommen mit ihrem Kapitel dazu oder ab ihrem Rang, was zuerst da ist
+  muehle: {
+    name: 'Windmühlenhügel', level: 'Anfänger', rank: 7, tempo: 0.95, theme: 'muehle',
+    desc: 'Der Weg dreht sich um die große Mühle, und der Wind schiebt mit.',
+    paths: [[[-50, 130], [150, 120], [345, 100], [470, 175], [440, 300], [300, 345], [150, 400], [140, 540], [280, 630], [460, 600], [560, 510], [690, 500], [800, 590], [960, 640], [1120, 580], [1130, 440], [1000, 365], [850, 325], [810, 205], [900, 105], [1060, 95], [1180, 190]]],
+    block: [['muehle', 632, 320, 78], ['muehle', 292, 222, 44], ['scheune', 985, 232, 56], ['heu', 300, 480, 46], ['heu', 965, 510, 48], ['sonnenblume', 640, 110, 40], ['tree', 55, 260, 38], ['tree', 50, 650, 36], ['tree', 1230, 650, 38], ['tree', 680, 655, 36], ['sonnenblume', 1232, 330, 30]],
+  },
+  alm: {
+    name: 'Almwiese', level: 'Fortgeschritten', rank: 9, tempo: 1, theme: 'alm',
+    desc: 'Eine Serpentine von der Hütte bis ins Tal. Die Kühe schauen zu.',
+    paths: [[[1330, 95], [1120, 95], [700, 85], [300, 95], [165, 150], [180, 235], [330, 262], [640, 255], [960, 262], [1110, 300], [1110, 395], [960, 432], [640, 425], [320, 432], [170, 490], [185, 585], [330, 622], [560, 615], [770, 600]]],
+    block: [['almhuette', 985, 560, 68], ['kuh', 480, 172, 42], ['kuh', 800, 342, 44], ['water', 500, 524, 78, 42], ['almhuette', 440, 345, 44], ['kuh', 1170, 470, 38], ['rock', 1210, 200, 40], ['tree', 55, 90, 38], ['tree', 55, 350, 40], ['tree', 1225, 640, 40], ['tree', 55, 650, 34], ['rock', 800, 172, 32], ['tree', 670, 520, 30]],
+  },
+  nuss: {
+    name: 'Nusswald', level: 'Fortgeschritten', rank: 11, tempo: 1, theme: 'nuss',
+    desc: 'Ein langer Weg rund um den ältesten Nussbaum. Jede Nuss ist gezählt.',
+    paths: [[[-50, 600], [140, 625], [400, 650], [720, 645], [1020, 620], [1170, 520], [1200, 350], [1130, 180], [960, 90], [690, 70], [400, 80], [200, 150], [130, 290], [180, 430], [350, 510], [620, 520], [860, 495], [1000, 400], [980, 260], [820, 195], [600, 195], [420, 230], [360, 325]]],
+    block: [['nussbaum', 660, 350, 86], ['riesennuss', 270, 290, 44], ['riesennuss', 1085, 300, 40], ['tree', 480, 395, 34], ['water', 740, 575, 58, 24], ['tree', 1180, 65, 42], ['tree', 55, 75, 42], ['tree', 50, 470, 38], ['tree', 1225, 655, 42], ['tree', 540, 585, 30], ['tree', 840, 330, 34], ['rock', 60, 290, 32]],
+  },
+  leucht: {
+    name: 'Leuchtturmklippe', level: 'Schwierig', rank: 15, tempo: 0.88, theme: 'leucht',
+    desc: 'Zwei Stege über dem Wasser. Der Leuchtturm zeigt allen den Weg, leider auch den anderen.',
+    paths: [[[-50, 130], [150, 125], [320, 180], [380, 300], [500, 375], [650, 340], [700, 210], [820, 110], [990, 120], [1100, 220], [1090, 350], [1010, 440]], [[-50, 590], [140, 600], [300, 560], [400, 480], [540, 500], [620, 600], [770, 640], [910, 590], [970, 500], [1010, 440]]],
+    block: [['leuchtturm', 885, 300, 64], ['water', 210, 385, 130, 84], ['fischerboot', 195, 375, 42], ['water', 530, 130, 110, 62], ['fischerboot', 540, 125, 36], ['anker', 1180, 440, 32], ['rock', 760, 480, 40], ['tree', 60, 250, 34], ['tree', 1220, 90, 40], ['tree', 1215, 620, 42], ['rock', 440, 620, 34], ['tree', 55, 680, 32]],
+  },
+  kakao: {
+    name: 'Kakaodschungel', level: 'Schwierig', rank: 18, tempo: 1.05, theme: 'kakao',
+    desc: 'Zwischen den Kakaobäumen schlängelt sich der Weg wie eine Liane.',
+    paths: [[[250, -50], [245, 70], [150, 170], [95, 310], [170, 450], [320, 490], [430, 400], [410, 260], [480, 130], [630, 95], [750, 180], [740, 320], [620, 420], [590, 540], [690, 630], [860, 630], [960, 530], [930, 390], [960, 250], [1080, 170], [1190, 240], [1180, 380], [1110, 480]]],
+    block: [['kakaokanne', 275, 320, 50], ['kakaobaum', 575, 265, 48], ['kakaobaum', 840, 250, 50], ['kakaobaum', 400, 590, 46], ['water', 770, 490, 70, 48], ['schlange', 1070, 320, 42], ['rock', 180, 610, 38], ['kakaobaum', 1090, 620, 50], ['kakaobaum', 940, 90, 40], ['tree', 55, 90, 36], ['tree', 1230, 90, 36], ['rock', 500, 660, 30], ['tree', 55, 520, 34]],
+  },
+  konditor: {
+    name: 'Zuckerbäckerstadt', level: 'Schwierig', rank: 21, tempo: 1, theme: 'konditor',
+    desc: 'Schokoladenstraßen zwischen Tortenhäusern. Bitte nicht ablecken.',
+    paths: [[[-50, 100], [170, 100], [330, 105], [345, 210], [320, 310], [170, 320], [115, 400], [120, 560], [220, 620], [390, 615], [480, 540], [485, 380], [490, 200], [580, 105], [710, 110], [770, 210], [765, 400], [775, 560], [870, 620], [1040, 615], [1130, 540], [1135, 380], [1120, 200], [1020, 125], [930, 190], [925, 330]]],
+    block: [['tortenhaus', 625, 300, 62], ['tortenhaus', 235, 465, 60], ['macaron', 200, 212, 42], ['tortenhaus', 1020, 500, 48], ['macaron', 625, 520, 48], ['cupcake', 420, 480, 24], ['tree', 55, 200, 34], ['tree', 440, 55, 30], ['tree', 1225, 110, 40], ['tree', 1225, 470, 38], ['macaron', 1230, 650, 34], ['tree', 55, 665, 34], ['tree', 860, 60, 32]],
+  },
+  eissee: {
+    name: 'Gefrorener See', level: 'Schwierig', rank: 24, tempo: 1.08, theme: 'eissee',
+    desc: 'Eine große Acht auf dem Eis. In der Mitte kommt jeder zweimal vorbei.',
+    paths: [[[-50, 90], [160, 85], [360, 130], [500, 250], [640, 360], [780, 470], [930, 580], [1090, 570], [1190, 450], [1190, 270], [1090, 150], [930, 140], [780, 250], [640, 360], [500, 470], [360, 590], [200, 590], [100, 470], [110, 320], [230, 270], [310, 350]]],
+    block: [['iglu', 980, 355, 76], ['pinguin', 640, 180, 44], ['pinguin', 640, 560, 42], ['eiszapfen', 800, 360, 40], ['eiszapfen', 480, 365, 38], ['water', 250, 440, 52, 34], ['schneefreund', 1060, 260, 30], ['tree', 55, 200, 34], ['tree', 780, 70, 40], ['tree', 520, 70, 36], ['tree', 520, 655, 38], ['tree', 770, 655, 36], ['tree', 1230, 80, 36], ['tree', 55, 660, 38]],
+  },
+  buch: {
+    name: 'Geisterbibliothek', level: 'Experte', rank: 28, tempo: 1.05, theme: 'buch',
+    desc: 'Zwei Gänge, tausend Bücher und ein Leise-Schild, an das sich keiner hält.',
+    paths: [[[90, -50], [95, 130], [90, 420], [140, 580], [270, 610], [370, 520], [365, 320], [380, 170], [490, 95], [610, 150], [640, 290], [640, 450]], [[1190, -50], [1185, 130], [1190, 420], [1140, 580], [1010, 610], [910, 520], [915, 320], [900, 170], [790, 95], [670, 150], [640, 290], [640, 450]]],
+    block: [['regal', 230, 270, 62], ['regal', 1050, 270, 62], ['globus', 500, 420, 46], ['buchturm', 780, 420, 44], ['buchturm', 245, 460, 40], ['globus', 1035, 460, 38], ['regal', 640, 625, 50], ['buchturm', 420, 640, 34], ['buchturm', 860, 640, 34], ['tree', 250, 70, 38], ['tree', 1030, 70, 38], ['regal', 515, 240, 34], ['regal', 768, 240, 34]],
+  },
+  wabe: {
+    name: 'Mondhonigwabe', level: 'Experte', rank: 31, tempo: 1.1, theme: 'wabe',
+    desc: 'Sechs Ecken, sechs Kurven, ein Topf voll Mondlicht. Nicht kleckern.',
+    paths: [[[-50, 360], [90, 360], [175, 225], [335, 215], [420, 350], [340, 490], [415, 620], [575, 625], [660, 490], [585, 355], [665, 220], [590, 95], [745, 75], [830, 210], [985, 215], [1070, 350], [985, 490], [830, 490], [760, 610]]],
+    block: [['honigtopf', 255, 355, 62], ['bienenkorb', 505, 490, 54], ['wabe', 505, 215, 48], ['wabe', 745, 350, 52], ['bienenkorb', 915, 350, 50], ['honigtopf', 745, 215, 30], ['wabe', 190, 560, 52], ['wabe', 1160, 190, 50], ['tree', 330, 75, 36], ['tree', 60, 120, 40], ['tree', 1000, 80, 36], ['tree', 1180, 560, 46], ['tree', 950, 640, 36], ['tree', 55, 665, 34]],
+  },
+  mondteich: {
+    name: 'Mondteich', level: 'Experte', rank: 34, tempo: 1.05, theme: 'mondteich',
+    desc: 'Hier wohnt König Wabbel. Ein Spiegel, ein Stuhl und ein sauberer Teller.',
+    paths: [[[-50, 95], [170, 90], [290, 180], [200, 300], [95, 430], [170, 570], [330, 600], [410, 480], [380, 330], [450, 190], [640, 130], [830, 190], [905, 330], [880, 480], [780, 590], [640, 610]], [[1330, 95], [1120, 90], [1000, 180], [1085, 300], [1190, 430], [1115, 570], [980, 570], [925, 450], [905, 330], [880, 480], [780, 590], [640, 610]]],
+    block: [['water', 640, 365, 180, 130], ['puddingschuessel', 640, 365, 62], ['spiegel', 530, 560, 34], ['stuhl', 290, 440, 36], ['puddingschuessel', 1060, 425, 34], ['tree', 400, 70, 40], ['tree', 880, 70, 40], ['tree', 55, 230, 40], ['tree', 1225, 240, 40], ['rock', 240, 690, 30], ['tree', 55, 660, 36], ['tree', 1225, 655, 40], ['rock', 470, 670, 30], ['tree', 900, 660, 32]],
+  },
 };
 export const MAP_ORDER = Object.keys(MAPS);

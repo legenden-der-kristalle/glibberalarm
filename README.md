@@ -7,7 +7,8 @@ Ein Turmverteidigungsspiel für eine bis vier Personen, komplett auf Deutsch. Wa
 - 1.296 Mischungen: zwei Türme verschmelzen zu einem neuen, auch zwei derselben Art. Dazu 22.680 Doppelmischungen mit zwei Zutaten. Jede Zutat hat zwei Kräfte, eine für den grünen und eine für den roten Weg: Welche in den Kessel kommt, entscheidet ihr weiter ausgebauter Weg. So gibt es jede Mischung in zwei und jede Doppelmischung in vier Fassungen
 - Kuchen weg? Für 15 Goldeicheln geht es genau dort weiter, mit frischem Kuchen und 15.000 Gold extra. „Runde wiederholen“ bleibt kostenlos
 - Tempo einfach bis dreifach, zusammen dazu das Blitztempo (fünffach), wenn alle zustimmen
-- 39 Karten, drei davon für Gruppen mit bis zu vier Eingängen, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
+- Geschichte „Das große Mondfest“: zehn Kapitel mit 110 kurzen Stufen, eigenen Regeln, Bossen, Sternen, Truhen und Meisterläufen. Der Vorspann erzählt vor dem ersten Spiel, woher die Glibber kommen und warum alle den Kuchen beschützen
+- 49 Karten, zehn davon aus der Geschichte, drei für Gruppen mit bis zu vier Eingängen, 4 Schwierigkeiten, Bosse und Freispiel ohne Ende. Die vierte, Albtraum, öffnet sich auf jeder Karte, sobald dort Leicht, Mittel und Schwer geschafft sind
 - Nur zusammen gibt es die fünfte und härteste, die Kuchendämmerung (auch mit dem Computer): 120 Runden, 1 Leben, jede fünfte Runde ist finster
 - 50 bis 120 Runden je nach Schwierigkeit
 - Jeden Tag acht Missionen, jede Woche acht größere, mit Erfahrung, Übung und Goldeicheln als Lohn. Eine davon gibt Karte, Schwierigkeit und die erlaubten Türme vor. Wer eine auslässt, verliert nichts
@@ -112,6 +113,19 @@ Im Baumhaus gibt es neben den Vorteilen für Goldeicheln die Turmschule. Jede Tu
 
 Manche Handys übergehen `user-scalable=no` (Bedienungshilfe „Zoom erzwingen“, iPhone). Dann vergrößern zwei Finger neben der Karte die ganze Seite, und rechts und unten fehlt ein Streifen samt Turmpreisen. `js/app/ansicht.js` fängt die Geste ab, holt eine vergrößerte Seite zurück und rückt die Bedienung notfalls in den sichtbaren Teil. Im Vollbild bleibt auf schmalen Handys oben immer Platz für das Kameraloch (`--t` in `css/style.css`).
 
+## Geschichte
+
+Im Menü unter *Geschichte*: zehn Kapitel, je Kapitel zehn Stufen und eine Zugabe, die sich mit 20 Sternen öffnet. Gespielt wird allein. Hintergrund, Szenen und „Fragen an Huberta“ stehen im Waldbuch.
+
+- Alle Texte und Stufen stehen in `js/data/stufen.js`, die Schreibweise erklärt der Kopf der Datei. Vorspann, Fragen, Sterne, Truhen und die Regeln stehen in `js/data/geschichte.js`.
+- Eine Stufe ist ein gewöhnliches Spiel mit `S.diff = 'geschichte'`, `S.kap = '3.7'` und im Meisterlauf `S.kr = 1`. `grad(S)` liefert die Angaben, die sonst aus `DIFFS` kommen. Wer irgendwo die Schwierigkeit braucht, nimmt `grad(S)`.
+- Runden sind ein Ausschnitt aus der gewöhnlichen Liste (`r`) oder eigene (`x`, `f`). Das Startgold richtet sich danach, was man bis dahin im freien Spiel verdient hätte, mal dem Anteil `g`.
+- Türme: In einer Stufe hilft mit, wer im freien Spiel freigeschaltet oder in der Geschichte schon dazugekommen ist (`neu`). So ist jede Stufe auch ohne hohen Rang zu schaffen.
+- Sterne: geschafft, höchstens die Hälfte des Kuchens verloren, Aufgabe der Stufe (`s`). Der Meisterlauf bringt eine Krone. Goldeicheln gibt es für volle Sterne, Kronen, Bosse und Truhen, zusammen 350 (`wert`). Der Betrag hängt nur vom Fortschritt ab, deshalb zählt beim Abgleich zweier Geräte nichts doppelt.
+- Am Ende jedes Kapitels liegen ein Fundstück für die Vitrine (`kap` in `js/data/vitrine.js`) und eine neue Karte fürs freie Spiel. Die Karte öffnet sich auch über den Rang.
+- Der Vorspann kommt einmal vor dem allerersten Spiel, also noch vor dem Einstieg mit Pieks. Seine Bilder malt `js/ui/szenen.js`, Weg, Stufenfenster und Erzählseiten stehen in `js/ui/geschichte.js`.
+- Direkt in eine Stufe: `#stufe=3.7` an die Adresse hängen, für den Meisterlauf `#stufe=3.7m`. `tests/geschichte.mjs` prüft Angaben, Belohnungen, Abgleich und Regeln.
+
 ## Schwierigkeit und Balance
 
 - `DIFFS` in `js/data/rounds.js` legt die fünf Schwierigkeiten fest, `druck` lässt sie ab Runde 16 langsam anziehen, zusammen dreimal so stark. `mehr` vergrößert zusammen den letzten Schub auf bis zu das Anderthalbfache. Im Freispiel macht `zaeher` Bosse mit jeder Runde nach dem Ziel zäher, ohne Obergrenze.
@@ -165,7 +179,7 @@ Blechbert (`js/app/mitspieler.js`) sitzt als weitere Person im Spielstand (`bot`
 
 ## Vitrine
 
-36 Kuchen (zwölf davon aus dem Picknick-Pass), 13 Decken, 13 Platzeffekte, 13 Titel und ein Skin für jeden der 36 Türme, reine Optik. Nichts davon steht im Spielzustand.
+39 Kuchen (zwölf davon aus dem Picknick-Pass), 15 Decken, 15 Platzeffekte, 16 Titel und ein Skin für jeden der 36 Türme, reine Optik. Nichts davon steht im Spielzustand.
 
 - Liste, Bedingungen und Preise: `js/data/vitrine.js`. Neues nur hinten anfügen, im Raum reisen Kuchen, Decken und Titel als Nummern. Kennungen beginnen mit `k.` (Kuchen), `s.` (Skin), `d.` (Decke), `e.` (Platzeffekt) oder `t.` (Titel). Regeln (freischalten, kaufen, wählen): `js/app/vitrine.js`, Seite im Menü: `js/ui/vitrine.js`.
 - Die Modelle stehen in `js/gfx/kuchen.js`. `backe(b, kuchen, x, y, z, n)` baut den Kuchen mit n von 8 Stücken. `teig` wird angeschnitten und zeigt sein Innenleben, `zier` verschwindet mit dem Stück, auf dem es sitzt, `fest` bleibt.
@@ -215,14 +229,14 @@ Steht mit Aufbau, Farben und Sprüchen komplett in `index.html`, damit er vor al
 
 Nach jeder Änderung `node werkzeug/bauen.mjs` ausführen und alles zusammen hochladen. Das schreibt die Fassungskennung (`js/version.js`) und die Dateiliste für den Offline-Betrieb (`sw.js`). Ohne diesen Schritt sehen installierte Apps die Änderung nicht. Danach geht alles von selbst: Jedes Gerät sucht beim Start, beim Zurückkehren in die App, im Menü und vor „Zusammen“ nach einer neuen Fassung und lädt sie sofort, nur nie mitten im Spiel (`js/app/fassung.js`). Zusammen spielen geht nur, wenn alle dieselbe Fassung haben.
 
-`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Karten mit Wegen, Bauplatz und Eingängen (`tests/karten.mjs`), alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, den Picknick-Pass samt Monats- und Jahreswechsel (`tests/pass.mjs`), Schadensanalyse, Speichern, Geräteabgleich, die Vitrine mit Kuchen, Decken, Platzeffekten und Titeln (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Launen und Gespräche der Türme (`tests/plausch.mjs`), Anmeldung, Schwierigkeit und Fortschritt, das Weitermachen nach dem Verlieren (`tests/weiter.mjs`), die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), Räume und Spiele zu dritt und zu viert (`tests/vier.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
+`npm test` prüft Dateiliste, Spielablauf, Gleichlauf, lange Runden zu zweit, alle Karten mit Wegen, Bauplatz und Eingängen (`tests/karten.mjs`), alle Doppelmischungen, addierte Bremsen, Turmschule, Laden, Missionen, den Picknick-Pass samt Monats- und Jahreswechsel (`tests/pass.mjs`), Schadensanalyse, Speichern, Geräteabgleich, die Vitrine mit Kuchen, Decken, Platzeffekten und Titeln (`tests/vitrine.mjs`), alle Kuchenmodelle (`tests/kuchen.mjs`), alle Skins (`tests/skins.mjs`), die Geheimnisse (`tests/geheim.mjs`), Launen und Gespräche der Türme (`tests/plausch.mjs`), Anmeldung, Schwierigkeit und Fortschritt, die Geschichte (`tests/geschichte.mjs`), das Weitermachen nach dem Verlieren (`tests/weiter.mjs`), die Spielersuche mit bis zu 24 Geräten gleichzeitig samt Abrissen (`tests/suche.mjs`), Räume und Spiele zu dritt und zu viert (`tests/vier.mjs`), den Computer-Mitspieler (`tests/blech.mjs`), unsinnige Befehle und wilde Zufallsspiele (`tests/wild.mjs`), dazu alle Fähigkeiten samt Gold, Gift und Feuer und ob jedes Geschoss Bild und Ton hat.
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
 | `js/sim` | Spielregeln. Rechnen auf jedem Gerät bitgenau gleich, kennen weder Bildschirm noch Netz. |
-| `js/data` | Türme, Glibber, Karten, Runden, Mischungen, Baumhaus, Turmschule |
+| `js/data` | Türme, Glibber, Karten, Runden, Geschichte, Mischungen, Baumhaus, Turmschule |
 | `js/gfx`, `js/art` | 3D-Bühne, Glibber, Geschosse, Verkleidungen und Kulissen (werden beim Start im Gerät gezeichnet) |
 | `img/figuren` | Fertig gemalte Figuren: alle 36 Türme, dazu Tüftels Geschütz und Funkels Phönix. Wie sie sitzen, steht in `js/art/bilder.js`. Fehlt ein Blatt, zeigt das Spiel die gezeichnete Figur aus `js/art/heroes.js` |
 | `js/app` | Spielablauf, Fortschritt, Speichern und Abgleich, Ton |

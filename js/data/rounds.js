@@ -114,7 +114,8 @@ T90#/13 G90#/9+120
 D18#/52 T36#/26+150
 K2/300+90 D10/160+240 G60#/14+420`.trim().split('\n');
 
-function parse(line) {
+/** eine Runde aus der Kurzschrift */
+export function parse(line) {
   return line.trim().split(/\s+/).map(tok => {
     const m = /^([a-zA-Z])(\d+)([*~#]*)\/(\d+)(?:\+(\d+))?$/.exec(tok);
     if (!m) throw new Error('Rundenfehler: ' + tok);
@@ -147,8 +148,9 @@ function nachtDef(r) {
   if (nacht.size > 40) nacht.clear(); nacht.set(r, l); return l;
 }
 
-/** Was in Runde r kommt. Nach der letzten Runde der Liste beginnt das Freispiel und wächst gleichmäßig weiter. D = Schwierigkeit (Eintrag aus DIFFS) */
+/** Was in Runde r kommt. Nach der letzten Runde der Liste beginnt das Freispiel und wächst gleichmäßig weiter. D = Schwierigkeit (Eintrag aus DIFFS) oder Stufe der Geschichte */
 export function roundDef(r, D) {
+  if (D && D.runden) return D.runden[Math.min(r, D.runden.length) - 1]; // Stufe der Geschichte, siehe geschichte.js
   if (D && D.duo) return nachtDef(r);
   if (r <= ROUNDS.length) return ROUNDS[r - 1];
   const x = r - ROUNDS.length, k = 2 + x * 0.35;

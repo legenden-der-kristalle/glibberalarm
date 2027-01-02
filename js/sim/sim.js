@@ -3,7 +3,8 @@
 import { ENEMIES, EI, GROW, SP, KN, FR, MA, WU, ALL, CAMO, REGEN, CRUST } from '../data/enemies.js';
 import { TOWERS, BUYABLE, ABILITIES, bauchStufe } from '../data/towers.js';
 import { applyMix, essLevel, kraftAus, FUSE_COST, FUSE_COST2 } from '../data/fusion.js';
-import { roundDef, langDef, langGold, waves, druck, zaeher, DIFFS, WEITER, KOPF_BOSS, PLAETZE } from '../data/rounds.js';
+import { roundDef, langDef, langGold, waves, druck, zaeher, WEITER, KOPF_BOSS, PLAETZE } from '../data/rounds.js';
+import { grad } from '../data/geschichte.js';
 import { MAPS, W, H, PATH_R } from '../data/maps.js';
 import { PERKS } from '../data/perks.js';
 import { lerne, rabatt, entpacke, packe } from '../data/schule.js';
@@ -21,19 +22,22 @@ const round5 = v => Math.max(0, Math.round(v / 5) * 5);
 /** nur bekannte Verbesserungen in erlaubter Höhe übernehmen (kommen beim Koop über das Netz) */
 const okPerks = pk => { const o = {}; for (const k in PERKS) { const n = Math.min(PERKS[k].max, Math.max(0, Math.floor(+(pk && pk[k])) || 0)); if (n) o[k] = n; } const u = packe(entpacke(pk && pk.u)); if (u) o.u = u; return o; }; // u = Turmschule
 
-/** fremd = über die Spielersuche entstanden: Ist nur eine Person bereit, beginnt die Runde nach einer Weile trotzdem */
-export function newGame({ map, diff, seed, players, fremd }) {
+/** fremd = über die Spielersuche entstanden: Ist nur eine Person bereit, beginnt die Runde nach einer Weile trotzdem. kap, kr = Stufe der Geschichte und Meisterlauf, siehe geschichte.js */
+export function newGame({ map, diff, seed, players, fremd, kap, kr }) {
   players = players.slice(0, PLAETZE).map(p => ({ name: String(p.name || '').slice(0, 14), pk: okPerks(p.pk) }));
-  const D = DIFFS[diff];
+  const D = grad({ diff, kap, kr });
   const coop = players.length > 1;
   let lives = D.lives;
   if (D.lives > 1) for (const p of players) lives += Math.round(((p.pk && p.pk.life) || 0) * 10 / players.length);
-  return {
+  const S = {
     v: 1, map, diff, seed, rng: seed | 0, tick: 0, time: 0, coop: coop ? 1 : 0,
     lives, maxLives: lives, round: 1, phase: 'build', speed: 1, tb: 0, tbT: 0, paused: 0, auto: 0, free: 0, wait: 0,
     pl: players.map(p => ({ name: p.name, gold: (coop ? Math.round(D.gold * 0.66) : D.gold) + ((p.pk && p.pk.gold) || 0) * 40, pk: p.pk || {}, ready: 0, gone: 0, pops: 0, r0: 0, fus: 0, built: 0, mt: 0, ar: [], abil: 0, gave: 0 })),
     nid: 1, spn: 0, grp: [], lang: 0, sb: 1, en: [], tw: [], sh: [], tr: [], ask: null, wir: 0, haste: 0, bossK: 0, leaked: 0, rx: 0, kl: 0, fremd: coop && fremd ? 1 : 0, rt: 0, // kl = schon geopferte Katzenleben; rt = so lange (Ticks) wartet schon jemand auf die andere Person
   };
+  if (!kap) return S; S.kap = kap; S.kr = kr ? 1 : 0;
+  if (D.vor.length) { const s = new Sim(S); for (const [t, x, y, a, b] of D.vor) { const w = s.addTower(t, 0, x, y, 0); w.a = a; w.b = b; } } // Hilfe, die schon dasteht. Sie hat nichts gekostet und bringt beim Verkaufen nichts
+  return S;
 }
 
 /** Hiebe, während Minka ihre fünf wilden Minuten hat */
@@ -86,7 +90,7 @@ export class Sim {
     this.S = S;
     if (S.tb === undefined) S.tb = S.tbT = 0; if (S.kl === undefined) S.kl = 0;
     this.map = MAPS[S.map];
-    this.D = DIFFS[S.diff];
+    this.D = grad(S);
     this.alle = mapPaths(S.map); const auf = offen(S.map, S.pl.length); this.paths = auf < this.alle.length ? this.alle.slice(0, auf) : this.alle; // alle = auch gesperrte Wege, dort steht nie ein Turm
     this.ev = [];
     for (const x of [...S.tw, ...S.pl]) if (x.r0 === undefined) x.r0 = x.pops; // Spielstände von früher
@@ -110,7 +114,7 @@ export class Sim {
   }
 
   /** Was in dieser Runde kommt. Gemeinsam sind die Runden lang und kommen in Schüben, zu dritt und zu viert mit mehr Glibbern. S.lang (0 = allein, sonst Personen - 1) hält das fest, solange die Runde läuft, auch wenn jemand mittendrin geht */
-  plan() { const S = this.S; this.lang = S.phase === 'run' ? S.lang | 0 : S.coop ? this.active() - 1 : 0; const n = this.lang + 1; this.zb = KOPF_BOSS[n] || 1; this.def = this.lang ? langDef(S.round, this.D, n) : roundDef(S.round, this.D); this.gk = this.lang ? langGold(S.round, this.D, n) : 1; this.zug = druck(S.round, this.lang || this.D.duo); this.zh = zaeher(S.round, this.D); } // Kuchendämmerung wird nicht leichter, wenn jemand geht
+  plan() { const S = this.S; this.lang = S.phase === 'run' ? S.lang | 0 : S.coop ? this.active() - 1 : 0; const n = this.lang + 1; this.zb = KOPF_BOSS[n] || 1; this.def = this.lang ? langDef(S.round, this.D, n) : roundDef(S.round, this.D); this.gk = (this.lang ? langGold(S.round, this.D, n) : 1) * (this.D.gk || 1); this.zug = druck(S.round + (this.D.ab || 0), this.lang || this.D.duo); this.zh = zaeher(S.round, this.D) * (this.D.hp || 1); } // Kuchendämmerung wird nicht leichter, wenn jemand geht
 
   /** die nächste Runde für die Vorschau; ändert nichts */
   kommt() { const S = this.S, n = S.coop ? this.active() : 1; return n > 1 ? langDef(S.round, this.D, n) : roundDef(S.round, this.D); }
@@ -261,7 +265,7 @@ export class Sim {
   canUp(t, path) {
     const own = path ? t.b : t.a, other = path ? t.a : t.b;
     const list = path ? TOWERS[t.t].B : TOWERS[t.t].A;
-    return own < 4 && own < list.length && !(own >= 2 && other > 2);
+    return own < (this.D.hoch || 4) && own < list.length && !(own >= 2 && other > 2);
   }
   upCost(t, path) { const l = path ? TOWERS[t.t].B : TOWERS[t.t].A, i = path ? t.b : t.a; return l[i] ? this.cost(t.p, l[i].c * (1 - rabatt(t.t, this.lern[t.p][t.t])), t.x, t.y) : 0; }
 
@@ -291,6 +295,9 @@ export class Sim {
     return true;
   }
 
+  /** Regeln einer Stufe der Geschichte: Warum darf dieser Turm hier nicht aufgestellt werden? '' = er darf */
+  verboten(p, type) { const D = this.D; return D.nur && !D.nur.includes(type) ? 'Dieser Turm macht hier nicht mit.' : D.max && this.S.tw.filter(t => t.p === p && !TOWERS[t.t].hidden).length >= D.max ? `Hier sind höchstens ${D.max} Türme erlaubt.` : ''; }
+
   // ---------- Befehle ----------
   active() { return this.S.pl.filter(p => !p.gone).length; }
 
@@ -307,7 +314,7 @@ export class Sim {
     switch (c.k) {
       case 'place': {
         const T = BUYABLE.includes(c.t) && TOWERS[c.t]; if (!T || over) return;
-        const x = Math.round(+c.x), y = Math.round(+c.y); if (!Number.isFinite(x + y)) return; const cost = this.price(p, c.t, x, y);
+        const x = Math.round(+c.x), y = Math.round(+c.y), nein = this.verboten(p, c.t); if (!Number.isFinite(x + y)) return; if (nein) return this.emit('deny', p, nein); const cost = this.price(p, c.t, x, y);
         if (P.gold < cost) return this.emit('deny', p, 'Nicht genug Gold');
         if (!this.canPlace(c.t, x, y)) return this.emit('deny', p, 'Hier ist kein Platz');
         P.gold -= cost; P.built++;
@@ -431,7 +438,7 @@ export class Sim {
     this.recalc();
   }
   /** Ein Turm nimmt bis zu zwei Zutaten auf. Jede Art passt nur einmal hinein, auch die eigene. Eine Zutat darf selbst nicht gemischt sein. */
-  canFuse(a, b) { return a !== b && a.es !== b.t && !a.es2 && !b.es && !TOWERS[a.t].hidden && !TOWERS[b.t].hidden; }
+  canFuse(a, b) { return this.D.mix !== 0 && a !== b && a.es !== b.t && !a.es2 && !b.es && !TOWERS[a.t].hidden && !TOWERS[b.t].hidden; }
   doFuse(a, b, lv, p, partner) {
     const from = [b.x, b.y], vor = a.es, v = kraftAus(a.t, b.t, b.a, b.b);
     if (a.t === b.t) { // zwei Gleiche: je Weg zählt die höhere Stufe, aber nur einer geht über 2 hinaus, und zwar der des Turms, der bleibt
@@ -459,7 +466,7 @@ export class Sim {
       let ok = true, da = false;
       for (const p of S.pl) if (!p.gone) { if (p.ready) da = true; else ok = false; }
       if (S.fremd) S.rt = da && !ok ? S.rt + 1 : 0;
-      if (ok || (S.auto && S.wait > 45) || (S.fremd && S.rt >= warteZeit(S))) this.startRound();
+      if (ok || (S.auto && S.wait > 45) || (S.fremd && S.rt >= warteZeit(S)) || (this.D.eilig && S.round > 1 && S.wait > 45)) this.startRound(); // eilig: Stufe ohne Pause zwischen den Runden
     }
     if (S.phase === 'run') this.spawn();
     this.moveEnemies();
@@ -482,7 +489,7 @@ export class Sim {
     this.inc = 0;
   }
 
-  goldRate() { const r = this.S.round; return r <= 50 ? 1 : r <= 60 ? 0.6 : r <= 75 ? 0.35 : r <= 90 ? 0.2 : 0.12; }
+  goldRate() { const r = this.S.round + (this.D.ab || 0); return r <= 50 ? 1 : r <= 60 ? 0.6 : r <= 75 ? 0.35 : r <= 90 ? 0.2 : 0.12; }
 
   startRound() {
     const S = this.S;
@@ -498,7 +505,7 @@ export class Sim {
     const S = this.S, r = S.round, m = this.mal();
     S.pl.forEach((p, i) => {
       if (p.gone) return;
-      const b = (Math.round((100 + r) * (m > 1 ? 0.78 : 1)) + (p.pk.bonus || 0) * 12) * m;
+      const b = (Math.round((100 + r + (this.D.ab || 0)) * (m > 1 ? 0.78 : 1)) + (p.pk.bonus || 0) * 12) * m;
       p.gold += b;
       this.emit('bonus', i, b);
     });

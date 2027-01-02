@@ -17,6 +17,8 @@ import { audio } from './app/audio.js';
 import { newGame } from './sim/sim.js';
 import { einsetzen, VORTEILE } from './app/mitspieler.js';
 import { MAP_ORDER } from './data/maps.js';
+import { MODUS, eintrag, istStufe, offen, kapFertig, teil } from './data/geschichte.js';
+import { geschichte, vorspann } from './ui/geschichte.js';
 import { DIFFS } from './data/rounds.js';
 import { Fassung } from './app/fassung.js';
 import { stelle } from './app/kalender.js';
@@ -51,18 +53,26 @@ const app = window.glibberalarm = {
   maps() { return scr.maps(this); },
   startDemo() { if (this.demo || this.ses) return; const l = MAP_ORDER.filter(hasMap); this.demo = new Demo(this.view, q.get('demo') || l[Math.floor(Math.random() * l.length)]); this.resize(); },
   leaveSes() { if (this.ses) { this.ses.end(); this.ses = null; } },
-  begin(o) { this.last = [o.S.map, o.S.diff, o.S.pl.filter(p => p.bot && !p.gone).length, o.S.nur]; this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
+  begin(o) { this.last = o.S.kap ? [o.S.kap, o.S.kr, 1] : [o.S.map, o.S.diff, o.S.pl.filter(p => p.bot && !p.gone).length, o.S.nur]; this.leaveSes(); this.demo = null; closeDialogs(); scr.show(null); this.ses = new Session(this, o); this.resize(); store.save(); },
   /** blech = Zahl der Computer, die mitspielen */
   /** nur = Türme eines Auftrags, über den das Spiel gestartet wurde (1 = selbst nachsehen): Der Laden graut die anderen aus */
   start(map, diff, blech = 0, nur = null) {
     if (this.ses && this.ses.over && this.fassung.da) { this.fassung.holen({ hash: `spiel=${map}.${diff}${blech ? '.b' + blech : ''}${nur ? '.n' : ''}` }).then(neu => { if (!neu) this.los(map, diff, blech, nur); }); return; } this.los(map, diff, blech, nur); // „Neues Spiel“ direkt nach einem Ende: vorher eine wartende Fassung übernehmen
   },
-  los(map, diff, blech, nur) {
+  async los(map, diff, blech, nur) {
+    await this.neuHier();
     if (!hasDiff(diff, map, blech)) { this.home(); scr.maps(this); return scr.diff(this, map); } // „Neues Spiel“ nach einem alten Albtraum-Spiel
     const p = store.p, S = newGame({ map, diff, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }, ...Array.from({ length: blech }, () => ({ name: '', pk: VORTEILE }))] }); p.st.games++; if (blech) { p.st.coop++; p.st.blech++; for (let i = 1; i <= blech; i++) einsetzen(S, i); } if (nur) S.nur = nur === 1 ? vorgabe(S, 0) : nur; this.begin({ S, tut: !p.tut && p.st.games <= 2 });
   },
+  /** Wer neu ist, erfährt vor dem ersten Spiel, worum es geht */
+  async neuHier() { const p = store.p; if (p.ge.v['0'] || p.tut || p.st.games) return; await vorspann(); },
+  /** Seite der Geschichte: k = Kapitel (0 = das aktuelle), auf = Stufe, deren Fenster gleich aufgeht */
+  geschichte(k = 0, auf = '') { if (this.ses) { this.leaveSes(); closeDialogs(); this.kleider(); this.startDemo(); this.passlohn(); this.neuesFach(); audio.music('menue'); if (online()) this.cloud.sync({}); } return geschichte(this, k, auf); },
+  /** Stufe der Geschichte spielen, kr = 1: Meisterlauf */
+  stufe(id, kr = 0) { if (this.ses && this.ses.over && this.fassung.da) { this.fassung.holen({ hash: `stufe=${id}${kr ? 'm' : ''}` }).then(neu => { if (!neu) this.losStufe(id, kr); }); return; } this.losStufe(id, kr); },
+  losStufe(id, kr) { const p = store.p, S = newGame({ map: eintrag(id).m, diff: MODUS, kap: id, kr, seed: (Math.random() * 2 ** 31) | 0, players: [{ name: p.name || 'Du', pk: vorteile() }] }); p.st.games++; this.begin({ S, tut: !p.tut && p.st.games <= 2 }); },
   resume(S, me = 0, cp = null) { this.begin({ S, me, cp }); },
-  restart() { this.start(...this.last); },
+  restart() { if (this.ses ? this.ses.S.kap : this.last[2] === 1 && istStufe(this.last[0])) this.stufe(this.last[0], this.last[1]); else this.start(...this.last); },
   quitGame() { if (this.ses && !this.ses.over) this.ses.keep(); this.home(); },
   async toLobby() { const r = this.net; if (!r) return this.home(); this.leaveSes(); r.lobby(); this.startDemo(); audio.music('menue'); const m = await import('./net/lobby.js'); m.roomPage(this, r); },
   leaveGame() { if (this.net) this.net.leave(); this.home(); },
@@ -142,7 +152,7 @@ async function boot() {
   if (await neu) return; // gleich kommt die neue Fassung
   app.home(); const l = $('laden'); if (l) { voran(1); l.classList.add('weg'); setTimeout(() => { if (l.classList.contains('weg')) l.remove(); }, 400); } wecken(); bitte(); app.ready = 1;
   const r = q.get('raum'); if (r) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]raum=[^&]*/, '').replace(/^&/, '?')); app.online(r.toUpperCase().slice(0, 4)); }
-  const ha = location.hash, sp = /^#spiel=(\w+)\.(\w+)(\.b([1-3])?)?(\.n)?$/.exec(ha); if (sp || ha === '#zuzweit' || ha === '#suche') history.replaceState(null, '', location.pathname + location.search); if (ha === '#zuzweit' || ha === '#suche') app.online('', null, ha === '#suche'); else if (sp && MAP_ORDER.includes(sp[1]) && hasMap(sp[1]) && DIFFS[sp[2]] && !store.loadGame()) app.start(sp[1], sp[2], sp[3] ? +sp[4] || 1 : 0, sp[5] ? 1 : null); // nach dem Laden einer neuen Fassung dort weiter
+  const ha = location.hash, su = /^#stufe=(\d+\.\d+)(m)?$/.exec(ha), sp = /^#spiel=(\w+)\.(\w+)(\.b([1-3])?)?(\.n)?$/.exec(ha); if (sp || su || ha === '#zuzweit' || ha === '#suche') history.replaceState(null, '', location.pathname + location.search); if (ha === '#zuzweit' || ha === '#suche') app.online('', null, ha === '#suche'); else if (su && istStufe(su[1]) && offen(store.p.ge, su[1]) && (!su[2] || kapFertig(store.p.ge, teil(su[1])[0])) && !store.loadGame()) app.stufe(su[1], su[2] ? 1 : 0); else if (sp && MAP_ORDER.includes(sp[1]) && hasMap(sp[1]) && DIFFS[sp[2]] && !store.loadGame()) app.start(sp[1], sp[2], sp[3] ? +sp[4] || 1 : 0, sp[5] ? 1 : null); // nach dem Laden einer neuen Fassung dort weiter
   const st = /^#stand=([\w-]+)$/.exec(location.hash); if (st) { history.replaceState(null, '', location.pathname + location.search); if (online() && tidy(st[1]) !== app.cloud.code) joinDialog(app, tidy(st[1])); }
 }
 boot();

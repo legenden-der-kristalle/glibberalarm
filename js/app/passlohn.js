@@ -1,6 +1,6 @@
 // Beeren und Belohnungen des Picknick-Passes gutschreiben. Die Rechnung dazu steht in pass.js, die Tafel in js/data/pass.js.
 // Niemand muss etwas abholen: auszahlen() bringt alles, was reif ist, von selbst in den Fortschritt.
-import { LOHN, RUNDE, KORB, SIEG } from '../data/pass.js';
+import { LOHN, RUNDE, KORB, SIEG, MAERCHEN } from '../data/pass.js';
 import { BUYABLE, TOWERS } from '../data/towers.js';
 import { ding } from '../data/vitrine.js';
 import { store, addXP, uebeZu, hasTower } from './store.js';
@@ -14,6 +14,8 @@ const dazu = n => { store.p.st.beeren += n; return n; };
 export function fuerRunde(r, lang, t = jetzt()) { const korb = KORB[r] || 0, n = dazu(pflueckt(store.p, RUNDE[lang ? 1 : 0] + korb, t)); if (n && korb) store.p.st.koerbe++; return { n, korb: n ? korb : 0 }; }
 /** gewonnenes Spiel. Dass jedes nur einmal zählt, prüft win() in store.js */
 export const fuerSieg = (diff, t = jetzt()) => dazu(pflueckt(store.p, SIEG[diff] || 0, t));
+/** gewonnene Stufe der Geschichte: beim ersten Mal und für die erste Krone mehr, für einen Boss doppelt */
+export const fuerStufe = (neu, boss, t = jetzt()) => dazu(pflueckt(store.p, MAERCHEN[neu ? (boss ? 2 : 1) : 0], t));
 
 /** freigeschalteter Turm mit der wenigsten Übung, bei Gleichstand der mit dem kleineren Rang */
 export const heftTurm = () => BUYABLE.filter(hasTower).sort((a, b) => (store.p.ueb[a] || 0) - (store.p.ueb[b] || 0) || TOWERS[a].rank - TOWERS[b].rank)[0];

@@ -5,7 +5,7 @@
 export const ANFANG = '2027-01';
 export const STUFEN = 30, STUFE = 120; // Beeren je Stufe
 /** Beeren aus Spielen: je geschaffter Runde [kurz, lang zu zweit], im Picknickkorb nach diesen Runden, für den Sieg */
-export const RUNDE = [1, 2], KORB = { 10: 3, 25: 5, 50: 10, 75: 15, 100: 20 }, SIEG = { leicht: 10, mittel: 15, schwer: 20, albtraum: 30, daemmer: 40 };
+export const RUNDE = [1, 2], KORB = { 10: 3, 25: 5, 50: 10, 75: 15, 100: 20 }, SIEG = { leicht: 10, mittel: 15, schwer: 20, albtraum: 30, daemmer: 40 }, MAERCHEN = [2, 5, 10]; // MAERCHEN = Stufe der Geschichte: noch einmal, neu, neuer Boss
 /** Beeren je Tages- und Wochenmission */
 export const MISSION = { d: 10, w: 30 };
 /** Bremse: Bis zum Tag T des Monats zählen aus Spielen höchstens JE_TAG · (T + VORAB) Beeren. Der Rest reift und zählt an den nächsten Tagen mit */

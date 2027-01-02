@@ -14,10 +14,11 @@ import { needXP, rankOf, behalten } from './raenge.js';
 import { fixPass, stempel } from './pass.js';
 import { fixVitrine, kaufSumme, funde, kuchenZahl, stammZahl, STAMM, skinZahl, liste, eintrag } from './vitrine.js';
 import { GEHEIM_ZAHL } from '../data/geheim.js';
+import { KARTEN, ANZAHL, BOSS1, BOSS2, ZUGABE, grad, kennt, sterne, vereine, wert, alleSterne, kronen, stufenZahl, kapSterne, kapitelZahl, kapFertig, artZahl } from '../data/geschichte.js';
 
 const KEY = 'glibberalarm.v1', ALT = KEY + '.alt', SAVE = 'glibberalarm.spiel', at = k => (k === 'g' ? SAVE : `${SAVE}.${k}`);
 const fresh = () => ({
-  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, frei: null, kauf: {}, ku: 'picknick', de: 'rot', ef: 'klecks', ti: 'rang', sk: {}, fund: {}, pass: {}, stempel: {}, // frei bis fund: Kuchen, Skins und Funde, siehe vitrine.js; pass, stempel: Beeren und geschaffte Pässe, siehe pass.js; da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
+  v: 1, name: '', xp: 0, acorns: 0, spent: 0, perks: {}, ueb: null, tw: {}, medals: {}, best: {}, seen: {}, fus: {}, fus2: {}, ach: {}, done: {}, tut: 0, konto: null, mis: null, mb: {}, da: null, frei: null, kauf: {}, ku: 'picknick', de: 'rot', ef: 'klecks', ti: 'rang', sk: {}, fund: {}, pass: {}, stempel: {}, ge: { s: {}, v: {} }, // ge: Sterne und gesehene Szenen der Geschichte, siehe js/data/geschichte.js; frei bis fund: Kuchen, Skins und Funde, siehe vitrine.js; pass, stempel: Beeren und geschaffte Pässe, siehe pass.js; da: Türme von früher, siehe raenge.js; konto: Anmeldung, siehe konto.js; mis, mb: Missionen und schon ausgezahlte Eicheln dafür, siehe missionen.js
   // ueb = Übung je Turmart, tw = gelernte Lektionen (Turmschule)
   st: { games: 0, wins: 0, coop: 0, coopWins: 0, fremd: 0, fremdWins: 0, blech: 0, blechWins: 0, finster: 0, blitz: 0, schub: 0, rounds: 0, pops: 0, kinds: {}, boss: {}, built: {}, ups: 0, max: 0, fuse: 0, fuse2: 0, fuseP: 0, abil: 0, leaks: 0, clean: 0, time: 0, gift: 0, maxRound: 0, sold: 0, tpops: {}, topT: { n: 0, t: '', es: 0, r: 0 }, rx: 0, stuns: 0, wasch: 0, klau: 0, wach: 0, flick: 0, happs: 0, neun: 0, bauch: 0, zur: 0, mis: 0, misw: 0, wochen: 0, plausch: 0, beeren: 0, koerbe: 0, weiter: 0, weg: 0 }, // weiter = so oft nach dem Verlieren weitergemacht, weg = Goldeicheln dafür
   set: { music: 0.5, sound: 0.8, q: 'auto', shake: 1, sway: 1, hold: 0, ord: 'preis', blasen: 1 },
@@ -25,7 +26,7 @@ const fresh = () => ({
 const merge = (a, b) => { for (const k of Object.keys(b)) { if (k === '__proto__') continue; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; } return a; };
 
 /** Taugt ein gespeichertes Spiel? Ein beschädigter Stand oder einer aus einer neueren Fassung wird nicht geladen */
-export const okGame = o => { const S = o && o.S; return !!(S && S.v === 1 && MAPS[S.map] && DIFFS[S.diff] && Number.isFinite(S.round) && Number.isFinite(S.lives) && Array.isArray(S.pl) && S.pl.length > 0 && S.pl.length <= PLAETZE && S.pl[o.me || 0] && Array.isArray(S.tw) && S.tw.every(t => t && TOWERS[t.t]) && Array.isArray(S.en) && S.en.every(e => e && ENEMIES[e.t]) && Array.isArray(S.sh) && Array.isArray(S.tr) && Array.isArray(S.grp)); };
+export const okGame = o => { const S = o && o.S; return !!(S && S.v === 1 && MAPS[S.map] && kennt(S) && Number.isFinite(S.round) && Number.isFinite(S.lives) && Array.isArray(S.pl) && S.pl.length > 0 && S.pl.length <= PLAETZE && S.pl[o.me || 0] && Array.isArray(S.tw) && S.tw.every(t => t && TOWERS[t.t]) && Array.isArray(S.en) && S.en.every(e => e && ENEMIES[e.t]) && Array.isArray(S.sh) && Array.isArray(S.tr) && Array.isArray(S.grp)); };
 /** Spiel, in dem noch mindestens zwei Personen dabei sind. Mit dem Computer spielt man allein an einem Gerät, das zählt hier nicht */
 export const isDuo = o => o.S.pl.filter(p => !p.gone && !p.bot).length > 1;
 export const mitBlech = o => o.S.pl.some(p => p.bot && !p.gone);
@@ -52,7 +53,7 @@ export const store = {
   fremd: 0,
   save() { if (this.fremd) return; try { localStorage.setItem(KEY, JSON.stringify(this.p)); this.ok = true; } catch (e) { this.ok = false; } this.on(); },
   /** Werte prüfen, damit ein beschädigter Spielstand nichts kaputt macht */
-  fix() { const p = this.p, n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.da = behalten(p); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; const mb = Object.keys(p.mb).filter(k => /^[dw]\d{4}-\d\d-\d\d$/.test(k) && p.mb[k] > 0).sort((a, b) => (a.slice(1) < b.slice(1) ? 1 : -1)); p.mb = Object.fromEntries(mb.slice(0, 60).map(k => [k, p.mb[k] >= 2 ? 2 : 1])); fixSchule(p); fixPass(p); fixVitrine(p); },
+  fix() { const p = this.p; p.ge = vereine(p.ge, null); const n = (v, a = 0, b = 1e12) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a); p.xp = n(p.xp); p.da = behalten(p); p.acorns = Math.floor(n(p.acorns)); for (const k in p.perks) if (!PERKS[k]) delete p.perks[k]; else p.perks[k] = Math.floor(n(p.perks[k], 0, PERKS[k].max)); for (const k of ['music', 'sound']) p.set[k] = n(p.set[k], 0, 1); if (typeof p.name !== 'string') p.name = ''; p.name = p.name.slice(0, 14); const q = p.konto; p.konto = q && q.n && typeof q.n === 'string' && /^[A-HJ-NP-Z2-9]{12}$/.test(q.k) ? { n: q.n.slice(0, 20), k: q.k, t: n(q.t, 0, 1e14) } : null; const mb = Object.keys(p.mb).filter(k => /^[dw]\d{4}-\d\d-\d\d$/.test(k) && p.mb[k] > 0).sort((a, b) => (a.slice(1) < b.slice(1) ? 1 : -1)); p.mb = Object.fromEntries(mb.slice(0, 60).map(k => [k, p.mb[k] >= 2 ? 2 : 1])); fixSchule(p); fixPass(p); fixVitrine(p); },
   /** von vorn anfangen, nur die Einstellungen bleiben. Vorher muss der alte Stand sicher abgelegt sein: cloud.frei() */
   reset() { const s = this.p.set; this.p = fresh(); this.p.set = s; this.fix(); try { localStorage.removeItem(ALT); } catch (e) { /* egal */ } for (const k of PARTS) if (k !== 'p') this.setRaw(k, ''); this.dropCoop(); this.save(); },
   // Gespeicherte Spiele: g = laufendes Spiel, s1 bis s5 = feste Plätze, s0 = Sicherung aus dem Abgleich
@@ -88,11 +89,13 @@ export const rankTitle = r => { let t = TITLE[0][1]; for (const [k, n] of TITLE)
 export const titel = (ti, r) => { const T = ti && ti !== 'rang' && eintrag('t.' + ti); return T ? T.n : rankTitle(r); };
 const TEMPO = 0.5; // Rang und Turmschule: Zuwachs je Runde. Hier drehen statt an den Grenzen, sonst verlöre jemand schon Erreichtes
 export const LANG = 1.6; // Lange Runden zu zweit dauern mehr als doppelt so lang und bringen deshalb mehr Erfahrung und Übung
-export const roundXP = (round, diff, pk, lang) => Math.round((20 + 4 * Math.min(round, 120)) * DIFFS[diff].xp * (1 + 0.1 * ((pk && pk.xp) || 0)) * (lang ? LANG : 1) * TEMPO);
+/** D = Schwierigkeit: Eintrag aus DIFFS oder die Angaben einer Stufe der Geschichte. Die beginnt nicht bei Runde 1, gezählt wird so, als wären die Runden davor gespielt */
+export const roundXP = (round, D, pk, lang) => Math.round((20 + 4 * Math.min(round + (D.ab || 0), 120)) * D.xp * (1 + 0.1 * ((pk && pk.xp) || 0)) * (lang ? LANG : 1) * TEMPO);
 /** schreibt Erfahrung gut und liefert, was dadurch neu freigeschaltet wurde */
-export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const b = rankOf(p.xp), out = []; for (let r = a + 1; r <= b; r++) { const e = r % 2 ? 0 : 1; p.acorns += e; out.push({ r, e, t: BUYABLE.filter(k => TOWERS[k].rank === r && !(p.da || {})[k]), m: MAP_ORDER.filter(k => MAPS[k].rank === r) }); } return out; }
+export function addXP(n) { const p = store.p, a = rankOf(p.xp); p.xp += n; const b = rankOf(p.xp), out = []; for (let r = a + 1; r <= b; r++) { const e = r % 2 ? 0 : 1; p.acorns += e; out.push({ r, e, t: BUYABLE.filter(k => TOWERS[k].rank === r && !(p.da || {})[k]), m: MAP_ORDER.filter(k => MAPS[k].rank === r && !kapFertig(p.ge, KARTEN[k])) }); } return out; }
 export const hasTower = k => rankOf(store.p.xp) >= TOWERS[k].rank || !!(store.p.da || {})[k];
-export const hasMap = k => rankOf(store.p.xp) >= MAPS[k].rank;
+/** Die Karten der Geschichte kommen mit ihrem Kapitel dazu oder ab ihrem Rang, was zuerst da ist */
+export const hasMap = k => rankOf(store.p.xp) >= MAPS[k].rank || (!!KARTEN[k] && kapFertig(store.p.ge, KARTEN[k]));
 export const DORD = Object.keys(DIFFS), MEDAL = { leicht: 'bronze', mittel: 'silber', schwer: 'gold', albtraum: 'kristall', daemmer: 'mondstein' };
 /** Leicht, Mittel und Schwer: Sind alle drei auf einer Karte geschafft, öffnen sich dort Albtraum und zu zweit die Kuchendämmerung */
 export const STUFE3 = ['leicht', 'mittel', 'schwer'];
@@ -107,8 +110,14 @@ export const HART = DORD.filter(d => !STUFE3.includes(d));
 export const hasDiff = (d, m, duo) => (duo || !DIFFS[d].duo) && (!HART.includes(d) || hasHart(m));
 /** Stand je Karte als ein Zeichen, für den Raum zu zweit: 1 = Karte offen, 2, 4, 8 = Leicht, Mittel, Schwer geschafft, 16 = Albtraum offen */
 export const kartenStand = () => MAP_ORDER.map(m => ((hasMap(m) ? 1 : 0) | STUFE3.reduce((a, d, i) => a | (store.p.medals[m + '.' + d] ? 2 << i : 0), 0) | (hasHart(m) ? 16 : 0)).toString(32)).join('');
+/** merkt sich belohnte Spiele, damit keines zweimal zählt */
+const fertig = seed => { const d = store.p.done; if (!seed) return; d[seed] = Date.now(); const a = Object.keys(d).sort((x, y) => d[x] - d[y]); while (a.length > 80) delete d[a.shift()]; };
 /** Medaille eintragen; liefert die Belohnung in Goldeicheln. Jedes Spiel zählt einmal, auch wenn es von einem Speicherplatz noch einmal gewonnen wird */
-export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; if (seed && p.done[seed]) return { n: 0, first: false, again: 1 }; if (seed) { p.done[seed] = Date.now(); const a = Object.keys(p.done).sort((x, y) => p.done[x] - p.done[y]); while (a.length > 80) delete p.done[a.shift()]; } p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : DIFFS[diff].noch || 0; p.acorns += n; return { n, first }; }
+export function win(map, diff, coop, seed) { const p = store.p, k = map + '.' + diff, first = !p.medals[k]; if (seed && p.done[seed]) return { n: 0, first: false, again: 1 }; fertig(seed); p.medals[k] = (p.medals[k] || 0) + 1; if (coop) p.medals[k + '.2'] = 1; const n = first ? DIFFS[diff].acorns : DIFFS[diff].noch || 0; p.acorns += n; return { n, first }; }
+/** Stufe der Geschichte gewonnen: Sterne eintragen, Goldeicheln für alles, was dabei neu ist. Liefert { n: Goldeicheln, alt, neu: Sterne vorher und jetzt als Bits, hier: Sterne dieses Spiels, kap: Kapitel zum ersten Mal geschafft } */
+export function winStufe(S) {
+  const p = store.p, id = S.kap, alt = p.ge.s[id] | 0, hier = sterne(S); if (S.seed && p.done[S.seed]) return { n: 0, alt, neu: alt, hier, kap: 0, again: 1 }; fertig(S.seed); const v = wert(p.ge), k = +id.split('.')[0], f = kapFertig(p.ge, k); p.ge.s[id] = alt | hier; const n = wert(p.ge) - v; p.acorns += n; return { n, alt, neu: p.ge.s[id], hier, kap: !f && kapFertig(p.ge, k) ? k : 0 };
+}
 export const buyPerk = k => { const p = store.p, l = p.perks[k] || 0, P = PERKS[k]; if (l >= P.max || p.acorns < P.cost[l]) return false; p.acorns -= P.cost[l]; p.spent += P.cost[l]; p.perks[k] = l + 1; store.save(); return true; };
 /** Weitermachen nach dem Verlieren bezahlen. spent zählt mit, damit der Abgleich die Goldeicheln nicht zurückbringt */
 export const zahleWeiter = () => { const p = store.p, n = Math.min(p.acorns, WEITER.eicheln); p.acorns -= n; p.spent += n; p.st.weg += n; p.st.weiter++; store.save(); return n; };
@@ -132,13 +141,14 @@ export function uebeZu(k, n) { const p = store.p, u = p.ueb[k] || 0, a = klasse(
 export function uebe(S, me, lang) {
   const p = store.p, best = {}, out = []; const an = (k, n) => { if (SCHULE[k] && n > (best[k] || 0)) best[k] = n; };
   for (const t of S.tw) if (t.p === me) { an(t.t, 1 + Math.max(t.a, t.b)); if (t.es) an(t.es, t.el); if (t.es2) an(t.es2, t.el2); }
-  for (const k in best) out.push(...uebeZu(k, best[k] * DIFFS[S.diff].xp * (1 + 0.1 * (p.perks.xp || 0)) * (lang ? LANG : 1) * TEMPO));
+  for (const k in best) out.push(...uebeZu(k, best[k] * grad(S).xp * (1 + 0.1 * (p.perks.xp || 0)) * (lang ? LANG : 1) * TEMPO));
   return out;
 }
 
 // ---------- Erfolge ----------
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0), cnt = o => Object.keys(o).filter(k => o[k]).length;
 export const lektionen = p => Object.values(p.tw).reduce((a, l) => a + punkte(l), 0), meisterZahl = p => Object.values(p.tw).filter(meister).length, grossZahl = p => Object.values(p.tw).filter(grossmeister).length;
+const KAPL = Array.from({ length: 10 }, (_, i) => i + 1), bosse = p => artZahl(p.ge, BOSS1) + artZahl(p.ge, BOSS2);
 const medals = (p, d) => MAP_ORDER.filter(m => p.medals[m + '.' + d]).length;
 // [Schlüssel, Name, Text, Goldeicheln, Ziel, Fortschritt(p), Bild]
 export const ACH = [
@@ -209,11 +219,27 @@ export const ACH = [
   ['ge3', 'Nichts bleibt verborgen', 'Finde 72 Geheimnisse.', 4, 72, funde, 'i:geheim'],
   ['ge4', 'Album komplett', `Finde alle ${GEHEIM_ZAHL} Geheimnisse.`, 6, GEHEIM_ZAHL, funde, 'i:geheim'],
   ['ku1', 'Süßer Zahn', 'Hab 8 Kuchen in der Vitrine.', 1, 8, kuchenZahl, 'k:erdbeer'],
-  ['ku2', 'Volle Vitrine', `Hab alle ${STAMM.length} Kuchen, die es das ganze Jahr gibt.`, 4, STAMM.length, stammZahl, 'k:hochzeit'],
+  ['ku2', 'Volle Vitrine', `Hab alle ${STAMM.length} Kuchen, die es das ganze Jahr gibt. Die aus der Geschichte zählen extra.`, 4, STAMM.length, stammZahl, 'k:hochzeit'],
   ['sk1', 'Neu eingekleidet', 'Hol dir den ersten Skin.', 1, 1, skinZahl, 's:igel'],
   ['sk2', 'Modenschau', 'Hab 12 Skins im Schrank.', 2, 12, skinZahl, 's:fuchs'],
   ['sk3', 'Der ganze Wald in neuen Kleidern', `Hab alle ${BUYABLE.length} Skins.`, 5, BUYABLE.length, skinZahl, 's:hirsch'],
   ['pla', 'Waldgeflüster', 'Lausche 30 Gesprächen deiner Türme bis zum Ende.', 1, 30, p => p.st.plausch, 'i:plausch'],
+  // Geschichte
+  ['gs1', 'Es war einmal', 'Schaffe die erste Stufe der Geschichte.', 1, 1, p => stufenZahl(p.ge), 'i:brief'],
+  ['gs2', 'Auf dem Rezeptzettel', 'Schaffe das erste Kapitel der Geschichte.', 1, 1, p => kapitelZahl(p.ge), 'i:mehl'],
+  ['gs3', 'Halber Weg zum Mondfest', 'Schaffe fünf Kapitel der Geschichte.', 3, 5, p => kapitelZahl(p.ge), 'i:kakao'],
+  ['gs4', 'Mondfest', 'Schaffe alle zehn Kapitel der Geschichte.', 8, 10, p => kapitelZahl(p.ge), 'i:einladung'],
+  ['gb1', 'Nicht mit uns', 'Gewinne in der Geschichte 5 Bossstufen.', 2, 5, p => bosse(p), 'g:14'],
+  ['gb2', 'Bosse können einpacken', 'Gewinne alle 20 Bossstufen der Geschichte.', 5, 20, p => bosse(p), 'g:16'],
+  ['gt1', 'Sternenstaub', 'Sammle 50 Sterne in der Geschichte.', 2, 50, p => alleSterne(p.ge), 'i:stern3'],
+  ['gt2', 'Sternenhimmel', 'Sammle 150 Sterne in der Geschichte.', 4, 150, p => alleSterne(p.ge), 'i:stern3'],
+  ['gt3', 'Kein Stern fehlt', `Sammle alle ${3 * ANZAHL} Sterne der Geschichte.`, 12, 3 * ANZAHL, p => alleSterne(p.ge), 'i:stern3'],
+  ['gt4', 'Blitzblank', 'Hol dir in einem Kapitel der Geschichte jeden Stern.', 3, 33, p => Math.max(...KAPL.map(k => kapSterne(p.ge, k))), 'i:ok'],
+  ['gz1', 'Zugabe!', 'Schaffe eine Zugabe. Sie öffnet sich mit 20 Sternen im Kapitel.', 2, 1, p => artZahl(p.ge, ZUGABE), 'i:zugabe'],
+  ['gz2', 'Nachschlag, bitte', 'Schaffe alle zehn Zugaben.', 6, 10, p => artZahl(p.ge, ZUGABE), 'i:zugabe'],
+  ['gm1', 'Gekrönt', 'Gewinne einen Meisterlauf in der Geschichte.', 2, 1, p => kronen(p.ge), 'i:krone'],
+  ['gm2', 'Kronensammlung', 'Gewinne 30 Meisterläufe.', 5, 30, p => kronen(p.ge), 'i:krone'],
+  ['gm3', 'Meister des Mondfests', `Gewinne alle ${ANZAHL} Meisterläufe.`, 15, ANZAHL, p => kronen(p.ge), 'i:krone'],
   ['bmh', 'Ausgebaut', 'Kaufe 15 Verbesserungen im Baumhaus.', 2, 15, p => sum(p.perks), 'i:house'],
 ];
 /** prüft alle Erfolge und liefert die neu geschafften */
@@ -247,7 +273,7 @@ export class Tally {
       case 'stun': st.stuns++; break;
       case 'sauber': if (e[5] === this.me) st.wasch++; break;
       case 'leave': if (e[1] !== this.me) for (const t of sim.S.tw) if (this.by[t.id] === undefined) this.by[t.id] = t.pops; break; // übernommene Türme: nur zählen, was sie ab jetzt schaffen
-      case 'roundEnd': st.rounds++; for (const t of sim.S.tw) if (t.t === 'ziege' && t.p === this.me) st.bauch = Math.max(st.bauch, bauchStufe(sim.st.get(t.id).bauch, t.pops)); if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (DIFFS[sim.S.diff].duo && finster(e[1])) st.finster++; if (!this.leak) st.clean++; this.leak = 0; st.maxRound = Math.max(st.maxRound, e[1]); { const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, v: bitsOf(o.t), r: e[1] }; } this.flush(); break;
+      case 'roundEnd': st.rounds++; for (const t of sim.S.tw) if (t.t === 'ziege' && t.p === this.me) st.bauch = Math.max(st.bauch, bauchStufe(sim.st.get(t.id).bauch, t.pops)); if (sim.S.speed === TURBO) st.blitz++; st.schub += e[3]; if (grad(sim.S).duo && finster(e[1])) st.finster++; if (!this.leak) st.clean++; this.leak = 0; if (!sim.S.kap) { st.maxRound = Math.max(st.maxRound, e[1]); const k = sim.S.map; store.p.best[k] = Math.max(store.p.best[k] || 0, e[1]); } { const o = damage(sim.S, 0).rows.find(x => x.t.p === this.me); if (o && o.d > st.topT.n) st.topT = { n: Math.floor(o.d), t: o.t.t, es: mixOf(o.t) || 0, v: bitsOf(o.t), r: e[1] }; } this.flush(); break;
     }
   }
   add(k, d) { const o = store.p.st.tpops; if (d > 0) { o[k] = (o[k] || 0) + d; if (this.mis) this.mis.schaden(k, d); } }

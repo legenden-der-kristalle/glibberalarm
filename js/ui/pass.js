@@ -73,13 +73,13 @@ export function beerenDialog() {
 
 // ---------- Die Seite ----------
 /** Verlauf des Weges: Mittelpunkte der Felder, in jeder zweiten Reihe rückwärts, an den Rändern eine Kehre. Einheit = ein Feld */
-function weg(spalten) {
+export function weg(spalten, zahl = STUFEN) {
   const ort = k => { const r = Math.floor((k - 1) / spalten), c = (k - 1) % spalten; return [(r % 2 ? spalten - 1 - c : c) + 0.5, r + 0.5]; }, seg = [];
-  for (let k = 1; k < STUFEN; k++) { const [x, y] = ort(k), [X, Y] = ort(k + 1); if (y === Y) seg.push([[x, y], [X, Y]]); else { const s = x > spalten / 2 ? 0.52 : -0.52, l = []; for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t; l.push([x + 3 * u * t * s, y + 3 * u * t * t + t * t * t]); } seg.push(l); } } return { ort, seg };
+  for (let k = 1; k < zahl; k++) { const [x, y] = ort(k), [X, Y] = ort(k + 1); if (y === Y) seg.push([[x, y], [X, Y]]); else { const s = x > spalten / 2 ? 0.52 : -0.52, l = []; for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t; l.push([x + 3 * u * t * s, y + 3 * u * t * t + t * t * t]); } seg.push(l); } } return { ort, seg };
 }
-const linie = l => 'M' + l.map(q => `${(q[0] * 100).toFixed(1)} ${(q[1] * 100).toFixed(1)}`).join('L');
+export const linie = l => 'M' + l.map(q => `${(q[0] * 100).toFixed(1)} ${(q[1] * 100).toFixed(1)}`).join('L');
 /** Punkte bis Stufe w (mit Bruchteil) */
-const bisStufe = (seg, w) => { const l = [seg[0][0]]; seg.forEach((g, i) => { const f = w - 1 - i; if (f <= 0) return; if (f >= 1) { l.push(...g.slice(1)); return; } const n = f * (g.length - 1), a = Math.floor(n); l.push(...g.slice(1, a + 1)); const p = g[a], q = g[a + 1]; l.push([p[0] + (q[0] - p[0]) * (n - a), p[1] + (q[1] - p[1]) * (n - a)]); }); return l; };
+export const bisStufe = (seg, w) => { const l = [seg[0][0]]; seg.forEach((g, i) => { const f = w - 1 - i; if (f <= 0) return; if (f >= 1) { l.push(...g.slice(1)); return; } const n = f * (g.length - 1), a = Math.floor(n); l.push(...g.slice(1, a + 1)); const p = g[a], q = g[a + 1]; l.push([p[0] + (q[0] - p[0]) * (n - a), p[1] + (q[1] - p[1]) * (n - a)]); }); return l; };
 let zuletzt = null; // offene Seite, damit sie beim Drehen des Handys neu gelegt wird
 export function passSeite(app) {
   const p = store.p, mo = aktuell(), an = laeuft(monat()), s = stand(p, mo), da = k => an && s.st >= k, ziel = Math.min(STUFEN, s.st + 1), r = reift(s), feld = h('.pweg'), roll = h('.roll.prolle'), fertig = stempel(p), jahr = (an ? mo : ANFANG).slice(0, 4);

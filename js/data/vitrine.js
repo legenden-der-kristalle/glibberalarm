@@ -1,7 +1,7 @@
 // Kuchen-Vitrine: was es zu sammeln gibt und wofür. Alles reine Optik, nichts davon kennt die Simulation.
 // Reihenfolge nie ändern, Neues nur hinten anfügen: Zu zweit gehen Kuchen und Skins als Nummern zur anderen Person (siehe packe in js/app/vitrine.js).
 
-/** rang = ab diesem Rang; med = [Schwierigkeit, auf so vielen Karten]; erf = Erfolg mit Zähler in js/app/vitrine.js, dazu Ziel, Text und Kurzform; preis = Goldeicheln; mo = Monat (1 bis 12), in dem es ihn im Picknick-Pass gibt, danach für PASSPREIS */
+/** rang = ab diesem Rang; med = [Schwierigkeit, auf so vielen Karten]; erf = Erfolg mit Zähler in js/app/vitrine.js, dazu Ziel, Text und Kurzform; preis = Goldeicheln; mo = Monat (1 bis 12), in dem es ihn im Picknick-Pass gibt, danach für PASSPREIS; kap = Fundstück am Ende dieses Kapitels der Geschichte */
 export const KUCHEN = {
   picknick: { n: 'Picknicktorte', d: 'Rosa Guss, Kirsche obendrauf. Damit fing alles an.' },
   gugel: { n: 'Gugelhupf', d: 'Mit Puderzucker beschneit und einem Loch, durch das man schummeln kann.', rang: 3 },
@@ -40,6 +40,10 @@ export const KUCHEN = {
   kuerbis: { n: 'Kürbistorte', d: 'Grinst auch dann noch, wenn die Gabel kommt.', mo: 10 },
   laterne: { n: 'Laternentorte', d: 'Ich geh mit meiner Torte, und meine Torte mit mir.', mo: 11 },
   tanne: { n: 'Tannenbaumtorte', d: 'Nadelt nicht, krümelt nur.', mo: 12 },
+  // Fundstücke aus der Geschichte
+  karamell: { n: 'Salzkaramell\u00adtorte', d: 'Mit einer Prise Meer. Kuddel hat heimlich acht Prisen genommen.', kap: 4 },
+  zuckerstadt: { n: 'Zuckerstadttorte', d: 'Jedes Haus ist bewohnt, bis jemand hineinbeißt.', kap: 6 },
+  mondfest: { n: 'Mondfesttorte', d: 'Zehn Zutaten, und die letzte heißt: alle.', kap: 10 },
 };
 export const KUCHENL = Object.keys(KUCHEN), START = 'picknick';
 /** Skins: einer je Turm, Klasse 10 in der Turmschule oder Goldeicheln. Gemalt werden sie in js/art/skins.js */
@@ -97,6 +101,8 @@ export const DECKEN = {
   spinnweb: { n: 'Spinnweben', d: 'Gehäkelt von jemandem mit acht Händen.', mo: 10 },
   laternen: { n: 'Laternen', d: 'Leuchtet dem Kuchen heim.', mo: 11 },
   tannen: { n: 'Tannen und Sterne', d: 'Ein ganzer Winterwald zum Zusammenfalten.', mo: 12 },
+  alm: { n: 'Almwiese', d: 'Die Kühe darauf sind gestickt. Zenzi hat trotzdem schon probiert.', kap: 2 },
+  eisblumen: { n: 'Eisblumen', d: 'Am Gletscher gepflückt, sie welken nie.', kap: 7 },
 };
 export const EFFEKTE = {
   klecks: { n: 'Glibberspritzer', d: 'So platzt ein Glibber von Natur aus.' },
@@ -112,6 +118,8 @@ export const EFFEKTE = {
   geister: { n: 'Kleine Geister', d: 'Buh! Und schon sind sie weg.', mo: 10 },
   funken: { n: 'Funken', d: 'Knistert und verglimmt.', mo: 11 },
   sterne: { n: 'Sterne', d: 'Bei jedem darf man sich etwas wünschen.', mo: 12 },
+  kakao: { n: 'Marshmallow-Kakao', d: 'Erst die Bohnen, dann die weichen Würfel. Warm wird einem auch.', kap: 5 },
+  honig: { n: 'Mondhonig', d: 'Goldene Tropfen, die im Dunkeln nachleuchten.', kap: 9 },
 };
 export const TITEL = {
   rang: { n: 'Titel nach Rang', d: 'Wächst mit deinem Rang mit.' },
@@ -127,6 +135,9 @@ export const TITEL = {
   gespenst: { n: 'Schreckgespenst', d: 'Buh. Hat es geklappt?', mo: 10 },
   licht: { n: 'Laternenlicht', d: 'Du leuchtest den anderen voran.', mo: 11 },
   zimtstern: { n: 'Zimtstern', d: 'Süß, würzig und immer zu früh aufgegessen.', mo: 12 },
+  mehl: { n: 'Mehlnase', d: 'Zehn Säcke getragen, einen davon im Gesicht.', kap: 1 },
+  nuss: { n: 'Nusswächter', d: 'Die geheime Nuss ist immer noch geheim. Dank dir.', kap: 3 },
+  leser: { n: 'Leseratte', d: 'Kennt die fehlende Seite und alle anderen auch.', kap: 8 },
 };
 /** Was man im Pass verpasst hat, kostet ab dem Folgemonat so viele Goldeicheln. Nach dem ersten Buchstaben der Kennung */
 export const PASSPREIS = { k: 20, d: 10, e: 10, t: 5 };
